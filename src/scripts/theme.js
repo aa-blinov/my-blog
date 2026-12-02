@@ -133,9 +133,41 @@
     try {
       const { default: mermaid } = await import("mermaid");
 
+      // Тема forest рисовала светлые блоки, а подписи брали светлый цвет текста страницы и пропадали.
+      // Цвета окна редактора и акцент текущей банки: диаграмма читается как часть тёмной страницы
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--app-primary").trim() || "#95d600";
+      const ink = "#e1e4e8", muted = "#7b8495", box = "#2f363d", bg = "#24292e";
+      const axis = { LabelColor: ink, TitleColor: ink, TickColor: muted, LineColor: muted };
       mermaid.initialize({
         startOnLoad: false,
-        theme: "forest",
+        theme: "base",
+        themeVariables: {
+          darkMode: true,
+          background: bg,
+          primaryColor: box,
+          primaryTextColor: ink,
+          primaryBorderColor: accent,
+          secondaryColor: box,
+          tertiaryColor: box,
+          lineColor: muted,
+          textColor: ink,
+          titleColor: "#f0f1f3",
+          edgeLabelBackground: bg,
+          clusterBkg: bg,
+          clusterBorder: muted,
+          actorBkg: box,
+          actorBorder: accent,
+          actorTextColor: ink,
+          actorLineColor: muted,
+          signalColor: ink,
+          signalTextColor: ink,
+          xyChart: {
+            backgroundColor: bg,
+            titleColor: "#f0f1f3",
+            plotColorPalette: accent,
+            ...Object.fromEntries(Object.entries(axis).flatMap(([k, v]) => [["xAxis" + k, v], ["yAxis" + k, v]])),
+          },
+        },
         fontFamily: "var(--font-family)",
         flowchart: {
           useMaxWidth: true,

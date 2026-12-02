@@ -50,11 +50,6 @@ graph TD
     subgraph "Развертывание"
         HTML --> Web[GitHub Pages]
     end
-
-    style Blog fill:#f9f,stroke:#333
-    style Pages fill:#f9f,stroke:#333
-    style HTML fill:#bbf,stroke:#333
-    style Web fill:#dfd,stroke:#333
 ```
 
 Astro автоматически типизирует эти файлы через `Content Collections`. Это позволяет мне на этапе сборки проверять, что у каждой статьи есть дата, заголовок и раздел.
