@@ -2,6 +2,9 @@ import { DurableObject } from 'cloudflare:workers';
 
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Almaty', dateStyle: 'short' });
 const articlePath = /^\/blog\/(?:[a-z0-9-]+\/){2,}$/;
+// Шаблон пропускает любой путь правильной формы, и без потолка поддельные запросы раздували бы таблицу без конца.
+// Статей в блоге меньше двухсот, так что запас большой; сверх потолка растут только общие числа
+const MAX_ARTICLES = 2000;
 
 export class ViewCounts extends DurableObject {
   constructor(ctx, env) {
@@ -24,7 +27,11 @@ export class ViewCounts extends DurableObject {
     return this.ctx.storage.transactionSync(() => {
       const site = increment('site');
       const today = increment(`day:${day}`).views;
-      const articleViews = article ? increment(article).views : null;
+      const counted = article && (
+        this.sql.exec('SELECT 1 FROM counts WHERE key = ?', article).toArray().length > 0 ||
+        this.sql.exec(`SELECT COUNT(*) AS n FROM counts WHERE key LIKE '/%'`).one().n < MAX_ARTICLES
+      );
+      const articleViews = counted ? increment(article).views : null;
       return { total: site.views, today, started: site.first_day, article: articleViews };
     });
   }

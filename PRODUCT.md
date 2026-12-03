@@ -211,6 +211,8 @@ Deliberately not true, and worth knowing before a change:
   counted page. Each article also shows its count
   in the metadata line.
   Counts are hidden if the service is unavailable or unconfigured.
+  The service keeps at most 2,000 article keys: a path it has not seen
+  after that is not recorded, while the site and daily totals still grow.
 - The interface, the articles and the feeds are in Russian. An English version
   is not planned.
 - The licence is MIT, like every repository in the collection.
