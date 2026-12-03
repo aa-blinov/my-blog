@@ -1,5 +1,5 @@
 ---
-title: "Десять процентов мозга"
+title: "Правда ли, что мы используем только 10% мозга?"
 summary: "Откуда взялся миф, что мы используем 10% мозга, сколько людей в него верят, почему мозг не может простаивать, какое реальное зерно в мифе есть и при чём тут глиальные клетки."
 date: 2026-12-04T09:00:00Z
 draft: false
@@ -7,7 +7,7 @@ draft: false
 
 В 1936 году журналист Лоуэлл Томас написал предисловие к книге Дейла Карнеги «Как завоёвывать друзей и оказывать влияние на людей». В нём он приписал гарвардскому психологу Уильяму Джеймсу слова о том, что средний человек развивает лишь 10% своих скрытых умственных способностей<span class="ref-run"><a class="ref" href="https://thepsychologist.bps.org.uk/great-myths-brain-we-only-use-10-cent" data-tip="Джаррет, Great myths of the brain: We only use 10 per cent, The Psychologist, 2014" aria-label="Источник 1: Джаррет, Great myths of the brain: We only use 10 per cent, The Psychologist, 2014">[1]</a></span>. Книга стала одним из самых продаваемых пособий по саморазвитию, и цифра пошла по миру<span class="ref-run"><a class="ref" href="https://www.scientificamerican.com/article/do-we-really-use-only-10/" data-tip="Бейерштейн, Do we really use only 10 percent of our brains?, Scientific American, 2004" aria-label="Источник 2: Бейерштейн, Do we really use only 10 percent of our brains?, Scientific American, 2004">[2]</a></span>.
 
-Сам Джеймс в 1907 году писал по-другому: «мы пользуемся лишь малой частью наших возможных умственных и физических ресурсов»<span class="ref-run"><a class="ref" href="https://psychclassics.yorku.ca/James/energies.htm" data-tip="Джеймс, The Energies of Men, Science, 1907" aria-label="Источник 3: Джеймс, The Energies of Men, Science, 1907">[3]</a></span>. Никаких процентов и ничего про мозг, речь о потенциале человека. Мой вывод после чтения разборов такой: у мифа есть настоящее зерно, но мозг при этом работает весь, только не весь одновременно.
+Сам Джеймс в 1907 году писал по-другому: «мы пользуемся лишь малой частью наших возможных умственных и физических ресурсов»<span class="ref-run"><a class="ref" href="https://psychclassics.yorku.ca/James/energies.htm" data-tip="Джеймс, The Energies of Men, Science, 1907" aria-label="Источник 3: Джеймс, The Energies of Men, Science, 1907">[3]</a></span>. Никаких процентов и ничего про мозг, речь о потенциале человека. Так используем ли мы только 10% мозга? Нет. У мифа есть настоящее зерно, но мозг работает весь, только не весь одновременно. Если сравнивать, он похож на ночной город: свет горит во всех районах, но не во всех окнах сразу.
 
 ---
 
