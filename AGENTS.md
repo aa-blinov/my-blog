@@ -34,7 +34,7 @@ because journals and news sites answer scripts that way.
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/blog/` | 138 Markdown files in eight sections: 126 articles and the `about-<folder>.md` intro of a folder. |
+| `src/content/blog/` | 223 Markdown files in eight sections: 208 articles and the `about-<folder>.md` intro of a folder. |
 | `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
 | `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |

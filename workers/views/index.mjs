@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Almaty', dateStyle: 'short' });
 const articlePath = /^\/blog\/(?:[a-z0-9-]+\/){2,}$/;
 // Шаблон пропускает любой путь правильной формы, и без потолка поддельные запросы раздували бы таблицу без конца.
-// Статей в блоге меньше двухсот, так что запас большой; сверх потолка растут только общие числа
+// Статей в блоге около двухсот, так что запас большой; сверх потолка растут только общие числа
 const MAX_ARTICLES = 2000;
 
 export class ViewCounts extends DurableObject {
