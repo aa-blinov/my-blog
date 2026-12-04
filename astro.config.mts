@@ -30,5 +30,7 @@ export default defineConfig({
     '/blog/projects/whisper-local-windows/': '/blog/projects/lazy-to-text/',
     // Две статьи о хроническом стрессе слились в одну: старый адрес ведёт на общую
     '/blog/science/human-body/stress-you-stop-noticing/': '/blog/science/human-body/why-you-cant-adapt-to-chronic-stress/',
+    // Статья про мурлыканье переехала к другим текстам о животных
+    '/blog/science/mind/why-cats-purr/': '/blog/science/animals/why-cats-purr/',
   },
 });

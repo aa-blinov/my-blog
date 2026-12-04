@@ -27,6 +27,7 @@ export const SECTION_TITLES: Record<string, string> = {
   'human-body': 'Тело человека',
   'body-and-environment': 'Тело и среда',
   travel: 'Путешествия',
+  animals: 'Животные',
   mind: 'Психика',
   antidepressants: 'Антидепрессанты',
   'self-diagnosis': 'Диагнозы, которые ставят себе сами',
