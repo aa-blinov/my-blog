@@ -32,5 +32,8 @@ export default defineConfig({
     '/blog/science/human-body/stress-you-stop-noticing/': '/blog/science/human-body/why-you-cant-adapt-to-chronic-stress/',
     // Статья про мурлыканье переехала к другим текстам о животных
     '/blog/science/mind/why-cats-purr/': '/blog/science/animals/why-cats-purr/',
+    // Научпоп про технику переехал из dev в науку
+    '/blog/dev/why-qwerty/': '/blog/science/tech/why-qwerty/',
+    '/blog/dev/where-the-at-sign-came-from/': '/blog/science/tech/where-the-at-sign-came-from/',
   },
 });
