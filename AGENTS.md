@@ -139,12 +139,13 @@ because journals and news sites answer scripts that way.
   the section line and the search results only through `getSeriesTitles()`
   in `src/utils/series.ts`: a caller of `getArticleSections()` that skips it
   falls back to the list.
-- **The redirects live in `astro.config.mts`.** Twelve of them: the nine old
+- **The redirects live in `astro.config.mts`.** Thirteen of them: the nine old
   `dev/agent-*` addresses, the old map of the antidepressants series, the
-  old place of the article that moved from `ideas` to `life` and the old
-  `whisper-local-windows` address of the Lazy to Text article. A changed path
-  needs a redirect there, because that is where the bookmarks of other people
-  point.
+  old place of the article that moved from `ideas` to `life`, the old
+  `whisper-local-windows` address of the Lazy to Text article and the old
+  `stress-you-stop-noticing` article, merged into the one on chronic stress.
+  A changed path needs a redirect there, because that is where the bookmarks
+  of other people point.
 - **A note carries its identity in the file name.** The file name, the `date`
   in the frontmatter and the anchor on the page have to be the same minute in
   UTC, `2026-09-25-1430` in all three. The anchor comes from `noteAnchor()`.

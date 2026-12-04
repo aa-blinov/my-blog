@@ -28,5 +28,7 @@ export default defineConfig({
     '/blog/ideas/why-a-personal-project-stays-an-idea/': '/blog/life/why-a-personal-project-stays-an-idea/',
     // Lazy to Text давно работает на трёх системах и не только с Whisper: старый адрес ведёт на новый
     '/blog/projects/whisper-local-windows/': '/blog/projects/lazy-to-text/',
+    // Две статьи о хроническом стрессе слились в одну: старый адрес ведёт на общую
+    '/blog/science/human-body/stress-you-stop-noticing/': '/blog/science/human-body/why-you-cant-adapt-to-chronic-stress/',
   },
 });
