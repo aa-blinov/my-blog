@@ -148,7 +148,10 @@ Present now, confirmed by the code:
   section groups body articles and links to their series under
   `/blog/science/body/`; existing article and series addresses stay available.
   Everyday psychology lives in «Психика», treatment, diagnoses, questionnaires
-  and the two clinical series in «Психическое здоровье». Myth debunks stay in
+  and the two clinical series in «Психическое здоровье», grouped on the page into
+  «Диагнозы и самопроверка» and «Лечение и помощь». The body hub shows three
+  blocks: «Тело человека», «Тело в разных условиях» (flights, the sea, the sauna,
+  seasons, heat, static) and the «Тело и среда» series. Myth debunks stay in
   their topics and are also collected on `/blog/science/myths/`, by the
   `myth: true` flag.
 - The table of contents in long articles starts closed. Up to three related

@@ -78,11 +78,17 @@ because journals and news sites answer scripts that way.
   line counts the articles with `part` in that folder, drafts excluded.
 - **The body hub is a page without a folder.** `science/body` does not exist
   in the content. `getStaticPaths` adds it by hand, and the route branches on
-  `isBodyHub`: it lists the direct articles of `science/human-body/` and the
+  `isBodyHub`: it lists the direct articles of `science/human-body/`, the
+  articles of `science/environment/` («Тело в разных условиях») and the
   parts of the `science/body-and-environment/` series on one page. The folder
-  page of `science` replaces the two body subgroups with a link to the hub,
-  and `sectionPagePath()` in `src/config.ts` maps both body folders onto
+  page of `science` replaces the three body subgroups with a link to the hub,
+  and `sectionPagePath()` in `src/config.ts` maps all three body folders onto
   `science/body` in breadcrumbs and search results.
+- **`group` sorts an ordinary section into headed groups.** An article with
+  `group: "…"` in its frontmatter is listed under that heading on its folder
+  page; the group with the newest article comes first and ungrouped articles
+  go last. The address does not change. In a series `partGroup` does the same
+  job and `group` is ignored.
 - **The myths page is a hub without a folder too.** A myth article stays in
   its topic folder and carries `myth: true` in its frontmatter;
   `getStaticPaths` adds `science/myths` when at least one such article is
@@ -153,9 +159,10 @@ because journals and news sites answer scripts that way.
   from `science/mind` to `science/animals`, the QWERTY and @ articles, moved
   from `dev` to `science/tech`, the cats article (`science/mind` to
   `science/animals`), the duty-free article (`science/travel` to
-  `science/mind`), and every page listed in `MOVED_TO_MENTAL_HEALTH`: the
+  `science/mind`), every page listed in `MOVED_TO_MENTAL_HEALTH`: the
   clinical articles and the two series that left `science/mind` for
-  `science/mental-health`.
+  `science/mental-health`, and every page in `MOVED_TO_ENVIRONMENT`, which left
+  `science/human-body` for `science/environment`.
   A changed path needs a redirect there, because that is where the bookmarks
   of other people point.
 - **A note carries its identity in the file name.** The file name, the `date`

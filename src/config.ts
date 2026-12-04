@@ -26,6 +26,7 @@ export const SECTION_TITLES: Record<string, string> = {
   body: 'Тело',
   'human-body': 'Тело человека',
   'body-and-environment': 'Тело и среда',
+  environment: 'Тело в разных условиях',
   animals: 'Животные',
   tech: 'Техника',
   mind: 'Психика',
@@ -43,6 +44,7 @@ export function sectionTitle(name: string): string {
 const SECTION_PAGE_PATHS: Record<string, string> = {
   'science/human-body': 'science/body',
   'science/body-and-environment': 'science/body',
+  'science/environment': 'science/body',
 };
 
 export function sectionPagePath(path: string): string {

@@ -18,6 +18,7 @@ const blog = defineCollection({
     tools: z.string().optional(), // набор инструментов из src/components/Tools.astro под текстом статьи
     questionnaire: z.string().optional(), // опросник из src/data/questionnaires/<имя>.ts
     questionnairePosition: z.enum(['start', 'end']).default('end'),
+    group: z.string().trim().min(1).optional(), // заголовок группы на странице обычного раздела; адрес статьи от него не зависит
     myth: z.boolean().optional(), // разбор популярного мифа: статья остаётся в своей теме и попадает ещё на страницу «Мифы»
     courseQuiz: z.enum(['llm-business-beginner', 'llm-business-advanced', 'llm-business-expert']).optional(),
   }),

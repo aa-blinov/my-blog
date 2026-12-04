@@ -109,6 +109,7 @@ let AboutContent: Awaited<ReturnType<typeof render>>['Content'] | null = null;
 let BodySeriesContent: Awaited<ReturnType<typeof render>>['Content'] | null = null;
 let bodyArticles: BlogEntry[] = [];
 let bodySeriesParts: BlogEntry[] = [];
+let environmentArticles: BlogEntry[] = [];
 let bodyMaterialsCount = 0;
 let mythArticles: BlogEntry[] = [];
 const isBodyHub = kind === 'folder' && path === 'science/body';
@@ -153,7 +154,10 @@ if (kind === 'folder') {
       e.id === 'science/body-and-environment/about-body-and-environment' && !e.data.draft
     );
     if (bodyEnvironmentAbout) BodySeriesContent = (await render(bodyEnvironmentAbout)).Content;
-    bodyMaterialsCount = bodyArticles.length + bodySeriesParts.length;
+    environmentArticles = sortByDateDesc(allEntries.filter((e) =>
+      !e.data.draft && e.id.startsWith('science/environment/') && !isAbout(e.id)
+    ));
+    bodyMaterialsCount = bodyArticles.length + environmentArticles.length + bodySeriesParts.length;
   }
 
   if (isMythsHub || path === 'science') {
@@ -165,12 +169,13 @@ if (kind === 'folder') {
     const bodyArticlesAndParts = allEntries.filter((e) =>
       !e.data.draft &&
       !isAbout(e.id) &&
-      (e.id.startsWith('science/human-body/') || e.id.startsWith('science/body-and-environment/'))
+      (e.id.startsWith('science/human-body/') || e.id.startsWith('science/body-and-environment/') || e.id.startsWith('science/environment/'))
     );
     bodyMaterialsCount = bodyArticlesAndParts.length;
     if (bodyArticlesAndParts.length > 0) groups.body = bodyArticlesAndParts;
     delete groups['human-body'];
     delete groups['body-and-environment'];
+    delete groups.environment;
   }
 
   subGroups = Object.entries(groups)
@@ -193,9 +198,17 @@ if (kind === 'folder') {
     .sort((a, b) => a.name.localeCompare(b.name)); // Sort sections alphabetically
 }
 
+// В серии группы идут по номерам частей. В обычном разделе статьи с полем group собираются
+// под своими заголовками, группа со свежей статьёй выше, а статьи без группы в конце
+const groupOf = (post: BlogEntry) => (folderSeries ? post.data.partGroup : post.data.group);
+if (!folderSeries && directEntries.some((post) => post.data.group)) {
+  const order = [...new Set(directEntries.map((post) => post.data.group).filter(Boolean))];
+  const rank = (post: BlogEntry) => (post.data.group ? order.indexOf(post.data.group) : order.length);
+  directEntries = directEntries.toSorted((a, b) => rank(a) - rank(b));
+}
 const partGroups: { title?: string; posts: BlogEntry[] }[] = [];
 for (const post of directEntries) {
-  const groupTitle = folderSeries ? post.data.partGroup : undefined;
+  const groupTitle = groupOf(post);
   const current = partGroups.at(-1);
   if (current && current.title === groupTitle) {
     current.posts.push(post);
@@ -208,7 +221,7 @@ for (const post of directEntries) {
 const folderName = path.split('/').pop() || path;
 const title = entry ? entry.data.title : (folderAbout?.data.title.replace(/:\s*Об этой секции$/, '') ?? sectionTitle(folderName));
 const mythsHubDescription = 'Разборы того, что все знают, но что не подтвердилось: восемь стаканов воды, десять процентов мозга, сахар и гиперактивность, эффект Моцарта и другие. Каждая статья живёт в своей теме, а здесь они собраны вместе.';
-const bodyHubDescription = 'Научпоп о том, как устроено тело человека и как на него влияют условия вокруг: вес, холод, свет, высота и шум. Здесь собраны отдельные статьи и серия «Тело и среда».';
+const bodyHubDescription = 'Научпоп о том, как устроено тело человека и как на него влияют условия вокруг: вес, холод, свет, высота и шум. Здесь собраны отдельные статьи, подборка о теле в самолёте, в море, в бане и в разные сезоны и серия «Тело и среда».';
 const articleSections = entry ? getArticleSections(entry.id, seriesTitles) : [];
 // У раздела без вводного файла описывать нечем, кроме его же статей: три свежих заголовка
 // честнее общей фразы сайта, которая одинакова для любой страницы
@@ -321,6 +334,13 @@ const courseQuiz = entry?.data.courseQuiz
               </ul>
             )}
           </section>
+          {environmentArticles.length > 0 && (
+            <section class="section-block">
+              <hr class="section-divider" />
+              <h2 class="section-heading">Тело в разных условиях</h2>
+              <PostList posts={environmentArticles} level={3} />
+            </section>
+          )}
           <section class="section-block">
             <hr class="section-divider" />
             <h2 class="section-heading">Тело и среда</h2>

@@ -51,6 +51,17 @@ const MOVED_TO_MENTAL_HEALTH = [
   'why-people-fear-therapy',
 ];
 
+// Статьи о том, что среда делает с телом, ушли из «Тела человека» в свой подраздел
+const MOVED_TO_ENVIRONMENT = [
+  'airplane-human-body',
+  'ocean-waves-human-body',
+  'seawater-human-body',
+  'banya-sauna-science',
+  'seasons-human-body',
+  'winter-to-summer-body',
+  'static-shock-in-winter',
+];
+
 export default defineConfig({
   site: SITE.url,
   base: '/',
@@ -86,6 +97,9 @@ export default defineConfig({
     '/blog/dev/where-the-at-sign-came-from/': '/blog/science/tech/where-the-at-sign-came-from/',
     ...Object.fromEntries(
       MOVED_TO_MENTAL_HEALTH.map((p) => [`/blog/science/mind/${p}/`, `/blog/science/mental-health/${p}/`]),
+    ),
+    ...Object.fromEntries(
+      MOVED_TO_ENVIRONMENT.map((p) => [`/blog/science/human-body/${p}/`, `/blog/science/environment/${p}/`]),
     ),
     // Коты ушли к животным, дьюти-фри к психике: раздел «Путешествия» держался на одной статье
     '/blog/science/mind/why-we-love-cats/': '/blog/science/animals/why-we-love-cats/',
