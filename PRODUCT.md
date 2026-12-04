@@ -147,6 +147,10 @@ Present now, confirmed by the code:
   and folder paths stay out of the interface. The science
   section groups body articles and links to their series under
   `/blog/science/body/`; existing article and series addresses stay available.
+  Everyday psychology lives in «Психика», treatment, diagnoses, questionnaires
+  and the two clinical series in «Психическое здоровье». Myth debunks stay in
+  their topics and are also collected on `/blog/science/myths/`, by the
+  `myth: true` flag.
 - The table of contents in long articles starts closed. Up to three related
   articles appear after the text. Author details and site links stay
   in the shared footer rather than repeating after every article.
@@ -180,7 +184,7 @@ Present now, confirmed by the code:
   `about-<folder>.md` is the one used everywhere: the archive, the section
   line above an article title, the search results. The four series are
   `ai/ai-for-the-unprepared/` with five parts, `dev/agent/` with nine,
-  `science/body-and-environment/` with six, `science/mind/antidepressants/`
+  `science/body-and-environment/` with six, `science/mental-health/antidepressants/`
   with eight.
 - The course “Language models in business” lives under `ai/llm-for-business/`.
   Its contents groups the lessons and learner materials by level. A series

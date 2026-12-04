@@ -83,6 +83,12 @@ because journals and news sites answer scripts that way.
   page of `science` replaces the two body subgroups with a link to the hub,
   and `sectionPagePath()` in `src/config.ts` maps both body folders onto
   `science/body` in breadcrumbs and search results.
+- **The myths page is a hub without a folder too.** A myth article stays in
+  its topic folder and carries `myth: true` in its frontmatter;
+  `getStaticPaths` adds `science/myths` when at least one such article is
+  published, the route lists them by date on `isMythsHub`, the folder page of
+  `science` shows a link card to it, and the archive adds it to the science
+  topics. An article without the flag never shows up there, whatever its title.
 - **A `map`, `picker` or `questionnaire` key that misses the registry renders
   nothing.** The route tests `maps[entry.data.map]`,
   `pickers[entry.data.picker]` and `questionnaires[entry.data.questionnaire]`,
@@ -139,13 +145,17 @@ because journals and news sites answer scripts that way.
   the section line and the search results only through `getSeriesTitles()`
   in `src/utils/series.ts`: a caller of `getArticleSections()` that skips it
   falls back to the list.
-- **The redirects live in `astro.config.mts`.** Sixteen of them: the nine old
-  `dev/agent-*` addresses, the old map of the antidepressants series, the
-  old place of the article that moved from `ideas` to `life`, the old
-  `whisper-local-windows` address of the Lazy to Text article, the old
-  `stress-you-stop-noticing` article, merged into the one on chronic stress,
-  the purring article, moved from `science/mind` to `science/animals`, and
-  the QWERTY and @ articles, moved from `dev` to `science/tech`.
+- **The redirects live in `astro.config.mts`.** The nine old `dev/agent-*`
+  addresses, the old map of the antidepressants series, the old place of the
+  article that moved from `ideas` to `life`, the old `whisper-local-windows`
+  address of the Lazy to Text article, the old `stress-you-stop-noticing`
+  article, merged into the one on chronic stress, the purring article, moved
+  from `science/mind` to `science/animals`, the QWERTY and @ articles, moved
+  from `dev` to `science/tech`, the cats article (`science/mind` to
+  `science/animals`), the duty-free article (`science/travel` to
+  `science/mind`), and every page listed in `MOVED_TO_MENTAL_HEALTH`: the
+  clinical articles and the two series that left `science/mind` for
+  `science/mental-health`.
   A changed path needs a redirect there, because that is where the bookmarks
   of other people point.
 - **A note carries its identity in the file name.** The file name, the `date`

@@ -3,6 +3,7 @@ title: "Правда ли, что мы используем только 10% м�
 summary: "Откуда взялся миф, что мы используем 10% мозга, сколько людей в него верят, почему мозг не может простаивать, какое реальное зерно в мифе есть и при чём тут глиальные клетки."
 date: 2026-12-04T09:00:00Z
 draft: false
+myth: true
 ---
 
 В 1936 году журналист Лоуэлл Томас написал предисловие к книге Дейла Карнеги «Как завоёвывать друзей и оказывать влияние на людей». В нём он приписал гарвардскому психологу Уильяму Джеймсу слова о том, что средний человек развивает лишь 10% своих скрытых умственных способностей<span class="ref-run"><a class="ref" href="https://thepsychologist.bps.org.uk/great-myths-brain-we-only-use-10-cent" data-tip="Джаррет, Great myths of the brain: We only use 10 per cent, The Psychologist, 2014" aria-label="Источник 1: Джаррет, Great myths of the brain: We only use 10 per cent, The Psychologist, 2014">[1]</a></span>. Книга стала одним из самых продаваемых пособий по саморазвитию, и цифра пошла по миру<span class="ref-run"><a class="ref" href="https://www.scientificamerican.com/article/do-we-really-use-only-10/" data-tip="Бейерштейн, Do we really use only 10 percent of our brains?, Scientific American, 2004" aria-label="Источник 2: Бейерштейн, Do we really use only 10 percent of our brains?, Scientific American, 2004">[2]</a></span>.

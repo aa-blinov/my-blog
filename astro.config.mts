@@ -2,6 +2,55 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { SITE } from './src/config';
 
+// Клиника и лечение выехали из «Психики» в «Психическое здоровье»: старые адреса остаются в закладках
+const MOVED_TO_MENTAL_HEALTH = [
+  'afraid-of-being-called-crazy',
+  'antidepressants',
+  'antidepressants/about-antidepressants',
+  'antidepressants/cis-practice',
+  'antidepressants/combinations',
+  'antidepressants/how-long-and-stopping',
+  'antidepressants/how-they-work',
+  'antidepressants/if-it-helps-little',
+  'antidepressants/map',
+  'antidepressants/picker',
+  'antidepressants/special-groups',
+  'antidepressants/strength-and-price',
+  'antidepressants/tools',
+  'antidepressants/when-to-see-doctor',
+  'antidepressants/why-this-one',
+  'antidepressants/you-were-prescribed',
+  'depression-questionnaire',
+  'gad7-questionnaire',
+  'grounding',
+  'journaling-as-therapy',
+  'kinds-of-depression',
+  'looking-for-a-scary-diagnosis',
+  'questionnaire-library',
+  'self-diagnosis',
+  'self-diagnosis/about-self-diagnosis',
+  'self-diagnosis/adhd',
+  'self-diagnosis/autism',
+  'self-diagnosis/burnout',
+  'self-diagnosis/dopamine',
+  'self-diagnosis/gaslighting',
+  'self-diagnosis/impostor',
+  'self-diagnosis/introvert',
+  'self-diagnosis/narcissist',
+  'self-diagnosis/ocd',
+  'self-diagnosis/panic-attack',
+  'self-diagnosis/seasonal-depression',
+  'self-diagnosis/trauma',
+  'self-diagnosis/vsd',
+  'serotonin-theory-and-ssri',
+  'shelves-of-psychiatry',
+  'stress-that-looks-like-illness',
+  'therapy-plus-pills',
+  'what-tells-them-apart',
+  'when-small-signs-grow',
+  'why-people-fear-therapy',
+];
+
 export default defineConfig({
   site: SITE.url,
   base: '/',
@@ -23,7 +72,7 @@ export default defineConfig({
       ]),
     ),
     // Старый адрес карты антидепрессантов: теперь это интерактивная карта внутри серии
-    '/blog/science/mind/antidepressants-map/': '/blog/science/mind/antidepressants/map/',
+    '/blog/science/mind/antidepressants-map/': '/blog/science/mental-health/antidepressants/map/',
     // Старую ссылку на статью сохраняем после переноса в личные тексты
     '/blog/ideas/why-a-personal-project-stays-an-idea/': '/blog/life/why-a-personal-project-stays-an-idea/',
     // Lazy to Text давно работает на трёх системах и не только с Whisper: старый адрес ведёт на новый
@@ -35,5 +84,11 @@ export default defineConfig({
     // Научпоп про технику переехал из dev в науку
     '/blog/dev/why-qwerty/': '/blog/science/tech/why-qwerty/',
     '/blog/dev/where-the-at-sign-came-from/': '/blog/science/tech/where-the-at-sign-came-from/',
+    ...Object.fromEntries(
+      MOVED_TO_MENTAL_HEALTH.map((p) => [`/blog/science/mind/${p}/`, `/blog/science/mental-health/${p}/`]),
+    ),
+    // Коты ушли к животным, дьюти-фри к психике: раздел «Путешествия» держался на одной статье
+    '/blog/science/mind/why-we-love-cats/': '/blog/science/animals/why-we-love-cats/',
+    '/blog/science/travel/duty-free-paradox/': '/blog/science/mind/duty-free-paradox/',
   },
 });

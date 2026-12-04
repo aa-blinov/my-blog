@@ -3,6 +3,7 @@ title: "Правда ли, что завтрак самый важный при�
 summary: "Откуда взялась фраза про завтрак как самый важный приём пищи, почему учёные десятилетиями ей верили, что показали рандомизированные испытания про вес и обмен веществ и кому завтрак действительно помогает."
 date: 2026-12-04T14:00:00Z
 draft: false
+myth: true
 ---
 
 В 1944 году американская компания General Foods запустила рекламу хлопьев: кампания в журналах на миллион долларов и пять больших радиошоу. В радиороликах звучало: «Специалисты по питанию говорят, что завтрак самый важный приём пищи за день. Ешь завтрак получше, работай получше». Бакалейщикам раздавали буклеты с расчётом: если каждый член трёхсот семей-покупателей станет съедать за завтраком на 24 цента больше, годовая выручка магазина вырастет больше чем на десять тысяч долларов<span class="ref-run"><a class="ref" href="https://archive.org/details/sim_journal-of-marketing_1944-10_9_2" data-tip="Мозес, Merchandising the Advertising Campaign, Journal of Marketing, 1944" aria-label="Источник 1: Мозес, Merchandising the Advertising Campaign, Journal of Marketing, 1944">[1]</a></span>. В том же году похожий лозунг продвигало и военное продовольственное управление США: «Ешь завтрак получше, чтобы лучше работать»<span class="ref-run"><a class="ref" href="https://archive.org/details/CAT31070403" data-tip="War Food Administration, Nutrition kit for use September 1944" aria-label="Источник 2: War Food Administration, Nutrition kit for use September 1944">[2]</a></span>.

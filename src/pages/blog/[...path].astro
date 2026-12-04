@@ -57,6 +57,8 @@ export async function getStaticPaths() {
   }
   // Эта страница собирает статьи о теле, сохраняя их исходные адреса и адрес серии.
   directoryPaths.add('science/body');
+  // Мифы разбросаны по темам, и папкой их не собрать: страница складывает их по полю myth.
+  if (entries.some((entry) => entry.data.myth && !entry.data.draft)) directoryPaths.add('science/myths');
 
   const folderPaths = Array.from(directoryPaths).map((path) => ({
     params: { path },
@@ -92,6 +94,7 @@ interface Group {
   entries: BlogEntry[];
   maxDate: number;
   isBodyHubLink?: boolean;
+  isMythsHubLink?: boolean;
   series?: Series | null; // сама группа серия: части по номеру
   nestedSeries: Series[]; // серии глубже группы: одна карточка вместо россыпи частей среди статей
 }
@@ -107,7 +110,9 @@ let BodySeriesContent: Awaited<ReturnType<typeof render>>['Content'] | null = nu
 let bodyArticles: BlogEntry[] = [];
 let bodySeriesParts: BlogEntry[] = [];
 let bodyMaterialsCount = 0;
+let mythArticles: BlogEntry[] = [];
 const isBodyHub = kind === 'folder' && path === 'science/body';
+const isMythsHub = kind === 'folder' && path === 'science/myths';
 const bodySeries = isBodyHub ? allSeries.filter((item) => item.folder.startsWith('science/human-body/')) : [];
 
 if (kind === 'folder') {
@@ -151,7 +156,12 @@ if (kind === 'folder') {
     bodyMaterialsCount = bodyArticles.length + bodySeriesParts.length;
   }
 
+  if (isMythsHub || path === 'science') {
+    mythArticles = sortByDateDesc(allEntries.filter((e) => !e.data.draft && e.data.myth));
+  }
+
   if (path === 'science') {
+    if (mythArticles.length > 0) groups.myths = mythArticles;
     const bodyArticlesAndParts = allEntries.filter((e) =>
       !e.data.draft &&
       !isAbout(e.id) &&
@@ -175,6 +185,7 @@ if (kind === 'folder') {
         entries: series ? series.parts : sortByDateDesc(visible),
         maxDate: Math.max(...entries.map(e => e.data.date.getTime())),
         isBodyHubLink: path === 'science' && name === 'body',
+        isMythsHubLink: path === 'science' && name === 'myths',
         series,
         nestedSeries,
       };
@@ -196,6 +207,7 @@ for (const post of directEntries) {
 // Папка с about-<имя>.md получает русское имя из него
 const folderName = path.split('/').pop() || path;
 const title = entry ? entry.data.title : (folderAbout?.data.title.replace(/:\s*Об этой секции$/, '') ?? sectionTitle(folderName));
+const mythsHubDescription = 'Разборы того, что все знают, но что не подтвердилось: восемь стаканов воды, десять процентов мозга, сахар и гиперактивность, эффект Моцарта и другие. Каждая статья живёт в своей теме, а здесь они собраны вместе.';
 const bodyHubDescription = 'Научпоп о том, как устроено тело человека и как на него влияют условия вокруг: вес, холод, свет, высота и шум. Здесь собраны отдельные статьи и серия «Тело и среда».';
 const articleSections = entry ? getArticleSections(entry.id, seriesTitles) : [];
 // У раздела без вводного файла описывать нечем, кроме его же статей: три свежих заголовка
@@ -204,7 +216,9 @@ const newestTitles = sortByDateDesc([...directEntries, ...subGroups.flatMap((gro
   .slice(0, 3)
   .map((e) => `«${e.data.title}»`)
   .join(', ');
-const folderDescription = isBodyHub
+const folderDescription = isMythsHub
+  ? mythsHubDescription
+  : isBodyHub
   ? bodyHubDescription
   : folderAbout
     ? articleSummary(folderAbout, DESCRIPTION_LIMIT)
@@ -290,8 +304,13 @@ const courseQuiz = entry?.data.courseQuiz
         </div>
       )}
       {isBodyHub && <div class="content"><p>{bodyHubDescription}</p></div>}
+      {isMythsHub && <div class="content"><p>{mythsHubDescription}</p></div>}
 
-      {isBodyHub ? (
+      {isMythsHub ? (
+        <section class="section-block">
+          <PostList posts={mythArticles} />
+        </section>
+      ) : isBodyHub ? (
         <>
           <section class="section-block">
             <h2 class="section-heading">Тело человека</h2>
@@ -338,7 +357,14 @@ const courseQuiz = entry?.data.courseQuiz
                   ))}
                 </div>
               )}
-              {group.isBodyHubLink ? (
+              {group.isMythsHubLink ? (
+                <div class="post-list">
+                  <div class="post-list-item">
+                    <h3 class="post-title"><a class="post-title-link" href={`${BASE}blog/science/myths/`}>Все разборы мифов</a></h3>
+                    <p class="summary">{mythArticles.length} {plural(mythArticles.length, 'статья', 'статьи', 'статей')} из разных тем.</p>
+                  </div>
+                </div>
+              ) : group.isBodyHubLink ? (
                 <div class="post-list">
                   <div class="post-list-item">
                     <h3 class="post-title"><a class="post-title-link" href={`${BASE}blog/science/body/`}>Все материалы о теле</a></h3>

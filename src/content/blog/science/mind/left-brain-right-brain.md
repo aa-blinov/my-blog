@@ -3,6 +3,7 @@ title: "Бывают ли левополушарные и правополуша
 summary: "Что нашёл нобелевский лауреат Роджер Сперри у пациентов с рассечённым мозгом, почему он сам предупреждал о мифе про левополушарных и правополушарных, что показали сканы тысячи мозгов и сколько учителей до сих пор в это верят."
 date: 2026-12-04T20:00:00Z
 draft: false
+myth: true
 ---
 
 8 декабря 1981 года в Стокгольме читали Нобелевскую лекцию Роджера Сперри. Читал её не он: Сперри был болен, и текст зачитал профессор Давид Оттосон<span class="ref-run"><a class="ref" href="https://www.nobelprize.org/prizes/medicine/1981/sperry/lecture/" data-tip="Сперри, Some Effects of Disconnecting the Cerebral Hemispheres, Нобелевская лекция, 1981" aria-label="Источник 1: Сперри, Some Effects of Disconnecting the Cerebral Hemispheres, Нобелевская лекция, 1981">[1]</a></span>. Есть в этой лекции абзац, который стоит прочитать. Растущая волна полупопулярных рассуждений о функциях «левого мозга» и «правого мозга», писал Сперри, требует осторожности. С идеей деления по левой и правой стороне очень легко дать себе волю. А в нормальном состоянии оба полушария, по-видимому, работают тесно, как одно целое, и одно не включается, пока другое простаивает<span class="ref-run"><a class="ref" href="https://www.nobelprize.org/prizes/medicine/1981/sperry/lecture/" data-tip="Сперри, Some Effects of Disconnecting the Cerebral Hemispheres, Нобелевская лекция, 1981" aria-label="Источник 1: Сперри, Some Effects of Disconnecting the Cerebral Hemispheres, Нобелевская лекция, 1981">[1]</a></span>.
