@@ -247,7 +247,7 @@ out of the texts on his own.
 
 ## Evidence on Hand
 
-- 235 Markdown files in `src/content/blog/`, including the nine-part series
+- 240 Markdown files in `src/content/blog/`, including the nine-part series
   about how the agent is put together (`dev/agent/`), the popular science long
   reads (`science/`), the project posts (`projects/`) and the essays about
   language models (`ai/`).

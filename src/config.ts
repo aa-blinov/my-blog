@@ -29,6 +29,7 @@ export const SECTION_TITLES: Record<string, string> = {
   environment: 'Тело в разных условиях',
   animals: 'Животные',
   tech: 'Техника',
+  physics: 'Физика вокруг',
   mind: 'Психика',
   'mental-health': 'Психическое здоровье',
   myths: 'Мифы',
