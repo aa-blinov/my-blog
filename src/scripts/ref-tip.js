@@ -58,11 +58,11 @@
     tip.hidden = true;
   };
 
-  const refOf = (e) => e.target.closest?.(".content a.ref[data-tip], .flavor-btn[data-tip]");
+  const refOf = (e) => e.target.closest?.(".content a.ref[data-tip], .flavor-btn[data-tip], .activity-month[data-tip]");
   if (canHover) {
     document.addEventListener("mouseover", (e) => { const a = refOf(e); if (a && a !== current) show(a); });
     document.addEventListener("mouseout", (e) => {
-      if (refOf(e) && !e.relatedTarget?.closest?.(".content a.ref, .flavor-btn") && document.activeElement !== current) hide();
+      if (refOf(e) && !e.relatedTarget?.closest?.(".content a.ref, .flavor-btn, .activity-month") && document.activeElement !== current) hide();
     });
   } else {
     // На таче фокус ставится уже после отпускания пальца, поэтому флаг снимаем на клике, а не по таймеру
@@ -74,6 +74,11 @@
       if (!a) { hide(); return; }
       // Тап по банке сразу выбирает её: подсказку с именем на таче не показываем
       if (a.classList.contains("flavor-btn")) { hide(); return; }
+      // Месяц гистограммы не открывает ничего: тап просто показывает число статей
+      if (a.classList.contains("activity-month")) {
+        if (a === current) hide(); else show(a);
+        return;
+      }
       if (a === current) return; // второй тап: обычный переход по ссылке
       e.preventDefault();
       show(a);

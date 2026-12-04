@@ -27,6 +27,8 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
 // Страница 404 отдаётся по любому неверному адресу, своего адреса у неё нет: канонический /404/
 // вёл в никуда и выдавал её поисковику за обычную страницу
 const isNotFound = /\/404\/?$/.test(Astro.url.pathname);
+// Случайная статья сразу уходит на статью: её просмотр был бы вторым просмотром той же сессии
+const isRandom = /\/random\/?$/.test(Astro.url.pathname);
 const ogImageUrl = new URL(ogImage ?? `${BASE}og/default.png`, SITE.url).href;
 const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'website';
 ---
@@ -76,8 +78,12 @@ const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'webs
       })();
     </script>
   </head>
-  <body data-count-view={isNotFound ? undefined : ''} data-view-article={viewArticle}>
+  <body data-count-view={isNotFound || isRandom ? undefined : ''} data-view-article={viewArticle}>
     <a href="#main" class="skip-link">к содержанию</a>
+    {/* Прогресс чтения: линия у самого верха экрана, живёт только на статьях */}
+    {viewArticle && (
+      <div class="read-progress" aria-hidden="true"><span class="read-progress-fill"></span></div>
+    )}
     <div class="app-layout">
       <NavBar hasAbout={hasAbout} hasNotes={hasNotes} />
       <main id="main">
@@ -90,6 +96,7 @@ const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'webs
       import '../scripts/theme.js';
       import '../scripts/ref-tip.js';
       import '../scripts/views';
+      import '../scripts/read-progress';
     </script>
   </body>
 </html>

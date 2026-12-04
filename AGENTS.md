@@ -41,6 +41,8 @@ because journals and news sites answer scripts that way.
 | `src/pages/blog/[...path].astro` | One route for every article and every folder. Both come out of the same template. |
 | `src/pages/blog/index.astro` | The archive: a topic tree (sections, series, science subfolders) above a year-and-month chronology. |
 | `src/pages/search.astro`, `search-index.json.ts` | The search page and the full-text index it downloads on the first query. |
+| `src/pages/random.astro` | The random-article page: picks a published article and replaces the address; out of the sitemap. |
+| `src/scripts/read-progress.js` | The reading-progress line on article pages; does nothing when the element is absent. |
 | `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro`, `Questionnaire.astro` | The interactive blocks and their browser-side controllers. |
 | `src/data/` | The data behind those blocks, one file per block, with a registry per kind. |
 | `src/scripts/theme.js` | The font size, the can picker for the accent, the copy buttons, the Mermaid rendering, which imports Mermaid only when a page has a diagram. |

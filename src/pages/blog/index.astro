@@ -2,8 +2,8 @@
 import { getCollection } from 'astro:content';
 import ChronologyList from '../../components/ChronologyList.astro';
 import Layout from '../../layouts/Layout.astro';
-import { BASE, sectionPagePath, sectionTitle } from '../../config';
-import { formatDate, sortByDateDesc } from '../../utils/date';
+import { BASE, SECTION_FLAVOR, sectionPagePath, sectionTitle } from '../../config';
+import { formatDate, plural, sortByDateDesc } from '../../utils/date';
 import { getSeries, isAbout } from '../../utils/series';
 
 const entries = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
@@ -38,6 +38,45 @@ const years = [...byYear].map(([year, posts]) => {
   });
   return { year, months };
 });
+
+// Гистограмма публикаций: месяцы от первой статьи до текущего включительно, пустые месяцы
+// видны как пропуски. Ритм выпуска читается глазом за секунду, а одним зелёным он не показывается
+const activityCounts = new Map<string, number>();
+for (const entry of entries) {
+  const key = formatDate(entry.data.date).slice(0, 7);
+  activityCounts.set(key, (activityCounts.get(key) ?? 0) + 1);
+}
+const thisMonth = formatDate(new Date()).slice(0, 7);
+const monthKeys = [...activityCounts.keys(), thisMonth].sort();
+const firstMonth = monthKeys[0];
+const lastMonth = monthKeys[monthKeys.length - 1];
+const peakCount = Math.max(1, ...activityCounts.values());
+const genitiveMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const monthStamp = (key: string) => Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+const activity: { key: string; count: number; level: number; tip: string }[] = [];
+{
+  let [y, m] = firstMonth.split('-').map(Number);
+  const [lastY, lastM] = lastMonth.split('-').map(Number);
+  while (y < lastY || (y === lastY && m <= lastM)) {
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    const count = activityCounts.get(key) ?? 0;
+    activity.push({
+      key,
+      count,
+      // Пустой месяц остаётся без столбца; один выпуск не сливаётся с линией подложки
+      level: count > 0 ? Math.max(4, Math.round((count / peakCount) * 100)) : 0,
+      tip: `${monthName.format(monthStamp(key))} ${y} · ${count} ${plural(count, 'статья', 'статьи', 'статей')}`,
+    });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+}
+const sameYear = firstMonth.slice(0, 4) === lastMonth.slice(0, 4);
+const genitive = (key: string) => genitiveMonth.format(monthStamp(key)).replace(/^\d+\s*/, '');
+// «225 статей · с марта по декабрь 2026» внутри одного года, с годами на краях между ними.
+// После «по» именительный, поэтому правый край берётся из monthName, а не из падежного формата
+const fromMonth = sameYear ? genitive(firstMonth) : `${genitive(firstMonth)} ${firstMonth.slice(0, 4)}`;
+const activityCaption = `${entries.length} ${plural(entries.length, 'статья', 'статьи', 'статей')} · с ${fromMonth} по ${monthName.format(monthStamp(lastMonth))} ${lastMonth.slice(0, 4)}`;
 ---
 
 <Layout title="Архив статей">
@@ -45,6 +84,23 @@ const years = [...byYear].map(([year, posts]) => {
     <div class="entry-header">
       <h1>Архив статей</h1>
     </div>
+
+    {activity.length > 1 && (
+      <figure class="activity">
+        <div class="activity-bars" role="img" aria-label={activityCaption}>
+          {activity.map((m) => (
+            <span
+              class="activity-month"
+              data-tip={m.count > 0 ? m.tip : undefined}
+              style={`--level: ${m.level}`}
+            >
+              <span class="activity-bar" aria-hidden="true"></span>
+            </span>
+          ))}
+        </div>
+        <figcaption class="activity-caption">{activityCaption}</figcaption>
+      </figure>
+    )}
 
     {sections.length > 0 && <section aria-labelledby="archive-topics-heading">
       <div class="archive-topics-header">
@@ -54,7 +110,10 @@ const years = [...byYear].map(([year, posts]) => {
       <ul class="section-tags archive-topic-tree archive-topic-branches" aria-label="Темы, подразделы и серии" role="list">
         {sections.map(([name, posts]) => (
           <li id={`section-${name}`}>
-            <a href={`${BASE}blog/${name}/`}>{sectionTitle(name)} <span class="tag-count">{posts.length}</span></a>
+            <a href={`${BASE}blog/${name}/`}>
+              {SECTION_FLAVOR[name] && <span class="topic-dot" aria-hidden="true" data-flavor={SECTION_FLAVOR[name]}></span>}
+              {sectionTitle(name)} <span class="tag-count">{posts.length}</span>
+            </a>
             {hasChildren(name) && <ul class="section-tags archive-topic-children archive-topic-branches" role="list">
               {seriesUnder(name).map((item) => (
                 <li class="archive-series"><a href={`${BASE}blog/${item.folder}/`}>{item.kind === 'course' ? 'Курс' : 'Серия'} «{item.title}»</a></li>
@@ -103,6 +162,58 @@ const years = [...byYear].map(([year, posts]) => {
 </Layout>
 
 <style>
+  /* Активность публикаций: столбец на месяц, высота по числу статей.
+     Подложка одна, столбцы в тоне меты; наведение подсвечивает месяц акцентом */
+  .activity {
+    margin: 0 0 var(--app-spacing-xl);
+  }
+
+  .activity-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: var(--app-spacing-3xl);
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+
+  .activity-month {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .activity-bar {
+    display: block;
+    width: 100%;
+    height: calc(var(--level) * 1%);
+    background: var(--pico-muted-color);
+    transition: background-color var(--app-transition);
+  }
+
+  /* Пустой месяц столбца не получает: без data-tip остаётся только линия подложки */
+  .activity-month[data-tip] .activity-bar {
+    min-height: 2px;
+  }
+
+  .activity-month:hover .activity-bar,
+  .activity-month:focus-within .activity-bar {
+    background: var(--pico-primary);
+  }
+
+  .activity-caption {
+    margin-top: var(--app-spacing-sm);
+    color: var(--pico-muted-color);
+    font-size: var(--app-font-control);
+  }
+
+  .archive-topic-tree .topic-dot {
+    /* Квадрат метки сидит на базовой линии текста, а не в центре строки */
+    transform: translateY(0.05em);
+  }
+
   .archive-topic-tree li,
   .archive-month h3 {
     scroll-margin-top: var(--app-scroll-offset);

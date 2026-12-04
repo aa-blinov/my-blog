@@ -15,9 +15,11 @@ interface Props {
   groupSeries?: boolean;
   /** Сколько строк видно сразу; остальные получают hidden, и лента их раскрывает по кнопке */
   limit?: number;
+  /** Первая строка получает display-кегль: свежая статья читается как герой ленты */
+  lead?: boolean;
 }
 
-const { posts, showDetails = false, showCategory = false, seriesTitles = {}, courseFolders = new Set<string>(), groupSeries = false, limit } = Astro.props;
+const { posts, showDetails = false, showCategory = false, seriesTitles = {}, courseFolders = new Set<string>(), groupSeries = false, limit, lead = false } = Astro.props;
 
 type Row = { kind: 'post'; entry: BlogEntry } | { kind: 'series' | 'course'; folder: string; parts: BlogEntry[] };
 const folderOf = (entry: BlogEntry) => entry.id.slice(0, entry.id.lastIndexOf('/'));
@@ -77,7 +79,7 @@ function categoryLabel(entry: BlogEntry): string {
 {posts.length > 0 ? (
   <ul class:list={['chronology-list', { 'chronology-list--details': showDetails }]} role="list">
     {rows.map((row, index) => row.kind === 'post' ? (
-      <li data-topic={topicOf(row)} data-count="1" hidden={limit !== undefined && index >= limit}>
+      <li class:list={{ 'chronology-lead': lead && index === 0 }} data-topic={topicOf(row)} data-count="1" hidden={limit !== undefined && index >= limit}>
         <a class="post-title-link chronology-link" href={`${BASE}blog/${row.entry.id}/`}>
           <span><span class="chronology-title">{row.entry.data.title}</span>{showDetails && !showCategory && row.entry.id.startsWith('projects/') && <> <span class="chronology-kind">Проект</span></>}</span>
           <time datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
@@ -92,14 +94,14 @@ function categoryLabel(entry: BlogEntry): string {
         </a>
       </li>
     ) : row.kind === 'course' ? (
-      <li data-topic={topicOf(row)} data-count={row.parts.length} hidden={limit !== undefined && index >= limit}>
+      <li class:list={{ 'chronology-lead': lead && index === 0 }} data-topic={topicOf(row)} data-count={row.parts.length} hidden={limit !== undefined && index >= limit}>
         <a class="post-title-link chronology-link" href={`${BASE}blog/${row.folder}/`}>
           <span class="chronology-title">Курс «{seriesTitles[row.folder]}»</span>
           <time datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
         </a>
       </li>
     ) : (
-      <li class="chronology-group" data-topic={topicOf(row)} data-count={row.parts.length} hidden={limit !== undefined && index >= limit}>
+      <li class:list={{ 'chronology-group': true, 'chronology-lead': lead && index === 0 }} data-topic={topicOf(row)} data-count={row.parts.length} hidden={limit !== undefined && index >= limit}>
         <details>
           <summary class="chronology-link">
             <span class="chronology-group-head">
@@ -146,7 +148,37 @@ function categoryLabel(entry: BlogEntry): string {
     column-gap: var(--app-spacing);
     row-gap: var(--app-spacing-xs);
     padding-block: var(--app-spacing-sm);
+    /* Подложка при наведении уходит за текст в обе стороны, но в пределах отступа колонки:
+       отрицательный margin возвращает буквы на прежнее место */
+    padding-inline: var(--app-spacing-md);
+    margin-inline: calc(-1 * var(--app-spacing-md));
     color: inherit;
+    transition: background-color var(--app-transition);
+  }
+
+  /* Строка под курсором или в фокусе получает тональную подложку второго уровня.
+     Не карточка и не рамка: заливка живёт только в состоянии, покоя у строки нет */
+  .chronology-list a:is(:hover, :focus-visible),
+  .chronology-list summary:is(:hover, :focus-visible) {
+    background-color: var(--pico-code-background-color);
+  }
+
+  /* Свежая статья ленты: заголовок display-кеглем, строка читается как герой,
+     остальная лента ниже остаётся списком того же веса */
+  .chronology-lead {
+    margin-bottom: var(--app-spacing-md);
+  }
+
+  .chronology-lead .chronology-title {
+    font-size: 2em;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  @media (max-width: 991px) {
+    .chronology-lead .chronology-title {
+      font-size: 1.6em;
+    }
   }
 
   .chronology-list--details a,

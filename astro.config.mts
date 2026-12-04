@@ -66,7 +66,12 @@ export default defineConfig({
   site: SITE.url,
   base: '/',
   output: 'static',
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // Страница случайной статьи ведёт редиректом и не должна попадать в карту сайтов
+      filter: (page) => !page.endsWith('/random/'),
+    }),
+  ],
   vite: {
     build: {
       // Mermaid (и его elk с cytoscape) — ленивые чанки: браузер тянет их только на страницах

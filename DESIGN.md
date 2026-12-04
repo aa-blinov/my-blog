@@ -183,6 +183,12 @@ type stay. The default is the Original green. Black is not offered: at
 colour dots with no borders — the dark popup carries even the light cans —
 and only the poured can wears a thin ring.
 
+The same tokens carry the topic squares: `SECTION_FLAVOR` in `src/config.ts`
+maps a section to a flavour, and the archive tree and the feed filter paint
+a small square from it. This is the data-category use of the palette — one
+green cannot tell five topics apart — and the square is fixed to the topic,
+never to the poured can. A section without an entry gets no square.
+
 ### Neutral, the night theme
 
 - **Night** (`#13171f`): the page.
@@ -325,13 +331,37 @@ thumb is 4px round, which is a rectangle with soft ends.
 
 ### Top navigation
 
-The home, archive, search, notes and about links use the same type size and
+The home, archive, search, random, notes and about links use the same type size and
 weight. They form a left-aligned group that wraps with compact gaps when space
 runs out. The current page uses square brackets in the accent, Monster Green
 by default. The reading settings open from the icon at the upper right:
 font size and a lineup of cans for the accent. Each can
 carries its English name — `Monster Khaos`, `Monster Mango Loco` — in the
 shared tooltip on hover and on keyboard focus.
+
+The random link leads to `/random/`, a page that picks a published article
+and replaces the address with it, so the back button returns where the reader
+came from. Without JavaScript the page offers the archive instead. It stays
+out of the sitemap.
+
+### The reading progress
+
+Article pages carry a 2px line pinned to the top edge of the viewport, filled
+with the accent from the left in proportion to the scroll depth. It has no
+track: an unfilled line is invisible, and a page too short to scroll shows no
+line at all. `src/scripts/read-progress.js` moves it on `requestAnimationFrame`
+and only when the element exists, so every other page pays nothing for it.
+
+### The activity histogram
+
+The archive opens with a bar per month from the first publication to the
+current one, including the empty months as gaps: height is the article count
+of the month against the peak month, the fill is the muted border colour and
+a month under the pointer turns accent. The caption under the bars gives the
+total and the range in words. The bars carry the month and the count in the
+shared tooltip, and the whole figure is one labelled image for a screen
+reader. It is a picture of the chronology below, not a control: it does not
+link, filter or sort.
 
 ### Search
 
@@ -371,12 +401,22 @@ in the archive.
 The home page opens with a short introduction, followed by the chronological
 feed under its main heading, «Статьи». A row
 is the archive row with details: the title, the day and month at the right,
-the topic path, the summary and the reading time. The rows carry no rules;
-their spacing gives the rhythm, as in the archive.
+the topic path, the summary and the reading time. The first row of the feed
+is the lead: its title is set at the display size, so the freshest article
+reads as the hero of the page while the rest of the feed stays a list of the
+same weight. After a topic filter the lead follows the filter: the newest
+article of the chosen topic takes the display size. The rows carry no rules;
+their spacing gives the rhythm, as in the archive. Under the pointer or in
+the keyboard focus a row lays a Night Code fill under itself; the fill lives
+only in the state, a resting row has no frame and no fill.
 
 The topic filter above the feed borrows the header idiom: each topic in
 square brackets with its count, the current one with its brackets in the
-accent and its name in the ink, the others muted. No pills, no fills. On a
+accent and its name in the ink, the others muted. A topic with an entry in
+`SECTION_FLAVOR` carries its own colour square before the bracket: the
+flavour palette as data, because one green cannot tell five topics apart.
+The square is fixed to the topic and never moves with the poured can. No
+pills, no fills. On a
 phone the row stays one line and scrolls sideways inside itself; the next
 topic shows half-cut and invites the gesture.
 
@@ -399,7 +439,10 @@ Article counts use the existing date and reading-time line below the title.
 ### Section labels and topic grouping
 
 The five active top-level labels are `ИИ`, `Разработка`, `Научпоп`, `Личное`
-and `Проекты`. The AI section describes model capabilities, use and impact;
+and `Проекты`. Each of them carries a topic square from `SECTION_FLAVOR`
+before its name, in the archive tree and in the feed filter alike; the square
+is data, so it never reacts to hover, focus or the poured can. The AI
+section describes model capabilities, use and impact;
 the development section describes implementation, architecture and tools.
 Within popular science, the `Тело` hub groups the human-body articles and the
 series `Тело и среда` under `/blog/science/body/`. Its two lists stay distinct,

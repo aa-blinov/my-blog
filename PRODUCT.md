@@ -88,7 +88,11 @@ opinion and the guideline are kept apart.
 
 Present now, confirmed by the code:
 
-- The header links to the home page, archive, search, notes and about page in that order.
+- The header links to the home page, archive, search, random article, notes and about page in that order.
+  The random link opens `/random/`, which picks a published article and
+  replaces the address, so the back button returns to the previous page;
+  without JavaScript the page offers the archive, and it is excluded from
+  the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
   head, appears only once a note is published: an empty feed in the menu reads
   as an abandoned site.
@@ -124,19 +128,26 @@ Present now, confirmed by the code:
   text as well as of the marks.
 - The home page is a feed under a short introduction. The feed lists every
   article newest first, ten rows at a time with a «Показать ещё» button, each
-  row with its topic path, summary, date and reading time. Parts of one series
+  row with its topic path, summary, date and reading time. The first row is
+  the lead: its title is set at the display size, and after a topic filter the
+  newest article of that topic takes the lead. A row under the pointer or in
+  the keyboard focus gets a Night Code fill. Parts of one series
   published within a week of each other collapse into one row that unfolds
   into the parts in order. A series enters the public home feed automatically
   when a numbered part is published. Publish its `about-<folder>.md` with the
   first part so the feed uses the series title. Mark both with `draft: false`.
   Above the feed, a row of topics in the bracket idiom of
-  the header, «[все 126] [научпоп 57] …», filters the feed in place and
+  the header, «[все 126] [научпоп 57] …», each topic with a section of its
+  own colour from `SECTION_FLAVOR` before the bracket, filters the feed in place and
   writes the topic into the address (`?topic=science`), so a filtered feed can
   be shared; on a phone the row scrolls sideways in one line. Without
   JavaScript the topics are links to the section pages and the first ten rows
   show, with a link to the full list by date. The latest notes follow once
   notes are published. A hand-picked «start here» list was tried and removed: placed under
-  the feed nobody reached it, and the topic filter answers the same question. The archive at `/blog/` groups
+  the feed nobody reached it, and the topic filter answers the same question. The archive at `/blog/` opens with an
+  activity histogram: one bar per month from the first publication to the
+  current one, empty months included, with the count in the shared tooltip and
+  a caption of totals; it is a picture of the chronology, not a control. It then groups
   articles by year and month, newest first, shows the topic path below each title and
   links to the months, topic pages, subtopics and article series in a hierarchy,
   with a shortcut from the topics to the chronological list. Each
@@ -154,7 +165,9 @@ Present now, confirmed by the code:
   seasons, heat, static) and the «Тело и среда» series. Myth debunks stay in
   their topics and are also collected on `/blog/science/myths/`, by the
   `myth: true` flag.
-- The table of contents in long articles starts closed. Up to three related
+- The table of contents in long articles starts closed. Article pages carry a
+  2px reading-progress line at the top edge of the viewport, filled by
+  scroll depth; pages too short to scroll show no line. Up to three related
   articles appear after the text. Author details and site links stay
   in the shared footer rather than repeating after every article.
 - Code blocks with a copy button, Mermaid diagrams with a toggle back to the

@@ -5,7 +5,7 @@ import NoteList from '../components/NoteList.astro';
 import Arrow from '../components/Arrow.astro';
 import { getCollection, render } from 'astro:content';
 import { sortByDateDesc } from '../utils/date';
-import { BASE, sectionTitle } from '../config';
+import { BASE, SECTION_FLAVOR, sectionTitle } from '../config';
 import { getAllSeries, isAbout, seriesOf } from '../utils/series';
 
 const pages = (await getCollection('pages')).filter((e) => !e.data.draft);
@@ -54,11 +54,11 @@ if (homeEntry) {
     <ul class="feed-topics" role="list" aria-label="Темы ленты">
       <li><a href={`${BASE}blog/`} data-filter="all" aria-current="true"><span class="nav-bracket" aria-hidden="true">[</span>все <span class="feed-count">{articles.length}</span><span class="nav-bracket" aria-hidden="true">]</span></a></li>
       {topSections.map((s) => (
-        <li><a href={`${BASE}blog/${s.slug}/`} data-filter={s.slug}><span class="nav-bracket" aria-hidden="true">[</span>{s.title.toLowerCase()} <span class="feed-count">{s.count}</span><span class="nav-bracket" aria-hidden="true">]</span></a></li>
+        <li><a href={`${BASE}blog/${s.slug}/`} data-filter={s.slug}>{SECTION_FLAVOR[s.slug] && <span class="topic-dot" aria-hidden="true" data-flavor={SECTION_FLAVOR[s.slug]}></span>}<span class="nav-bracket" aria-hidden="true">[</span>{s.title.toLowerCase()} <span class="feed-count">{s.count}</span><span class="nav-bracket" aria-hidden="true">]</span></a></li>
       ))}
     </ul>
     <p class="feed-status needs-js sr-only" role="status" aria-live="polite"></p>
-    <ChronologyList posts={posts} showDetails showCategory groupSeries limit={FEED_PAGE} seriesTitles={seriesTitles} courseFolders={courseFolders} />
+    <ChronologyList posts={posts} showDetails showCategory groupSeries limit={FEED_PAGE} seriesTitles={seriesTitles} courseFolders={courseFolders} lead />
     <p class="feed-more">
       <button type="button" class="feed-more-button needs-js">Показать ещё</button>
       <a href={`${BASE}blog/`} class="post-title-link all-articles-link">Все статьи по датам <Arrow /></a>
@@ -97,6 +97,9 @@ if (homeEntry) {
       const visible = matching();
       rows.forEach((row) => { row.hidden = true; });
       visible.slice(0, shown).forEach((row) => { row.hidden = false; });
+      // Герой ленты — первая видимая строка: после фильтра по теме лидирует свежая статья этой темы
+      rows.forEach((row) => row.classList.remove('chronology-lead'));
+      visible[0]?.classList.add('chronology-lead');
       filters.forEach((a) => (a.dataset.filter === topic ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
       more.hidden = visible.length <= shown;
       // Считаем статьи, а не строки: свёрнутая серия это одна строка и несколько статей,
