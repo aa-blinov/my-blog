@@ -17,6 +17,7 @@ npm run check    # astro check: types and templates
 npm run build    # the static site into dist/
 npm run check:links     # internal links and #anchors of dist/, fails on any miss
 npm run check:external  # external links, writes link-report.md, fails on 404/410/dead domain
+python3 -m venv .venv && .venv/bin/pip install -r scripts/humanizer-requirements.txt  # once: deps of the humanizer-ru scanner; run its scan.py with .venv/bin/python
 npm run preview  # serve dist/
 ```
 
