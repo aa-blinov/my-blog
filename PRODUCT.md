@@ -74,6 +74,9 @@ opinion and the guideline are kept apart.
 - Stack: Astro 7 with the content layer and the glob loader, Pico CSS, JetBrains
   Mono for interface and code, Literata for article prose, Shiki for the code,
   Mermaid for the diagrams, rendered in the browser by `src/scripts/theme.js`.
+  A bar chart is written as a Mermaid `xychart-beta` block and drawn by the same
+  script as plain HTML rows (`src/utils/bar-chart.ts`): label, bar in the
+  accent, the number at the end, always from zero.
   A static build, deployed to GitHub Pages by GitHub Actions on Node 22, with
   an `astro check` step before the build.
 - Publication: the author writes in an editor, commits and pushes, and the

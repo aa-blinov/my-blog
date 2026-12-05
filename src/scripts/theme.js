@@ -1,3 +1,5 @@
+import { chartHtml } from '../utils/bar-chart';
+
 
 (() => {
   const root = document.documentElement;
@@ -127,6 +129,12 @@
 
   // === Mermaid Logic ===
   const renderMermaid = async () => {
+    // Столбчатые графики рисуем своим HTML, Mermaid остаётся для схем
+    document.querySelectorAll('pre[data-language="mermaid"], .language-mermaid').forEach((el) => {
+      const html = chartHtml(el.textContent || '');
+      if (html) el.replaceWith(document.createRange().createContextualFragment(html));
+    });
+
     const mermaidPres = document.querySelectorAll('pre[data-language="mermaid"], .language-mermaid');
     if (mermaidPres.length === 0) return;
 
