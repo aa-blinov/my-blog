@@ -246,6 +246,149 @@ main:focus {
   transform-origin: left center;
 }
 
+/* --- Random pour: банка наклоняется и наливает стакан цветом текущей банки.
+       Плоско, без теней и градиентов: струя и наполнение — сплошной акцент.
+       reduced-motion гасится общим правилом выше, задержка ухода — в скриптах --- */
+.random-pour {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--app-z-navbar) + 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-spacing);
+  background-color: var(--pico-background-color);
+}
+.random-pour[hidden] {
+  display: none;
+}
+.random-pour-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-spacing);
+  padding-block: var(--app-spacing-xl);
+}
+.rp-stage {
+  position: relative;
+  width: 180px;
+  height: 216px;
+}
+.rp-can {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: 60px;
+  height: 86px;
+  background-color: var(--pico-code-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 6px;
+  transform-origin: 82% 12%;
+}
+.rp-can-rim {
+  position: absolute;
+  top: -7px;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  border-radius: 2px;
+  background-color: var(--pico-muted-color);
+}
+.rp-claw {
+  position: absolute;
+  inset: 18px 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.rp-claw i {
+  width: 7px;
+  height: 44px;
+  background-color: var(--pico-primary);
+  transform: skewX(-12deg);
+  border-radius: 1px;
+}
+.rp-stream {
+  position: absolute;
+  top: 82px;
+  left: 86px;
+  width: 7px;
+  height: 60px;
+  border-radius: 0 0 4px 4px;
+  background-color: var(--pico-primary);
+  transform: scaleY(0);
+  transform-origin: top center;
+}
+.rp-glass {
+  position: absolute;
+  bottom: 0;
+  left: 42px;
+  width: 98px;
+  height: 92px;
+  border: 2px solid var(--pico-muted-color);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+.rp-fill {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 0;
+  background-color: var(--pico-primary);
+}
+.rp-fill i {
+  position: absolute;
+  bottom: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--pico-background-color);
+  opacity: 0.75;
+}
+.rp-fill i:nth-child(1) { left: 22%; }
+.rp-fill i:nth-child(2) { left: 48%; }
+.rp-fill i:nth-child(3) { left: 72%; }
+.rp-text {
+  margin: 0;
+  font-size: var(--app-font-sm);
+  color: var(--pico-muted-color);
+}
+.is-pouring .rp-can {
+  animation: rp-tilt 1s ease forwards;
+}
+.is-pouring .rp-stream {
+  animation: rp-stream 1s ease forwards;
+}
+.is-pouring .rp-fill {
+  animation: rp-fill 1s ease forwards;
+}
+.is-pouring .rp-fill i {
+  animation: rp-rise 1s ease-in infinite;
+}
+.is-pouring .rp-fill i:nth-child(2) { animation-delay: 0.25s; }
+.is-pouring .rp-fill i:nth-child(3) { animation-delay: 0.5s; }
+@keyframes rp-tilt {
+  0% { transform: rotate(0) translate(0, 0); }
+  25%, 80% { transform: rotate(-28deg) translate(-8px, 8px); }
+  100% { transform: rotate(-28deg) translate(-8px, 8px); }
+}
+@keyframes rp-stream {
+  0%, 12% { transform: scaleY(0); opacity: 0; }
+  22% { transform: scaleY(1); opacity: 1; }
+  90%, 100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes rp-fill {
+  0%, 15% { height: 0; }
+  90%, 100% { height: 86%; }
+}
+@keyframes rp-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: 0.75; }
+  100% { transform: translateY(-46px); opacity: 0; }
+}
+
 /* --- Keyboard focus: one green ring for everything interactive (The Flat Rule: outline, not glow) --- */
 :focus-visible {
   outline: 2px solid var(--pico-primary);

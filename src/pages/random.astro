@@ -1,11 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import RandomPour from '../components/RandomPour.astro';
 import { getCollection } from 'astro:content';
 import { isAbout } from '../utils/series';
 import { BASE } from '../config';
 
-// Один список путей на страницу: скрипт в head выбирает случайный и уходит сразу,
-// не дожидаясь отрисовки. Пустых путей не бывает: статья одна всегда есть
+// Один список путей на страницу: скрипт ниже выбирает случайный и уходит,
+// дав сцене наливания секунду доиграть. Пустых путей не бывает: статья одна всегда есть
 const articles = await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id));
 const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
 ---
@@ -15,9 +16,10 @@ const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
     <div class="entry-header">
       <h1>Случайная статья</h1>
     </div>
+    <RandomPour />
     <div class="content">
       <p>
-        Открываю случайную статью. Если ничего не происходит,
+        Если ничего не происходит,
         <a href={`${BASE}blog/`}>вот архив по датам</a>.
       </p>
       <noscript>
@@ -26,7 +28,8 @@ const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
     </div>
   </article>
   <script is:inline define:vars={{ paths }}>
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pick = paths[Math.floor(Math.random() * paths.length)];
-    if (pick) location.replace(pick);
+    if (pick) window.setTimeout(() => location.replace(pick), reduce ? 0 : 1050);
   </script>
 </Layout>
