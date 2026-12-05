@@ -91,10 +91,12 @@ Present now, confirmed by the code:
 - The header links to the home page, archive, search, random article, notes and about page in that order.
   The random link opens `/random/`, which picks a published article and
   replaces the address, so the back button returns to the previous page;
-  the page plays a one-second pour: the can tilts and fills the glass
-  in the current accent flavour, with a synthesised can-opening and pouring
-  sound (Web Audio, no files; silent where the browser blocks it and under
-  reduced motion), then it leaves; without JavaScript
+  the click plays a one-second pour on an overlay: the can tilts and fills the
+  glass in the can colours of the current accent flavour, with a synthesised
+  can-opening and pouring sound (Web Audio, no files; started inside the click
+  so every browser allows it; silent under reduced motion), then it goes to
+  `/random/`, which leaves at once. Opened by address or in a new tab, `/random/`
+  plays the same scene silently, then it leaves; without JavaScript
   the page offers the archive, and it is excluded from
   the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
