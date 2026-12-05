@@ -272,6 +272,7 @@ main:focus {
 }
 .rp-stage {
   position: relative;
+  margin-top: 64px;
   width: 180px;
   height: 216px;
 }
@@ -366,10 +367,10 @@ main:focus {
 }
 .rp-stream {
   position: absolute;
-  top: 82px;
-  left: 86px;
+  top: 16px;
+  left: 88px;
   width: 7px;
-  height: 60px;
+  height: 176px;
   border-radius: 0 0 4px 4px;
   background-color: var(--pico-primary);
   transform: scaleY(0);
@@ -411,32 +412,52 @@ main:focus {
   color: var(--pico-muted-color);
 }
 .is-pouring .rp-can {
-  animation: rp-tilt 1s ease forwards;
+  animation: rp-tilt 1s cubic-bezier(0.45, 0, 0.2, 1) forwards;
 }
 .is-pouring .rp-stream {
-  animation: rp-stream 1s ease forwards;
+  animation: rp-stream 1s ease-in-out forwards;
 }
 .is-pouring .rp-fill {
-  animation: rp-fill 1s ease forwards;
+  animation: rp-fill 1s cubic-bezier(0.3, 0.1, 0.4, 1) forwards;
+}
+.is-pouring .rp-fill::before {
+  animation: rp-wave 0.5s ease-in-out infinite alternate;
 }
 .is-pouring .rp-fill i {
-  animation: rp-rise 1s ease-in infinite;
+  animation: rp-rise 0.9s ease-in infinite;
 }
 .is-pouring .rp-fill i:nth-child(2) { animation-delay: 0.25s; }
 .is-pouring .rp-fill i:nth-child(3) { animation-delay: 0.5s; }
+/* Волна на поверхности: эллипс над заливкой, чтобы уровень не был линейкой */
+.rp-fill::before {
+  content: '';
+  position: absolute;
+  inset-inline: -10%;
+  top: -5px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--pico-primary);
+}
 @keyframes rp-tilt {
-  0% { transform: rotate(0) translate(0, 0); }
-  25%, 80% { transform: rotate(-28deg) translate(-8px, 8px); }
-  100% { transform: rotate(-28deg) translate(-8px, 8px); }
+  /* Горлышком вниз над стаканом: наклон больше прямого угла */
+  0% { transform: translate(0, 0) rotate(0); }
+  30% { transform: translate(12px, 0) rotate(120deg); }
+  78% { transform: translate(12px, 0) rotate(128deg); }
+  100% { transform: translate(0, 0) rotate(0); }
 }
 @keyframes rp-stream {
-  0%, 12% { transform: scaleY(0); opacity: 0; }
-  22% { transform: scaleY(1); opacity: 1; }
-  90%, 100% { transform: scaleY(1); opacity: 1; }
+  0%, 20% { transform: scaleY(0) scaleX(1); opacity: 0; }
+  32% { transform: scaleY(1) scaleX(1); opacity: 1; }
+  78% { transform: scaleY(1) scaleX(1); opacity: 1; }
+  88%, 100% { transform: scaleY(1) scaleX(0.2); opacity: 0; }
 }
 @keyframes rp-fill {
-  0%, 15% { height: 0; }
-  90%, 100% { height: 86%; }
+  0%, 28% { height: 0; }
+  88%, 100% { height: 84%; }
+}
+@keyframes rp-wave {
+  from { transform: translateY(0) scaleX(1); }
+  to { transform: translateY(2px) scaleX(1.06); }
 }
 @keyframes rp-rise {
   0% { transform: translateY(0); opacity: 0; }
