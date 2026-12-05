@@ -92,9 +92,11 @@ Present now, confirmed by the code:
   The random link opens `/random/`, which picks a published article and
   replaces the address, so the back button returns to the previous page;
   the click plays a three-second pour on an overlay: the can tilts and fills the
-  glass in the can colours of the current accent flavour, with a synthesised
-  can-opening and pouring sound (Web Audio, no files; started inside the click
-  so every browser allows it; silent under reduced motion), then it goes to
+  glass in the can colours of the current accent flavour, with recorded
+  can-opening and pouring sounds (two short mp3 files in `public/sounds`, credited
+  on `/random/`; fetched on hover, decoded and started inside the click so every
+  browser allows it; silent under reduced motion). The can opens first: the tab
+  lifts, the slot darkens, the can jolts and gas bubbles rise, then it goes to
   `/random/`, which leaves at once. Opened by address or in a new tab, `/random/`
   plays the same scene silently, then it leaves; without JavaScript
   the page offers the archive, and it is excluded from
