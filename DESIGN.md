@@ -122,7 +122,7 @@ Don't:
 - Don't add a third type family.
 - Don't make the reader scroll a block of code sideways.
 Do:
-- Do colour the H2 and H3 inside an article with the accent of the chosen can; the H1 stays light.
+- Do colour the H1, H2 and H3 of an article with the accent of the chosen can.
 - Do set article prose in Literata, with JetBrains Mono for headings,
 - Do use Monster Green on states and on links: the active page, the
 - Do separate two zones with a 1px rule in Night Rule, and mark an
