@@ -92,7 +92,9 @@ Present now, confirmed by the code:
   The random link opens `/random/`, which picks a published article and
   replaces the address, so the back button returns to the previous page;
   the page plays a one-second pour: the can tilts and fills the glass
-  in the current accent flavour, then it leaves; without JavaScript
+  in the current accent flavour, with a synthesised can-opening and pouring
+  sound (Web Audio, no files; silent where the browser blocks it and under
+  reduced motion), then it leaves; without JavaScript
   the page offers the archive, and it is excluded from
   the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
