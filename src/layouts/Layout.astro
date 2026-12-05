@@ -31,6 +31,9 @@ const isNotFound = /\/404\/?$/.test(Astro.url.pathname);
 const isRandom = /\/random\/?$/.test(Astro.url.pathname);
 const ogImageUrl = new URL(ogImage ?? `${BASE}og/default.png`, SITE.url).href;
 const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'website';
+// Соединение со счётчиком просмотров открываем вместе с головой страницы, а не после скрипта
+const viewsEndpoint = import.meta.env.PUBLIC_VIEWS_ENDPOINT;
+const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
 ---
 
 <!doctype html>
@@ -39,6 +42,7 @@ const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'webs
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    {viewsOrigin && <link rel="preconnect" href={viewsOrigin} />}
     <link rel="preload" href={monoCyrillic} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={literataCyrillic} as="font" type="font/woff2" crossorigin />
