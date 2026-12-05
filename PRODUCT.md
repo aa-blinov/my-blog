@@ -91,7 +91,7 @@ Present now, confirmed by the code:
 - The header links to the home page, archive, search, random article, notes and about page in that order.
   The random link opens `/random/`, which picks a published article and
   replaces the address, so the back button returns to the previous page;
-  the click plays a one-second pour on an overlay: the can tilts and fills the
+  the click plays a three-second pour on an overlay: the can tilts and fills the
   glass in the can colours of the current accent flavour, with a synthesised
   can-opening and pouring sound (Web Audio, no files; started inside the click
   so every browser allows it; silent under reduced motion), then it goes to
