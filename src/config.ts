@@ -42,17 +42,6 @@ export function sectionTitle(name: string): string {
   return SECTION_TITLES[name] ?? name;
 }
 
-/** Цвет метки темы: палитра банок как данные — один зелёный не различит пять разделов.
-    Метка фиксирована цветом темы и не двигается с налитой банкой читателя; без записи
-    в таблице тема остаётся без метки. Список активных разделов задают статьи, а не этот файл. */
-export const SECTION_FLAVOR: Record<string, string> = {
-  ai: 'mango',
-  dev: 'ultra-black',
-  science: 'khaos',
-  life: 'ultra-white',
-  projects: 'vr46',
-};
-
 const SECTION_PAGE_PATHS: Record<string, string> = {
   'science/human-body': 'science/body',
   'science/body-and-environment': 'science/body',
