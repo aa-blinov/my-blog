@@ -26,12 +26,18 @@ myth: true
 
 Кривую удалось построить для 62 человек, и хорошо она легла у 39. По ним медианное время до привычки вышло 66 дней. Разброс от 18 до 254 дней<span class="ref-run"><a class="ref" href="https://web.archive.org/web/20170520031532/http://repositorio.ispa.pt/bitstream/10400.12/3364/1/IJSP_998-1009.pdf" data-tip="Лалли и коллеги, How are habits formed, European Journal of Social Psychology, 2010" aria-label="Источник 3: Лалли и коллеги, How are habits formed, European Journal of Social Psychology, 2010">[3]</a></span>:
 
-```mermaid
-xychart-beta horizontal
-    title "Дней до привычки, Лалли 2010"
-    x-axis ["По мифу", "Самый быстрый", "Медиана", "Самый долгий, прогноз"]
-    y-axis "дней" 0 --> 260
-    bar [21, 18, 66, 254]
+```chart
+strip
+title: Дней до привычки, Лалли 2010
+unit: дней
+min: 0
+max: 260
+step: 50
+---
+Самый быстрый | 18
+По мифу | 21
+Медиана | 66
+Самый долгий, прогноз | 254
 ```
 
 Самое длинное значение больше 84 дней опыта, это прогноз по кривой. Упражнения в среднем требовали в полтора раза больше времени, чем еда и питьё. Разница не значима, но участников было слишком мало для такого сравнения, и авторы предупреждают, что отсутствие разницы ничего не доказывает<span class="ref-run"><a class="ref" href="https://web.archive.org/web/20170520031532/http://repositorio.ispa.pt/bitstream/10400.12/3364/1/IJSP_998-1009.pdf" data-tip="Лалли и коллеги, How are habits formed, European Journal of Social Psychology, 2010" aria-label="Источник 3: Лалли и коллеги, How are habits formed, European Journal of Social Psychology, 2010">[3]</a></span>.

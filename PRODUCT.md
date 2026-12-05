@@ -74,9 +74,12 @@ opinion and the guideline are kept apart.
 - Stack: Astro 7 with the content layer and the glob loader, Pico CSS, JetBrains
   Mono for interface and code, Literata for article prose, Shiki for the code,
   Mermaid for the diagrams, rendered in the browser by `src/scripts/theme.js`.
-  A bar chart is written as a Mermaid `xychart-beta` block and drawn by the same
-  script as plain HTML rows (`src/utils/bar-chart.ts`): label, bar in the
-  accent, the number at the end, always from zero.
+  A data chart is written as a fenced block with no language: the first line is
+  the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
+  then `---` and the rows `label | number`. `src/utils/chart.ts` draws it as plain
+  HTML in the accent of the chosen can; the kind follows the data, not habit.
+  A norm or a landmark is a dashed `ref:` mark on the scale, never a row among the
+  measurements. Bars start from zero.
   A static build, deployed to GitHub Pages by GitHub Actions on Node 22, with
   an `astro check` step before the build.
 - Publication: the author writes in an editor, commits and pushes, and the

@@ -36,12 +36,14 @@ HuffPost начинает историю раньше, с 1917 года. В жу
 
 А обмен веществ проверили в Бате. 33 худых взрослых шесть недель либо съедали не меньше 700 килокалорий до одиннадцати утра, либо ничего не ели до полудня. Основной обмен между группами отличался всего на 11 килокалорий в сутки. Если сравнивать с машиной, завтрак почти не менял расход на холостом ходу, зато добавлял поездок. Завтракавшие больше двигались за день, особенно утром, и это почти покрывало лишнее съеденное<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4095658/" data-tip="Беттс и коллеги, Bath Breakfast Project, American Journal of Clinical Nutrition, 2014" aria-label="Источник 7: Беттс и коллеги, Bath Breakfast Project, American Journal of Clinical Nutrition, 2014">[7]</a></span>. Разброс у каждой из этих цифр несколько сотен килокалорий:
 
-```mermaid
-xychart-beta horizontal
-    title "Разница за сутки, ккал"
-    x-axis ["Съели больше", "Больше движения", "Основной обмен"]
-    y-axis "ккал" 0 --> 600
-    bar [539, 442, 11]
+```chart
+bars
+title: Разница между завтракающими и нет, за сутки
+unit: ккал
+---
+Съели больше | 539
+Больше движения | 442
+Основной обмен | 11
 ```
 
 Вес и доля жира за шесть недель между группами не различались. Без завтрака после обеда и вечером сахар в крови колебался сильнее<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4095658/" data-tip="Беттс и коллеги, Bath Breakfast Project, American Journal of Clinical Nutrition, 2014" aria-label="Источник 7: Беттс и коллеги, Bath Breakfast Project, American Journal of Clinical Nutrition, 2014">[7]</a></span>.

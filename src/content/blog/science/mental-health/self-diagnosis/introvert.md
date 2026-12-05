@@ -45,12 +45,14 @@ draft: false
 
 Путаница дорого стоит. В справочнике для врачей StatPearls прямо отмечено, что многие люди с этим расстройством не лечатся, потому что считают свою тревогу частью характера<span class="ref-run"><a class="ref" href="http://web.archive.org/web/2024/https://www.ncbi.nlm.nih.gov/books/NBK555890/" data-tip="Роуз и Тади, Social Anxiety Disorder, StatPearls, 2022" aria-label="Источник 7: Роуз и Тади, Social Anxiety Disorder, StatPearls, 2022">[7]</a></span>. В крупном американском опросе 34 653 взрослых медиана задержки до первого обращения за помощью при социальной тревожности составила 16 лет<span class="ref-run"><a class="ref" href="https://pubmed.ncbi.nlm.nih.gov/24330896/" data-tip="Иза и коллеги, обращение за помощью при тревожных расстройствах, Journal of Clinical Psychiatry, 2013" aria-label="Источник 8: Иза и коллеги, обращение за помощью при тревожных расстройствах, Journal of Clinical Psychiatry, 2013">[8]</a></span>:
 
-```mermaid
-xychart-beta horizontal
-    title "Лет до первого обращения, медиана"
-    x-axis ["Генерализованная тревога", "Специфическая фобия", "Социальная тревожность"]
-    y-axis "лет" 0 --> 18
-    bar [1, 13, 16]
+```chart
+bars
+title: Лет до первого обращения, медиана
+unit: лет
+---
+Генерализованная тревога | 1
+Специфическая фобия | 13
+Социальная тревожность | 16
 ```
 
 По миру за год хоть какую-то помощь получают 38% людей с этим расстройством<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5535284/" data-tip="Стейн и коллеги, социальное тревожное расстройство в опросах World Mental Health, BMC Medicine, 2017" aria-label="Источник 5: Стейн и коллеги, социальное тревожное расстройство в опросах World Mental Health, BMC Medicine, 2017">[5]</a></span>.

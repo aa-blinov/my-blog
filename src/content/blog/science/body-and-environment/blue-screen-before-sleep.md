@@ -25,12 +25,16 @@ myth: true
 
 Свет меряют в люксах. Один люкс примерно столько, сколько попадает в глаз от свечи в метре<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4020279/" data-tip="Райт и коллеги, поход и циркадные часы, Current Biology, 2013" aria-label="Источник 5: Райт и коллеги, поход и циркадные часы, Current Biology, 2013">[5]</a></span>. Вот сколько дают экраны, если смотреть на них в полностью тёмной комнате, телефон в 22 сантиметрах от глаз, планшет и читалка в 35, плюс два ориентира для сравнения<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4602096/" data-tip="Гринграс и коллеги, Bigger, Brighter, Bluer-Better?, Frontiers in Public Health, 2015" aria-label="Источник 6: Гринграс и коллеги, Bigger, Brighter, Bluer-Better?, Frontiers in Public Health, 2015">[6]</a></span><span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4020279/" data-tip="Райт и коллеги, поход и циркадные часы, Current Biology, 2013" aria-label="Источник 5: Райт и коллеги, поход и циркадные часы, Current Biology, 2013">[5]</a></span>:
 
-```mermaid
-xychart-beta horizontal
-    title "Свет у глаз, люксы"
-    x-axis ["Лунный свет, ориентир", "Kindle, текст", "iPhone, текст", "Комната днём, ориентир", "iPad, текст"]
-    y-axis "люксы" 0 --> 350
-    bar [0.1, 39, 51, 200, 319]
+```chart
+bars
+title: Свет у глаз
+unit: люкс
+note: Для сравнения, лунный свет даёт около 0,1 люкса.
+ref: 200 | Комната днём
+---
+Kindle, текст | 39
+iPhone, текст | 51
+iPad, текст | 319
 ```
 
 Цифры сильно зависят от расстояния и яркости: в опыте 2015 года тот же iPad давал около 32 люксов<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4313820/" data-tip="Чанг и коллеги, электронная книга перед сном, циркадные ритмы и сон, PNAS, 2015" aria-label="Источник 1: Чанг и коллеги, электронная книга перед сном, циркадные ритмы и сон, PNAS, 2015">[1]</a></span>. А вечером дома люди, по одному из измерений, получают у глаз в среднем около двадцати люксов<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4020279/" data-tip="Райт и коллеги, поход и циркадные часы, Current Biology, 2013" aria-label="Источник 5: Райт и коллеги, поход и циркадные часы, Current Biology, 2013">[5]</a></span>. Так что телефон в тёмной спальне вполне заметный источник света. Если сравнивать, это маленькая лампа, которую держат у самого лица.

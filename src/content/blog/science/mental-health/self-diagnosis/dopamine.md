@@ -26,12 +26,17 @@ draft: false
 
 Метаанализ 2026 года собрал 92 исследования с той же методикой, 1640 человек. Методика косвенная: дофамин вытесняет радиоактивную метку, и о выбросе судят по тому, насколько слабее метка связывается. Вот насколько в среднем падал этот показатель<span class="ref-run"><a class="ref" href="https://www.nature.com/articles/s41380-026-03826-7" data-tip="Эклунд и коллеги, метаанализ выброса дофамина по ПЭТ с раклопридом, Molecular Psychiatry, 2026" aria-label="Источник 5: Эклунд и коллеги, метаанализ выброса дофамина по ПЭТ с раклопридом, Molecular Psychiatry, 2026">[5]</a></span>:
 
-```mermaid
-xychart-beta horizontal
-    title "ПЭТ: падение связывания, %"
-    x-axis ["Умственные задачи", "Алкоголь", "Кетамин", "Амфетамин", "Метилфенидат"]
-    y-axis "%" 0 --> 12
-    bar [2.7, 4.8, 9.8, 10.9, 11.5]
+```chart
+dots
+title: ПЭТ, падение связывания метки
+unit: %
+max: 12
+---
+Умственные задачи | 2.7
+Алкоголь | 4.8
+Кетамин | 9.8
+Амфетамин | 10.9
+Метилфенидат | 11.5
 ```
 
 Амфетамин дал примерно в четыре раза больше, чем умственные задачи, причём задачи с наградой и без неё между собой почти не различались<span class="ref-run"><a class="ref" href="https://www.nature.com/articles/s41380-026-03826-7" data-tip="Эклунд и коллеги, метаанализ выброса дофамина по ПЭТ с раклопридом, Molecular Psychiatry, 2026" aria-label="Источник 5: Эклунд и коллеги, метаанализ выброса дофамина по ПЭТ с раклопридом, Molecular Psychiatry, 2026">[5]</a></span>. У крыс, если мерить дофамин прямо в ткани, разрыв ещё заметнее: новая обстановка повышает его примерно на 20%, амфетамин примерно на 1500%<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3797507/" data-tip="Эгертон и коллеги, пересчёт данных о дофамине во время видеоигры, Neuroscience and Biobehavioral Reviews, 2009" aria-label="Источник 4: Эгертон и коллеги, пересчёт данных о дофамине во время видеоигры, Neuroscience and Biobehavioral Reviews, 2009">[4]</a></span>. И есть важное отличие: естественные награды при повторении теряют способность поднимать дофамин, а кокаин и амфетамин нет<span class="ref-run"><a class="ref" href="https://pages.ucsd.edu/~jpineda/COGS175/readings/Volkow.pdf" data-tip="Волкова, Фаулер и Ван, The addicted human brain viewed in the light of imaging studies, Neuropharmacology, 2004" aria-label="Источник 6: Волкова, Фаулер и Ван, The addicted human brain viewed in the light of imaging studies, Neuropharmacology, 2004">[6]</a></span>.

@@ -32,12 +32,17 @@ flowchart TD
 
 Самый громкий результат на NarrativeQA с Gemini-3-Flash в роли основной модели<span class="ref-run"><a class="ref" href="https://arxiv.org/abs/2605.15156" data-tip="Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026" aria-label="Источник 1: Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026">[1]</a></span>:
 
-```mermaid
-xychart-beta horizontal
-    title "NarrativeQA с Gemini-3-Flash, %"
-    x-axis ["BM25", "HippoRAG2", "NV-Embed-V2", "MeMo", "Идеальный поиск"]
-    y-axis "%" 0 --> 65
-    bar [14.33, 23.21, 26.62, 53.58, 60.41]
+```chart
+bars
+title: NarrativeQA с Gemini-3-Flash
+unit: %
+max: 70
+ref: 60.41 | Идеальный поиск
+---
+BM25 | 14.33
+HippoRAG2 | 23.21
+NV-Embed-V2 | 26.62
+MeMo | 53.58
 ```
 
 53,58% против 26,62% у лучшего из поисковых методов, векторного, и до идеального поиска не хватает семи пунктов. Объяснение у авторов такое: в длинной книге ответ размазан по десяткам страниц, поиск приносит обрывки, а память выучила связи между ними заранее<span class="ref-run"><a class="ref" href="https://arxiv.org/abs/2605.15156" data-tip="Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026" aria-label="Источник 1: Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026">[1]</a></span>. Две оговорки: с Gemini каждый метод прогнали один раз, а правильность ответов оценивала другая модель, Gemini-2.5-Flash-Lite<span class="ref-run"><a class="ref" href="https://arxiv.org/abs/2605.15156" data-tip="Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026" aria-label="Источник 1: Квек и коллеги, MeMo: Memory as a Model, arXiv, 2026">[1]</a></span>.
