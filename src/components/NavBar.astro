@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import RandomPour from './RandomPour.astro';
 import { BASE } from '../config';
 
 interface Props {
@@ -45,33 +44,7 @@ const links = [
     </details>
     <span id="font-status" class="sr-only" aria-live="polite"></span>
   </nav>
-  <RandomPour overlay />
 </header>
-
-<script>
-  // Тык по «случайной»: сначала наливаем банку в стакан, потом уходим.
-  // Новую вкладку и reduced-motion не трогаем: там сразу по адресу
-  document.addEventListener('click', (event) => {
-    if (event.defaultPrevented) return;
-    if (event.button !== 0) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const link = target.closest('a[href$="/random/"]');
-    if (!(link instanceof HTMLAnchorElement)) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const overlay = document.getElementById('random-pour');
-    if (!overlay || !overlay.hasAttribute('hidden')) return;
-    event.preventDefault();
-    overlay.hidden = false;
-    overlay.classList.add('is-pouring');
-    // Страница /random/ увидит флаг и уйдёт сразу, не играя сцену второй раз
-    sessionStorage.setItem('rp-done', '1');
-    window.setTimeout(() => {
-      location.assign(link.href);
-    }, 980);
-  });
-</script>
 
 <script>
   const settings = document.querySelector<HTMLDetailsElement>('.reader-settings');

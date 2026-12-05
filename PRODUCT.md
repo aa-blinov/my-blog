@@ -91,8 +91,8 @@ Present now, confirmed by the code:
 - The header links to the home page, archive, search, random article, notes and about page in that order.
   The random link opens `/random/`, which picks a published article and
   replaces the address, so the back button returns to the previous page;
-  the click first pours a one-second pour: the can tilts and fills the glass
-  in the current accent flavour, then the page leaves; without JavaScript
+  the page plays a one-second pour: the can tilts and fills the glass
+  in the current accent flavour, then it leaves; without JavaScript
   the page offers the archive, and it is excluded from
   the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
