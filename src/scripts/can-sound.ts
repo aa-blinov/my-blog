@@ -10,19 +10,25 @@ export function preloadCanSound(...urls: string[]): void {
   }
 }
 
-// Открытие стартует сразу, налив через 1,3 с: так в сцене банка успевает наклониться
-export async function playCanSound(openUrl: string, pourUrl: string): Promise<void> {
+export interface CanSound {
+  url: string;
+  at: number; // секунд от клика
+  gain: number;
+}
+
+// Открытие стартует сразу, шипение после пломбы, налив через 1,3 с: так банка успевает наклониться
+export async function playCanSound(sounds: CanSound[]): Promise<void> {
   const ac = new AudioContext();
-  preloadCanSound(openUrl, pourUrl);
-  const [open, pour] = await Promise.all(
-    [openUrl, pourUrl].map(async (url) => ac.decodeAudioData((await bytes.get(url)!).slice(0))),
-  );
+  sounds.forEach(({ url }) => preloadCanSound(url));
+  const buffers = await Promise.all(sounds.map(async ({ url }) => ac.decodeAudioData((await bytes.get(url)!).slice(0))));
   if (ac.state !== 'running') await ac.resume();
   const t = ac.currentTime;
-  for (const [buffer, at] of [[open, 0], [pour, 1.3]] as const) {
+  sounds.forEach(({ at, gain }, i) => {
     const src = ac.createBufferSource();
-    src.buffer = buffer;
-    src.connect(ac.destination);
+    const level = ac.createGain();
+    src.buffer = buffers[i];
+    level.gain.value = gain;
+    src.connect(level).connect(ac.destination);
     src.start(t + at);
-  }
+  });
 }

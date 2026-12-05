@@ -52,13 +52,19 @@ const links = [
   import { playCanSound, preloadCanSound } from '../scripts/can-sound';
 
   const randomLink = () => document.querySelector<HTMLAnchorElement>('a[href$="/random/"]');
-  const soundUrls = () => {
-    const overlay = document.getElementById('random-pour');
-    return [overlay?.dataset.openSound, overlay?.dataset.pourSound] as const;
+  // Что и когда играет: открытие, шипение газа поверх всей сцены, налив
+  const sounds = () => {
+    const d = document.getElementById('random-pour')?.dataset;
+    if (!d?.openSound || !d.fizzSound || !d.pourSound) return null;
+    return [
+      { url: d.openSound, at: 0, gain: 1 },
+      { url: d.fizzSound, at: 0.5, gain: 0.9 },
+      { url: d.pourSound, at: 1.3, gain: 1 },
+    ];
   };
   const preload = () => {
-    const [open, pour] = soundUrls();
-    if (open && pour && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) preloadCanSound(open, pour);
+    const list = sounds();
+    if (list && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) preloadCanSound(...list.map((s) => s.url));
   };
   for (const type of ['pointerenter', 'focusin', 'touchstart'] as const) {
     randomLink()?.addEventListener(type, preload, { once: true, passive: true });
@@ -80,8 +86,8 @@ const links = [
     event.preventDefault();
     overlay.hidden = false;
     overlay.classList.add('is-pouring');
-    const [open, pour] = soundUrls();
-    if (open && pour) void playCanSound(open, pour).catch(() => {});
+    const list = sounds();
+    if (list) void playCanSound(list).catch(() => {});
     // /random/ увидит флаг и уйдёт сразу, не играя сцену второй раз
     sessionStorage.setItem('rp-done', '1');
     window.setTimeout(() => {

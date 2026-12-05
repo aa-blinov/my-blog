@@ -93,7 +93,7 @@ Present now, confirmed by the code:
   replaces the address, so the back button returns to the previous page;
   the click plays a three-second pour on an overlay: the can tilts and fills the
   glass in the can colours of the current accent flavour, with recorded
-  can-opening and pouring sounds (two short mp3 files in `public/sounds`, credited
+  can-opening and pouring sounds (three short mp3 files in `public/sounds`: opening, gas fizz, pouring; credited
   on `/random/`; fetched on hover, decoded and started inside the click so every
   browser allows it; silent under reduced motion). The can opens first: the tab
   lifts, the slot darkens, the can jolts and gas bubbles rise, then it goes to
