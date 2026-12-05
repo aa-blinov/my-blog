@@ -137,10 +137,12 @@ Present now, confirmed by the code:
   when a numbered part is published. Publish its `about-<folder>.md` with the
   first part so the feed uses the series title. Mark both with `draft: false`.
   Above the feed, a row of topics in the bracket idiom of
-  the header, «[все 126] [научпоп 57] …», each topic with a section of its
+  the header, «[все N] [научпоп M] …», each topic with a section of its
   own colour from `SECTION_FLAVOR` before the bracket, filters the feed in place and
   writes the topic into the address (`?topic=science`), so a filtered feed can
-  be shared; on a phone the row scrolls sideways in one line. Without
+  be shared; all six fit on one line at the measure and the row never wraps,
+  scrolling sideways when the window is narrower, bleeding to both screen
+  edges on a phone. Without
   JavaScript the topics are links to the section pages and the first ten rows
   show, with a link to the full list by date. The latest notes follow once
   notes are published. A hand-picked «start here» list was tried and removed: placed under

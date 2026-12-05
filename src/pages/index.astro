@@ -154,18 +154,32 @@ if (homeEntry) {
      Без плашек и рамок, чтобы ряд читался как навигация, а не как набор кнопок */
   .feed-topics {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--app-spacing-md);
+    /* При промежутке в half-rem шесть тем на ширине меры не влезали: 6px уходили
+       в перенос, и «личное» оставалось сиротой. Ряд больше не оборачивается вовсе,
+       но зазор остался сжатым, чтобы на мере он помещался целиком, без скролла */
+    flex-wrap: nowrap;
+    column-gap: var(--app-spacing-sm);
+    /* Уже меры ряд листается вбок внутри себя, как на телефоне: следующая тема
+       видна наполовину и приглашает к жесту. Скроллбар спрятан */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
     margin: 0 0 var(--app-spacing-sm);
     padding: 0;
     font-family: var(--font-family);
     font-size: var(--app-font-sm);
   }
 
+  .feed-topics::-webkit-scrollbar {
+    display: none;
+  }
+
   .feed-topics li {
     margin: 0;
     padding: 0;
     list-style: none;
+    /* Без этого темы сжимаются под ширину ряда и текст внутри них переносится */
+    flex-shrink: 0;
   }
 
   /* Колонка обрезает всё, что выступает за её край, и внешняя рамка фокуса у крайних ссылок
@@ -245,26 +259,14 @@ if (homeEntry) {
     font-size: var(--app-font-sm);
   }
 
-  /* На телефоне шесть тем в три строки отодвигали ленту на полэкрана. Одна строка, которая листается
-     вбок внутри себя: следующая тема видна наполовину и сама подсказывает жест */
+  /* На телефоне ряд уходит от края до края экрана: отрицательные поля вытягивают
+     его за колонку, зазор между темами шире, чем на десктопе */
   @media (max-width: 640px) {
     .feed-topics {
-      flex-wrap: nowrap;
       column-gap: var(--app-spacing-md);
       margin-inline: calc(-1 * var(--app-page-gutter-start)) calc(-1 * var(--app-page-gutter-end));
       padding-inline: var(--app-page-gutter-start) var(--app-page-gutter-end);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
       white-space: nowrap;
-    }
-
-    .feed-topics::-webkit-scrollbar {
-      display: none;
-    }
-
-    .feed-topics li {
-      flex-shrink: 0;
     }
   }
 </style>
