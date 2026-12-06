@@ -51,6 +51,17 @@ const links = [
 <script>
   // Тык по «случайной»: наливаем банку в стакан, потом уходим на /random/.
   // Новую вкладку и reduced-motion не трогаем: там сразу по адресу
+  // Кнопка «назад» из статьи возвращает страницу из кэша вместе с налитой банкой на оверлее:
+  // сбрасываем сцену, иначе анимация идёт «наоборот» поверх страницы
+  window.addEventListener('pageshow', () => {
+    const overlay = document.getElementById('random-pour');
+    if (overlay && !overlay.hidden) {
+      overlay.hidden = true;
+      overlay.classList.remove('is-pouring');
+    }
+    sessionStorage.removeItem('rp-done');
+  });
+
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented) return;
     if (event.button !== 0) return;
