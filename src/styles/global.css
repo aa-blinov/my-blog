@@ -472,7 +472,28 @@ html[data-flavor="ultra-black"] .random-pour,
 .is-pouring .rp-fill {
   animation: rp-fill 3s cubic-bezier(0.3, 0.1, 0.4, 1) forwards;
 }
-.is-pouring .rp-fill::before {
+.is-pouring /* Лёд лежит на дне пустого стакана и всплывает вместе с уровнем: те же 3 с и та же кривая, что у заливки */
+.rp-ice i {
+  position: absolute;
+  bottom: var(--ice-from);
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  background-color: rgba(220, 240, 255, 0.45);
+  border: 1px solid rgba(235, 247, 255, 0.85);
+  transform: rotate(var(--ice-tilt));
+}
+.rp-ice i:nth-child(1) { left: 14%; --ice-from: 0px; --ice-to: 56px; --ice-tilt: -12deg; }
+.rp-ice i:nth-child(2) { left: 42%; --ice-from: 2px; --ice-to: 64px; --ice-tilt: 9deg; }
+.rp-ice i:nth-child(3) { left: 62%; --ice-from: 15px; --ice-to: 52px; --ice-tilt: 20deg; }
+.is-pouring .rp-ice i {
+  animation: rp-float 3s cubic-bezier(0.3, 0.1, 0.4, 1) forwards;
+}
+@keyframes rp-float {
+  0%, 44% { bottom: var(--ice-from); }
+  90%, 100% { bottom: var(--ice-to); }
+}
+.rp-fill::before {
   animation: rp-wave 0.5s ease-in-out infinite alternate;
 }
 .is-pouring .rp-fill i {
