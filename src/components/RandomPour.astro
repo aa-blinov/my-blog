@@ -22,6 +22,48 @@ const { overlay = false } = Astro.props;
       <span class="rp-can-base"></span>
     </div>
     <div class="rp-stream"></div>
-    <div class="rp-glass"><div class="rp-inner"><div class="rp-fill"><i></i><i></i><i></i></div><div class="rp-ice"><i></i><i></i><i></i></div></div></div>
+    <div class="rp-glass"><div class="rp-inner"><div class="rp-fill"><i></i><i></i><i></i></div><div class="rp-ice"></div></div></div>
   </div>
 </div>
+
+<script>
+  // Лёд при каждом наливе новый: 2-5 кубиков лежат на дне как упали, потом всплывают.
+  // Ширина дна стакана около 70 пикселей, кубик 17, поэтому нижний ряд ограничен тремя
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
+  function dropIce(box: Element) {
+    const total = 2 + Math.floor(Math.random() * 4);
+    const low = total >= 4 ? 3 : 2;
+    const cubes: { left: number; from: number }[] = [];
+    const gap = 52 / (low - 1);
+    for (let i = 0; i < low; i++) cubes.push({ left: 12 + i * gap + rnd(-3, 3), from: rnd(0, 3) });
+    for (let i = 0; i < total - low; i++) {
+      const a = cubes[i].left;
+      const b = cubes[i + 1].left;
+      cubes.push({ left: (a + b) / 2 + rnd(-3, 3), from: rnd(14, 17) });
+    }
+    box.replaceChildren(
+      ...cubes.map(({ left, from }) => {
+        const cube = document.createElement('i');
+        cube.style.left = `${left}px`;
+        cube.style.setProperty('--ice-from', `${from}px`);
+        cube.style.setProperty('--ice-to', `${rnd(50, 68)}px`);
+        cube.style.setProperty('--ice-tilt', `${rnd(-25, 25)}deg`);
+        return cube;
+      }),
+    );
+  }
+
+  document.querySelectorAll('.random-pour, .random-pour-inline').forEach((root) => {
+    const box = root.querySelector('.rp-ice');
+    if (!box) return;
+    dropIce(box);
+    // Оверлей получает is-pouring по клику: перед сценой раскладываем новый лёд
+    new MutationObserver(() => {
+      if (root.classList.contains('is-pouring') && !box.hasAttribute('data-dropped')) {
+        box.setAttribute('data-dropped', '');
+        dropIce(box);
+      }
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  });
+</script>
