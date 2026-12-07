@@ -47,6 +47,9 @@ const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={literataCyrillic} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href={`${BASE}favicon.svg`} />
+    <link rel="apple-touch-icon" href={`${BASE}icons/apple-touch-icon.png`} />
+    <link rel="manifest" href={`${BASE}manifest.webmanifest`} />
+    <meta name="theme-color" content="#13171f" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     {!isNotFound && <link rel="canonical" href={canonical} />}
@@ -101,6 +104,11 @@ const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
       import '../scripts/ref-tip.js';
       import '../scripts/views';
       import '../scripts/read-progress';
+
+      // Без service worker блог не ставится как приложение и не читается офлайн
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
     </script>
   </body>
 </html>
