@@ -55,6 +55,15 @@ The content is a difference in itself. The author writes agents himself, takes
 the industry around language models apart from the inside, and backs every
 claim with a primary source linked inline in the sentence.
 
+Popular science in the blog follows the model the author loves: Arkady
+Likum's encyclopedia "Everything About Everything" (Всё обо всём). A curious
+question from life, a plain answer within the first two paragraphs, an
+explanation of how the thing works, one everyday image and a detail that
+surprises. The difference from the book is the sources: every fact carries a
+chip to a good study, and there are many of them. A story form may vary from
+article to article, this model does not. The working rules live in the
+`write-my-article` skill (`parts/vse-obo-vsem.md`) and in `blinov-voice`.
+
 The third difference is the antidepressants series. It ships a radial map of
 the drugs, a picker that sorts them by the constraints of the reader, a
 checklist of questions for a doctor, a monitoring timeline and a table of
