@@ -14,9 +14,13 @@ interface ViewCounts {
 const pendingDepth = new Set<number>();
 let counted = false;
 
+// Старый воркер не знает /views/depth и отвечает без CORS-заголовков: красные ошибки в консоли у каждого читателя.
+// Пока воркер не обновлён, глубину не шлём; в разработке включена всегда
+const depthEnabled = import.meta.env.PUBLIC_VIEWS_DEPTH === '1' || import.meta.env.DEV;
+
 function sendDepth(bucket: number) {
   const article = document.body.dataset.viewArticle;
-  if (!endpoint || !article) return;
+  if (!depthEnabled || !endpoint || !article) return;
   const url = new URL(`${endpoint.replace(/\/$/, '')}/depth`);
   url.searchParams.set('article', article);
   url.searchParams.set('depth', String(bucket));

@@ -26,3 +26,8 @@ address with `/views` appended. Redeploy GitHub Pages so the build includes the
 address. The production origin is `https://blinov.monster` and can be changed
 in `wrangler.toml` if the site moves. The production counter starts with its
 first real request. Local data is kept separately.
+
+Depth requests are sent only when the repository variable `PUBLIC_VIEWS_DEPTH` is `1`
+(always in development). Deploy the Worker first, then set the variable and redeploy
+GitHub Pages: an older Worker has no `/views/depth` route and answers without CORS
+headers, which fills the reader's console with errors.
