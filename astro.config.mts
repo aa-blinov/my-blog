@@ -68,8 +68,8 @@ export default defineConfig({
   output: 'static',
   integrations: [
     sitemap({
-      // Страница случайной статьи ведёт редиректом и не должна попадать в карту сайтов
-      filter: (page) => !page.endsWith('/random/'),
+      // Случайная статья ведёт редиректом, поиск закрыт от индексации: в карте сайтов им не место
+      filter: (page) => !page.endsWith('/random/') && !page.endsWith('/search/'),
     }),
   ],
   vite: {

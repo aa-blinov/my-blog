@@ -54,6 +54,7 @@ because journals and news sites answer scripts that way.
 | `src/utils/date.ts` | Dates, sorting, the reading time, the note anchor. |
 | `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the two body folders onto the body hub. |
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
+| `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
 | `scripts/` | The internal and external link checkers. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
@@ -186,6 +187,18 @@ because journals and news sites answer scripts that way.
   through it. A change to the worker logic that must reach old visitors
   needs a new `CACHE` name. The registration sits in `Layout.astro` and
   needs a secure context, so it works on https and on localhost.
+
+- **Service pages are `noindex`.** `Layout.astro` takes a `noindex` prop; search,
+  the random page and the 404 pass it, and the sitemap filter in
+  `astro.config.mts` leaves the first two out. A new service page needs both.
+  Intro files (`about-*`) get no BlogPosting markup and no `.txt` alternate,
+  because the text route has no page for them; `check:links` fails on the
+  alternate otherwise.
+- **The sources in the markup come from the chips.** `citations()` in
+  `json-ld.ts` reads `a.ref` from the rendered article, so an article that
+  mixes chips with inline links exposes only the chips. `llms.txt` is advisory
+  and no major crawler is confirmed to read it; it costs one route and
+  stays, but `robots.txt` and the sitemap carry the real weight.
 
 ## Style / safety rails
 

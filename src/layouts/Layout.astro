@@ -14,9 +14,14 @@ interface Props {
   description?: string;
   ogImage?: string; // путь картинки превью от корня сайта; без неё берётся общая картинка блога
   viewArticle?: string;
+  noindex?: boolean; // служебные страницы: поиск, случайная статья
+  jsonLd?: object | object[]; // разметка schema.org, которую собирает страница
+  published?: Date; // дата статьи для article:published_time
+  section?: string; // русское название раздела статьи
+  txtPath?: string; // путь текстовой версии, на неё указывает alternate для агентов
 }
 
-const { title, description, ogImage, viewArticle } = Astro.props;
+const { title, description, ogImage, viewArticle, noindex, jsonLd, published, section, txtPath } = Astro.props;
 
 const pages = await getCollection('pages', (entry) => !entry.data.draft);
 const hasAbout = pages.some((entry) => entry.id === 'about-me');
@@ -34,6 +39,8 @@ const ogType = Astro.url.pathname.startsWith(`${BASE}blog/`) ? 'article' : 'webs
 // Соединение со счётчиком просмотров открываем вместе с головой страницы, а не после скрипта
 const viewsEndpoint = import.meta.env.PUBLIC_VIEWS_ENDPOINT;
 const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
+// "<" в JSON внутри script закрыл бы тег раньше времени
+const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
 ---
 
 <!doctype html>
@@ -53,9 +60,17 @@ const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     {!isNotFound && <link rel="canonical" href={canonical} />}
+    <meta name="author" content={SITE.author} />
+    {/* Служебные страницы не нужны в выдаче, но ссылки с них поисковик читать может */}
+    <meta name="robots" content={noindex || isNotFound ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1'} />
+    {txtPath && <link rel="alternate" type="text/plain" href={`${BASE}${txtPath}`} title="Текстовая версия для чтения без вёрстки" />}
     <!-- Блог расходится ссылками из чатов: без og-меты мессенджер показывает голый адрес -->
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="ru_RU" />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {published && <meta property="article:author" content={SITE.author} />}
+    {section && <meta property="article:section" content={section} />}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={desc} />
     {!isNotFound && <meta property="og:url" content={canonical} />}
@@ -69,6 +84,8 @@ const viewsOrigin = viewsEndpoint ? new URL(viewsEndpoint).origin : null;
     <meta name="twitter:description" content={desc} />
     <link rel="alternate" type="application/rss+xml" title="Статьи" href={`${BASE}rss.xml`} />
     {hasNotes && <link rel="alternate" type="application/rss+xml" title="Заметки" href={`${BASE}notes.xml`} />}
+
+    {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
 
     <script is:inline>
       (function() {
