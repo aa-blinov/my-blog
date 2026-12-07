@@ -73,8 +73,8 @@ def solo_report(out):
     arts = json.loads((out / ".articles.json").read_text(encoding="utf-8"))
     rows = {}
     for f in sorted(out.glob("answers-*.json")):
-        for k, (d, fw, why) in json.loads(f.read_text(encoding="utf-8")).items():
-            rows.setdefault(int(k), []).append((d, fw, why, f.stem[8:]))
+        for k, (d, fw, why, *extra) in json.loads(f.read_text(encoding="utf-8")).items():
+            rows.setdefault(int(k), []).append((d, fw, why + (" | " + extra[0] if extra else ""), f.stem[8:]))
     res = []
     for k, v in rows.items():
         n = len(v)
