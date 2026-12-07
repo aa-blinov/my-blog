@@ -2,6 +2,8 @@
 """Раунд читателей: собирает слепые A/B-пакеты по статьям и расшифровывает выбор по ключу.
 
 build: reader_round.py build <каталог> <старая-ревизия> <статья>...   (статья вроде science/mind/deja-vu)
+solo: reader_round.py solo <каталог> <статья>...   (скрининг без пары: пакеты с одной версией, оценки читателей пишут в answers-<роль>.json)
+       reader_round.py solo-report <каталог>   (сводка: средние по статье, худшие первыми)
 decode: reader_round.py decode <каталог> <ответы.json>   ({"роль": ["AA","B-",...]}: дочитаю и перешлю по парам, "-" не переслал)
 """
 import json
@@ -55,6 +57,34 @@ def build(out, rev, arts):
     print(f"пакетов: {len(PERSONAS)}, пар: {len(pairs)}, ключ: {out}/.key.json")
 
 
+def solo(out, arts):
+    out.mkdir(parents=True, exist_ok=True)
+    texts = [(a, *plain((REPO / "src/content/blog" / f"{a}.md").read_text(encoding="utf-8"))) for a in arts]
+    for p in PERSONAS:
+        parts = [f"# Пакет читателя: {p}\n\n{len(texts)} статей, у каждой начало и конец, середина скрыта. [N] номер источника.\n"]
+        for i, (a, t, b) in enumerate(texts, 1):
+            parts.append(f"\n\n==================== СТАТЬЯ {i}: «{t}»\n\n{b}\n")
+        (out / f"packet-{p}.md").write_text("".join(parts), encoding="utf-8")
+    (out / ".articles.json").write_text(json.dumps(arts, ensure_ascii=False), encoding="utf-8")
+    print(f"пакетов: {len(PERSONAS)}, статей: {len(arts)}")
+
+
+def solo_report(out):
+    arts = json.loads((out / ".articles.json").read_text(encoding="utf-8"))
+    rows = {}
+    for f in sorted(out.glob("answers-*.json")):
+        for k, (d, fw, why) in json.loads(f.read_text(encoding="utf-8")).items():
+            rows.setdefault(int(k), []).append((d, fw, why, f.stem[8:]))
+    res = []
+    for k, v in rows.items():
+        n = len(v)
+        res.append((sum(x[0] for x in v) / n, sum(x[1] for x in v) / n, arts[k - 1], n, [f"{x[3]}: {x[2]}" for x in v]))
+    for d, fw, a, n, why in sorted(res, key=lambda r: r[0] + r[1]):
+        print(f"{d:4.1f} {fw:4.1f}  {a}  ({n} читателей)")
+        for w in why:
+            print("      ", w)
+
+
 def decode(out, answers_file):
     key = json.loads((out / ".key.json").read_text(encoding="utf-8"))
     answers = json.loads(Path(answers_file).read_text(encoding="utf-8"))
@@ -77,6 +107,10 @@ if __name__ == "__main__":
     cmd, *rest = sys.argv[1:] or ["-h"]
     if cmd == "build" and len(rest) >= 3:
         build(Path(rest[0]).expanduser(), rest[1], rest[2:])
+    elif cmd == "solo" and len(rest) >= 2:
+        solo(Path(rest[0]).expanduser(), rest[1:])
+    elif cmd == "solo-report" and len(rest) == 1:
+        solo_report(Path(rest[0]).expanduser())
     elif cmd == "decode" and len(rest) == 2:
         decode(Path(rest[0]).expanduser(), rest[1])
     else:
