@@ -10,6 +10,25 @@ interface ViewCounts {
   article: number | null;
 }
 
+// Корзины глубины, пришедшие раньше, чем счётчик завёл строку статьи, ждут здесь
+const pendingDepth = new Set<number>();
+let counted = false;
+
+function sendDepth(bucket: number) {
+  const article = document.body.dataset.viewArticle;
+  if (!endpoint || !article) return;
+  const url = new URL(`${endpoint.replace(/\/$/, '')}/depth`);
+  url.searchParams.set('article', article);
+  url.searchParams.set('depth', String(bucket));
+  void fetch(url, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true }).catch(() => {});
+}
+
+window.addEventListener('read-depth', (event) => {
+  const bucket = (event as CustomEvent<number>).detail;
+  if (counted) sendDepth(bucket);
+  else pendingDepth.add(bucket);
+});
+
 async function recordView() {
   const url = new URL(endpoint);
   const article = document.body.dataset.viewArticle;
@@ -22,6 +41,9 @@ async function recordView() {
   });
   if (!response.ok) return;
   const counts: ViewCounts = await response.json();
+  counted = true;
+  pendingDepth.forEach(sendDepth);
+  pendingDepth.clear();
 
   const site = document.querySelector<HTMLElement>('[data-site-views]');
   const total = site?.querySelector('[data-view-total]');

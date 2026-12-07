@@ -6,6 +6,12 @@ SQLite-backed Durable Object. A new page load counts once, including reloads.
 The application stores no visitor identifiers. The client sends no cookies and
 omits the referrer. This is a page-load count and can include automated traffic.
 
+Reading depth is counted the same way, in four buckets (25, 50, 75 and 100 percent of
+the page scrolled), one request per bucket per page load, and only for an article that
+already has a view row. No visitor identifier is kept, so a bucket count is a count of
+page loads. `GET /views/depth` returns the summary, and
+`node scripts/read-depth.mjs https://<worker>/views` prints it as a table.
+
 To preview it, run both commands from the repository root:
 
 ```sh

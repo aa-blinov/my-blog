@@ -54,6 +54,7 @@ because journals and news sites answer scripts that way.
 | `src/utils/date.ts` | Dates, sorting, the reading time, the note anchor. |
 | `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the two body folders onto the body hub. |
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
+| `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
 | `scripts/` | The internal and external link checkers. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
 | `src/styles/global.css` | The visual system, over Pico CSS. `DESIGN.md` holds the rules behind it. |
@@ -178,6 +179,14 @@ because journals and news sites answer scripts that way.
   `src/utils/date.ts` strips code blocks, links and HTML, counts the words
   and divides by 180, a rate for Russian.
 
+- **The service worker caches what the visitor has opened.** `public/sw.js`
+  takes HTML from the network first and falls back to the cache, so an edited
+  article arrives at once; files under `/_astro/` carry a hash and are
+  cache-first. Cross-origin requests, the view counter among them, never go
+  through it. A change to the worker logic that must reach old visitors
+  needs a new `CACHE` name. The registration sits in `Layout.astro` and
+  needs a secure context, so it works on https and on localhost.
+
 ## Style / safety rails
 
 - **The interface is in Russian.** A new label, a new error message, a new
@@ -185,7 +194,7 @@ because journals and news sites answer scripts that way.
   exception and stay in English.
 - **No behavioural analytics, comments, forms, or accounts.** The static
   site can call the standalone view counter under `workers/views/`. It
-  records aggregate counts without storing visitor identifiers. This is the
+  records aggregate counts, page views and four scroll-depth buckets per article, without storing visitor identifiers. This is the
   only server-side service used by the site.
 - **Every claim in an article carries a source.** The blocks under
   `src/data/` hold a URL for every statement they make, and the numbered chip
