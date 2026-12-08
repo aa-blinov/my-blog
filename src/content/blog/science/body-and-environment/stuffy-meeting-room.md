@@ -4,6 +4,9 @@ summary: "Что показали опыты 2012 и 2016 годов с угле
 part: 7
 date: 2026-12-02T12:00:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 myth: true
 ---
 

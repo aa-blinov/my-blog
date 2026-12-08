@@ -4,6 +4,9 @@ summary: "Почему аргументы почти не меняют чужи�
 part: 5
 date: 2026-11-14T05:50:00Z
 draft: false
+quality_score: 8
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Политологи Джошуа Калла и Дэвид Брукман однажды отправили 230 агитаторов стучать в двери незнакомым людям<span class="ref-run"><a class="ref" href="https://www.cambridge.org/core/journals/american-political-science-review/article/reducing-exclusionary-attitudes-through-interpersonal-conversation-evidence-from-three-field-experiments/4AA5B97806A4CAFBAB0651F5DAD8F223" data-tip="Kalla J. L., Broockman D. E. Reducing Exclusionary Attitudes through Interpersonal Conversation: Evidence from Three Field Experiments. American Political Science Review, 2020 (230 агитаторов, 6869 избирателей, 7 мест США; d = 0.08 в эксперименте 1, 0.08 и 0.04 в экспериментах 2 и 3)." aria-label="Источник 1: Kalla J. L., Broockman D. E. Reducing Exclusionary Attitudes through Interpersonal Conversation: Evidence from Three Field Experiments. American Political Science Review, 2020 (230 агитаторов, 6869 избирателей, 7 мест США; d = 0.08 в эксперименте 1, 0.08 и 0.04 в экспериментах 2 и 3).">[1]</a></span>. В первом эксперименте, про отношение к мигрантам, разговор из одних аргументов ничего не изменил. Тот же разговор с обменом историями без осуждения, где собеседники делились случаями из жизни, снизил предубеждения. Эффект небольшой, но продержался минимум четыре месяца. Два других эксперимента, про трансгендеров, тоже дали небольшой эффект.

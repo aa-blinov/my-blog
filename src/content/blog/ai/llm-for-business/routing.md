@@ -4,6 +4,9 @@ date: 2026-11-27T12:39:43Z
 part: 26
 partGroup: "Уровень 3. Эксперт"
 summary: "Как выбирать модель и инструмент под разные шаги одной задачи."
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 *Курс «LLM для экспертов». Лекция 4 из 6.*

@@ -3,6 +3,9 @@ title: "Карточки для повторения первого уровня
 date: 2026-11-27T12:39:43Z
 part: 7
 partGroup: "Уровень 1. Начинающий"
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 ## ЛЕКЦИЯ 1: Как работает LLM

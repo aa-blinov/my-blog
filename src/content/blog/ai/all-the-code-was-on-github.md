@@ -2,6 +2,9 @@
 title: "Весь код был у GitHub"
 date: 2026-09-27T05:16:00Z
 draft: false
+quality_score: 7
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 29 июня 2021 года GitHub [показал Copilot](https://github.blog/news-insights/product-news/introducing-github-copilot-ai-pair-programmer/): «ИИ-напарник», который дописывает строку или целую функцию прямо в редакторе. Модель называлась Codex и была сделана OpenAI специально под код. У GitHub в тот момент было всё, что нужно для победы: самый большой в мире архив исходников, десятки миллионов разработчиков, деньги Microsoft и эксклюзивная лицензия Microsoft на GPT-3. Никто не мог начать раньше, и никто не начал.

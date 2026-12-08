@@ -2,6 +2,9 @@
 title: "Почему боятся психотерапии, психиатра и таблеток?"
 date: 2026-10-02T07:01:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Лечение и помощь"
 ---
 

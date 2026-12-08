@@ -2,6 +2,9 @@
 title: "Стресс, который выглядит как болезнь"
 date: 2026-09-28T03:33:00Z
 draft: false
+quality_score: 7
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Диагнозы и самопроверка"
 ---
 

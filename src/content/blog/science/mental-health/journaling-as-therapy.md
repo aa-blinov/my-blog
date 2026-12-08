@@ -2,6 +2,9 @@
 title: "Помогает ли дневник от стресса?"
 date: 2026-10-07T11:51:00Z
 draft: false
+quality_score: 8
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Лечение и помощь"
 ---
 

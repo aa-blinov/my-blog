@@ -2,6 +2,9 @@
 title: "Серотониновая теория умерла, таблетки остались"
 date: 2026-09-28T04:16:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Лечение и помощь"
 myth: true
 ---

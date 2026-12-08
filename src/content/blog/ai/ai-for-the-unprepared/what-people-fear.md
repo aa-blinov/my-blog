@@ -4,6 +4,9 @@ summary: "Что опросы Pew и НАФИ говорят о тревоге �
 part: 4
 date: 2026-11-14T05:40:00Z
 draft: false
+quality_score: 7
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Pew, американский исследовательский центр, спросил две группы, ждут ли они положительного влияния ИИ на США в ближайшие двадцать лет. Так ответили 56% экспертов и 17% взрослых американцев<span class="ref-run"><a class="ref" href="https://www.pewresearch.org/internet/2025/04/03/how-the-us-public-and-ai-experts-view-artificial-intelligence/" data-tip="Pew Research Center. How the U.S. Public and AI Experts View Artificial Intelligence. 3 апреля 2025 (публика: 5 410 взрослых американцев, опрос 12-18 августа 2024; эксперты: 1 013 авторов и докладчиков 21 конференции по ИИ, опрос с 14 августа по 31 октября 2024, выборка не взвешена)." aria-label="Источник 1: Pew Research Center. How the U.S. Public and AI Experts View Artificial Intelligence. 3 апреля 2025 (публика: 5 410 взрослых американцев, опрос 12-18 августа 2024; эксперты: 1 013 авторов и докладчиков 21 конференции по ИИ, опрос с 14 августа по 31 октября 2024, выборка не взвешена).">[1]</a></span>. Эксперты здесь авторы и докладчики 21 конференции по ИИ, а круг опрошенных описывает только самих ответивших.

@@ -3,6 +3,9 @@ title: "Опросник тревоги GAD-7: что означает балл"
 summary: "Семь вопросов о тревоге за две недели: как читать баллы, что опросник не умеет и откуда взяты русский текст и пороги."
 date: 2026-10-26T10:00:00Z
 draft: false
+quality_score: 8
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Диагнозы и самопроверка"
 questionnaire: gad7
 ---

@@ -3,6 +3,9 @@ title: "Что писать в пустой чат"
 summary: "Почему первая фраза в пустом чате с агентом даётся трудно и с какой знакомой задачи начать, когда границы его возможностей не видны."
 date: 2026-11-11T02:31:00Z
 draft: false
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Двадцати четырём участникам исследования IBM дали агента для поиска информации и четыре задачи. Люди видели его действия и источники, которые он открывал. И всё равно, как сообщают авторы, представляли систему через привычный поиск<span class="ref-run"><a class="ref" href="https://research.ibm.com/publications/building-appropriate-mental-models-what-users-know-and-want-to-know-about-an-agentic-ai-chatbot" data-tip="Brachman M. и соавт. Как пользователи понимают работу агента при поиске информации. IUI, 2025." aria-label="Источник 1: Brachman M. и соавт. Как пользователи понимают работу агента при поиске информации. IUI, 2025.">[1]</a></span>.

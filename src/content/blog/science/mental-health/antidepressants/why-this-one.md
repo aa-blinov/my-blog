@@ -4,6 +4,9 @@ summary: "Почему одному дают эсциталопрам, а дру
 part: 4
 date: 2026-10-16T12:00:00Z
 draft: false
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Почему одному дают эсциталопрам, а другому миртазапин? Классы и механизмы разобраны во [второй части](/blog/science/mental-health/antidepressants/how-they-work/), сила и цена препаратов в [третьей](/blog/science/mental-health/antidepressants/strength-and-price/). Здесь разберём, от чего врач отталкивается, когда выбирает препарат.

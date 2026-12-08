@@ -3,6 +3,9 @@ title: "Палец гнётся. Что это говорит о здоровь�
 summary: "Пять вопросов о подвижности суставов, разбор ответов и шкалы Бейтона. Что ещё врач проверяет при осмотре."
 date: 2026-11-27T07:09:26Z
 draft: false
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 part: 2
 partGroup: "С чего начать"
 questionnaire: hypermobility

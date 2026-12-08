@@ -2,6 +2,9 @@
 title: "Помогает ли правило 5-4-3-2-1 при панике?"
 date: 2026-09-27T11:10:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 group: "Лечение и помощь"
 ---
 

@@ -3,6 +3,9 @@ title: "Почему небо голубое, а на Марсе закат си
 summary: "Почему небо днём голубое и почему не фиолетовое, почему закат красный, как Тиндаль сделал кусочек неба в стеклянной трубке и почему на Марсе всё наоборот: днём небо рыжее, а закат синий."
 date: 2026-12-04T15:30:00Z
 draft: false
+quality_score: 8
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 15 апреля 2015 года марсоход Curiosity впервые за свою миссию снял закат в цвете. Солнце садилось над кратером Гейла, и вокруг него светилось холодное голубое сияние<span class="ref-run"><a class="ref" href="https://science.nasa.gov/photojournal/sunset-in-mars-gale-crater" data-tip="NASA/JPL, Sunset in Mars' Gale Crater, PIA19400, 2015" aria-label="Источник 1: NASA/JPL, Sunset in Mars' Gale Crater, PIA19400, 2015">[1]</a></span>. На Земле мы привыкли к обратному: днём небо голубое, а закат красный. Почему так и почему на Марсе наоборот?

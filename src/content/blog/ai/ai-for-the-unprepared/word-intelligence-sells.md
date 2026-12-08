@@ -4,6 +4,9 @@ summary: "История слова «искусственный интелле�
 part: 2
 date: 2026-11-14T05:20:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 «Двухмесячное исследование искусственного интеллекта силами десяти человек»: так выглядела заявка на грант, датированная 31 августа 1955 года. Летом 1956-го, в Дартмуте, авторы собирались его провести и просили у Фонда Рокфеллера 13 500 долларов<span class="ref-run"><a class="ref" href="https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html" data-tip="McCarthy J., Minsky M. L., Rochester N., Shannon C. E. A Proposal for the Dartmouth Summer Research Project on Artificial Intelligence, 31 August 1955 (архив Дж. Маккарти, Стэнфорд)." aria-label="Источник 1: McCarthy J., Minsky M. L., Rochester N., Shannon C. E. A Proposal for the Dartmouth Summer Research Project on Artificial Intelligence, 31 August 1955 (архив Дж. Маккарти, Стэнфорд).">[1]</a></span>. Задача звучала так: заставить машину вести себя способом, который назвали бы разумным, если бы так вёл себя человек.

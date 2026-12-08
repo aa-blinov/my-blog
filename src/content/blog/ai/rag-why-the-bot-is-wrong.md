@@ -3,6 +3,9 @@ title: "Бот нашёл не то"
 summary: "Как устроен бот по базе знаний компании, он же RAG, и в каких пяти местах он ошибается: ответа нет в базе, поиск не поднял нужный кусок, модель потеряла его в середине, поверила не тому документу или прочитала устаревший."
 date: 2026-12-02T14:00:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 В 2024 году исследователи из Стэнфорда и Йеля проверили юридические ИИ-сервисы LexisNexis и Thomson Reuters. Их поставщики обещали ответы без выдуманных ссылок, вплоть до «100% hallucination-free linked legal citations». На заранее зарегистрированном наборе из 202 вопросов Lexis+ AI и Ask Practical Law AI ошибались или вводили в заблуждение больше чем в одном ответе из шести, а Westlaw в каждом третьем<span class="ref-run"><a class="ref" href="https://arxiv.org/abs/2405.20362" data-tip="Магеш и коллеги, надёжность ИИ-сервисов для юридического поиска, Journal of Empirical Legal Studies, 2025" aria-label="Источник 1: Магеш и коллеги, надёжность ИИ-сервисов для юридического поиска, Journal of Empirical Legal Studies, 2025">[1]</a></span>. Вывод авторов: обещания поставщиков преувеличены<span class="ref-run"><a class="ref" href="https://arxiv.org/abs/2405.20362" data-tip="Магеш и коллеги, надёжность ИИ-сервисов для юридического поиска, Journal of Empirical Legal Studies, 2025" aria-label="Источник 1: Магеш и коллеги, надёжность ИИ-сервисов для юридического поиска, Journal of Empirical Legal Studies, 2025">[1]</a></span>.

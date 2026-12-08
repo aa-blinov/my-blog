@@ -3,6 +3,9 @@ title: "Быстрый справочник"
 date: 2026-11-27T12:39:43Z
 part: 34
 partGroup: "Уровень 3. Эксперт"
+quality_score: 8
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Все ключевые фреймворки курса на одной странице.

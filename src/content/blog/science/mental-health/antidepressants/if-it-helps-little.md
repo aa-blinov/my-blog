@@ -4,6 +4,9 @@ summary: "Как врач понимает, что лечение идёт не 
 part: 5
 date: 2026-10-16T13:00:00Z
 draft: false
+quality_score: 7
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 **Что уже знаем.** В [четвёртой части](/blog/science/mental-health/antidepressants/why-this-one/) карта выбора: какой препарат дают первым и почему. Сокращения СИОЗС, СИОЗСН и ИМАО разобраны во [второй части](/blog/science/mental-health/antidepressants/how-they-work/).

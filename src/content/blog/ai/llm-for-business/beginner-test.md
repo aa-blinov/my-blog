@@ -4,6 +4,9 @@ date: 2026-11-27T12:39:43Z
 part: 8
 partGroup: "Уровень 1. Начинающий"
 courseQuiz: llm-business-beginner
+quality_score: 3
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Выберите один правильный ответ, если не указано иное. Каждые 10 вопросов образуют блок по одной лекции.

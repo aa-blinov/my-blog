@@ -4,6 +4,9 @@ summary: "Как сравнивают силу антидепрессантов 
 part: 3
 date: 2026-10-16T11:00:00Z
 draft: false
+quality_score: 7
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 Какой антидепрессант сильнее и чем за его силу приходится платить? **Что уже знаем.** Во [второй части](/blog/science/mental-health/antidepressants/how-they-work/) разобрали, как препараты действуют в мозге. Теперь сравним их между собой.

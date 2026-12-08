@@ -4,6 +4,9 @@ summary: "Откуда взялись слова «газлайтинг», «т�
 part: 9
 date: 2026-11-24T16:00:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 В 2018 году Оксфордский словарь выбирал слово года, и в короткий список попал «газлайтинг»<span class="ref-run"><a class="ref" href="https://web.archive.org/web/20210114015137/https://languages.oup.com/word-of-the-year/2018-shortlist/" data-tip="Oxford Languages, короткий список слова года 2018: газлайтинг, 2018" aria-label="Источник 1: Oxford Languages, короткий список слова года 2018: газлайтинг, 2018">[1]</a></span>. Победило другое слово, о котором этот текст тоже, «токсичный»: за год число его запросов на сайте словаря выросло на 45%<span class="ref-run"><a class="ref" href="https://web.archive.org/web/20200101130117/https://languages.oup.com/word-of-the-year/2018/" data-tip="Oxford Languages, слово года 2018: toxic, 2018" aria-label="Источник 2: Oxford Languages, слово года 2018: toxic, 2018">[2]</a></span>. Через четыре года «газлайтинг» всё-таки взял титул у другого словаря, Merriam-Webster, и запросы этого слова на их сайте выросли за год на 1740%<span class="ref-run"><a class="ref" href="https://corporate.britannica.com/merriam-webster-announces-gaslighting-as-the-2022-word-of-the-year-2" data-tip="Merriam-Webster, «газлайтинг» назван словом 2022 года, пресс-релиз, 2022" aria-label="Источник 3: Merriam-Webster, «газлайтинг» назван словом 2022 года, пресс-релиз, 2022">[3]</a></span>.

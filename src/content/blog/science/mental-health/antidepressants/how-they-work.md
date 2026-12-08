@@ -4,6 +4,9 @@ summary: "Почему простая схема с медиаторами не 
 part: 2
 date: 2026-10-16T10:00:00Z
 draft: false
+quality_score: 6
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 **Что уже знаем.** В [первой части](/blog/science/mental-health/antidepressants/you-were-prescribed/) разобрали, чего ждать от антидепрессанта и чего нельзя делать самому.

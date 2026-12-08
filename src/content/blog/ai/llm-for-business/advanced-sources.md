@@ -4,6 +4,9 @@ date: 2026-11-27T12:39:43Z
 part: 21
 partGroup: "Уровень 2. Продолжающий"
 summary: "Исследования, руководства и документация для проверки материала второго уровня."
+quality_score: 5
+quality_status: pending
+quality_checked_at: "2026-12-08T15:35:00Z"
 ---
 
 ## 1. Методология, качество и governance

@@ -4,6 +4,9 @@ summary: "Что на самом деле показал знаменитый о
 part: 9
 date: 2026-12-03T18:00:00Z
 draft: false
+quality_score: 9
+quality_status: pass
+quality_checked_at: "2026-12-08T15:35:00Z"
 myth: true
 ---
 

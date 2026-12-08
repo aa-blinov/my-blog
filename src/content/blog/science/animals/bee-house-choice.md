@@ -2,6 +2,7 @@
 title: "Как пчёлы выбирают новый дом?"
 date: 2026-12-08T14:31:00Z
 draft: false
+quality_score: 9
 quality_read: 7.1
 quality_share: 6.05
 quality_status: exception
