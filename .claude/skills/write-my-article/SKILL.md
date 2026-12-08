@@ -23,16 +23,16 @@ description: Написать статью для блога aa-blinov в его
 | 3а | Для научпопа сверить выбор с ориентиром «Всё обо всём» | `parts/vse-obo-vsem.md` |
 | 4 | Проверить, что тема интересна и пересказываема, написать заголовок | `parts/04-interest.md` |
 | 4а | Добор материала: три-четыре разных живых опыта с годом и действием, иначе добрать источники или отложить тему | `parts/08-what-wins.md` |
-| 5 | Написать черновик по выбранной форме и голосу `blinov-voice` | выбранная форма, затем тест после черновика из `parts/08-what-wins.md` |
+| 5 | Написать черновик в `draft: true` по выбранной форме и голосу `blinov-voice` | выбранная форма, затем тест после черновика из `parts/08-what-wins.md` |
 | 6 | Источники по `blog-sources`, скачать снимки рядом со статьёй через `scripts/source_archive.py` | `templates/brief.json` |
 | 7 | Самопроверка, оформление файла и линтер чипов | `parts/05-checks.md`, `scripts/article_lint.py` |
 | 8 | Humanizer, потом `blog-review`; обновить статусы claims и хеш ревизии в `brief.json` | `blog-humanize`, `blog-review` |
-| 9 | Агентные критики на полном тексте, только диагностика. Балл не решает публикацию и не запускает бесконечную переписку | `parts/07-reader-round.md`, `scripts/reader_round.py critics` |
-| 10 | Publish gate, затем публикация только по явной просьбе | `parts/06-publish.md`, `scripts/publish_gate.py` |
+| 9 | Два полных замера статьи в черновике. Держать `draft: true`, пока средние «дочитаю» и «перешлю» не выше 7.5 и 7 либо автор не принял явное исключение | `parts/07-reader-round.md`, `scripts/reader_round.py critics` |
+| 10 | Publish gate с обязательной проверкой `quality`, затем публикация только по явной просьбе | `parts/06-publish.md`, `scripts/publish_gate.py` |
 
 Пропускать humanizer, ревью и publish gate нельзя: без правил humanizer текст не отдавать, без ревью в блог попадает непроверенное, без gate публикация блокируется. `brief.json` хранится в `src/content/blog/<секция>/_sources/<slug>/`, снимки источников лежат там же в `sources/` и не попадают в Git. Обновлять снимки нужно до ревью: `python3 .claude/skills/write-my-article/scripts/source_archive.py <brief.json> --refresh`.
 
-`brief.json` это исполняемый контракт: 3-6 beats, атомарные claims с точным `article_span`, evidence quote и локатором, числовые кортежи и хеши статьи, claim, evidence и снимков. Gate проверяет двунаправленную связь, числа и актуальность ревью. Составной claim или число без отдельного evidence блокирует публикацию.
+`brief.json` это исполняемый контракт: 3-6 beats, атомарные claims с точным `article_span`, evidence quote и локатором, числовые кортежи и хеши статьи, claim, evidence и снимков. Gate проверяет двунаправленную связь, числа, актуальность ревью и обязательный статус `quality`. Составной claim, число без отдельного evidence или непройденный quality блокируют публикацию.
 
 ## В ответе
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from article_lint import CHIP_RE, lint
 
-REQUIRED_CHECKS = ("humanizer", "links", "build", "internal_links")
+REQUIRED_CHECKS = ("quality", "humanizer", "links", "build", "internal_links")
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
 

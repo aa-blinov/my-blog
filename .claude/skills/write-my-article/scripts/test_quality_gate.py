@@ -74,7 +74,7 @@ def main():
                 "reviewed_at": "2026-12-08T00:00:00Z",
                 "hashes": {},
             }],
-            "checks": {name: {"status": "pass"} for name in ("humanizer", "links", "build", "internal_links")},
+            "checks": {name: {"status": "pass"} for name in ("quality", "humanizer", "links", "build", "internal_links")},
         }
         brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         assert lint(article) == []
