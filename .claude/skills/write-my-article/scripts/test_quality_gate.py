@@ -13,6 +13,7 @@ from publish_gate import claim_payload, digest, gate
 from source_archive import archive
 
 CHIP = '<span class="ref-run"><a class="ref" href="https://example.com" data-tip="Источник" aria-label="Источник 1: Источник">[1]</a></span>'
+FRONT = '---\ntitle: "Тест"\nquality_read: 8\nquality_share: 7.5\nquality_status: pass\nquality_checked_at: "2026-12-08T00:00:00Z"\n---\n\n'
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -36,7 +37,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         article = root / "article.md"
-        article.write_text(f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
+        article.write_text(FRONT + f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
         brief = root / "brief.json"
         data = {
             "article": str(article),
@@ -74,14 +75,20 @@ def main():
                 "reviewed_at": "2026-12-08T00:00:00Z",
                 "hashes": {},
             }],
-            "checks": {name: {"status": "pass"} for name in ("quality", "humanizer", "links", "build", "internal_links")},
+            "checks": {
+                "quality": {"status": "pass", "read": 8, "share": 7.5, "checked_at": "2026-12-08T00:00:00Z"},
+                "humanizer": {"status": "pass"},
+                "links": {"status": "pass"},
+                "build": {"status": "pass"},
+                "internal_links": {"status": "pass"},
+            },
         }
         brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         assert lint(article) == []
 
-        article.write_text(f"Факт 600 опытов {CHIP}.\n", encoding="utf-8")
+        article.write_text(FRONT + f"Факт 600 опытов {CHIP}.\n", encoding="utf-8")
         assert any("перед чипом" in error for error in lint(article))
-        article.write_text(f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
+        article.write_text(FRONT + f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
 
         web = root / "web"
         web.mkdir()

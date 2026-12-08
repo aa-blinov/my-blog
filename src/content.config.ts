@@ -21,6 +21,10 @@ const blog = defineCollection({
     group: z.string().trim().min(1).optional(), // заголовок группы на странице обычного раздела; адрес статьи от него не зависит
     myth: z.boolean().optional(), // разбор популярного мифа: статья остаётся в своей теме и попадает ещё на страницу «Мифы»
     courseQuiz: z.enum(['llm-business-beginner', 'llm-business-advanced', 'llm-business-expert']).optional(),
+    quality_read: z.number().min(0).max(10).optional(),
+    quality_share: z.number().min(0).max(10).optional(),
+    quality_status: z.enum(['pending', 'pass', 'fail', 'exception']).optional(),
+    quality_checked_at: z.string().optional(),
   }),
 });
 

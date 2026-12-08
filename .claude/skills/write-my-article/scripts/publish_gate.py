@@ -48,8 +48,36 @@ def gate(article_path, brief_path):
 
     checks = data.get("checks", {})
     for name in REQUIRED_CHECKS:
-        if checks.get(name, {}).get("status") != "pass":
+        status = checks.get(name, {}).get("status")
+        if name == "quality":
+            if status not in ("pass", "exception"):
+                errors.append(f"проверка {name} не прошла")
+        elif status != "pass":
             errors.append(f"проверка {name} не прошла")
+
+    head = raw_article.split("---", 2)[1]
+
+    def field(key):
+        match = re.search(rf'^{key}:\s*(.+?)\s*$', head, re.M)
+        return match.group(1).strip('"') if match else None
+
+    quality = checks.get("quality", {})
+    front_status = field("quality_status")
+    front_read = field("quality_read")
+    front_share = field("quality_share")
+    front_checked = field("quality_checked_at")
+    if front_status != quality.get("status"):
+        errors.append("quality_status во frontmatter не совпадает с brief.json")
+    if front_read is None or float(front_read) != float(quality.get("read", -1)):
+        errors.append("quality_read во frontmatter не совпадает с brief.json")
+    if front_share is None or float(front_share) != float(quality.get("share", -1)):
+        errors.append("quality_share во frontmatter не совпадает с brief.json")
+    if front_checked != quality.get("checked_at"):
+        errors.append("quality_checked_at во frontmatter не совпадает с brief.json")
+    if quality.get("status") == "pass" and (float(quality.get("read", 0)) < 7.5 or float(quality.get("share", 0)) < 7):
+        errors.append("quality pass требует дочитаю >= 7.5 и перешлю >= 7")
+    if quality.get("status") == "exception" and quality.get("approved_by") != "author":
+        errors.append("quality exception требует approved_by: author")
 
     beats = data.get("beats", [])
     if not 3 <= len(beats) <= 6:
