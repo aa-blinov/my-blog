@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from article_lint import lint
-from publish_gate import gate
+from publish_gate import claim_payload, digest, gate
 from source_archive import archive
 
 CHIP = '<span class="ref-run"><a class="ref" href="https://example.com" data-tip="Источник" aria-label="Источник 1: Источник">[1]</a></span>'
@@ -20,15 +20,32 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def fill_hashes(article, brief, data):
+    data["revision"] = hashlib.sha256(article.read_bytes()).hexdigest()
+    for claim in data["claims"]:
+        claim["hashes"] = {
+            "article": data["revision"],
+            "claim": digest(claim_payload(claim)),
+            "evidence": digest(claim.get("evidence", [])),
+            "sources": {str(source["id"]): source["sha256"] for source in data["sources"]},
+        }
+    brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         article = root / "article.md"
-        article.write_text(f"Факт{CHIP}.\n", encoding="utf-8")
+        article.write_text(f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
         brief = root / "brief.json"
         data = {
             "article": str(article),
-            "revision": hashlib.sha256(article.read_bytes()).hexdigest(),
+            "revision": None,
+            "beats": [
+                {"id": "B1", "purpose": "Зацеп", "claim_ids": ["C1"]},
+                {"id": "B2", "purpose": "Механизм", "claim_ids": ["C1"]},
+                {"id": "B3", "purpose": "Финал", "claim_ids": ["C1"]},
+            ],
             "sources": [{
                 "id": 1,
                 "title": "Источник",
@@ -39,48 +56,69 @@ def main():
             }],
             "claims": [{
                 "id": "C1",
-                "text": "Факт",
+                "text": "Факт 600 опытов",
+                "article_span": "Факт 600 опытов[1].",
+                "kind": "number",
+                "risk": "medium",
                 "source_ids": [1],
+                "evidence": [{
+                    "source_id": 1,
+                    "quote": "600 experiments",
+                    "locator": "Results",
+                    "snapshot": None,
+                    "sha256": None,
+                }],
+                "numbers": [{"value": "600", "unit": "experiments", "context": "600 experiments"}],
                 "status": "supported",
                 "reviewer": "Проверяющий",
+                "reviewed_at": "2026-12-08T00:00:00Z",
+                "hashes": {},
             }],
             "checks": {name: {"status": "pass"} for name in ("humanizer", "links", "build", "internal_links")},
         }
         brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         assert lint(article) == []
 
-        article.write_text(f"Факт {CHIP}.\n", encoding="utf-8")
+        article.write_text(f"Факт 600 опытов {CHIP}.\n", encoding="utf-8")
         assert any("перед чипом" in error for error in lint(article))
-        article.write_text(f"Факт{CHIP}.\n", encoding="utf-8")
-        data["revision"] = hashlib.sha256(article.read_bytes()).hexdigest()
-        data["claims"][0]["status"] = "contradicted"
-        brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        assert any("статус" in error for error in gate(article, brief))
+        article.write_text(f"Факт 600 опытов{CHIP}.\n", encoding="utf-8")
 
         web = root / "web"
         web.mkdir()
-        (web / "source.html").write_text("<html><body>source</body></html>", encoding="utf-8")
+        (web / "source.html").write_text("<html><body>600 experiments</body></html>", encoding="utf-8")
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(web)))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             data["sources"][0]["url"] = f"http://127.0.0.1:{server.server_port}/source.html"
-            data["claims"][0]["status"] = "supported"
             brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             archive(brief)
         finally:
             server.shutdown()
             thread.join()
 
-        saved = json.loads(brief.read_text(encoding="utf-8"))["sources"][0]
-        snapshot = brief.parent / saved["snapshot"]
-        assert snapshot.exists()
-        assert saved["sha256"] == hashlib.sha256(snapshot.read_bytes()).hexdigest()
+        data = json.loads(brief.read_text(encoding="utf-8"))
+        source = data["sources"][0]
+        data["claims"][0]["evidence"][0]["snapshot"] = source["snapshot"]
+        data["claims"][0]["evidence"][0]["sha256"] = source["sha256"]
+        fill_hashes(article, brief, data)
         assert gate(article, brief) == []
 
-        (web / "source.html").write_text("<html><body>changed</body></html>", encoding="utf-8")
-        server.shutdown()
-        thread.join()
+        data = json.loads(brief.read_text(encoding="utf-8"))
+        data["claims"][0]["numbers"] = []
+        brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        assert any("числа article_span" in error for error in gate(article, brief))
+        data["claims"][0]["numbers"] = [{"value": "600", "unit": "experiments", "context": "600 experiments"}]
+        brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+        data = json.loads(brief.read_text(encoding="utf-8"))
+        data["claims"][0]["status"] = "contradicted"
+        brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        assert any("статус" in error for error in gate(article, brief))
+        data["claims"][0]["status"] = "supported"
+        brief.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+        (web / "source.html").write_text("<html><body>601 experiments</body></html>", encoding="utf-8")
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(web)))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

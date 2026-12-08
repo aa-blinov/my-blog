@@ -32,6 +32,8 @@ description: Написать статью для блога aa-blinov в его
 
 Пропускать humanizer, ревью и publish gate нельзя: без правил humanizer текст не отдавать, без ревью в блог попадает непроверенное, без gate публикация блокируется. `brief.json` хранится в `src/content/blog/<секция>/_sources/<slug>/`, снимки источников лежат там же в `sources/` и не попадают в Git. Обновлять снимки нужно до ревью: `python3 .claude/skills/write-my-article/scripts/source_archive.py <brief.json> --refresh`.
 
+`brief.json` это исполняемый контракт: 3-6 beats, атомарные claims с точным `article_span`, evidence quote и локатором, числовые кортежи и хеши статьи, claim, evidence и снимков. Gate проверяет двунаправленную связь, числа и актуальность ревью. Составной claim или число без отдельного evidence блокирует публикацию.
+
 ## В ответе
 
 1. Путь к файлу, тип, секция и путь к `brief.json`.
