@@ -109,5 +109,13 @@ export default defineConfig({
     // Коты ушли к животным, дьюти-фри к психике: раздел «Путешествия» держался на одной статье
     '/blog/science/mind/why-we-love-cats/': '/blog/science/animals/why-we-love-cats/',
     '/blog/science/travel/duty-free-paradox/': '/blog/science/mind/duty-free-paradox/',
+    // Статьи скрыты после массового аудита: старые ссылки ведут в свой раздел
+    '/blog/ai/everyone-wants-a-kill-switch/': '/blog/ai/',
+    '/blog/dev/view-counter/': '/blog/dev/',
+    '/blog/science/human-body/joint-hypermobility/beyond-joints/': '/blog/science/human-body/joint-hypermobility/',
+    '/blog/science/human-body/joint-hypermobility/children/': '/blog/science/human-body/joint-hypermobility/',
+    '/blog/science/human-body/joint-hypermobility/digestion/': '/blog/science/human-body/joint-hypermobility/',
+    '/blog/science/human-body/joint-hypermobility/health/': '/blog/science/human-body/joint-hypermobility/',
+    '/blog/science/mental-health/looking-for-a-scary-diagnosis/': '/blog/science/mental-health/',
   },
 });

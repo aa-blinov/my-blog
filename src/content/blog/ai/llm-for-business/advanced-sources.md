@@ -44,6 +44,6 @@ summary: "Исследования, руководства и документа
 - [Obsidian Help: Templates](https://help.obsidian.md/Plugins/Templates): Официальное описание шаблонов для повторяющихся заметок и сценариев.
 - [Obsidian Help: Daily notes](https://help.obsidian.md/plugins/daily-notes): Официальное описание ежедневных заметок как точки быстрого захвата и регулярного ритма работы.
 - [Obsidian Help: Plugin security](https://help.obsidian.md/plugin-security): Официальное описание рисков плагинов сообщества и ограниченного режима; полезно для трезвого отношения к кастомизации.
-- [Dify Docs: Create knowledge and upload documents](https://docs.dify.ai/en/guides/knowledge-base/create-knowledge-and-upload-documents/create-knowledge): Официальная документация Dify по knowledge base, загрузке документов и retrieval-сценариям.
+- [Dify Docs: Create knowledge and upload documents](https://enterprise-docs.dify.ai/en/2.8.x/use/knowledge/create-knowledge/introduction): Официальная документация Dify по knowledge base, загрузке документов и retrieval-сценариям.
 - [n8n Docs: Advanced AI](https://docs.n8n.io/advanced-ai/intro-tutorial/): Официальная документация n8n по AI-workflows, orchestration и связанным практикам.
 - [Make Help: AI Agents](https://www.make.com/en/help/ai-agents): Официальное описание AI Agents и облачного no-code orchestration в Make.
