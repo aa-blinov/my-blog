@@ -3,6 +3,9 @@
 Только по явной просьбе («запушь», «публикуй»). Тогда из корня блога:
 
 ```bash
+python3 .claude/skills/write-my-article/scripts/publish_gate.py \
+  src/content/blog/<секция>/<файл>.md \
+  src/content/blog/<секция>/_sources/<slug>/brief.json
 npm run check 2>&1 | grep -E "errors"
 npm run build 2>&1 | grep -E "page\(s\)|error"
 npm run check:links 2>&1 | tail -2
@@ -11,6 +14,6 @@ git commit -m "post: <заголовок статьи>"
 git push origin master
 ```
 
-Humanizer и ревью уже прогнаны. Сборка без ошибок, ссылки без битых. После пуша GitHub Actions выкатывает сайт примерно за минуту. Ссылку дать в ответе: `https://blinov.monster/blog/<секция>/<файл>/`.
+Humanizer и ревью уже прогнаны, статусы в `brief.json` обновлены, хеш ревизии совпадает с файлом. Локальные снимки источников лежат рядом в `_sources/<slug>/sources/` и в Git не попадают. Сборка без ошибок, ссылки без битых. После пуша GitHub Actions выкатывает сайт примерно за минуту. Ссылку дать в ответе: `https://blinov.monster/blog/<секция>/<файл>/`.
 
 Локально Astro требует Node не ниже 22.23.4. Нужна другая версия, `npm i node@22 --prefix <временная папка>` и PATH на её `node_modules/.bin`.

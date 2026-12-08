@@ -3,6 +3,7 @@
 
 build: reader_round.py build <каталог> <старая-ревизия> <статья>...   (статья вроде science/mind/deja-vu)
 solo: reader_round.py solo <каталог> <статья>...   (скрининг без пары: пакеты с одной версией, оценки читателей пишут в answers-<роль>.json)
+       reader_round.py critics <каталог> <статья>...   (то же, но с полным текстом)
        reader_round.py solo-report <каталог>   (сводка: средние по статье, худшие первыми)
 decode: reader_round.py decode <каталог> <ответы.json>   ({"роль": ["AA","B-",...]}: дочитаю и перешлю по парам, "-" не переслал)
 """
@@ -18,19 +19,17 @@ PERSONAS = ["novice", "phone", "skeptic", "dev", "editor", "sharer"]
 REPO = Path(os.environ.get("BLOG_REPO", "/home/ubuntu/pet/my-blog"))
 
 
-def plain(raw):
+def plain(raw, full=False):
     head, body = raw.split("---", 2)[1:]
     title = re.search(r'title: "(.*)"', head).group(1)
-    n = [0]
-
-    def chip(_):
-        n[0] += 1
-        return f"[{n[0]}]"
+    def chip(match):
+        number = re.search(r'\[(\d+)\]</a>', match.group(0)).group(1)
+        return f"[{number}]"
 
     body = re.sub(r'<span class="ref-run">.*?</a></span>', chip, body, flags=re.S)
     ps = [p.strip() for p in re.split(r"\n\s*\n", body.strip()) if p.strip()]
-    if len(ps) > 6:  # меняются начало и конец, середину не показываем, чтобы читатель не тонул в одинаковом
-        ps = ps[:3] + [f"(…ещё {len(ps) - 5} абзацев середины, в обеих версиях одинаковые…)"] + ps[-2:]
+    if not full and len(ps) > 6:  # меняются начало и конец, середину не показываем, чтобы читатель не тонул в одинаковых
+        ps = ps[:3] + [f"(…ещё {len(ps) - 5} абзацев середины не показано…)"] + ps[-2:]
     return title, "\n\n".join(ps)
 
 
@@ -45,7 +44,7 @@ def build(out, rev, arts):
     key = {}
     for p in PERSONAS:
         rnd = random.Random(f"{p}{rev}")
-        parts = [f"# Пакет читателя: {p}\n\n{len(pairs)} пар: две версии одной статьи, A и Б, порядок случайный. Показаны начало и конец, середина одинакова. [N] номер источника.\n"]
+        parts = [f"# Пакет читателя: {p}\n\n{len(pairs)} пар: две версии одной статьи, A и Б, порядок случайный. Показаны начало и конец, середина не показана. [N] номер источника.\n"]
         key[p] = []
         for i, (a, t, o, n) in enumerate(pairs, 1):
             new_is_a = rnd.random() < 0.5
@@ -57,16 +56,17 @@ def build(out, rev, arts):
     print(f"пакетов: {len(PERSONAS)}, пар: {len(pairs)}, ключ: {out}/.key.json")
 
 
-def solo(out, arts):
+def solo(out, arts, full=False):
     out.mkdir(parents=True, exist_ok=True)
-    texts = [(a, *plain((REPO / "src/content/blog" / f"{a}.md").read_text(encoding="utf-8"))) for a in arts]
+    texts = [(a, *plain((REPO / "src/content/blog" / f"{a}.md").read_text(encoding="utf-8"), full=full)) for a in arts]
     for p in PERSONAS:
-        parts = [f"# Пакет читателя: {p}\n\n{len(texts)} статей, у каждой начало и конец, середина скрыта. [N] номер источника.\n"]
+        shown = "полный текст" if full else "начало и конец, середина скрыта"
+        parts = [f"# Пакет читателя: {p}\n\n{len(texts)} статей, у каждой {shown}. [N] номер источника.\n"]
         for i, (a, t, b) in enumerate(texts, 1):
             parts.append(f"\n\n==================== СТАТЬЯ {i}: «{t}»\n\n{b}\n")
         (out / f"packet-{p}.md").write_text("".join(parts), encoding="utf-8")
     (out / ".articles.json").write_text(json.dumps(arts, ensure_ascii=False), encoding="utf-8")
-    print(f"пакетов: {len(PERSONAS)}, статей: {len(arts)}")
+    print(f"пакетов: {len(PERSONAS)}, статей: {len(arts)}, текста: {'полный' if full else 'начало и конец'}")
 
 
 def solo_report(out):
@@ -109,6 +109,8 @@ if __name__ == "__main__":
         build(Path(rest[0]).expanduser(), rest[1], rest[2:])
     elif cmd == "solo" and len(rest) >= 2:
         solo(Path(rest[0]).expanduser(), rest[1:])
+    elif cmd == "critics" and len(rest) >= 2:
+        solo(Path(rest[0]).expanduser(), rest[1:], full=True)
     elif cmd == "solo-report" and len(rest) == 1:
         solo_report(Path(rest[0]).expanduser())
     elif cmd == "decode" and len(rest) == 2:
