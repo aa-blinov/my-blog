@@ -24,7 +24,7 @@ const blog = defineCollection({
     quality_score: z.number().min(0).max(10).optional(),
     quality_read: z.number().min(0).max(10).optional(),
     quality_share: z.number().min(0).max(10).optional(),
-    quality_status: z.enum(['pending', 'pass', 'fail', 'exception']).optional(),
+    quality_status: z.enum(['pending', 'pass', 'fail', 'exception', 'diagnostic']).optional(),
     quality_checked_at: z.string().optional(),
   }),
 });
