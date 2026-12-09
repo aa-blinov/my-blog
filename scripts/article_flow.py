@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(os.environ.get("BLOG_REPO", "/home/ubuntu/pet/my-blog"))
+ROOT = Path(os.environ.get("BLOG_REPO", Path(__file__).resolve().parents[1]))
 SKILL = ROOT / ".claude" / "skills" / "write-my-article"
 STATES = ("idea", "research", "draft", "review", "reader", "ready", "published", "archived")
 TRANSITIONS = {
