@@ -114,6 +114,20 @@ def main():
         fill_hashes(article, brief, data)
         assert gate(article, brief) == []
 
+        source = data["sources"][0]
+        snapshot = brief.parent / source["snapshot"]
+        text_snapshot = brief.parent / source["text_snapshot"]
+        hidden_snapshot = snapshot.with_suffix(snapshot.suffix + ".hidden")
+        hidden_text = text_snapshot.with_suffix(text_snapshot.suffix + ".hidden")
+        snapshot.rename(hidden_snapshot)
+        text_snapshot.rename(hidden_text)
+        try:
+            assert any("снимок не найден" in error for error in gate(article, brief))
+            assert gate(article, brief, require_snapshots=False) == []
+        finally:
+            hidden_snapshot.rename(snapshot)
+            hidden_text.rename(text_snapshot)
+
         valid_brief = brief.read_bytes()
         valid_article = article.read_bytes()
 

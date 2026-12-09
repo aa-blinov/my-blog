@@ -169,16 +169,21 @@ def create_draft(root, flow, title):
     return path
 
 
-def gate_errors(root, flow, require_quality=True):
+def gate_errors(root, flow, require_quality=True, require_snapshots=True):
     scripts = str(SKILL / "scripts")
     if scripts not in sys.path:
         sys.path.insert(0, scripts)
     from publish_gate import gate
 
-    return gate(article_path(root, flow), brief_path(root, flow), require_quality=require_quality)
+    return gate(
+        article_path(root, flow),
+        brief_path(root, flow),
+        require_quality=require_quality,
+        require_snapshots=require_snapshots,
+    )
 
 
-def check_state(root, flow, state=None):
+def check_state(root, flow, state=None, require_snapshots=True):
     state = state or flow["state"]
     errors = []
     if state not in STATES:
@@ -204,7 +209,12 @@ def check_state(root, flow, state=None):
     if state == "reader" and not (reader_dir(root, flow) / ".manifest.json").exists():
         errors.append(f"нет manifest reader v2: {reader_dir(root, flow) / '.manifest.json'}")
 
-    errors.extend(gate_errors(root, flow, require_quality=state in ("ready", "published")))
+    errors.extend(gate_errors(
+        root,
+        flow,
+        require_quality=state in ("ready", "published"),
+        require_snapshots=require_snapshots,
+    ))
     if state in ("ready", "published"):
         report = reader_dir(root, flow) / "report.json"
         if not report.exists():
@@ -314,7 +324,7 @@ def feedback(root, slug, views, depth_25, depth_50, depth_75, depth_100, notes="
     return data
 
 
-def validate_all(root):
+def validate_all(root, require_snapshots=True):
     errors = []
     seen_articles = {}
     for path in sorted((root / "drafts" / "articles").glob("*/flow.json")):
@@ -327,7 +337,10 @@ def validate_all(root):
             if article in seen_articles:
                 errors.append(f"{slug}: статья {article} уже занята потоком {seen_articles[article]}")
             seen_articles[article] = slug
-            errors.extend(f"{slug}: {error}" for error in check_state(root, flow))
+            errors.extend(
+                f"{slug}: {error}"
+                for error in check_state(root, flow, require_snapshots=require_snapshots)
+            )
         except Exception as exc:
             errors.append(f"{slug}: {exc}")
     return errors
@@ -396,7 +409,12 @@ def main(argv=None):
     feedback_parser.add_argument("--depth-100", type=int, required=True)
     feedback_parser.add_argument("--notes", default="")
 
-    sub.add_parser("validate-all", help="проверить все flow.json")
+    validate_parser = sub.add_parser("validate-all", help="проверить все flow.json")
+    validate_parser.add_argument(
+        "--no-snapshots",
+        action="store_true",
+        help="не требовать локальные снимки источников, которых нет в Git",
+    )
     check_new_parser = sub.add_parser("check-new", help="проверить новые статьи относительно ревизии")
     check_new_parser.add_argument("base")
 
@@ -441,7 +459,7 @@ def main(argv=None):
             )
             print(f"обратная связь записана: {data['measured_at']}")
         elif args.command == "validate-all":
-            errors = validate_all(ROOT)
+            errors = validate_all(ROOT, require_snapshots=not args.no_snapshots)
             if errors:
                 raise ValueError("\n".join(errors))
             print("article flow: все потоки валидны")

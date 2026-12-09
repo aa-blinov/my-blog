@@ -37,7 +37,7 @@ def claim_payload(claim):
     return {key: claim.get(key) for key in keys}
 
 
-def gate(article_path, brief_path, require_quality=True):
+def gate(article_path, brief_path, require_quality=True, require_snapshots=True):
     article_path = Path(article_path)
     brief_path = Path(brief_path)
     errors = lint(article_path)
@@ -123,23 +123,29 @@ def gate(article_path, brief_path, require_quality=True):
         if not snapshot:
             errors.append(f"источник [{source_id}]: нет локального снимка")
             continue
-        snapshot_path = brief_path.parent / snapshot
-        if not snapshot_path.exists():
-            errors.append(f"источник [{source_id}]: снимок не найден: {snapshot}")
-        elif source.get("sha256") != hashlib.sha256(snapshot_path.read_bytes()).hexdigest():
-            errors.append(f"источник [{source_id}]: хеш снимка не совпадает")
+        if not source.get("sha256"):
+            errors.append(f"источник [{source_id}]: нет хеша снимка")
+        if require_snapshots:
+            snapshot_path = brief_path.parent / snapshot
+            if not snapshot_path.exists():
+                errors.append(f"источник [{source_id}]: снимок не найден: {snapshot}")
+            elif source.get("sha256") != hashlib.sha256(snapshot_path.read_bytes()).hexdigest():
+                errors.append(f"источник [{source_id}]: хеш снимка не совпадает")
         text_snapshot = source.get("text_snapshot")
         if not text_snapshot:
             errors.append(f"источник [{source_id}]: нет текстового снимка")
             continue
-        text_path = brief_path.parent / text_snapshot
-        if not text_path.exists():
-            errors.append(f"источник [{source_id}]: текстовый снимок не найден: {text_snapshot}")
-            continue
-        if source.get("text_sha256") != hashlib.sha256(text_path.read_bytes()).hexdigest():
-            errors.append(f"источник [{source_id}]: хеш текстового снимка не совпадает")
-            continue
-        source_texts[source_id] = normalize(text_path.read_text(encoding="utf-8", errors="replace"))
+        if not source.get("text_sha256"):
+            errors.append(f"источник [{source_id}]: нет хеша текстового снимка")
+        if require_snapshots:
+            text_path = brief_path.parent / text_snapshot
+            if not text_path.exists():
+                errors.append(f"источник [{source_id}]: текстовый снимок не найден: {text_snapshot}")
+                continue
+            if source.get("text_sha256") != hashlib.sha256(text_path.read_bytes()).hexdigest():
+                errors.append(f"источник [{source_id}]: хеш текстового снимка не совпадает")
+                continue
+            source_texts[source_id] = normalize(text_path.read_text(encoding="utf-8", errors="replace"))
 
     used_sources = set()
     used_chips = set()

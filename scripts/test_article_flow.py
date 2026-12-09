@@ -126,6 +126,14 @@ def test_publish_rollback_and_success():
             flow = make_ready(root)
             article = article_flow.article_path(root, flow)
             brief = article_flow.brief_path(root, flow)
+            sources = brief.parent / "sources"
+            hidden_sources = brief.parent / "sources.hidden"
+            sources.rename(hidden_sources)
+            try:
+                assert article_flow.validate_all(root)
+                assert article_flow.validate_all(root, require_snapshots=False) == []
+            finally:
+                hidden_sources.rename(sources)
             original_article = article.read_bytes()
             original_brief = brief.read_bytes()
 

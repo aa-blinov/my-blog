@@ -59,9 +59,12 @@ and push remain explicit manual steps.
 ## CI contract
 
 `npm run test:flow` runs the state-machine, publish-gate and Reader v2 tests.
-`npm run check:flow` validates every `flow.json`. CI also runs `check-new` against
-the pull-request base or previous push: a newly added article without a flow, or
-a flow that has not reached `ready`, fails the check.
+`npm run check:flow` validates every `flow.json`, including local source snapshots.
+CI runs `validate-all --no-snapshots`: source snapshots are intentionally ignored
+by Git, so CI checks their metadata and hashes without requiring the local files.
+CI also runs `check-new` against the pull-request base or previous push: a newly
+added article without a flow, or a flow that has not reached `ready`, fails the
+check.
 
 Reader packets are local artifacts and are ignored by Git. The manifest, answers,
 report, feedback and flow history stay with the article so the decision can be
