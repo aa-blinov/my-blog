@@ -26,7 +26,7 @@ TRANSITIONS = {
 }
 SECTIONS = {"ai", "dev", "projects", "science", "mgmt", "ideas", "life", "knowledge"}
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-SECTION_RE = re.compile(r"^[a-z0-9]+(?:/[a-z0-9]+)*$")
+SECTION_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$")
 DRAFT_RE = re.compile(r"(?m)^draft:[ \t]*(true|false)[ \t]*$")
 
 

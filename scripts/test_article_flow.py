@@ -102,6 +102,13 @@ def test_init_and_guards():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            article_flow.validate_section("science/human-body")
+            try:
+                article_flow.validate_section("science/Human-Body")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("section guard failed")
             flow = article_flow.init_flow(root, "test-article", "science/test")
             assert flow["state"] == "idea"
             assert article_flow.input_path(root, flow).exists()
