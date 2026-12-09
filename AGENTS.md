@@ -8,6 +8,16 @@ files by topic and by date, and a dedicated search page filters them.
 
 This file is what you need to work on the project without reading all of it.
 
+## Writing articles
+
+When the user asks for a new article, an article from a transcript, an article
+on a topic, or a rewrite of an existing article, automatically use
+`.claude/skills/write-my-article/SKILL.md` and the full article flow in
+`docs/article-flow.md`. The user does not need to mention the skill or the flow.
+Start with `npm run flow -- init`, move through the required states, and stop at
+`ready` unless the user explicitly asks to commit, push or publish. Do not create
+or publish a new article by hand.
+
 ## Run / build / test
 
 ```bash
@@ -17,16 +27,20 @@ npm run check    # astro check: types and templates
 npm run build    # the static site into dist/
 npm run check:links     # internal links and #anchors of dist/, fails on any miss
 npm run check:external  # external links, writes link-report.md, fails on 404/410/dead domain
+npm run test:flow       # article state machine, publish gate and Reader v2 tests
+npm run check:flow      # validate every drafts/articles/<slug>/flow.json
+npm run flow -- status  # article production queue
 python3 -m venv .venv && .venv/bin/pip install -r scripts/humanizer-requirements.txt  # once: deps of the humanizer-ru scanner; run its scan.py with .venv/bin/python
 npm run preview  # serve dist/
 ```
 
-There is no test suite. `npm run check` type-checks the templates and
-`npm run build` is the check that matters, because the content is part of the
-build: a broken frontmatter or a missing article shows up there and nowhere
-else. The deploy workflow runs `npm ci`, `npm run check`, `npm run build` and
-`npm run check:links` on Node 22, so a broken link between articles stops the
-deploy. The `links` workflow checks the external links every Monday and keeps
+`npm run test:flow` covers the article state machine, publish gate and Reader v2.
+`npm run check` type-checks the templates and `npm run build` is the check that
+matters, because the content is part of the build: a broken frontmatter or a
+missing article shows up there and nowhere else. CI and deploy run the flow
+tests, `npm ci`, `npm run check`, `npm run build` and `npm run check:links` on
+Node 26.13.0, so a broken link between articles or a new article without a completed
+flow stops the deploy. The `links` workflow checks the external links every Monday and keeps
 one issue, «Мёртвые ссылки в статьях», open while any source answers 404, 410
 or has lost its domain; a 403 or a timeout is reported but does not count,
 because journals and news sites answer scripts that way.
@@ -56,13 +70,20 @@ because journals and news sites answer scripts that way.
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
 | `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
-| `scripts/` | The internal and external link checkers. |
+| `scripts/` | The internal and external link checkers, read-depth report and article-flow state machine. |
+| `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
+| `docs/article-flow.md` | The full article production protocol and CI contract. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
 | `src/styles/global.css` | The visual system, over Pico CSS. `DESIGN.md` holds the rules behind it. |
 | `.claude/skills/` | Two skills that write articles and notes in the author's voice. Read them before writing prose for this site. |
 
 ## Traps
 
+- **A new article must have a completed flow.** `scripts/article_flow.py` owns
+  the states in `drafts/articles/<slug>/flow.json`. Do not create or publish a
+  new article by hand: start with `npm run flow -- init`, move through the states,
+  and publish with `npm run flow -- publish`. CI rejects added articles without
+  a flow or before `ready`.
 - **The catch-all route serves folders as well as files.** `getStaticPaths`
   returns a route per article and a route per folder, and the component
   branches on the `kind` prop. A new article needs no page file. A new folder

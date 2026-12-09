@@ -21,8 +21,8 @@ npm install
 npm run dev
 ```
 
-The dev server comes up on http://localhost:4321. Node 22 and npm are what the
-deploy workflow uses, and nothing in `package.json` pins a range.
+The dev server comes up on http://localhost:4321. Node 26.13.0 and npm are what the
+deploy workflow uses; `package.json` requires Node 26.13.0 or newer.
 
 To build the site the way CI does:
 
@@ -159,8 +159,20 @@ npm run build    # the static site into dist/
 npm run preview  # serve dist/
 ```
 
-There is no test suite. `npm run check` and `npm run build` are the
-verification, and the deploy workflow runs the same two.
+The content pipeline has its own state machine and regression tests. A new
+article starts in `drafts/articles/<slug>/flow.json` and moves through research,
+draft, review, reader diagnostics and an explicit author decision before it can
+be published. See [docs/article-flow.md](docs/article-flow.md) for the complete
+protocol.
+
+```bash
+npm run test:flow   # state machine, publish gate and Reader v2 tests
+npm run check:flow  # validate every flow.json
+npm run flow -- status
+```
+
+`npm run check` and `npm run build` remain the site verification, and CI runs
+both together with the flow checks.
 
 | Path | What it holds |
 | --- | --- |

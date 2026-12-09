@@ -1,13 +1,6 @@
 name: ci
 
-# Install, test, build. Replace the commands with the stack's own; keep the
-# structure. The house-style check is a separate workflow, so that a failure
-# of the standard is visibly different from a failure of the code.
-
 on:
-  # Every branch, because the default branch of a repository in this
-  # collection is not always main: most are on master, and one is on prod.
-  # A filter on main would mean the check never ran.
   push:
   pull_request:
   workflow_dispatch:
@@ -25,21 +18,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      # Replace this block with the stack's toolchain.
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.13.0"
+          cache: "npm"
+
+      - name: Test content pipeline
+        run: |
+          python3 scripts/test_article_flow.py
+          python3 .claude/skills/write-my-article/scripts/test_quality_gate.py
+          python3 .claude/skills/write-my-article/scripts/test_reader_round.py
+
+      - name: Validate article flows
+        run: python3 scripts/article_flow.py validate-all
+
+      - name: Check new articles
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            python3 scripts/article_flow.py check-new "$BASE_SHA"
+          fi
 
       - name: Install
-        run: |
-          python3 -m pip install --upgrade pip
-          # pip install -e '.[dev]'
+        run: npm ci
 
-      - name: Test
-        # run: python3 -m pytest -q
-        run: echo "Replace with the test command for this stack."
+      - name: Type check
+        run: npm run check
 
       - name: Build
-        # run: python3 -m build
-        run: echo "Replace with the build command for this stack."
+        run: npm run build
+
+      - name: Check internal links
+        run: npm run check:links

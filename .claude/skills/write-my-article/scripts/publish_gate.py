@@ -9,8 +9,10 @@ from pathlib import Path
 
 from article_lint import CHIP_RE, lint
 
-REQUIRED_CHECKS = ("quality", "humanizer", "links", "build", "internal_links")
+REQUIRED_CHECKS = ("quality", "humanizer", "review", "links")
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
+FRONT_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
+DRAFT_RE = re.compile(r"(?m)^draft:[ \t]*(true|false)[ \t]*$")
 
 
 def normalize(text):
@@ -35,7 +37,7 @@ def claim_payload(claim):
     return {key: claim.get(key) for key in keys}
 
 
-def gate(article_path, brief_path):
+def gate(article_path, brief_path, require_quality=True):
     article_path = Path(article_path)
     brief_path = Path(brief_path)
     errors = lint(article_path)
@@ -48,36 +50,56 @@ def gate(article_path, brief_path):
 
     checks = data.get("checks", {})
     for name in REQUIRED_CHECKS:
-        status = checks.get(name, {}).get("status")
+        if name == "quality" and not require_quality:
+            continue
+        check = checks.get(name, {})
+        status = check.get("status")
         if name == "quality":
-            if status not in ("pass", "exception"):
+            if status not in ("pass", "exception", "diagnostic"):
                 errors.append(f"проверка {name} не прошла")
         elif status != "pass":
             errors.append(f"проверка {name} не прошла")
+        if check.get("revision") != revision:
+            errors.append(f"проверка {name} относится к другой ревизии статьи")
 
-    head = raw_article.split("---", 2)[1]
+    review = checks.get("review", {})
+    if review.get("status") == "pass" and (not review.get("reviewer") or not review.get("checked_at")):
+        errors.append("проверка review не указывает проверяющего или дату")
 
-    def field(key):
-        match = re.search(rf'^{key}:\s*(.+?)\s*$', head, re.M)
-        return match.group(1).strip('"') if match else None
+    if require_quality:
+        head = raw_article.split("---", 2)[1]
 
-    quality = checks.get("quality", {})
-    front_status = field("quality_status")
-    front_read = field("quality_read")
-    front_share = field("quality_share")
-    front_checked = field("quality_checked_at")
-    if front_status != quality.get("status"):
-        errors.append("quality_status во frontmatter не совпадает с brief.json")
-    if front_read is None or float(front_read) != float(quality.get("read", -1)):
-        errors.append("quality_read во frontmatter не совпадает с brief.json")
-    if front_share is None or float(front_share) != float(quality.get("share", -1)):
-        errors.append("quality_share во frontmatter не совпадает с brief.json")
-    if front_checked != quality.get("checked_at"):
-        errors.append("quality_checked_at во frontmatter не совпадает с brief.json")
-    if quality.get("status") == "pass" and (float(quality.get("read", 0)) < 7.5 or float(quality.get("share", 0)) < 7):
-        errors.append("quality pass требует дочитаю >= 7.5 и перешлю >= 7")
-    if quality.get("status") == "exception" and quality.get("approved_by") != "author":
-        errors.append("quality exception требует approved_by: author")
+        def field(key):
+            match = re.search(rf'^{key}:\s*(.+?)\s*$', head, re.M)
+            return match.group(1).strip('"') if match else None
+
+        quality = checks.get("quality", {})
+        front_status = field("quality_status")
+        front_read = field("quality_read")
+        front_share = field("quality_share")
+        front_checked = field("quality_checked_at")
+        if front_status != quality.get("status"):
+            errors.append("quality_status во frontmatter не совпадает с brief.json")
+        if front_read is None or float(front_read) != float(quality.get("read", -1)):
+            errors.append("quality_read во frontmatter не совпадает с brief.json")
+        if front_share is None or float(front_share) != float(quality.get("share", -1)):
+            errors.append("quality_share во frontmatter не совпадает с brief.json")
+        if front_checked != quality.get("checked_at"):
+            errors.append("quality_checked_at во frontmatter не совпадает с brief.json")
+        if not quality.get("checked_at"):
+            errors.append("quality не указывает дату проверки")
+        if quality.get("status") == "pass":
+            if quality.get("calibrated") is not True:
+                errors.append("quality pass требует calibrated: true")
+            if float(quality.get("read", 0)) < 7.5 or float(quality.get("share", 0)) < 7:
+                errors.append("quality pass требует дочитаю >= 7.5 и перешлю >= 7")
+        if quality.get("status") == "exception" and quality.get("approved_by") != "author":
+            errors.append("quality exception требует approved_by: author")
+        if quality.get("status") == "diagnostic":
+            if quality.get("calibrated") is not False:
+                errors.append("quality diagnostic требует calibrated: false")
+            if quality.get("approved_by") != "author":
+                errors.append("quality diagnostic требует approved_by: author")
 
     beats = data.get("beats", [])
     if not 3 <= len(beats) <= 6:
@@ -198,11 +220,53 @@ def gate(article_path, brief_path):
     return errors
 
 
+def finalize(article_path, brief_path):
+    """Снимает черновик только после gate и пересчитывает хеши служебного поля."""
+    article_path = Path(article_path)
+    brief_path = Path(brief_path)
+    errors = gate(article_path, brief_path)
+    if errors:
+        return errors
+
+    raw = article_path.read_text(encoding="utf-8")
+    front = FRONT_RE.match(raw)
+    drafts = DRAFT_RE.findall(front.group(1)) if front else []
+    if len(drafts) != 1 or drafts[0] != "true":
+        return ["перед публикацией статья должна быть черновиком: draft: true"]
+
+    original_brief = brief_path.read_bytes()
+    data = json.loads(original_brief)
+    head = DRAFT_RE.sub("draft: false", front.group(1), count=1)
+    updated = raw[: front.start(1)] + head + raw[front.end(1) :]
+    revision = hashlib.sha256(updated.encode("utf-8")).hexdigest()
+    data["revision"] = revision
+    for claim in data.get("claims", []):
+        claim.setdefault("hashes", {})["article"] = revision
+    for name in REQUIRED_CHECKS:
+        check = data.get("checks", {}).get(name)
+        if check is not None:
+            check["revision"] = revision
+
+    article_path.write_text(updated, encoding="utf-8")
+    brief_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    errors = gate(article_path, brief_path)
+    if errors:
+        article_path.write_text(raw, encoding="utf-8")
+        brief_path.write_bytes(original_brief)
+        errors.insert(0, "финализация отменена, черновик и brief.json восстановлены")
+    return errors
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: publish_gate.py <article.md> <brief.json>")
-    errors = gate(sys.argv[1], sys.argv[2])
+    if len(sys.argv) == 4 and sys.argv[3] == "--finalize":
+        errors = finalize(sys.argv[1], sys.argv[2])
+        success = "Статья подготовлена к публикации: draft: false, хеши обновлены, publish gate пройден"
+    elif len(sys.argv) == 3:
+        errors = gate(sys.argv[1], sys.argv[2])
+        success = "Publish gate: статья, claims, evidence и проверки согласованы"
+    else:
+        raise SystemExit("usage: publish_gate.py <article.md> <brief.json> [--finalize]")
     if errors:
         print("\n".join(f"ОШИБКА: {error}" for error in errors))
         raise SystemExit(1)
-    print("Publish gate: статья, claims, evidence и проверки согласованы")
+    print(success)

@@ -2,7 +2,7 @@
 title: "Что писать в пустой чат"
 summary: "Почему первая фраза в пустом чате с агентом даётся трудно и с какой знакомой задачи начать, когда границы его возможностей не видны."
 date: 2026-11-11T02:31:00Z
-draft: false
+draft: true
 quality_score: 6
 quality_status: pending
 quality_checked_at: "2026-12-08T15:35:00Z"

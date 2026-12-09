@@ -1,7 +1,7 @@
 ---
 title: "Три места для одного сервера"
 date: 2026-04-25T03:34:00Z
-draft: false
+draft: true
 quality_score: 6
 quality_status: pending
 quality_checked_at: "2026-12-08T15:35:00Z"

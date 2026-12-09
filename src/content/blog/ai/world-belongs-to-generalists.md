@@ -1,7 +1,7 @@
 ---
 title: "Мир принадлежит генералистам"
 date: 2026-03-12T02:22:00Z
-draft: false
+draft: true
 quality_score: 6
 quality_status: pending
 quality_checked_at: "2026-12-08T15:35:00Z"

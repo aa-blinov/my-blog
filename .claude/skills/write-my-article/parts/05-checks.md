@@ -6,7 +6,7 @@
 ---
 title: "Заголовок"
 date: 2026-04-11T14:30:00Z
-draft: false
+draft: true
 ---
 ```
 

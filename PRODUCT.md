@@ -89,12 +89,19 @@ opinion and the guideline are kept apart.
   HTML in the accent of the chosen can; the kind follows the data, not habit.
   A norm or a landmark is a dashed `ref:` mark on the scale, never a row among the
   measurements. Bars start from zero.
-  A static build, deployed to GitHub Pages by GitHub Actions on Node 22, with
+  A static build, deployed to GitHub Pages by GitHub Actions on Node 26.13.0, with
   an `astro check` step before the build.
 - Publication: the author writes in an editor, commits and pushes, and the
   article appears after the build. Blog drafts can be opened by direct URL
   in development. The development home feed also previews draft series
   alongside published articles. Drafts are excluded from production builds.
+- Content production: every new article has a `drafts/articles/<slug>/flow.json`
+  state record. The flow moves through idea, research, draft, review, reader
+  diagnostics, ready and published. The author explicitly approves the text;
+  automation checks artifacts, revisions, sources, reader reports and the build.
+  `scripts/article_flow.py publish` finalizes the draft and runs the site checks,
+  but never commits or pushes. CI rejects new articles that lack a flow or have
+  not reached `ready`.
 - The author writes cycles of related articles, nine of them about how his
   own agent is put together, and journalism about fresh news with the facts
   checked.
@@ -258,8 +265,9 @@ Deliberately not true, and worth knowing before a change:
 - The interface, the articles and the feeds are in Russian. An English version
   is not planned.
 - The licence is MIT, like every repository in the collection.
-- There is no automated test suite. `npm run check` and `npm run build` are
-  the verification.
+- The content pipeline has Python regression tests for the article state
+  machine, publish gate and Reader v2. `npm run check` and `npm run build`
+  remain the site verification.
 - The repository is published for the operation of the site. It is neither a
   template nor a starter kit.
 
