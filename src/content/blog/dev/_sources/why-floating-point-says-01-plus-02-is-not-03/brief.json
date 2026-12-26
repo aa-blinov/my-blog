@@ -1,0 +1,1308 @@
+{
+  "article": "src/content/blog/dev/why-floating-point-says-01-plus-02-is-not-03.md",
+  "revision": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+  "audience": "Разработчик или любопытный читатель без глубокой подготовки в численных методах",
+  "question": "Почему в компьютерах 0.1 + 0.2 даёт 0.30000000000000004?",
+  "answer": "Дробные числа в процессоре хранятся в двоичной системе (IEEE 754), где 1/10 превращается в бесконечную периодическую дробь и обрезается до 53 двоичных разрядов.",
+  "form": "postmortem",
+  "opening": "Парадокс",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Парадокс в консоли и прямой ответ",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "target_words": 75,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Устройство IEEE 754, двоичная 1/10 и короткий вывод",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ],
+      "target_words": 140,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Реальные сбои: Patriot 1991 и Ванкуверская биржа 1982",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ],
+      "target_words": 195,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Ловушка round() и сравнение с десятичной арифметикой",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22"
+      ],
+      "target_words": 85,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Практический вывод: целые единицы, Decimal и допуск",
+      "claim_ids": [
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ],
+      "target_words": 85,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "MDN Web Docs: Number.EPSILON",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON",
+      "locator": "Examples and Testing equality of floating-point numbers",
+      "snapshot": "sources/source-01.html",
+      "sha256": "20c97bba0cc3d9a2f56e75143e720a6a132c1329c5774fa8a3678caf65c8b60e",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "f9232fc0d0331c7f316e060485f400b6e450c2d2cd13ca5c8be0de5155a65d3a",
+      "downloaded_at": "2026-12-26T19:09:34+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    },
+    {
+      "id": 2,
+      "title": "Python Docs: Floating-Point Arithmetic: Issues and Limitations",
+      "url": "https://docs.python.org/3/tutorial/floatingpoint.html",
+      "locator": "Section 15 and 15.1 Representation Error",
+      "snapshot": "sources/source-02.html",
+      "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "ff2958a23d30cc3539aea0062b684e88814c66d52d22d7df02812b2feaeaa436",
+      "downloaded_at": "2026-12-26T19:09:34+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    },
+    {
+      "id": 3,
+      "title": "David Goldberg (1991), What Every Computer Scientist Should Know About Floating-Point Arithmetic (Oracle reprint)",
+      "url": "https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html",
+      "locator": "Floating-point Formats and The IEEE Standard",
+      "snapshot": "sources/source-03.html",
+      "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "7430b4fe88beb0423c527595f4c7a797bdca87a7c1720fd07e24c78a70760179",
+      "downloaded_at": "2026-12-26T19:09:34+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    },
+    {
+      "id": 4,
+      "title": "Douglas N. Arnold, University of Minnesota: The Patriot Missile Failure (GAO/IMTEC-92-26)",
+      "url": "https://www-users.cse.umn.edu/~arnold/disasters/patriot.html",
+      "locator": "The Patriot Missile Failure and GAO excerpt",
+      "snapshot": "sources/source-04.html",
+      "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "87f2d57fd2510fd9d26ca5cb163d8d8119ce03f284c55e425f1c407d2a41e911",
+      "downloaded_at": "2026-12-26T19:09:34+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    },
+    {
+      "id": 5,
+      "title": "Wolfram MathWorld: Roundoff Error (citing McCullough and Vinod 1999)",
+      "url": "https://mathworld.wolfram.com/RoundoffError.html",
+      "locator": "Vancouver Stock Exchange paragraph",
+      "snapshot": "sources/source-05.html",
+      "sha256": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "6c57502b1331d352be6091d1753672be6b6a0083d78e89f0fd491220ae89b1c8",
+      "downloaded_at": "2026-12-26T19:09:35+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    },
+    {
+      "id": 6,
+      "title": "Python Docs: decimal, Decimal fixed-point and floating-point arithmetic",
+      "url": "https://docs.python.org/3/library/decimal.html",
+      "locator": "Module introduction",
+      "snapshot": "sources/source-06.html",
+      "sha256": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "f34dfa466ad50878a6fa303ab87df84e4eb9a6fb96c42a208236925ea603c5b7",
+      "downloaded_at": "2026-12-26T19:09:36+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В JavaScript сумма 0.1 + 0.2 даёт 0.30000000000000004, а строгое равенство с 0.3 возвращает false.",
+      "article_span": "В консоли браузера сумма `0.1 + 0.2` выдаёт `0.30000000000000004`, а сравнение `0.1 + 0.2 === 0.3` возвращает `false`[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "console.log(0.1 + 0.2); // 0.30000000000000004 console.log(0.1 + 0.2 === 0.3); // false",
+          "locator": "Examples, Testing equality",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20c97bba0cc3d9a2f56e75143e720a6a132c1329c5774fa8a3678caf65c8b60e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1",
+          "unit": "число"
+        },
+        {
+          "value": "0.2",
+          "unit": "число"
+        },
+        {
+          "value": "0.3",
+          "unit": "число"
+        },
+        {
+          "value": "0.30000000000000004",
+          "unit": "число"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "71e8f2d9ea71a212e429fcf9ef8b5b2ff2e32d055762e1052ec31b61d43ed44a",
+        "evidence": "0b9e43fd8acc43298821f3abeb7538c73b590752596930e528ad7ea5dfb570f0",
+        "sources": {
+          "1": "20c97bba0cc3d9a2f56e75143e720a6a132c1329c5774fa8a3678caf65c8b60e"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Python выводит одиночное число 0.1 чисто, без длинного хвоста знаков.",
+      "article_span": "В то же время одно число `0.1` в Python печатается чисто, без хвоста[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": ">>> 1 / 10 0.1 Just remember, even though the printed result looks like the exact value of 1/10, the actual stored value is the nearest representable binary fraction.",
+          "locator": "Section 15, display rounding",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1",
+          "unit": "число"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "3dbb4875dfd36223273ea6c58861804b18f6eb06bc2de6442bcb0bbf1f737eb1",
+        "evidence": "15d1f368d6cf574a61f88b295345df4874cf84c7ec36fa4341b47f6db59812cb",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Неточность вызвана двоичным представлением дробей, а не багом языка программирования.",
+      "article_span": "Язык тут ни при чём[2]. Дробные числа живут в двоичной системе, где десятая доля превращается в бесконечную периодическую запись из нулей и единиц[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "this is not a bug in Python, and it is not a bug in your code either.",
+          "locator": "Section 15, binary floating point",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        },
+        {
+          "source_id": 2,
+          "quote": "In base 2, 1/10 is the infinitely repeating fraction 0.0001100110011001100110011001100110011001100110011 ...",
+          "locator": "Section 15, base 2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "0a33d9d1d80659b97f3ea9af3933dc1d38e27ecbb9f9b86ba4c7315198f160bb",
+        "evidence": "0ed08c71664c5bc61f7125b202106aa2b72294fd9ca066fbf150b2372588a70b",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Стандартные числа с плавающей точкой округляют дробь до ближайших 53 двоичных разрядов.",
+      "article_span": "Память округляет её до ближайших 53 двоичных разрядов[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On most machines today, floats are approximated using a binary fraction with the numerator using the first 53 bits starting with the most significant bit and with the denominator as a power of two.",
+          "locator": "Section 15, 53 bits",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "53",
+          "unit": "биты"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "34ed7c319abe10072e9fe460a794f72eba4b6e9b2fc8aeba5ae6c855032c961e",
+        "evidence": "1cb2d70f0100b399a231dd3d125b6f31849582382cfc1488e92d36940cb1e3b1",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Стандарт IEEE 754 для двоичной арифметики двойной точности разобран Дэвидом Голдбергом в 1991 году.",
+      "article_span": "Современные процессоры обычно берут формат двойной точности `IEEE 754` (двоичного стандарта записи дробных чисел), разобранный Дэвидом Голдбергом в 1991 году[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "by David Goldberg, published in the March, 1991 issue of Computing Surveys.",
+          "locator": "Appendix D Note",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        },
+        {
+          "source_id": 3,
+          "quote": "IEEE 754 is a binary standard that requires = 2, p = 24 for single precision and p = 53 for double precision [IEEE 1987].",
+          "locator": "The IEEE Standard",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1991",
+          "unit": "год"
+        },
+        {
+          "value": "754",
+          "unit": "номер стандарта"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "38cd3089b038d95e1e202deb786353c60e0e1b58ac9382c3e91a180fa72fbddf",
+        "evidence": "4f4d0ef6027a021a64d1f228296246310099e8518e175f513fb5d0604b6d8c52",
+        "sources": {
+          "3": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Число двойной точности IEEE 754 занимает 64 бита и состоит из знака, мантиссы и экспоненты.",
+      "article_span": "Число занимает 64 бита: знак, мантисса (значащие цифры) и экспонента (показатель степени, сдвигающий точку)[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Format width in bits 32 43 64 79",
+          "locator": "Table D-1",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        },
+        {
+          "source_id": 3,
+          "quote": "is called the significand 2 and has p digits.",
+          "locator": "Floating-point Formats",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        },
+        {
+          "source_id": 3,
+          "quote": "Two other parameters associated with floating-point representations are the largest and smallest allowable exponents, e max and e min .",
+          "locator": "Floating-point Formats",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        },
+        {
+          "source_id": 3,
+          "quote": "where the final +1 is for the sign bit.",
+          "locator": "Floating-point Formats",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "биты"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "14283ff19cdc39d6c6332a37f835f0376dc9c7f31505851dbc0ead6a9ad241f6",
+        "evidence": "d4d1fb8b96638cd64a31f8b7db5a701f304abea136d9041348215ec0dff7613c",
+        "sources": {
+          "3": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Точность мантиссы в формате двойной точности IEEE 754 равна 53 битам.",
+      "article_span": "Точность мантиссы составляет 53 бита[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "p = 53 for double precision [IEEE 1987].",
+          "locator": "The IEEE Standard",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "53",
+          "unit": "биты"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "ea75f3d687d1dcc8789abd6a17985240fbda7e863f7d554ac3feab57bb457445",
+        "evidence": "a20e6f6760aaf264cc0401c0d521b875d029cd73400d23ca64ca86e3466fac2c",
+        "sources": {
+          "3": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В десятичной системе 1/3 бесконечна, а в двоичной 1/10 равна 0.0001100110011...",
+      "article_span": "В десятичной системе бесконечно тянется `1/3`, а в двоичной так же ведёт себя `1/10`: она даёт бесконечную дробь `0.0001100110011...`[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Consider the fraction 1/3. You can approximate that as a base 10 fraction: 0.3 or, better, 0.33 or, better, 0.333 and so on.",
+          "locator": "Section 15, base 10 analogy",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        },
+        {
+          "source_id": 2,
+          "quote": "In base 2, 1/10 is the infinitely repeating fraction 0.0001100110011001100110011001100110011001100110011 ...",
+          "locator": "Section 15, 1/10 binary",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.0001100110011",
+          "unit": "двоичная дробь"
+        },
+        {
+          "value": "1",
+          "unit": "числитель"
+        },
+        {
+          "value": "10",
+          "unit": "знаменатель"
+        },
+        {
+          "value": "3",
+          "unit": "знаменатель"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "9100508370d6e6d52a696217a59aaf25c66d0cf6017e99eb49bca1c8e81ffed2",
+        "evidence": "4521b61a7dc4261683b08059c379f0a821ec3aa3e9490c4625c56ab200686206",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Ближайшее приближение 0.1 в binary64 равно 3602879701896397 / 2**55.",
+      "article_span": "В памяти остаётся ближайшая двоичная дробь `3602879701896397`, делённая на `2` в степени `55`[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the case of 1/10, the binary fraction is 3602879701896397 / 2 ** 55 which is close to but not exactly equal to the true value of 1/10.",
+          "locator": "Section 15, binary fraction",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "основание"
+        },
+        {
+          "value": "3602879701896397",
+          "unit": "числитель"
+        },
+        {
+          "value": "55",
+          "unit": "показатель степени"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "42a26be79c00c389dc31f058606f26c84215de1ecf8b14896bd2204af06f45ae",
+        "evidence": "ae79751774f299b3660a71ec916a818b89d491f7e8ab93eeda1672234122dfb8",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Точное десятичное значение приближения 0.1 содержит 55 знаков после точки.",
+      "article_span": "Десятичный вид у неё длинный: `0.1000000000000000055511151231257827021181583404541015625`[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "equal to the decimal value 0.1000000000000000055511151231257827021181583404541015625.",
+          "locator": "Section 15.1, Representation Error",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1000000000000000055511151231257827021181583404541015625",
+          "unit": "десятичное значение"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "109f0917c587a51b7d709adac00fe90accc9f9c71021ce5ec46fdeaf035edb9c",
+        "evidence": "dee6a71f609dcfdd3e0e4d864e6000abcc5f2b216889249f183a6641c9f6da28",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "С версии Python 3.1 для вывода выбирается кратчайшая десятичная строка, дающая то же двоичное число.",
+      "article_span": "Ровное `0.1` появляется на экране лишь потому, что Python с версии 3.1 подбирает кратчайшую строку[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Starting with Python 3.1, Python (on most systems) is now able to choose the shortest of these and simply display 0.1 .",
+          "locator": "Section 15, repr shortest",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1",
+          "unit": "число"
+        },
+        {
+          "value": "3.1",
+          "unit": "версия Python"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "190722b5993a8c6257a375e0fcb0fa7795d7f2ed18472b3d64321ae50c4b2ba0",
+        "evidence": "f10d1a3bc897755b8b1366ce694786cbcbe1804fe995040303e5a64997ebf31e",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "25 февраля 1991 года в Дахране батарея Patriot не перехватила ракету Scud, погибли 28 солдат.",
+      "article_span": "25 февраля 1991 года в Дахране батарея Patriot пропустила иракскую ракету Scud, и та ударила в казарму, убив 28 солдат[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On February 25, 1991, during the Gulf War, an American Patriot Missile battery in Dharan, Saudi Arabia, failed to track and intercept an incoming Iraqi Scud missile. The Scud struck an American Army barracks, killing 28 soldiers",
+          "locator": "Paragraph 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1991",
+          "unit": "год"
+        },
+        {
+          "value": "25",
+          "unit": "день"
+        },
+        {
+          "value": "28",
+          "unit": "погибшие солдаты"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "2d36f1fa5e78972670d3b7b4a59bfec95a8810ad470ed8e3585c3d489b3ba21f",
+        "evidence": "24e9609631a438590c5796cbd9a346b50ddf793b8fe1d2e2365baf88196c0ba1",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Причину аварии Patriot описал отчёт GAO/IMTEC-92-26, разобранный Дугласом Арнольдом.",
+      "article_span": "Причину раскрыл отчёт `GAO/IMTEC-92-26`, разобранный Дугласом Арнольдом[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "A report of the General Accounting office, GAO/IMTEC-92-26 , entitled Patriot Missile Defense: Software Problem Led to System Failure at Dhahran, Saudi Arabia reported on the cause of the failure.",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        },
+        {
+          "source_id": 4,
+          "quote": "Last modified August 23, 2000 by Douglas N. Arnold",
+          "locator": "Footer",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "26",
+          "unit": "номер отчёта"
+        },
+        {
+          "value": "92",
+          "unit": "год отчёта"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "2f4f041edb20b50e086b87bcd30c7e30ce89e3a0ea2efae0be2a5444a929f61d",
+        "evidence": "58374342be9bff12ccf6b913813d6c825c0d51674b43ab59361cfc1087fbf4cb",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Компьютер Patriot умножал время в десятых долях секунды на усечённую 1/10 в 24-битном регистре с фиксированной точкой.",
+      "article_span": "Компьютер Patriot считал время в десятых долях секунды и переводил его в секунды умножением на обрезанную двоичную `1/10` в 24-битном регистре с фиксированной точкой[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "the time in tenths of second as measured by the system's internal clock was multiplied by 1/10 to produce the time in seconds. This calculation was performed using a 24 bit fixed point register. In particular, the value 1/10, which has a non-terminating binary expansion, was chopped at 24 bits after the radix point.",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "числитель"
+        },
+        {
+          "value": "10",
+          "unit": "знаменатель"
+        },
+        {
+          "value": "24",
+          "unit": "биты регистра"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "17e4be8f053c4ab65b3c9f3f1fe203ead0cbdc2cfb6bc54abee7332938d222ae",
+        "evidence": "f80b2cf3248429cf2f14f818b486a98de7d324f2ecbc91424db0bfbcd1715658",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Ошибка усечённой константы 1/10 составляла около 0.000000095; после умножения на число отсчётов за 100 часов сдвиг вырос до 0.34 секунды.",
+      "article_span": "Ошибка самой константы `1/10` составляла около `0.000000095`[4]. После умножения на число отсчётов за примерно 100 часов работы сдвиг вырос до `0.34` секунды[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "the Patriot battery had been up around 100 hours, and an easy calculation shows that the resulting time error due to the magnified chopping error was about 0.34 seconds. (The number 1/10 equals",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        },
+        {
+          "source_id": 4,
+          "quote": "or about 0.000000095 decimal. Multiplying by the number of tenths of a second in 100 hours gives 0.000000095×100×60×60×10=0.34.)",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "числитель"
+        },
+        {
+          "value": "10",
+          "unit": "знаменатель"
+        },
+        {
+          "value": "0.000000095",
+          "unit": "ошибка константы"
+        },
+        {
+          "value": "100",
+          "unit": "часы"
+        },
+        {
+          "value": "0.34",
+          "unit": "секунды"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "5bac5f4609463ddf28ae1b62d177b92e5c40409a88f7c6a29b9bed5e3004e8d9",
+        "evidence": "93172e7bf8d7046364b5de51210a39b70713bf900d9a3cb52f3e74a9912738d6",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "При скорости Scud около 1676 м/с ошибка сдвинула расчётную точку больше чем на полкилометра мимо зоны захвата.",
+      "article_span": "Ракета Scud летела быстрее полутора километров в секунду, поэтому ошибка сдвинула расчётную точку больше чем на полкилометра, мимо зоны захвата радара[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "A Scud travels at about 1,676 meters per second, and so travels more than half a kilometer in this time. This was far enough that the incoming Scud was outside the \"range gate\" that the Patriot tracked.",
+          "locator": "Paragraph 3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "1f4a5a7318d63a040bee0a7f9af046d93f58a254ca1cc8dc73da37731b868f7f",
+        "evidence": "fd56459105f2b0055bd383488077602c36f8f53d9f5e1891e9baac22ebe70055",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Частичное исправление кода нарушило взаимную компенсацию ошибок в Patriot.",
+      "article_span": "Горькая деталь отчёта: перевод времени поправили лишь в части кода, отчего прежние неточности перестали гасить друг друга[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Ironically, the fact that the bad time calculation had been improved in some parts of the code, but not all, contributed to the problem, since it meant that the inaccuracies did not cancel",
+          "locator": "Paragraph 3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "669d91a22cf9b1fcd4feed1c845233c7dd4e06a70e1045e99660e1327aafc62c",
+        "evidence": "46a1013f6edbb11e7c22564f464db76f5225314d36715f2a09d35a203d67f00a",
+        "sources": {
+          "4": "48a92f416c55c6caab4c46ce6de0e8fa7f4a47fb1efbaba0c70296f548caa2be"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Случай с индексом Ванкуверской биржи разбирали Б. Д. Маккалоу и Х. Д. Винод в статье 1999 года.",
+      "article_span": "Накопление ошибки подвело и десятичные расчёты на бирже в Ванкувере: этот случай приводили Б. Д. Маккалоу и Х. Д. Винод в статье 1999 года[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "provided by a short-lived index devised at the Vancouver stock exchange (McCullough and Vinod 1999).",
+          "locator": "Vancouver Stock Exchange paragraph",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994"
+        },
+        {
+          "source_id": 5,
+          "quote": "McCullough, B. D. and Vinod, H. D. J. Economic Lit. 37 , pp. 633-665, June 1999.",
+          "locator": "References",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1999",
+          "unit": "год публикации"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "a53f8e99f61f7a946a91178c84ee9369568399efc849f68b22935aa38f4e9f0a",
+        "evidence": "947b7efcf8d88c23f4401f34fe9c8cdf94b2259a562ec7d59c059c5e216f2fe3",
+        "sources": {
+          "5": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Индекс Ванкуверской биржи 1982 года начал с 1000.000 и после 22 месяцев обрезки до 3 знаков упал до 524.881 вместо 1009.811.",
+      "article_span": "В 1982 году индекс начал со значения `1000.000`, но после каждого изменения рыночной цены его обрезали до трёх знаков после точки[5]. За 22 месяца он съехал до `524.881`, хотя честное значение равнялось `1009.811`[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "At its inception in 1982, the index was given a value of 1000.000. After 22 months of recomputing the index and truncating to three decimal places at each change in market value, the index stood at 524.881, despite the fact that its \"true\" value should have been 1009.811.",
+          "locator": "Vancouver Stock Exchange paragraph",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000.000",
+          "unit": "начальное значение"
+        },
+        {
+          "value": "1009.811",
+          "unit": "точное значение"
+        },
+        {
+          "value": "1982",
+          "unit": "год"
+        },
+        {
+          "value": "22",
+          "unit": "месяцы"
+        },
+        {
+          "value": "524.881",
+          "unit": "ошибочное значение"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "6ac0170c2f06364b27f32803f5e8525a0d93fc6461d6d143aac42dc2e047507a",
+        "evidence": "c17f1414144ef5b14b7472dad2831335efe64f7cab2bfc66c6d836cb2cee8656",
+        "sources": {
+          "5": "0ec20cf410611a66d26931f4c50f84fd7c7fa393ac2c2028a5d9ae55d14ae994"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Предварительное округление round(0.1, 1) не помогает при сравнении суммы трёх 0.1 с 0.3.",
+      "article_span": "Иногда сбой пытаются убрать вызовом `round(0.1, 1)`[2]. В Python это не работает: `0.1` уже лежит максимально близко к одной десятой, как и `0.3` к трём десятым[2]. Проверка `round(0.1, 1) + round(0.1, 1) + round(0.1, 1) == round(0.3, 1)` всё равно возвращает `False`[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Also, since the 0.1 cannot get any closer to the exact value of 1/10 and 0.3 cannot get any closer to the exact value of 3/10, then pre-rounding with round() function cannot help: >>> round ( 0.1 , 1 ) + round ( 0.1 , 1 ) + round ( 0.1 , 1 ) == round ( 0.3 , 1 ) False",
+          "locator": "Section 15, round trap",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1",
+          "unit": "число"
+        },
+        {
+          "value": "0.3",
+          "unit": "число"
+        },
+        {
+          "value": "1",
+          "unit": "знаки округления"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "4b1f783e6c767d4d0bc8a8be70becd4689b07fe714ddf5a804b83a07492cb82e",
+        "evidence": "7db5a6b5b42234aa2e24a3c38e32f9b6666505fcb7a675af6bf25cfedab810bd",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Форматирование строки округляет только вывод, не меняя значение в памяти.",
+      "article_span": "Форматирование строки прячет лишние разряды только на экране, а число в памяти не трогает[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "you’re simply rounding the display of the true machine value.",
+          "locator": "Section 15, format",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "7aeefb7b0984440b8aa6b4118aaccacc0ccb6fae82bc52a2042e43567a918169",
+        "evidence": "58e08fb2c16a106bcc1f1b1e8e86b779f8ec67efdf3cfdbe9e7b5c87189b0c16",
+        "sources": {
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В двоичной арифметике 0.1 + 0.1 + 0.1 - 0.3 даёт 5.5511151231257827e-017, а в модуле decimal точный ноль.",
+      "article_span": "В документации модуля `decimal` в Python показана разница: двоичная арифметика в `0.1 + 0.1 + 0.1 - 0.3` оставляет `5.5511151231257827e-017`, а десятичная даёт точный ноль[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "In decimal floating point, 0.1 + 0.1 + 0.1 - 0.3 is exactly equal to zero. In binary floating point, the result is 5.5511151231257827e-017 .",
+          "locator": "Module introduction",
+          "snapshot": "sources/source-06.html",
+          "sha256": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.1",
+          "unit": "число"
+        },
+        {
+          "value": "0.3",
+          "unit": "число"
+        },
+        {
+          "value": "017",
+          "unit": "показатель степени"
+        },
+        {
+          "value": "5.5511151231257827",
+          "unit": "мантисса"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "ca2c03103e0c45a5e3e45dfa0b975856be1015ed582e67972aefa63398957a6c",
+        "evidence": "75edb4a95c9342f1aa6984f08bb994d06fa7feb26743f50af30e6e1681fe4855",
+        "sources": {
+          "6": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Двоичные дроби ломают строгие проверки равенства в бухгалтерских расчётах.",
+      "article_span": "Для денег и бухгалтерии двоичные дроби ломают строгие проверки равенства[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "While near to zero, the differences prevent reliable equality testing and differences can accumulate. For this reason, decimal is preferred in accounting applications which have strict equality invariants.",
+          "locator": "Module introduction",
+          "snapshot": "sources/source-06.html",
+          "sha256": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "61ff2dd31ec554f11446f9bf02f6e3a8a280836088297f518cf3f36d46a432cb",
+        "evidence": "fb932824678e7a36ea374c9695cfed485e825628b227f7c21b3c05dd9065207f",
+        "sources": {
+          "6": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Целые числа в пределах разрядности хранятся и вычисляются точно.",
+      "article_span": "Суммы удобно вести в целых копейках или центах: целые числа в пределах разрядности хранятся точно[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Although there are infinitely many integers, in most programs the result of integer computations can be stored in 32 bits.",
+          "locator": "Rounding Error",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "40071685e87cf11dd55e5ac6555c1b0f0da649f9990add10d91aa5aa812a6759",
+        "evidence": "acafc329265d2ef8afbf0a2a29ce61cf5ad23ea184ec80889dfe5ca8bff0127c",
+        "sources": {
+          "3": "0ac94c794295cbdd720336ccee20c90ade926e5cb236a0d56addbc7b1cbd9257"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Модуль decimal в Python по умолчанию имеет точность 28 знаков и сохраняет завершающие нули вроде 2.50.",
+      "article_span": "Когда нужны дробные ставки, выручает `Decimal` из модуля `decimal` в Python: по умолчанию он держит 28 знаков и сохраняет нули вроде `2.50`[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "the decimal module has a user alterable precision (defaulting to 28 places)",
+          "locator": "Module introduction",
+          "snapshot": "sources/source-06.html",
+          "sha256": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        },
+        {
+          "source_id": 6,
+          "quote": "1.30 + 1.20 is 2.50 . The trailing zero is kept to indicate significance. This is the customary presentation for monetary applications.",
+          "locator": "Module introduction",
+          "snapshot": "sources/source-06.html",
+          "sha256": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.50",
+          "unit": "денежное значение"
+        },
+        {
+          "value": "28",
+          "unit": "десятичные знаки"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "a34a8518253b96b931a8c343585bd623102fedeeee9b34ccdd1ad9f1e22f3bde",
+        "evidence": "a97b3744ab125799139b6b4e87c0824326efbb32e8ca85b6dff25b6fba363384",
+        "sources": {
+          "6": "aff25bd95b611bac65cc7c61effe4be798b3d648bab9aa369211525b4edaf5fb"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Сравнение двоичных чисел выполняют через порог допуска модуля разности, например Number.EPSILON в JS и math.isclose() в Python.",
+      "article_span": "проверяют равенство с допуском: сравнивают модуль разности с малым порогом[1]. В JavaScript для чисел около единицы берут `Number.EPSILON`[1], а в Python вызывают `math.isclose()`[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The Number.EPSILON constant is usually a reasonable threshold for errors if the arithmetic is around the magnitude of 1 , because EPSILON , in essence, specifies how accurate the number \"1\" is. js function equal(x, y) { return Math.abs(x - y) < Number.EPSILON; }",
+          "locator": "Testing equality",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20c97bba0cc3d9a2f56e75143e720a6a132c1329c5774fa8a3678caf65c8b60e"
+        },
+        {
+          "source_id": 2,
+          "quote": "the math.isclose() function can be useful for comparing inexact values:",
+          "locator": "Section 15, isclose",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T19:16:55Z",
+      "hashes": {
+        "article": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2",
+        "claim": "bc6ccce008ae118c4f2ab9e4be1dfce18ac7021a3ce1d900b370d91d270cf79b",
+        "evidence": "0779086c2c6a372b6e0547967293ba909bda144bfbf8c07175edd26a2d1fb579",
+        "sources": {
+          "1": "20c97bba0cc3d9a2f56e75143e720a6a132c1329c5774fa8a3678caf65c8b60e",
+          "2": "bd438d898e5bbfd8cbdbc9be880a0dfdfdc17304385db3f4af09d24c62f6582d"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-26T19:38:08Z",
+      "revision": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "revision": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T19:16:55Z",
+      "revision": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "8ce2384942c32369deb4fd7ba29ba8b229d6b2a067abb39b3a6ab96e3eb70af2"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
