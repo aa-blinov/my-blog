@@ -32,6 +32,8 @@ export const SECTION_TITLES: Record<string, string> = {
   physics: 'Физика вокруг',
   mind: 'Психика',
   'mental-health': 'Психическое здоровье',
+  culture: 'Культура и история',
+  thailand: 'Таиланд и Пхукет',
   myths: 'Мифы',
   antidepressants: 'Антидепрессанты',
   'self-diagnosis': 'Диагнозы, которые ставят себе сами',
