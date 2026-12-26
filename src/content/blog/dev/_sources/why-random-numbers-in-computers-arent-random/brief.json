@@ -1,0 +1,1676 @@
+{
+  "article": "src/content/blog/dev/why-random-numbers-in-computers-arent-random.md",
+  "revision": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+  "audience": "Разработчик или любопытный читатель, который вызывает random() или генерирует ключи, но не разбирался, откуда берётся энтропия",
+  "question": "Как компьютеры добывают случайные числа, если сами умеют только считать по формулам?",
+  "answer": "Детерминированные формулы (ГПСЧ) дают быструю, но предсказуемую последовательность чисел, пригодную для игр и моделей. Для криптографии компьютеры смешивают физическую энтропию (шум прерываний, тайминги, аппаратные генераторы и даже видеокамеры с лава-лампами) с криптостойким генератором (CSPRNG), который растягивает этот запас в поток непредсказуемых байт.",
+  "form": "postmortem",
+  "opening": "Вопрос в лоб",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Вопрос в лоб, прямой ответ и отличие статистики от непредсказуемости",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 140,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "ГПСЧ, длинный цикл MT19937, PCG и ловушка выравнивания фон Неймана",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "target_words": 230,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Постмортем Debian/OpenSSL 2006-2008: Valgrind и 32 767 ключей SSH",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ],
+      "target_words": 180,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Дыра при загрузке Linux (2012) и бэкдор в стандарте Dual_EC_DRBG",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ],
+      "target_words": 270,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Современный Linux getrandom(2), LavaRand и факт-довесок о шуме фотодатчиков",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ],
+      "target_words": 220,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Melissa E. O'Neill (2014), PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation, Harvey Mudd College HMC-CS-2014-0905",
+      "url": "https://www.pcg-random.org/pdf/hmc-cs-2014-0905.pdf",
+      "locator": "Sections 1-3",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "1944fbc4e2206e5e010de2c8db050ccd3f0242b446e015ff1173b37c028045a4",
+      "downloaded_at": "2026-12-26T20:49:09+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 2,
+      "title": "D. Eastlake, J. Schiller, S. Crocker (2005), RFC 4086: Randomness Requirements for Security, IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc4086.txt",
+      "locator": "Sections 1, 3, and 4",
+      "snapshot": "sources/source-02.txt",
+      "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589",
+      "text_snapshot": "sources/source-02.txt.txt",
+      "text_sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589",
+      "downloaded_at": "2026-12-26T20:49:11+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Makoto Matsumoto, Takuji Nishimura (1998), Mersenne Twister: A 623-Dimensionally Equidistributed Uniform Pseudo-Random Number Generator, ACM TOMACS",
+      "url": "https://www.math.sci.hiroshima-u.ac.jp/m-mat/MT/ARTICLES/mt.pdf",
+      "locator": "Abstract and Section 1",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "0588c8bc8745a28316c4ff294aed55cbc7ef15718cf05dd1e0086c6672594fb7",
+      "downloaded_at": "2026-12-26T20:49:07+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Russ Cox (2008), Lessons from the Debian/OpenSSL Fiasco",
+      "url": "https://research.swtch.com/openssl",
+      "locator": "Full postmortem",
+      "snapshot": "sources/source-04.html",
+      "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "0d10b458e7ac8ea3aba8b6d96d6d57a4a3da6fc92441daa31ea92aa038ca563d",
+      "downloaded_at": "2026-12-26T20:49:10+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Nadia Heninger, Zakir Durumeric, Eric Wustrow, J. Alex Halderman (2012), Mining Your Ps and Qs: Detection of Widespread Weak Keys in Network Devices, 21st USENIX Security Symposium",
+      "url": "https://factorable.net/weakkeys12.extended.pdf",
+      "locator": "Abstract, Sections 1 and 4-5",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "a9f6aedcc3212add76fd1101a255e241e0719dcce7239af27ac3bbd22458639b",
+      "downloaded_at": "2026-12-26T20:49:10+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 6,
+      "title": "Dan Shumow, Niels Ferguson (2007), On the Possibility of a Back Door in the NIST SP800-90 Dual EC Prng, CRYPTO 2007 Rump Session",
+      "url": "https://rump2007.cr.yp.to/15-shumow.pdf",
+      "locator": "Slides",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "955cd94108943678acd6571c8ebe6d6867788c30f38f4f1f2e8c8011c613b7be",
+      "downloaded_at": "2026-12-26T20:49:12+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 7,
+      "title": "NIST (2014), NIST Removes Cryptography Algorithm from Random Number Generator Recommendations",
+      "url": "https://www.nist.gov/news-events/news/2014/04/nist-removes-cryptography-algorithm-random-number-generator-recommendations",
+      "locator": "Official news release",
+      "snapshot": "sources/source-07.html",
+      "sha256": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "9873adae9db68772d8e8aa53ba28f300f14f1464f5a0bb7bfa8cd60346f98916",
+      "downloaded_at": "2026-12-26T20:49:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 8,
+      "title": "Linux man-pages, random(7): overview of interfaces for obtaining randomness",
+      "url": "https://man7.org/linux/man-pages/man7/random.7.html",
+      "locator": "DESCRIPTION and NOTES",
+      "snapshot": "sources/source-08.html",
+      "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "4b7cb288c4ea41f8e7dcf1d403f0ace09e6672ccf329dd8dfc211156b56e58ee",
+      "downloaded_at": "2026-12-26T20:49:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    },
+    {
+      "id": 9,
+      "title": "Cloudflare Blog (2017), LavaRand in Production: The Nitty-Gritty Technical Details",
+      "url": "https://blog.cloudflare.com/lavarand-in-production-the-nitty-gritty-technical-details/",
+      "locator": "Full post",
+      "snapshot": "sources/source-09.html",
+      "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45",
+      "text_snapshot": "sources/source-09.html.txt",
+      "text_sha256": "f7b196b2ac018ec41da78876e99d8a5b706b45b5473d44194a55101325238db4",
+      "downloaded_at": "2026-12-26T20:49:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Компьютер соединяет физический шум извне (тепловой, радиоактивный, аудио- и видеовходы) с криптостойким генератором, который растягивает непредсказуемую затравку в поток случайных чисел.",
+      "article_span": "Сначала машина ловит крошечную порцию физического шума извне: теплового, радиоактивного или снятого с микрофона и камеры. Затем криптостойкий генератор (формула, которая при неизвестной затравке не позволяет угадать следующий байт по прошлым) перемешивает эту затравку и быстро растягивает её в поток случайных чисел[1][2].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "we should select the seed in some inscrutable (and, ideally, 7 nondeterministic) way, and keep it secret.",
+          "locator": "Section 2.2, p. 7-8",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        },
+        {
+          "source_id": 2,
+          "quote": "Once one has gathered sufficient entropy, it can be used as the seed to produce the required amount of cryptographically strong pseudo- randomness",
+          "locator": "Section 3, p. 7",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        },
+        {
+          "source_id": 2,
+          "quote": "Thermal noise (sometimes called Johnson noise in integrated circuits) or a radioactive decay source and a fast, free-running oscillator would do the trick directly [GIFFORD]. This is a trivial amount of hardware, and it could easily be included as a standard part of a computer system's architecture. Most audio (or video) input devices are usable [TURBID].",
+          "locator": "Section 3, p. 7",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "c2e2b6af9667b4a433b4f3b889f0a3de46c793c677524f223cbaf6cc514349ca",
+        "evidence": "ae399d3dc2e4f47c28bc669bdbef121615a0f698961077edba5a1c994ce8d9d3",
+        "sources": {
+          "1": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd",
+          "2": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В RFC 4086 показано, что статистическая равномерность отличается от непредсказуемости: AES на известном ключе для счётчика 1, 2, 3 предсказуем, а броски кубика в коде ASCII статистически неровны, но непредсказуемы.",
+      "article_span": "В стандарте RFC 4086 эту разницу показывают на двух крайностях: если зашифровать числа 1, 2, 3 алгоритмом AES на известном ключе, выход пройдёт тесты равномерности, но взломщик прочитает его наперёд. А серия бросков шестигранного кубика в коде ASCII кривит статистику, зато остаётся непредсказуемой до самого броска[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Request for Comments: 4086",
+          "locator": "Header, p. 1",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        },
+        {
+          "source_id": 2,
+          "quote": "using AES with a constant key to encrypt successive integers such as 1, 2, 3, ... will produce output that also has excellent statistical randomness properties but is predictable. On the other hand, taking successive rolls of a six- sided die and encoding the resulting values in ASCII would produce statistically poor output with a substantial unpredictable component.",
+          "locator": "Section 2, p. 6",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4086",
+          "unit": "RFC",
+          "context": "номер стандарта"
+        },
+        {
+          "value": "1",
+          "unit": "число",
+          "context": "пример последовательного входа"
+        },
+        {
+          "value": "2",
+          "unit": "число",
+          "context": "пример последовательного входа"
+        },
+        {
+          "value": "3",
+          "unit": "число",
+          "context": "пример последовательного входа"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "80b8dedb1856cfd3a9be7e7f09e5ad43d40f23c87cf2186bb566da6452177361",
+        "evidence": "c2d1ac50cdd1d945976c0cc8f644ef0d2c444032913d5cf805565e5ea4fe8792",
+        "sources": {
+          "2": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Машинные генераторы псевдослучайных чисел применяются с 1949 года (группа Николаса Метрополиса с участием Джона фон Неймана в Лос-Аламосе).",
+      "article_span": "Машинные генераторы псевдослучайных чисел (ГПСЧ) применяют с 1949 года, когда группа Николаса Метрополиса с участием Джона фон Неймана в Лос-Аламосе моделировала физические задачи[1].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The idea of solving problems using machine-generated random numbers has been with us since 1949, being first applied by a team at Los Alamos (led by Nicholas",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "Metropolis and including John von Neumann) that needed to model problems in physics [38].",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1949",
+          "unit": "год",
+          "context": "год начала применения"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "0cc1eda21e923d270a0ec33e06d02a250b5797acafc84007aaf3bdbc5d4798fa",
+        "evidence": "874236d6fc07e72f7b146d09314643ef85dfc71a2d2d04aeae33dd523860b8d7",
+        "sources": {
+          "1": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В 1998 году Мацумото и Нисимура представили MT19937 с периодом 2^19937-1, областью 624 слова, 623-мерным равномерным распределением и прохождением тестов diehard.",
+      "article_span": "В 1998 году Макото Мацумото и Такудзи Нисимура представили «вихрь Мерсенна» (`MT19937`). У него период длиной 2 в степени 19937 минус 1, рабочая область занимает всего 624 машинных слова, а распределение держится равномерным сразу в 623 измерениях и проходит тесты `diehard`[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Early in 1998",
+          "locator": "Cover page",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        },
+        {
+          "source_id": 3,
+          "quote": "Mersenne Twister: A 623-dimensionally equidistributed uniform pseudorandom number generator Makoto Matsumoto1 and Takuji Nishimura2",
+          "locator": "Title, p. 1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        },
+        {
+          "source_id": 3,
+          "quote": "MT19937 has the period 2 0 1 and 623-dimensional equidistribution 19937",
+          "locator": "Section 1.1, p. 2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        },
+        {
+          "source_id": 3,
+          "quote": "while consuming a working area of only 624 words.",
+          "locator": "Abstract, p. 1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        },
+        {
+          "source_id": 3,
+          "quote": "It passed several stringent statistical tests, including diehard.",
+          "locator": "Abstract, p. 1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1998",
+          "unit": "год",
+          "context": "год публикации"
+        },
+        {
+          "value": "19937",
+          "unit": "показатель степени",
+          "context": "показатель простого числа Мерсенна"
+        },
+        {
+          "value": "2",
+          "unit": "основание",
+          "context": "основание степени периода"
+        },
+        {
+          "value": "1",
+          "unit": "число",
+          "context": "вычитаемое в периоде"
+        },
+        {
+          "value": "624",
+          "unit": "слова",
+          "context": "рабочая область"
+        },
+        {
+          "value": "623",
+          "unit": "измерения",
+          "context": "равномерное распределение"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "af66460e72e68b56303904ccdafad8b30111246669603e05078f4addfc63f8a9",
+        "evidence": "ab4af194fdccf64514ae64a1d4a6b78447bf5897db05f9673934c5a6a2973e7e",
+        "sources": {
+          "3": "955a724f8325273c5569ff9cc76e539d8995a30ff4d45c9c47daa4baf0afe162"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Мелисса О'Нил (2014) показала, что внутреннее состояние Mersenne Twister восстанавливается по 624 выходам после обращения функции закаливания.",
+      "article_span": "Мелисса О'Нил в работе 2014 года о семействе PCG разобрала, что достаточно подсмотреть всего 624 выходных числа «вихря Мерсенна», обратить его функцию закаливания и получить всё внутреннее состояние генератора[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Melissa E. O’Neill September 5, 2014",
+          "locator": "Title page",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "Mersenne Twister [35], we have to go to a little more trouble and invert its tempering function (which is a bijection; see Section 5), but nevertheless after only 624 outputs, we will have captured its entire internal state.",
+          "locator": "Section 2.2, p. 8",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "год",
+          "context": "год отчёта PCG"
+        },
+        {
+          "value": "624",
+          "unit": "числа",
+          "context": "число выходов для восстановления состояния"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "e1e2fd5d1121dc80d2b74f4ca206500a5171ffc3cf6e4bce8cfda94db8e9e176",
+        "evidence": "21c72fa6de9251c0a22bbf818d44134e752d9595db7683523a5e0d0d1bd4666a",
+        "sources": {
+          "1": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "PCG построен поверх линейного конгруэнтного генератора с перестановкой, проходит TestU01, но не проходил криптографической проверки для потокового шифра.",
+      "article_span": "Сама О'Нил построила PCG поверх классического линейного конгруэнтного генератора, добавив перестановку выходных битов, чтобы пройти жёсткие тесты TestU01, на которых спотыкаются многие популярные ГПСЧ. При этом она прямо предупреждает: PCG прошёл статистику, но не прошёл криптографическую проверку, нужную для потокового шифра[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "easily passing L’Ecuyer’s TestU01 suite [29]",
+          "locator": "Abstract",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "of a base generator with weak sta- tistical properties but other desirable ones (specifically, a linear congruential generator)",
+          "locator": "Section 1.1, p. 3",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "PCG has not had the level of scrutiny required to be seriously considered for use as a cryptographic stream cipher!",
+          "locator": "Section 1.1, p. 3",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "01",
+          "unit": "часть названия",
+          "context": "TestU01"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "cbc67dff39ddefde60e8336d1f6b277b017e6cff86e19dfe2a13473cafa95b10",
+        "evidence": "ba7520265463219072ad917c4561df0a4cb49759b67c74ce448dbacdd7516833",
+        "sources": {
+          "1": "7e516ebe5de1a2c6d3ed16cc76e7b5cd5d501fbc7faeeb7bd7ff0cbc699ed7dd"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В RFC 4086 описан метод Джона фон Неймана для выравнивания битов неперекрывающимися парами и ошибка при использовании перекрывающихся пар.",
+      "article_span": "В RFC 4086 разбирают, как легко сломать даже живой физический шум. Джон фон Нейман предложил выравнивать перекошенные биты парами: резать вход без перекрытий, выкидывать 00 и 11, менять 01 на 0, а 10 на 1. Если же по ошибке сдвигать окно с перекрытием, на выходе пойдут строго чередующиеся нули и единицы[2].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Request for Comments: 4086",
+          "locator": "Header, p. 1",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        },
+        {
+          "source_id": 2,
+          "quote": "Another technique, originally due to von Neumann [VON_NEUMANN], is to examine a bit stream as a sequence of non-overlapping pairs. One could then discard any 00 or 11 pairs found, interpret 01 as a 0 and 10 as a 1.",
+          "locator": "Section 4.2, p. 14",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        },
+        {
+          "source_id": 2,
+          "quote": "If the algorithm were misread slightly so that overlapping successive bits pairs were used instead of non-overlapping pairs, the statistical analysis given would be the same. However, instead of providing an unbiased, uncorrelated series of random 1s and 0s, it would produce a totally predictable sequence of exactly alternating 1s and 0s.",
+          "locator": "Section 4.2, p. 15",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4086",
+          "unit": "RFC",
+          "context": "номер стандарта"
+        },
+        {
+          "value": "00",
+          "unit": "пара бит",
+          "context": "отбрасывается"
+        },
+        {
+          "value": "11",
+          "unit": "пара бит",
+          "context": "отбрасывается"
+        },
+        {
+          "value": "01",
+          "unit": "пара бит",
+          "context": "преобразуется в 0"
+        },
+        {
+          "value": "0",
+          "unit": "бит",
+          "context": "результат 01"
+        },
+        {
+          "value": "10",
+          "unit": "пара бит",
+          "context": "преобразуется в 1"
+        },
+        {
+          "value": "1",
+          "unit": "бит",
+          "context": "результат 10"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "7370479b8cd2b6b4962ba4d214b34d8a90379034c6debd4827e475c2619f7b86",
+        "evidence": "164b5bdddda52828d67d47503521767afc080e6bdcd705982e13bf509873c021",
+        "sources": {
+          "2": "d2c111e67e7628c3de41887c79ed87d0ba69ef1310eeb6698bdfb17fb9651589"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В сентябре 2006 года Debian убирал предупреждения Valgrind в OpenSSL, что привело к инциденту, разобранному Рассом Коксом в мае 2008 года.",
+      "article_span": "В сентябре 2006 года разработчик Debian убирал предупреждения отладчика памяти Valgrind о чтении неинициализированных буферов внутри генератора случайных чисел OpenSSL. Так родилась одна из самых громких поломок энтропии, разобранная Рассом Коксом в мае 2008 года[4].",
+      "kind": "history",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Russ Cox May 21, 2008",
+          "locator": "Header",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        },
+        {
+          "source_id": 4,
+          "quote": "in September 2006 they accidentally broke the OpenSSL pseudo-random number generator while trying to silence a Valgrind warning.",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2006",
+          "unit": "год",
+          "context": "год внесения бага"
+        },
+        {
+          "value": "2008",
+          "unit": "год",
+          "context": "год разбора"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "b280334d71dd5dbcc3965515793c5f35599c089e093b6c0abca92085072d5a91",
+        "evidence": "be26b63b04a127e36d5e03671c7f1e1809bbe2174496715c899663ba01aea288",
+        "sources": {
+          "4": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "1 мая 2006 года сопровождающий спросил в рассылке openssl-dev о строках 247 и 467 файла md_rand.c и получил два одобрительных ответа.",
+      "article_span": "Ещё 1 мая 2006 года сопровождающий спросил в рассылке `openssl-dev`, безопасно ли закомментировать две строки с вызовом `MD_Update` в файле `md_rand.c` под номерами 247 и 467. Двое участников по сути дали добро: одна из двух строк уже пряталась за флагом `#ifndef PURIFY`, и обе сочли ненужными при отладке[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Date: 2006-05-01 19:14:00",
+          "locator": "Debian section, email header",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        },
+        {
+          "source_id": 4,
+          "quote": "247: MD_Update(&m,buf,j); 467: #ifndef PURIFY MD_Update(&m,buf,j); /* purify complains */ #endif",
+          "locator": "Debian section, email snippet",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        },
+        {
+          "source_id": 4,
+          "quote": "He got two substantive replies.",
+          "locator": "Debian section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        },
+        {
+          "source_id": 4,
+          "quote": "Both essentially said, “go ahead, remove the MD_update line.”",
+          "locator": "Debian section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "число месяца",
+          "context": "1 мая"
+        },
+        {
+          "value": "2006",
+          "unit": "год",
+          "context": "год письма"
+        },
+        {
+          "value": "247",
+          "unit": "строка",
+          "context": "строка в md_rand.c"
+        },
+        {
+          "value": "467",
+          "unit": "строка",
+          "context": "строка в md_rand.c"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "bf623f2c42f1f3eb8f49dbf605f751e3a6e49aa6f33fd19e9695736362532cec",
+        "evidence": "39437045d0e2bab28f88154575b02313a4f649d2a0ef237953f07eae8df15926",
+        "sources": {
+          "4": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Удаление строки в RAND_add остановило добавление байтов в пул энтропии, хотя оценка энтропии продолжала обновляться.",
+      "article_span": "После правки OpenSSL перестал добавлять свежие данные в пул, хотя счётчик накопленной энтропии послушно продолжал расти[4].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The Debian maintainer did, causing RAND_add not to add anything to the entropy pool but still update the entropy estimate.",
+          "locator": "Debian section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "4e7f4e40480f726f12f86bc3d9d649236829cfa53d7f47fb5efc3f853aeeece1",
+        "evidence": "fa73d86bd3a7cfadd43d5313d3ea0e2b622878b46bbae9f14b9feee0deafe550",
+        "sources": {
+          "4": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Из-за подмешивания PID в RAND_bytes баг скрывался почти два года, а ssh-keygen порождал лишь 32 767 ключей SSH на тип и размер.",
+      "article_span": "В `RAND_bytes` оставался отдельный вызов, который добавлял в пул номер процесса (`pid`). Без него ключи совпали бы сразу, и ошибку поймали бы быстро. А так `ssh-keygen` на Debian и Ubuntu всё-таки выдавал разные ключи, но мог создать лишь 32 767 вариантов на тип и размер[4].",
+      "kind": "statistic",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The only one that was a little unpredictable was one in RAND_bytes that added the current process ID to the entropy pool on each call.",
+          "locator": "Debian section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        },
+        {
+          "source_id": 4,
+          "quote": "the ssh-keygen program installed on recent Debian systems (and Debian-derived systems like Ubuntu) could only generate 32,767 different possible SSH keys of a given type and size",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "тысячи",
+          "context": "часть числа 32 767 (в источнике 32,767)"
+        },
+        {
+          "value": "767",
+          "unit": "единицы",
+          "context": "часть числа 32 767 (в источнике 32,767)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "5e86f43764a6f9b1eeb2e2f52c5560e5fec7fb5bcbd0b4ad06716735c9cf2dd8",
+        "evidence": "a4661796fb1ce315e79e0129c4211987d8e2f53cf4d9ef7ffc2a0d3c0aac41fd",
+        "sources": {
+          "4": "a82bd5778ba798570506ca5b98138f0cf0fe15631ae591890f58596b1510bac5"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В 2012 году Хенингер, Дурумерич, Вюстроу и Халдерман провели сканирование публичных IPv4-адресов для USENIX Security.",
+      "article_span": "В 2012 году Надя Хенингер, Закир Дурумерич, Эрик Вюстроу и Алекс Халдерман просканировали публичные адреса IPv4 для конференции USENIX Security[5].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Proc. 21st USENIX Security Symposium, Aug. 2012",
+          "locator": "Header",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "Nadia Heninger†∗ Zakir Durumeric‡∗ Eric Wustrow‡ J. Alex Halderman‡",
+          "locator": "Authors",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "By scanning the public IPv4 address space",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2012",
+          "unit": "год",
+          "context": "год исследования"
+        },
+        {
+          "value": "4",
+          "unit": "версия протокола",
+          "context": "IPv4"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "543970911ec72f65cbc20742e3892e04352197d379c0fe8b46f74cd056a5d44d",
+        "evidence": "1f3b379efddcbf7bc904744edb39bee874b16ea8852c5e2e514eb9d3dcff88e8",
+        "sources": {
+          "5": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Команда собрала около 5,8 млн уникальных TLS-сертификатов и 6,2 млн SSH-ключей и вычислила НОД для 11 млн модулей RSA меньше чем за 2 часа.",
+      "article_span": "Авторы собрали почти шесть миллионов уникальных TLS-сертификатов и больше шести миллионов ключей SSH. Если два ключа RSA случайно разделили одно простое число, их легко вскрыть, вычислив наибольший общий делитель. Пересчитать его для 11 миллионов модулей удалось меньше чем за 2 часа[5].",
+      "kind": "statistic",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "collected 5.8 million unique TLS certificates",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "6.2 million unique SSH host keys",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "compute the GCDs of all pairs of",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "11 million distinct public RSA moduli in less than 2 hours",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "млн модулей",
+          "context": "число уникальных модулей RSA"
+        },
+        {
+          "value": "2",
+          "unit": "часа",
+          "context": "время расчёта GCD"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "b7909b1b38a851a0ea0d23d29aad36bd9aaa91219e64e7508f9b7f890a43b3c9",
+        "evidence": "42cb5813aa80db55c58425f1d955596998e1c73899f14d4c332fc7a8383a19ae",
+        "sources": {
+          "5": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Авторы вычислили приватные ключи для 64 000 TLS-хостов и 108 000 SSH-хостов (включая DSA) у устройств 54 производителей.",
+      "article_span": "В итоге они вычислили закрытые ключи для 64 000 хостов TLS. Когда учли ещё и повторы случайного числа в подписях DSA, для SSH удалось вычислить закрытые ключи 108 000 хостов. Пострадали устройства 54 производителей, в основном роутеры, межсетевые экраны и платы управления без мыши, клавиатуры и диска[5].",
+      "kind": "statistic",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "keys for 64,000 (0.50%) of the TLS hosts",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "108,000 (1.06%) of the SSH hosts",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "software from 54 manufacturers",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "headless or embedded systems, including routers,",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "тысячи",
+          "context": "часть числа 64 000 (в источнике 64,000)"
+        },
+        {
+          "value": "000",
+          "unit": "единицы",
+          "context": "часть 64 000 / 108 000"
+        },
+        {
+          "value": "108",
+          "unit": "тысячи",
+          "context": "часть числа 108 000 (в источнике 108,000)"
+        },
+        {
+          "value": "54",
+          "unit": "производителя",
+          "context": "число производителей"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "a8b269c60515ea4be053a5c7f61e9ae620709719fe38065c4731f6abc8044f1c",
+        "evidence": "151e6f14fa73339ac0c523913b12f3f5fe74a64edb63a22bfcfd93b1c95ca80f",
+        "sources": {
+          "5": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На Ubuntu Server 10.04 входной пул достигал порога 192 бита на 66-й секунде после запуска (после того как OpenSSH уже обращался к /dev/urandom), а в 2009 году ядро отказалось от IRQF_SAMPLE_RANDOM.",
+      "article_span": "На Ubuntu Server 10.04 нашлась дыра при старте Linux. Ядро не переносило шум в пул `/dev/urandom`, пока входной накопитель не набирал 192 бита; на тестовой машине это происходило через 66 секунд, когда OpenSSH уже успевал обратиться за затравкой. К тому же в 2009 году ядро перестало брать шум из таймингов прерываний (`IRQF_SAMPLE_RANDOM`)[5].",
+      "kind": "statistic",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Ubuntu Server 10.04 system",
+          "locator": "Figure 5 caption",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "exceeds a threshold of 192 bits (blue horizontal line), which occurs here at 66 seconds post-boot.",
+          "locator": "Figure 5 caption",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "deprecated the use of this source in 2009 by removing the",
+          "locator": "Section 5",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        },
+        {
+          "source_id": 5,
+          "quote": "IRQF_SAMPLE_RANDOM flag",
+          "locator": "Section 5",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10.04",
+          "unit": "версия",
+          "context": "Ubuntu Server 10.04"
+        },
+        {
+          "value": "192",
+          "unit": "бита",
+          "context": "порог входного пула"
+        },
+        {
+          "value": "66",
+          "unit": "секунд",
+          "context": "время достижения порога"
+        },
+        {
+          "value": "2009",
+          "unit": "год",
+          "context": "год удаления IRQF_SAMPLE_RANDOM"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "564643605cbcf2a65b8af48e5357ae9e7e83a6e2604c69af39417abfacf740c6",
+        "evidence": "f1db5266d37432a1fbbb9b039808e97e87061c43888bc5aad6466296e0b34304",
+        "sources": {
+          "5": "78de3d86c22cf44aebf888c1156a98075560e225b5265d5a425cb5ee0cf9e0dc"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Криптографы Microsoft Дэн Шумов и Нильс Фергюсон (CRYPTO 2007 Rump Session) разобрали Dual_EC_DRBG из рекомендации NIST SP 800-90.",
+      "article_span": "криптографы Microsoft Дэн Шумов и Нильс Фергюсон разобрали генератор `Dual_EC_DRBG` из рекомендации NIST SP 800-90[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "On the Possibility of a Back Door in the NIST SP800-90 Dual Ec Prng Dan Shumow Niels Ferguson Microsoft",
+          "locator": "Slide 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "800",
+          "unit": "номер серии",
+          "context": "SP 800-90"
+        },
+        {
+          "value": "90",
+          "unit": "номер документа",
+          "context": "SP 800-90"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "9e0111c46f01ce6cd3411f0e51380ac09b8842fcd0e4f9cb6edd0f5ddd937486",
+        "evidence": "c2e71eb0dceaa07b36ce1cf4293b8c4c1fdfcb141f6af1c492fecc744c15199c",
+        "sources": {
+          "6": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Способ выбора точки Q не указан; в экспериментах с известным секретным множителем на NIST P-256 32 байта выхода однозначно раскрывали состояние генератора.",
+      "article_span": "Алгоритм опирается на две точки эллиптической кривой, `P` и `Q`, причём выбор `Q` в документе не раскрыт. Если создатель знает секретную связь между точками, один блок выхода сужает поиск состояния до скромного перебора. В опытах с известным секретом на NIST P-256 всего 32 байта выхода однозначно раскрывали состояние генератора[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Point Q is a specified constant. It is not stated how it was derived.",
+          "locator": "Slide 3",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        },
+        {
+          "source_id": 6,
+          "quote": "1. Pick NIST P-256 Curve",
+          "locator": "Slide 6",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        },
+        {
+          "source_id": 6,
+          "quote": "In every experiment 32 bytes of output was sufficient to uniquely identify the internal state of the PRNG.",
+          "locator": "Slide 6",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "256",
+          "unit": "биты кривой",
+          "context": "NIST P-256"
+        },
+        {
+          "value": "32",
+          "unit": "байта",
+          "context": "объём выхода для восстановления состояния"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "daa9309b56b45f301216596c0af6ff60c6497c76690fdd4c107e5bb0a0c262c8",
+        "evidence": "d5fa238f31b2951eacff8553b46fb382445e85e010d4a506801bf9325b8911aa",
+        "sources": {
+          "6": "565c8b8745e24d0a67abaddbcc44357c71dc93096b0a299508d2e7d48bb44191"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "После сообщений в сентябре 2013 года NIST 21 апреля 2014 года удалил Dual_EC_DRBG из черновика SP 800-90A Rev. 1.",
+      "article_span": "После сообщений в прессе в сентябре 2013 года и открытого обсуждения сам NIST 21 апреля 2014 года удалил `Dual_EC_DRBG` из черновика SP 800-90A Rev. 1, оставив три других алгоритма и посоветовав компаниям срочно перейти на них[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "April 21, 2014",
+          "locator": "Release date",
+          "snapshot": "sources/source-07.html",
+          "sha256": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832"
+        },
+        {
+          "source_id": 7,
+          "quote": "In September 2013, news reports prompted public concern about the trustworthiness of Dual_EC_DRBG.",
+          "locator": "Body paragraph 3",
+          "snapshot": "sources/source-07.html",
+          "sha256": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832"
+        },
+        {
+          "source_id": 7,
+          "quote": "Recommendation for Random Number Generation Using Deterministic Random Bit Generators (NIST Special Publication 800-90A, Rev. 1). The revised document retains three of the four previously available options",
+          "locator": "Body paragraphs 1-2",
+          "snapshot": "sources/source-07.html",
+          "sha256": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832"
+        },
+        {
+          "source_id": 7,
+          "quote": "NIST recommends that current users of Dual_EC_DRBG transition to one of the three remaining approved algorithms as quickly as possible.",
+          "locator": "Body paragraph 2",
+          "snapshot": "sources/source-07.html",
+          "sha256": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2013",
+          "unit": "год",
+          "context": "сентябрь 2013"
+        },
+        {
+          "value": "21",
+          "unit": "число месяца",
+          "context": "21 апреля"
+        },
+        {
+          "value": "2014",
+          "unit": "год",
+          "context": "2014 год"
+        },
+        {
+          "value": "800",
+          "unit": "номер серии",
+          "context": "SP 800-90A"
+        },
+        {
+          "value": "90",
+          "unit": "номер документа",
+          "context": "SP 800-90A"
+        },
+        {
+          "value": "1",
+          "unit": "ревизия",
+          "context": "Rev. 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "3e760320ce0fe13c8c6e7043d0981f7137d34f803f738afa9d9b2dcffa1db4a2",
+        "evidence": "41fd074b4d2e0a69b07c23a8ad8477adb1b761c38bcc3a87d217d7141b3ffd15",
+        "sources": {
+          "7": "4eb0981d47584e005add3892899bb923959481332b11fc5d626d3f1021513832"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Системный вызов getrandom(2) появился в Linux 3.17: ждёт инициализации пула на старте и затем работает без блокировок.",
+      "article_span": "Системный вызов `getrandom(2)` появился в Linux 3.17 и закрыл этот выбор: он ждёт, пока пул заполнится на старте, а потом отдаёт байты без блокировок[8].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "The Linux-specific getrandom(2) system call, available since Linux 3.17.",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "Does not block",
+          "locator": "Comparison table",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "Blocks until pool",
+          "locator": "Comparison table",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "раздел man",
+          "context": "getrandom(2)"
+        },
+        {
+          "value": "3.17",
+          "unit": "версия ядра",
+          "context": "Linux 3.17"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "9d01c141da87e248565d4a32fcc2753b46ed8a58e7238fd6019212615e2e653b",
+        "evidence": "d68ff098e4429d34ea31443ac42118fa404901740c5d0fe28e795a5be775fbe6",
+        "sources": {
+          "8": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Руководство random(7) описывает сбор шума драйверами в CSPRNG ядра, неблокирующее поведение /dev/urandom и возможное зависание /dev/random.",
+      "article_span": "Руководство `random(7)` объясняет, как ядро Linux собирает шум от драйверов и кормит им встроенный криптостойкий генератор (CSPRNG). Раньше код выбирал между `/dev/urandom`, который отвечал сразу даже при пустом пуле, и `/dev/random`, который мог надолго зависнуть[8].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "random(7) — Linux manual page",
+          "locator": "Header",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "The kernel random-number generator relies on entropy gathered from device drivers and other sources of environmental noise to seed a cryptographically secure pseudorandom number generator (CSPRNG).",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "Never blocks",
+          "locator": "Comparison table",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "can block for an indefinite period of time",
+          "locator": "Choice of random source",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "раздел man",
+          "context": "random(7)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "36b0049715d4071e7dc23a6a8ae0d87ead4f9ecc6df1746ecdef303547910049",
+        "evidence": "d63e61bb99cd522de104f7c4631b70ab1a92e356e3baffca29c1f2903d76b221",
+        "sources": {
+          "8": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Ключу RSA на 3072 бита хватает 128 бит (16 байт) затравки; запрос больше 256 бит (32 байт) за один вызов или на интервале короче минуты указывает на слабую криптографию.",
+      "article_span": "Ключу RSA на 3072 бита хватает 128 бит (16 байт) хорошей затравки. А если программа за один вызов или за интервал обновления короче минуты просит у ядра больше 256 бит (32 байт), авторы руководства советуют проверить её криптографию[8].",
+      "kind": "statistic",
+      "risk": "medium",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "a 3072-bit RSA or Diffie-Hellman private key has an effective key size of 128 bits (it requires about 2^128 operations to break) so a key generator needs only 128 bits (16 bytes) of seed material",
+          "locator": "Generating cryptographic keys",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        },
+        {
+          "source_id": 8,
+          "quote": "if any program reads more than 256 bits (32 bytes) from the kernel random pool per invocation, or per reasonable reseed interval (not less than one minute), that should be taken as a sign that its cryptography is not skillfully implemented.",
+          "locator": "Generating cryptographic keys",
+          "snapshot": "sources/source-08.html",
+          "sha256": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3072",
+          "unit": "бит",
+          "context": "длина ключа RSA"
+        },
+        {
+          "value": "128",
+          "unit": "бит",
+          "context": "эффективная длина затравки"
+        },
+        {
+          "value": "16",
+          "unit": "байт",
+          "context": "эффективная длина затравки"
+        },
+        {
+          "value": "256",
+          "unit": "бит",
+          "context": "верхний разумный порог затравки"
+        },
+        {
+          "value": "32",
+          "unit": "байта",
+          "context": "верхний разумный порог затравки"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "134ae3ff6b15881585476e19e22dd1d2724cceb10a55b2e20ba983f2bcf7fedc",
+        "evidence": "44660a21310d0bb3d54427aa74fbc0d02c973fe558c7e917c98d760d7886fae3",
+        "sources": {
+          "8": "7b76e06958281256eb72d492476f9accefc7d121e74aebc27a1f8447fb5925fa"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В ноябре 2017 года Джошуа Либоу-Физер (Cloudflare) описал смешивание источников энтропии через хеш-функцию.",
+      "article_span": "Инженер Cloudflare Джошуа Либоу-Физер в ноябре 2017 года объяснил правило: пока хоть один источник остаётся тайным и честным, враг не предскажет общий итог, даже если захватил остальные[9].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "November 6, 2017 LavaRand in Production: The Nitty-Gritty Technical Details Joshua Liebow-Feeser",
+          "locator": "Header",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        },
+        {
+          "source_id": 9,
+          "quote": "Even if we assume that two of these sources - say, X and Y - are malicious, so long as the attackers in control of them are not able to observe Z ’s output, 5 then no matter what values of x and y they produce, H(x, y, z) will still be unpredictable to them.",
+          "locator": "Randomness Mixing",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "год",
+          "context": "год публикации"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "231718f03dbdf79abc02704f2cb1d523fab5e36d82fec917bb2b020974f73fc0",
+        "evidence": "371dd190ad072210aebccaeb3d7a8a651c1f1468973437a82ee116754a120800",
+        "sources": {
+          "9": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Cloudflare использует стену лава-ламп LavaRand (идея патента Silicon Graphics 1996 года): консервативная оценка для 100×100 пикселей даёт 30 000 бит энтропии на кадр.",
+      "article_span": "В холле Cloudflare в Сан-Франциско снимают стену лава-ламп LavaRand; идею в 1996 году запатентовала Silicon Graphics. Даже если условно сжать кадр до 100 на 100 пикселей и разрешить врагу угадывать каждый из трёх цветовых каналов с точностью до бита, один снимок всё равно приносит 30 000 бит энтропии[9].",
+      "kind": "statistic",
+      "risk": "medium",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "In the lobby of our San Francisco office, we have a wall of lava lamps (pictured above).",
+          "locator": "LavaRand",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        },
+        {
+          "source_id": 9,
+          "quote": "Our LavaRand system was inspired by a similar system first proposed and built by Silicon Graphics and patented in 1996",
+          "locator": "LavaRand",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        },
+        {
+          "source_id": 9,
+          "quote": "Even if we conservatively assume that the camera has a resolution of 100x100 pixels (of course it’s actually much higher) and that an attacker can guess the value of any pixel of that image to within one bit of precision",
+          "locator": "LavaRand",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        },
+        {
+          "source_id": 9,
+          "quote": "100x100x3 = 30,000 bits",
+          "locator": "LavaRand",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1996",
+          "unit": "год",
+          "context": "год патента Silicon Graphics"
+        },
+        {
+          "value": "100",
+          "unit": "пикселей",
+          "context": "сторона условного кадра 100×100"
+        },
+        {
+          "value": "30",
+          "unit": "тысячи",
+          "context": "часть числа 30 000 (в источнике 30,000)"
+        },
+        {
+          "value": "000",
+          "unit": "единицы",
+          "context": "часть числа 30 000 (в источнике 30,000)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "9a8d6d29a8402c43dd77afc92552b10cac75a213c5dfed007b489b457452ca45",
+        "evidence": "8d5d546a65ea99d7ad4d6fe90fa2feb4c3f99c34c7c8a198e351b78fdccde5ed",
+        "sources": {
+          "9": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "По примечанию 7 к посту Cloudflare (2017), шум в фотодатчиках камеры при допущении 1 бита на канал даёт 30 000 бит даже при точной копии изображения стены.",
+      "article_span": "В примечании к той же заметке 2017 года прячется забавный довесок: даже если злоумышленник поставит рядом свою камеру и снимет точную копию стены, шум в фотодатчиках камеры Cloudflare (если допустить по одному случайному биту на цветовой канал) всё равно подкинет те же 30 000 непредсказуемых бит в каждый кадр[9].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "November 6, 2017",
+          "locator": "Header",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        },
+        {
+          "source_id": 9,
+          "quote": "random noise in the camera’s photoreceptors. If we assume that every pixel captured is either recorded as the “true” value or is instead recorded as one value higher than the true value (50% probability for each), then even if the input image can be reproduced by an attacker with perfect accuracy, the camera still provides one bit of entropy for each pixel channel. As discussed before, even for a 100x100 pixel camera, that’s 30,000 bits!",
+          "locator": "Footnote 7",
+          "snapshot": "sources/source-09.html",
+          "sha256": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "год",
+          "context": "год публикации"
+        },
+        {
+          "value": "30",
+          "unit": "тысячи",
+          "context": "часть числа 30 000 (в источнике 30,000)"
+        },
+        {
+          "value": "000",
+          "unit": "единицы",
+          "context": "часть числа 30 000 (в источнике 30,000)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T20:59:30+00:00",
+      "hashes": {
+        "article": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8",
+        "claim": "fa94f2184ce8a81c56680567b8164209eb37000586852e57fee5de9febccd4f8",
+        "evidence": "575429bd79092ae7900b7f8985d08bfada0caa8c3636fdaa09e6b691631902f6",
+        "sources": {
+          "9": "6160d414b7931bf877275deca27156e6d6f2af0d3e9e1cb95a80d2daefd92e45"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.83,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-26T21:34:10Z",
+      "revision": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "revision": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T20:59:30+00:00",
+      "revision": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "1d987e672884931048217b98e03e540df9e4fd5aa2577b2407fcd838ca63f5e8"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
