@@ -21,11 +21,11 @@ quality_checked_at: "2026-12-26T03:12:53Z"
 ```go
 // Update upstream sRTT on UDP queries, penalize it if it fails
 if !start.IsZero() {
-	rtt := time.Now().Sub(start)
-	if success && rcode != dns.RcodeServerFailure {
-		s.updateRTT(rtt)
-	}
-	// ... ветка else штрафует сервер при сбое
+    rtt := time.Now().Sub(start)
+    if success && rcode != dns.RcodeServerFailure {
+        s.updateRTT(rtt)
+    }
+    // ... ветка else штрафует сервер при сбое
 }
 ```
 
