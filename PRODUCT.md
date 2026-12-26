@@ -46,10 +46,10 @@ and the reader comes back for another.
 
 ## Positioning
 
-A personal blog with a compact chronological archive, Literata article text,
-monospaced navigation and a quiet reading column. Search transliterates
-Russian queries to find Latin file names. The "part N of M" line puts a
-series in chapter order.
+A personal blog with a compact chronological archive, Onest UI navigation,
+dual light («Тёплая бумага») and warm dark («Тёплый вечер») themes, Literata
+article text, and editorial covers. Search transliterates Russian queries to
+find Latin file names. The "part N of M" line puts a series in chapter order.
 
 The content is a difference in itself. The author writes agents himself, takes
 the industry around language models apart from the inside, and backs every
@@ -87,7 +87,7 @@ opinion and the guideline are kept apart.
   A data chart is written as a fenced block with no language: the first line is
   the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
   then `---` and the rows `label | number`. `src/utils/chart.ts` draws it as plain
-  HTML in the accent of the chosen can; the kind follows the data, not habit.
+  HTML in the accent of the active theme; the kind follows the data, not habit.
   A norm or a landmark is a dashed `ref:` mark on the scale, never a row among the
   measurements. Bars start from zero.
   A static build, deployed to GitHub Pages by GitHub Actions on Node 26.13.0, with
@@ -111,17 +111,14 @@ opinion and the guideline are kept apart.
 
 Present now, confirmed by the code:
 
-- The header links to the home page, archive, search, random article, notes and about page in that order.
-  The random link opens `/random/`, which picks a published article and
-  replaces the address, so the back button returns to the previous page;
-  the click plays a three-second pour on an overlay: the can tilts and fills the
-  glass in the can colours of the current accent flavour, with no sound.
-  The can opens first: the tab
-  lifts, the slot darkens, the can jolts and gas bubbles rise, then it goes to
-  `/random/`, which leaves at once. Opened by address or in a new tab, `/random/`
-  plays the same scene, then it leaves; without JavaScript
-  the page offers the archive, and it is excluded from
-  the sitemap.
+- The header keeps navigation quiet (4 controls on mobile: brand, «Обо мне»,
+  search icon, and the `Aa` popover; desktop adds inline archive and notes
+  links). The `Aa` popover holds the light/dark theme switcher, five font
+  sizes, and mobile archive/notes links. «Случайная» lives in the shared footer
+  and opens `/random/`, which picks a published article and replaces the
+  address so the back button returns to the previous page; clicking it plays a
+  three-second animated pour transition (no sound) before navigating. Without
+  JavaScript `/random/` offers the archive, and it is excluded from the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
   head, appears only once a note is published: an empty feed in the menu reads
   as an abandoned site.
@@ -149,6 +146,11 @@ Present now, confirmed by the code:
   Every article also carries its own preview image, 1200×630: the section line
   and the title in JetBrains Mono on Night with the Original accent, drawn at
   build time; the other pages share one image of the site.
+- Every published article and series carries a convention-based `960×540`
+  editorial cover under `public/covers/<slug>.webp` (documented in
+  `docs/visual-identity.md` and packed via `scripts/pack-cover.py`).
+  The home feed crops covers to rounded `1:1` squares; hero cards and
+  article/series headers display them wide (`16:9`).
 - The header links to the home page («Александр Блинов»), «Обо мне», the
   archive and notes (desktop when published), search, and an `Aa` popover that
   holds the light/dark theme switcher («Тёплая бумага» / «Тёплый вечер»,
@@ -215,17 +217,19 @@ Present now, confirmed by the code:
 - Series: a folder whose files carry `part`, with `about-<folder>.md` giving
   the name and the intro. In the series contents, consecutive parts with
   the same optional `partGroup` sit under that heading. The chapter order
-  and links still follow `part`. Under the heading of a part, the line "Series «…»
-  ~ part N of M"; after the text, links to the previous and the next part
-  with their titles. The folder page lists the parts in chapter order, and
-  so does the parent page when the series is its direct subfolder. A page
-  further up shows the series as one card with its name and the number of
-  parts instead of mixing the parts into the list of articles. The name from
-  `about-<folder>.md` is the one used everywhere: the archive, the section
-  line above an article title, the search results. The four series are
-  `ai/ai-for-the-unprepared/` with five parts, `dev/agent/` with nine,
-  `science/body-and-environment/` with six, `science/mental-health/antidepressants/`
-  with eight.
+  and links still follow `part`. Under the heading of a part, the line names
+  the series and "part N of M" with clean spacing (no tilde separator); after
+  the text, links to the previous and the next part with their titles. The
+  folder page lists the parts in chapter order, and so does the parent page
+  when the series is its direct subfolder. A page further up shows the series
+  as one card with its name and the number of parts instead of mixing the parts
+  into the list of articles. The name from `about-<folder>.md` is the one used
+  everywhere: the archive, the section line above an article title, the search
+  results. The eight published series are `ai/ai-for-the-unprepared/`,
+  `ai/llm-for-business/`, `dev/agent/`, `science/body-and-environment/`,
+  `science/culture/thailand/`, `science/human-body/joint-hypermobility/`,
+  `science/mental-health/antidepressants/`, and
+  `science/mental-health/self-diagnosis/`.
 - The course “Language models in business” lives under `ai/llm-for-business/`.
   Its contents groups the lessons and learner materials by level. A series
   with `seriesKind: course` in its intro has one entry in the home feed,
@@ -270,12 +274,14 @@ Deliberately not true, and worth knowing before a change:
 
 Pinned by the author
 
-- JetBrains Mono for navigation and structure, Literata for prose, and the
-  austerity: only text and structure, no visual noise.
-- A dark-only interface and reader-controlled text size.
-- The flavour palette: the can colours of the series, measured where a can
-  could be photographed. The default interface is single-green; a reader
-  may pour another can, which moves the accent and nothing else.
+- Onest Variable for navigation, topic chips, feed headlines and controls;
+  Literata Variable for article prose and article/hero headings; JetBrains Mono
+  Variable for code blocks and inline code only.
+- Dual warm themes: light «Тёплая бумага» (`#fcfbfa`, forest-green accent
+  `#2d6a4f`) and dark «Тёплый вечер» (`#1a1917`, honey-amber accent `#e09f5a`),
+  defaulting to `prefers-color-scheme`, plus reader-controlled text size.
+- Pastel dot-free topic pills, dot/asterisk/tilde-free metadata rows, and
+  unified flat mid-century editorial covers (`docs/visual-identity.md`).
 
 Name: "Блог Александра Блинова", Alexander Blinov's blog. The
 contacts in the footer are GitHub `aa-blinov`, Telegram and LinkedIn. The
@@ -285,10 +291,13 @@ out of the texts on his own.
 
 ## Evidence on Hand
 
-- 240 Markdown files in `src/content/blog/`, including the nine-part series
-  about how the agent is put together (`dev/agent/`), the popular science long
-  reads (`science/`), the project posts (`projects/`) and the essays about
-  language models (`ai/`).
+- 289 published Markdown articles and 8 series in `src/content/blog/`,
+  including the nine-part agent series (`dev/agent/`), the ten-part
+  «Таиланд и Пхукет» series (`science/culture/thailand/`), the popular science
+  long reads (`science/`), the project posts (`projects/`), and the essays
+  about language models (`ai/`).
+- Editorial cover illustrations under `public/covers/` with the art-direction
+  guide in `docs/visual-identity.md` and tooling in `scripts/pack-cover.py`.
 - An article about how the blog itself is put together:
   `src/content/blog/dev/blog-architecture.md`.
 - The about page with the biography and the stack:
@@ -321,8 +330,10 @@ out of the texts on his own.
 - The reader controls are the accessibility mechanism: five font sizes,
   a collapsed table of contents on long reads, and a search
   that opens from the keyboard with the `/` key.
-- The design system records the contrast it measured, for instance Monster
-  Green at 10.17:1 on Night.
+- The design system records the measured contrast for both themes: in light
+  mode, ink `#242320` (`15.21:1`), muted `#6b6860` (`5.38:1`) and accent
+  `#2d6a4f` (`6.18:1`) on `#fcfbfa`; in dark mode, ink `#dcd7cd` (`12.25:1`),
+  muted `#9b958b` (`5.91:1`) and accent `#e09f5a` (`7.76:1`) on `#1a1917`.
 - Not decided: the author has set no separate standard for accessibility.
   There is no statement about the alt text of the images in the articles, and
   no external audit of the site.

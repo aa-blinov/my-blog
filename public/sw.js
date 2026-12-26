@@ -1,6 +1,6 @@
 // Офлайн-чтение: открытые страницы остаются в кэше. HTML берём из сети, чтобы правки статей доходили сразу,
 // файлы из /_astro/ лежат под хешем в имени, поэтому им кэш первый.
-const CACHE = 'blog-v2';
+const CACHE = 'blog-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -14,7 +14,7 @@ self.addEventListener('activate', (event) => {
 
 const OFFLINE = new Response(
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>Нет сети</title><body style="font:1.1rem monospace;background:#13171f;color:#95d600;padding:2rem">' +
+    '<title>Нет сети</title><body style="font:1.1rem sans-serif;background:#1a1917;color:#dcd7cd;padding:2rem">' +
     'Нет сети, и эту страницу вы ещё не открывали. Вернитесь, когда связь появится.',
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
 );

@@ -49,7 +49,7 @@ because journals and news sites answer scripts that way.
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/blog/` | 240 Markdown files in eight sections: 225 articles and the `about-<folder>.md` intro of a folder. |
+| `src/content/blog/` | 289 published articles across 8 series and folders, plus `about-<folder>.md` intros. |
 | `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
 | `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
@@ -60,15 +60,17 @@ because journals and news sites answer scripts that way.
 | `src/scripts/read-progress.js` | The reading-progress line on article pages; does nothing when the element is absent. |
 | `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro`, `Questionnaire.astro` | The interactive blocks and their browser-side controllers. |
 | `src/data/` | The data behind those blocks, one file per block, with a registry per kind. |
-| `src/scripts/theme.js` | The font size, the can picker for the accent, the copy buttons, the Mermaid rendering, which imports Mermaid only when a page has a diagram. |
-| `src/layouts/Layout.astro` | The shared head: preloaded fonts, the static dark theme (`data-theme="dark"` written into the markup), the inline paint script, the Open Graph and Twitter Card tags, the canonical link. |
-| `src/scripts/ref-tip.js` | The shared styled tooltip: the source behind a reference chip, the can names above the settings swatches. |
+| `src/scripts/theme.js` | The light/dark theme switcher (`theme-v2`), the font size (`font-size-v2`), copy buttons, and Mermaid rendering (imported only when a page has a diagram). |
+| `src/layouts/Layout.astro` | The shared head: preloaded fonts, inline pre-paint script for dual themes (`data-theme="light"|"dark"`), font size, and `#meta-theme-color`, Open Graph and Twitter Card tags, canonical link. |
+| `src/scripts/ref-tip.js` | The shared styled tooltip: the source behind a reference chip and the archive histogram counts. |
 | `src/utils/search-matching.ts`, `src/pages/search-lemmas.json.ts` | The word matching of the search: Russian suffix stripping, stop words and the table of word forms built with `az`. |
 | `src/utils/series.ts` | What counts as a series, what counts as an intro file, which folders have an article to show. |
 | `src/utils/date.ts` | Dates, sorting, the reading time, the note anchor. |
 | `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the two body folders onto the body hub. |
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
 | `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
+| `public/covers/`, `src/utils/covers.ts` | Convention-based `960×540` editorial WebP covers discovered automatically by slug without editing article Markdown or `flow.json` hashes. |
+| `docs/visual-identity.md`, `scripts/pack-cover.py` | Cover art-direction guide, reusable prompt template, WebP packer, background uniformity audit, and contact-sheet builder. |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
 | `scripts/` | The internal and external link checkers, read-depth report and article-flow state machine. |
 | `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
@@ -157,19 +159,26 @@ because journals and news sites answer scripts that way.
 - **The search query lives in session storage.** The key is `sidebar-search`,
   a name left over from the old sidebar. The query survives a reload in the
   same tab and is gone in the next one.
-- **The font size and the accent flavour are applied
-  before the first paint.** An inline script in the head of `Layout.astro`
-  reads local storage (`font-size-v2`, `flavor`), and
-  `src/scripts/theme.js` reads the same keys a moment later. When the two
-  disagree the page is drawn one way and jumps to another. The theme is not
-  a setting: `data-theme="dark"` sits in the markup, and a stale `theme`
-  key in an old visitor's storage is read by nothing. Nor is the column
-  width: one measure of 45em for every page, so the header and the text
-  share one edge, and a stale `reading-width` key is read by nothing too. The flavour is a
-  setting: `html[data-flavor]` blocks in `global.css` re-point the accent,
-  and Black is not among the choices, because at 1.09:1 on Night it is the
-  background. The inline script also sets the `js` class: the reader
-  controls in the header and the search page itself are hidden without it.
+- **The theme and font size are applied before the first paint.** An inline
+  script in the head of `Layout.astro` reads `theme-v2` (falling back to
+  `prefers-color-scheme`) and `font-size-v2`, sets `data-theme`, `data-font`,
+  and `#meta-theme-color`, and `src/scripts/theme.js` reads the same keys a
+  moment later. When the two disagree the page flashes. The column width is
+  fixed at `45em` for every page so the header and the text share one edge;
+  stale `theme`, `flavor`, and `reading-width` keys are ignored. The inline
+  script also sets the `js` class: JS-only header controls and the search page
+  stay hidden without it.
+- **Covers are discovered by path convention.** `src/utils/covers.ts` maps
+  articles to `public/covers/<slug>.webp` and series to
+  `public/covers/<series-folder>.webp` without editing `.md` files (preserving
+  `flow.json` / `brief.json` hashes). `public/sw.js` caches `/covers/*`
+  cache-first, so replacing an existing published cover URL requires bumping
+  `CACHE` in `public/sw.js`.
+- **Pico overrides variables inside `<button>`, `<a>`, and `[role="group"]`.**
+  Always use `var(--app-ink)` or `var(--app-contrast)` instead of
+  `--pico-color` inside `<button>`, `var(--app-bg)` instead of
+  `--pico-background-color` inside filled `<a>` links, and reset `margin: 0`
+  on custom `[role="group"]` flex rows.
 - **The section names come from two places.** `SECTION_TITLES` in
   `src/config.ts` is the fallback list; a folder with an `about-<name>.md`
   takes its title from that file. A folder missing from both shows the raw

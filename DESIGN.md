@@ -20,6 +20,12 @@ colors:
   dusk-accent: "#e09f5a"
   editor-block: "#24292e"
   editor-text: "#e1e4e8"
+  cover-paper: "#f7f4ec"
+  cover-ink: "#2b3542"
+  cover-turquoise: "#88b8be"
+  cover-terracotta: "#c96a4a"
+  cover-ochre: "#e2b86b"
+  cover-sage: "#78a27a"
 typography:
   display:
     fontFamily: "Literata Variable, Literata, Georgia, serif"
@@ -69,8 +75,8 @@ spacing:
 
 <!-- impeccable:design-map -->
 Colors:
-- Light («Тёплая бумага»): `#fcfbfa` canvas, `#f4f1ea` surface, `#e7e3da` rule, `#242320` ink, `#141413` contrast, `#6b6860` muted, `#2d6a4f` forest-green accent.
-- Dark («Тёплый вечер»): `#1a1917` canvas, `#24221f` surface, `#33302b` rule, `#dcd7cd` ink, `#f3efe7` contrast, `#9b958b` muted, `#e09f5a` honey-amber accent.
+- Light («Тёплая бумага»): `#fcfbfa` canvas, `#f4f1ea` surface, `#ffffff` raised, `#e7e3da` rule, `#242320` ink (`15.21:1`), `#141413` contrast (`17.84:1`), `#6b6860` muted (`5.38:1`), `#2d6a4f` forest-green accent (`6.18:1`).
+- Dark («Тёплый вечер»): `#1a1917` canvas, `#24221f` surface, `#2b2824` raised, `#33302b` rule, `#dcd7cd` ink (`12.25:1`), `#f3efe7` contrast (`15.32:1`), `#9b958b` muted (`5.91:1`), `#e09f5a` honey-amber accent (`7.76:1`).
 - Editorial code blocks remain dark (`#24292e` / `#e1e4e8`) in both themes for Shiki syntax contrast.
 
 Fonts:
@@ -78,12 +84,16 @@ Fonts:
 - **Literata Variable**: article reading prose, hero title, article `h1`/`h2`/`h3`.
 - **JetBrains Mono Variable**: code blocks and inline code only.
 
-Rules:
-- Dual light and warm-dark themes via `data-theme="light"|"dark"` on `<html>`, persisted in `localStorage['theme-v2']`, respecting `prefers-color-scheme` when unset and applied before first paint.
+Layout & chrome rules:
+- Dual light and warm-dark themes via `data-theme="light"|"dark"` on `<html>`, persisted in `localStorage['theme-v2']`, respecting `prefers-color-scheme` when unset and applied inline before first paint.
+- Mobile header stays at 4 airy controls (`Александр Блинов` left; plain muted `Обо мне`, search icon, and `Aa` popover right). `Aa` holds the `Светлая` / `Тёмная` switcher, `− Шрифт +` font-size buttons, and (on mobile) `Архив статей` / `Заметки` links. Desktop shows `Архив` and `Заметки` inline.
+- Featured series hero card (`home-hero`) spreads `Начать читать →` and `Все части >` edge-to-edge (`justify-content: space-between`), expanding into a numbered list inside `<details>`.
+- Compact footer keeps social links, `Случайная`, `RSS`, and `TXT` in one wrapping row above the copyright and aggregate view count.
 - Topic labels use soft pastel tinted pills (`.topic-chip--science`, `--myths`, `--ai`, `--dev`, `--projects`, `--neutral`) with **no colored dots** and counts in parentheses (`Мифы (32)`, `Научпоп (180)`).
 - **No dot/asterisk/tilde separators (`·`, `*`, `~`) in metadata**: separate metadata items cleanly with flex spacing, slashes, or commas.
-- Editorial covers live in `public/covers/<slug>.webp` (`16:9`, muted coastal mid-century print style, zero text inside images) and are discovered automatically by `src/utils/covers.ts` without modifying article Markdown hashes.
-- Reader scale (`data-font="xs..xl"` via `--app-zoom`), `>=44px` touch targets on mobile, `max(16px, ...)` form inputs, zero shadows/gradients, Pico isolated in cascade layer `pico`, no new `!important`.
+- Editorial covers live in `public/covers/<slug>.webp` (`960×540` `16:9`, solid `#F7F4EC` warm cream paper background, flat mid-century editorial print style, zero text) and are discovered automatically by `src/utils/covers.ts` without modifying article Markdown hashes. Full prompt template and rules: `docs/visual-identity.md` and `scripts/pack-cover.py`.
+- Pico CSS stays isolated in cascade layer `pico` (no new `!important`). Inside `<button>`, use `var(--app-ink)` / `var(--app-contrast)` instead of `--pico-color`; inside `<a>`, use `var(--app-bg)` instead of `--pico-background-color`.
+- Reader scale (`data-font="xs..xl"` via `--app-zoom`), `>=44px` touch targets on mobile, `max(16px, ...)` form inputs, zero shadows/gradients.
 
-Map: `src/styles/global.css`, `src/layouts/Layout.astro`, `src/components/NavBar.astro`, `src/utils/covers.ts`, `src/utils/article-summary.ts`
+Map: `src/styles/global.css`, `src/layouts/Layout.astro`, `src/components/NavBar.astro`, `src/components/SiteFooter.astro`, `src/utils/covers.ts`, `src/utils/article-summary.ts`, `docs/visual-identity.md`, `scripts/pack-cover.py`
 Full: `.impeccable/design-full.md`
