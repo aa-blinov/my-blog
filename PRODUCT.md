@@ -157,7 +157,8 @@ Present now, confirmed by the code:
 - The home page is a feed under a short introduction. The feed lists every
   article newest first, ten rows at a time with a «Показать ещё» button, each
   row with its topic path, summary, date and reading time. The first row is
-  the lead: its title is set at the display size, and after a topic filter the
+  the lead: its title is emphasized above the rest of the feed (while staying
+  smaller than the «Статьи» heading above it), and after a topic filter the
   newest article of that topic takes the lead. A row under the pointer or in
   the keyboard focus gets a Night Code fill. Parts of one series
   published within a week of each other collapse into one row that unfolds

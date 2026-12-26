@@ -230,15 +230,19 @@ sits in a component that sets its own text size.
 
 ### Hierarchy
 
-- **Display, 2em, 700, 1.125**: the title of an article.
-- **Headline, 1.5rem, 700, 1.2**: the headings of the sections on the home
-  page, on `/blog/` and on a folder page. Inside an article the scale is the
-  article's own: h2 1.35em, h3 1.15em, h4 1em.
-- **Title, 1.15rem, 700, 1.3**: the title of an article in a list.
-- **Body, 1rem, 400, 1.6**: article prose in Literata.
+- **Display, 2em, 700, 1.15** (`1.5em` on `<=991px`, `1.35em` on `<=640px`):
+  the title of an article.
+- **Headline, 1.5rem, 700, 1.2** (`1.35rem` on `<=991px`, `1.25rem` on
+  `<=640px`): the headings of the sections on the home page, on `/blog/` and
+  on a folder page. Inside an article the scale is the article's own: h2
+  1.35em (`1.25em` / `1.18em`), h3 1.15em (`1.1em` / `1.06em`), h4 1em.
+- **Title, 1.15rem, 700, 1.3** (`1.1rem` on `<=991px`, `1.05rem` on `<=640px`):
+  the title of an article in a list.
+- **Body, 1rem, 400, 1.6** (`1.58` line-height on `<=640px`): article prose in
+  Literata.
 - **Control, 0.8rem, 400**: the narrow-screen navigation, copy button,
   dates in the archive, series line and reading time. The search field uses
-  the body size.
+  the body size (floored at 16px so iOS does not zoom on focus).
 
 ### The reader scale
 
@@ -248,8 +252,8 @@ The size of the article text belongs to the reader. The root carries a
 under `font-size-v2`, and the inline script in the head of the layout applies
 it before the first paint. The root scale applies to the interface and article.
 
-The root font size is 90% of the browser default, and 100% from 1440px
-wide. The zoom factor multiplies it.
+The root font size is 85% of the browser default up to 640px wide, 90% on
+tablets and laptops, and 100% from 1440px wide. The zoom factor multiplies it.
 
 ### Named rules
 
@@ -383,13 +387,15 @@ The home page opens with a short introduction, followed by the chronological
 feed under its main heading, «Статьи». A row
 is the archive row with details: the title, the day and month at the right,
 the topic path, the summary and the reading time. The first row of the feed
-is the lead: its title is set at the display size, so the freshest article
-reads as the hero of the page while the rest of the feed stays a list of the
-same weight. After a topic filter the lead follows the filter: the newest
-article of the chosen topic takes the display size. The rows carry no rules;
-their spacing gives the rhythm, as in the archive. Under the pointer or in
-the keyboard focus a row lays a Night Code fill under itself; the fill lives
-only in the state, a resting row has no frame and no fill.
+is the lead: its title is emphasized above regular rows (`1.4em` desktop,
+`1.28em` tablet, `1.15em` phone) while staying subordinate to the «Статьи»
+heading above it, so the freshest article reads as the anchor of the feed
+without crowding narrow screens. After a topic filter the lead follows the
+filter: the newest article of the chosen topic takes the lead size. The rows
+carry no rules; their spacing gives the rhythm, as in the archive. Under a
+hover-capable pointer or in keyboard focus a row lays a Night Code fill under
+itself; the fill lives only in the state, a resting row has no frame and no
+fill.
 
 The topic filter above the feed borrows the header idiom: each topic in
 square brackets with its count, the current one with its brackets in the
