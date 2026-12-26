@@ -1,0 +1,1433 @@
+{
+  "article": "src/content/blog/dev/why-leap-seconds-break-servers.md",
+  "revision": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+  "audience": "Разработчик или любопытный читатель, который хочет понять, почему системные часы ломают серверы в 23:59:60",
+  "question": "Почему серверы ломаются в секунду 23:59:60?",
+  "answer": "В конце високосной секунды системные часы шагают на секунду назад, и код или таймеры, которые считают время строго возрастающим, дают отрицательные задержки или зацикливаются.",
+  "form": "postmortem",
+  "opening": "Начало с конца (open with timestamp 23:59:60 and the January 1, 2017 Cloudflare DNS outage right in sentence 1)",
+  "ending": "Прямой вывод (<=14 words crisp plain grounded sentence without aphorism)",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Симптом: сбой Cloudflare DNS после 23:59:60 1 января 2017 и откуда берётся 61-я секунда",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "target_words": 150,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Ложная гипотеза и причина в коде Cloudflare RRDNS на Go, патч и монотонные часы Go 1.9",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "target_words": 190,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Сбой ядра Linux hrtimer 30 июня 2012 года и последствия для Reddit, Mozilla, Gawker и Qantas",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "target_words": 210,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Обходной манёвр Google (leap smear) и его переход на 24-часовое линейное размазывание",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ],
+      "target_words": 120,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Что изменилось: Резолюция 4 BIPM (2022) и ускорение до 20 мая 2027 года в Резолюции 5 (2026)",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19"
+      ],
+      "target_words": 100,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "John Graham-Cumming, How and why the leap second affected Cloudflare DNS, Cloudflare Blog, 2017",
+      "url": "https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/",
+      "locator": "Full postmortem",
+      "snapshot": "sources/source-01.html",
+      "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "8d679bf3954a6e0a775caf19d1f2caac079063579c6afda74cc3c0a6e9f81d5e",
+      "downloaded_at": "2026-12-26T03:00:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 2,
+      "title": "NIST, Leap Seconds FAQs",
+      "url": "https://www.nist.gov/pml/time-and-frequency-division/leap-seconds-faqs",
+      "locator": "FAQ page",
+      "snapshot": "sources/source-02.html",
+      "sha256": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "37d5b463aa49828f9ad55f32854169a40e7727b79c0f4e1643ee8bbcd33c4dbf",
+      "downloaded_at": "2026-12-26T03:00:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 3,
+      "title": "Go 1.9 Release Notes, Transparent Monotonic Time Support, 2017",
+      "url": "https://go.dev/doc/go1.9",
+      "locator": "Standard library, Transparent Monotonic Time support",
+      "snapshot": "sources/source-03.html",
+      "sha256": "ab8753d20b03b72b3b927ab84f8668f60fb89aa1c3a500207adef18f9de80d3e",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "4d9f9d5c2f622316377f2fb8409204501304514283909c07270b4dd59540f274",
+      "downloaded_at": "2026-12-26T03:00:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 4,
+      "title": "Jonathan Corbet, Leaping seconds and looping servers, LWN.net, 2012",
+      "url": "https://lwn.net/Articles/504744/",
+      "locator": "Full article",
+      "snapshot": "sources/source-04.html",
+      "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "7aaa9793dbe16056057d1b2809a22c82228e01c80ac7c83d291169d533753533",
+      "downloaded_at": "2026-12-26T03:00:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 5,
+      "title": "Cade Metz, Leap Second Bug Wreaks Havoc Across Web, WIRED, 2012",
+      "url": "https://www.wired.com/2012/07/leap-second-bug-wreaks-havoc-with-java-linux/",
+      "locator": "Article body",
+      "snapshot": "sources/source-05.html",
+      "sha256": "0604e6dd7dea57c3cefb3c536b2bbb34c007d9812da329d0663d48eb4db5e19d",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "ab27a6b07f46acd13584a511ee5a13851acf360da289840ca63b9b973bc2a7d6",
+      "downloaded_at": "2026-12-26T03:00:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 6,
+      "title": "Phil Jacob, Leap second crashes Qantas and leaves passengers stranded, News.com.au, 2012 (Wayback Machine)",
+      "url": "https://web.archive.org/web/20120701162924/http://www.news.com.au/travel/news/leap-second-crashes-qantas-and-leaves-passengers-stranded/story-e6frfq80-1226413961235",
+      "locator": "Archived article body",
+      "snapshot": "sources/source-06.html",
+      "sha256": "0e960427532e598f361258bdd3d4e2183d5aca717eb7092a38fd3838faa35ad6",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "91434d630b0487cfc3b23e917d607f815f7028e0255fb1bab1d7c9035f29124c",
+      "downloaded_at": "2026-12-26T03:00:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 7,
+      "title": "Christopher Pascoe, Time, technology and leaping seconds, Official Google Blog, 2011",
+      "url": "https://googleblog.blogspot.com/2011/09/time-technology-and-leaping-seconds.html",
+      "locator": "Full post",
+      "snapshot": "sources/source-07.html",
+      "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "2538e560084c0e5c1e16ebfd098f5d1c4c9bea9327e164777a248af154013068",
+      "downloaded_at": "2026-12-26T03:00:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 8,
+      "title": "Google Developers, Leap Smear, Public NTP documentation",
+      "url": "https://developers.google.com/time/smear",
+      "locator": "Our proposed standard smear",
+      "snapshot": "sources/source-08.html",
+      "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "5e2fa9fc2b2e0f46f822700cb9a34f5a0f1668397400b5d2e57351d6cf5b63a7",
+      "downloaded_at": "2026-12-26T03:00:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 9,
+      "title": "BIPM, Resolution 4 of the 27th CGPM (2022)",
+      "url": "https://www.bipm.org/en/cgpm-2022/resolution-4",
+      "locator": "Resolution 4 text",
+      "snapshot": "sources/source-09.html",
+      "sha256": "3255e9d2c29151e07ef110b0be64f159d53f7df085d1f6d1512c9878fbcf5675",
+      "text_snapshot": "sources/source-09.html.txt",
+      "text_sha256": "f559ff9bfa2e70933497b06b14a2621bb35dbe785f0eac5183ba0d05cadfa039",
+      "downloaded_at": "2026-12-26T03:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    },
+    {
+      "id": 10,
+      "title": "BIPM, Resolution 5 of the 28th CGPM (2026)",
+      "url": "https://www.bipm.org/en/cgpm-2026/resolution-5",
+      "locator": "Resolution 5 text",
+      "snapshot": "sources/source-10.html",
+      "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0",
+      "text_snapshot": "sources/source-10.html.txt",
+      "text_sha256": "3a76cb19f228b7ef393231238201d47f112b2751cc95d6e450987864c42a03dc",
+      "downloaded_at": "2026-12-26T03:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "После метки 23:59:60 в ночь на 1 января 2017 года в части DNS-серверов Cloudflare начала срабатывать паника и теряться запросы.",
+      "article_span": "После метки времени 23:59:60 в ночь на 1 января 2017 года в части DNS-серверов Cloudflare начала срабатывать паника и теряться запросы[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "January 1, 2017 How and why the leap second affected Cloudflare DNS",
+          "locator": "Title and date",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "At midnight UTC on New Year’s Day, deep inside Cloudflare’s custom RRDNS software, a number went negative when it should always have been, at worst, zero. A little later this negative value caused RRDNS to panic.",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "The net effect was that some DNS resolutions to some Cloudflare managed web properties failed.",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 2,
+          "quote": "23h 59m 60s",
+          "locator": "When do leap seconds occur?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "23",
+          "unit": "",
+          "context": "C1"
+        },
+        {
+          "value": "59",
+          "unit": "",
+          "context": "C1"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "C1"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "C1"
+        },
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "C1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "f15f5071aed823aa06825849c5217d96e9e184b4c8c5625ca2b1e9934d5184f6",
+        "evidence": "87720548f96c84afeda078ef46cc636d1678f2c11e945bd190c66caae6b5863c",
+        "sources": {
+          "1": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095",
+          "2": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Сбой затронул только клиентов с CNAME-записями; на пике пострадали около 0.2% DNS-запросов и меньше 1% HTTP-запросов на части машин в 102 дата-центрах, подтверждение было в 00:34 UTC, патч на самых задетых узлах занял 90 минут, последствия закончились к 06:45 UTC.",
+      "article_span": "Зацепило только клиентов с записями CNAME, то есть псевдонимами доменов, ради которых прокси ходил во внутренние резолверы. На пике пострадали около двух десятых процента DNS-запросов и меньше 1% HTTP-запросов на небольшой части машин в 102 дата-центрах, сбой подтвердили в 00:34 UTC, самые задетые узлы пропатчили за 90 минут, а последствия исчезли к 06:45 UTC[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The problem only affected customers who use CNAME DNS records with Cloudflare, and only affected a small number of machines across Cloudflare's 102 data centers. At peak approximately 0.2% of DNS queries to Cloudflare were affected and less than 1% of all HTTP requests to Cloudflare encountered an error.",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "The most affected machines were patched in 90 minutes and the fix was rolled out worldwide by 0645 UTC.",
+          "locator": "Paragraph 3",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "2017-01-01 00:34 UTC Issue confirmed",
+          "locator": "Timeline",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "2017-01-01 06:45 UTC Impact ends",
+          "locator": "Timeline",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "102",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "00",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "34",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "90",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "06",
+          "unit": "",
+          "context": "C2"
+        },
+        {
+          "value": "45",
+          "unit": "",
+          "context": "C2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "38d140d9b9aa8ba2527766dd3b3e7181660aa1b41f556192db10a895c74e5a50",
+        "evidence": "d61b4c0e1b07872c323cb51c4d73e8744db05af6b8e15e7b006b8e5a040956a1",
+        "sources": {
+          "1": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "С 1972 года службы времени добавляют високосную секунду в конце июня или декабря, удерживая UTC ближе 0.9 секунды к UT1 с последовательностью 23h 59m 59s, 23h 59m 60s, 00h 00m 00s.",
+      "article_span": "С 1972 года службы времени изредка вставляют её в конец июня или декабря, чтобы удержать атомный UTC ближе девяти десятых секунды к астрономическому вращению Земли: часы показывают 23h 59m 59s, затем 23h 59m 60s и потом 00h 00m 00s[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Leap seconds are added in order to keep the difference between UTC and astronomical time (UT1) to less than 0.9 seconds.",
+          "locator": "How often do we have leap seconds?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        },
+        {
+          "source_id": 2,
+          "quote": "At the time the corrections started in 1972",
+          "locator": "How often do we have leap seconds?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        },
+        {
+          "source_id": 2,
+          "quote": "Leap seconds have always occurred at the end of December or the end of June, on the last second of the UTC day. The designation of the sequence of seconds is: 23h 59m 59s 23h 59m 60s 00h 00m 00s",
+          "locator": "When do leap seconds occur?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1972",
+          "unit": "",
+          "context": "C3"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "C3"
+        },
+        {
+          "value": "59",
+          "unit": "",
+          "context": "C3"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "C3"
+        },
+        {
+          "value": "00",
+          "unit": "",
+          "context": "C3"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "62771ce86a32172862b53a50d397d61820854ef7e25ce3db7d7ec2fe3e17eb67",
+        "evidence": "57f80e11094e2ffd0f3f6e26f6f03f32baad08a769fb5da0d7afdfba30c4a8e1",
+        "sources": {
+          "2": "597e30d8e7cefbba1d8c13df280771200a5024b50e8f416e2d2ab86b713ded5d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Джон Грэм-Камминг начал с этого допущения (что время не идёт назад и разница минимум ноль) раздел про программистские мифы о времени.",
+      "article_span": "В постмортеме инженер Джон Грэм-Камминг начал с этого допущения раздел про программистские мифы о времени[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "John Graham-Cumming",
+          "locator": "Author byline",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "A falsehood programmers believe about time The root cause of the bug that affected our DNS service was the belief that time cannot go backwards",
+          "locator": "Section heading and paragraph",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "d5562a00da6d7d6a4d06e12d70c0500ee33a1a640e9ba2219553e201c7ee1be2",
+        "evidence": "4725268c3839a3d61b4357fd3d01766d8e2517bafc42183dee4d9064559b3a47",
+        "sources": {
+          "1": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "При откате системных часов на секунду назад быстрый резолвер давал отрицательное значение rtt; после сглаживания отрицательная метрика попадала в rand.Int63n(), вызывая панику, перехватываемую recover.",
+      "article_span": "Если ты держишь очень быстрый резолвер, который отвечает за пару миллисекунд, и в этот момент системные часы шагают на секунду назад, значение `rtt` уходит в минус[1]. Код сглаживал несколько замеров подряд, поэтому со временем в минус ушла сама метрика сервера; дальше она попала в функцию `rand.Int63n()`, которая паникует на отрицательных числах, и перехват `recover` спасал процесс, но запросы сыпались.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "answer in a few milliseconds. If, right when a resolution is happening, time goes back a second the perceived resolution time will be negative",
+          "locator": "A falsehood programmers believe about time",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "after a few measurements the smoothed value would eventually become negative.",
+          "locator": "A falsehood programmers believe about time",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "The code takes the upstream time values and feeds them to Go’s rand.Int63n() function. rand.Int63n promptly panics if its argument is negative.",
+          "locator": "A falsehood programmers believe about time",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        },
+        {
+          "source_id": 1,
+          "quote": "This panic was caught using the recover feature of the Go language.",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "63",
+          "unit": "",
+          "context": "C5"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "9064bd9175db39024f0369ca84d5720460f2fbc6ce5d19f500c4b6c5ff4a55cf",
+        "evidence": "46fcd4be910786d3b6b375850b343ffc7c6d183e46474b36047c8529fbaa55b3",
+        "sources": {
+          "1": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Cloudflare запретила записывать отрицательные значения при выборе сервера и перезапустила все серверы RRDNS.",
+      "article_span": "Чинили это просто: запретили записывать отрицательные значения, когда код выбирает сервер, и перезапустили процессы RRDNS[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The fix we applied prevents the recording of negative values in server selection. Restarting all the RRDNS servers then fixed any recurrence of the problem.",
+          "locator": "The one character fix",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "435cf2851757f3905b4ce9f2263fa3d66f9e2eb8ff4c571611a3463702f212c6",
+        "evidence": "71c3aa5c096301fbee8f5c18ba7ba5d49f7ea4aabf09be1bf01940ea3c316492",
+        "sources": {
+          "1": "2b5b382b0c58b17a747a6050ba61ba1ae8c6433e4c1b66a73b1cf9a3ddc46095"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В 2017 году Go 1.9 начал прозрачно отслеживать монотонное время внутри каждого значения time.Time, защищая расчёт длительностей от перевода обычных часов.",
+      "article_span": "В том же 2017 году Go 1.9 начал прозрачно отслеживать монотонное время прямо внутри каждого значения `time.Time`, чтобы расчёт длительностей не ломался, когда обычные часы переводят[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The time package now transparently tracks monotonic time in each Time value, making computing durations between two Time values a safe operation in the presence of wall clock adjustments.",
+          "locator": "Standard library, Transparent Monotonic Time support",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ab8753d20b03b72b3b927ab84f8668f60fb89aa1c3a500207adef18f9de80d3e"
+        },
+        {
+          "source_id": 3,
+          "quote": "Go 1.9 Release Notes",
+          "locator": "Title",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ab8753d20b03b72b3b927ab84f8668f60fb89aa1c3a500207adef18f9de80d3e"
+        },
+        {
+          "source_id": 3,
+          "quote": "tzdata timezone database has been updated to version 2017b",
+          "locator": "time package notes",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ab8753d20b03b72b3b927ab84f8668f60fb89aa1c3a500207adef18f9de80d3e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "C7"
+        },
+        {
+          "value": "1.9",
+          "unit": "",
+          "context": "C7"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "9ffcd4e923eb0b9547d9118ef43bb6c94ee50ae7b595e27dad0958cc1904ec04",
+        "evidence": "770d26cea2448c74bc8d55e27387532dae1be00e4581f654cef05ace6c2eecdc",
+        "sources": {
+          "3": "ab8753d20b03b72b3b927ab84f8668f60fb89aa1c3a500207adef18f9de80d3e"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Четырьмя с половиной годами раньше, 30 июня 2012 года, во время високосной секунды 23:59:60 серверы Linux начали сбоить со скачками нагрузки и записью Clock: inserting leap second 23:59:60 UTC в логах.",
+      "article_span": "Четырьмя с половиной годами раньше, 30 июня 2012 года, та же секунда 23:59:60 заставила сбоить Linux-серверы[4]. В журналах осталась запись `Clock: inserting leap second 23:59:60 UTC`, а следом резко выросла нагрузка на процессоры.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "July 2, 2012",
+          "locator": "Article date",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "Linux servers displayed a notable tendency to misbehave during the leap second event at the end of the day on June 30. The problem often presented itself as abrupt and sustained load spikes on the affected machines.",
+          "locator": "Paragraph 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "Jun 30 19:59:59 dt kernel: Clock: inserting leap second 23:59:60 UTC",
+          "locator": "Kernel log example",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "C8"
+        },
+        {
+          "value": "2012",
+          "unit": "",
+          "context": "C8"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "C8"
+        },
+        {
+          "value": "59",
+          "unit": "",
+          "context": "C8"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "C8"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "2a24ef9521e6480816fce8218d0506cb553bb8ae37189b2dc70646f45e4749bf",
+        "evidence": "734a5bd5d834827cf11717a2e6c50897bcf683bdca6aa11f505b4ee03abd4bfc",
+        "sources": {
+          "4": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Подсистема hrtimer имеет собственные смещения для каждого CPU; вызов clock_was_set() убрали в 2007 году, а прошлая секунда была в конце 2008 года, поэтому код високосной секунды мог оставаться сломанным незамеченным три с половиной года.",
+      "article_span": "У подсистемы `hrtimer` (высокоточных таймеров ядра) есть свои смещения для каждого процессора, и обновлять их обязана функция `clock_was_set()`. Вызов этой функции вырезали из кода високосной секунды ещё в 2007 году; прошлая поправка выпала на конец 2008 года, и три с половиной года код високосной секунды мог оставаться сломанным незамеченным[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Importantly, these timer bases are CPU-specific, since realtime clocks can differ between one CPU and the next in the same system.",
+          "locator": "Paragraph 4",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "There is a function called clock_was_set() that handles this task.",
+          "locator": "Paragraph 5",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "a call that had been removed in 2007.",
+          "locator": "Paragraph 9",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "Prior to June 30, 2012, the last leap second was at the end of 2008. That is 3½ years in which the leap second code could have been broken without anybody noticing.",
+          "locator": "Paragraph 10",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2007",
+          "unit": "",
+          "context": "C9"
+        },
+        {
+          "value": "2008",
+          "unit": "",
+          "context": "C9"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "2060deafcaf42ac88dd606a3e653d88fc6acdd26230b4e0348ded3ff2b2851fd",
+        "evidence": "e29c25ef257a5d94525d355d11e506d3250bd6234600bc944d2f94462109c6c6",
+        "sources": {
+          "4": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "После отката системного времени hrtimer остался на секунду впереди, повторяющиеся таймеры короче секунды срабатывали мгновенно и зацикливались; Джон Стулц вернул clock_was_set(), откладывая обновление всех процессоров в очередь задач при вызове из атомарного контекста.",
+      "article_span": "После отката системного времени `hrtimer` остался на секунду впереди. Все повторяющиеся таймеры короче секунды срабатывали мгновенно, сразу ставились заново и гоняли серверы по кругу. Разработчик Джон Стулц вернул `clock_was_set()`: если её зовут из атомарного контекста, где нельзя ждать, она откладывает обновление всех процессоров в очередь задач[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "hrtimers were thereafter operating one second in the future.",
+          "locator": "Paragraph 6",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "timers are set for less than one second in the future; all such timers will naturally expire immediately if the timer subsystem is operating one second ahead of the system time. Many of these timers are also recurring timers; they will be re-set immediately after expiration, at which point they will immediately expire again",
+          "locator": "Paragraphs 7-8",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "thanks to a determined effort by John Stultz",
+          "locator": "Paragraph 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        },
+        {
+          "source_id": 4,
+          "quote": "That's not something that can be done in atomic context. So John's patch detects a call in atomic context and defers the work to a workqueue in that case.",
+          "locator": "Paragraph 9",
+          "snapshot": "sources/source-04.html",
+          "sha256": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "bb46569cbc030139b82189431b9ccb8895fe0e0d1c40b57fb872bd10391e2337",
+        "evidence": "4ebe34d1b04d1f2581f3dc62f436feda89ae818ecb3fb409077945e71e1e708b",
+        "sources": {
+          "4": "067cb041d080e5ff1c190a2cc2e305525e8c135f86369d40a67df47dfe35a28b"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "30 июня 2012 года Reddit сообщил о проблемах Java/Cassandra, инженер Mozilla Эрик Зигенхорн описал сбой Hadoop, а серверы Tomcat у Gawker почти перестали отвечать до перезагрузки.",
+      "article_span": "В ту субботу Reddit сообщил в Twitter, что сбоит связка Java и Cassandra, инженер надёжности Mozilla Эрик Зигенхорн завёл баг о проблемах с Hadoop, а серверы Tomcat у Gawker почти перестали отвечать и ожили только после перезагрузки[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In a post to Twitter , Reddit -- the popular news aggregation and discussion site owned by the same parent company as Wired -- said it was experiencing problems with \"Java/Cassandra,\"",
+          "locator": "Reddit paragraph",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0604e6dd7dea57c3cefb3c536b2bbb34c007d9812da329d0663d48eb4db5e19d"
+        },
+        {
+          "source_id": 5,
+          "quote": "Eric Ziegenhorn -- a site reliability engineer with Mozilla, maker of the Firefox web browser -- posted a bug report on the organization's site saying that Mozilla was experiencing problems with Hadoop",
+          "locator": "Mozilla paragraph",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0604e6dd7dea57c3cefb3c536b2bbb34c007d9812da329d0663d48eb4db5e19d"
+        },
+        {
+          "source_id": 5,
+          "quote": "Our web servers running tomcat came close to zero response (we were able to handle some requests),\" read an e-mail from a site spokesman. \"We were able to connect to servers in order to reset them. Only rebooting the servers cleared up the issue.\"",
+          "locator": "Gawker paragraph",
+          "snapshot": "sources/source-05.html",
+          "sha256": "0604e6dd7dea57c3cefb3c536b2bbb34c007d9812da329d0663d48eb4db5e19d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "6f09fd96c1a60e71af76fbc71862c78271a9e114192706d968b5185cd4848c62",
+        "evidence": "d78b57c157de08ea9ddb523a6456bb33a83cd6112496c5791a7bf225f4ec887f",
+        "sources": {
+          "5": "0604e6dd7dea57c3cefb3c536b2bbb34c007d9812da329d0663d48eb4db5e19d"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Глобальный сбой системы бронирования Amadeus, причиной которого также называли високосную секунду, задел всех её клиентов; в Австралии Qantas задержала до 50 рейсов (внутренние примерно на час, международные до часа), представитель Лорен Бланк подтвердила возвращение системы в норму к полудню.",
+      "article_span": "Сбой глобальной системы бронирования Amadeus, причиной которого тоже называли високосную секунду, задел всех её клиентов: в Австралии Qantas задержала до 50 рейсов (внутренние примерно на час, а международные до часа), и представитель авиакомпании Лорен Бланк подтвердила, что система вернулась в норму к полудню[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Up to 50 Qantas flights were delayed by a system glitch with global reservation software Amadeus, which left the airline unable to check in passengers.",
+          "locator": "Article body",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0e960427532e598f361258bdd3d4e2183d5aca717eb7092a38fd3838faa35ad6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Qantas spokeswoman Lauren Blank said the airline system returned to normal by noon",
+          "locator": "Article body",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0e960427532e598f361258bdd3d4e2183d5aca717eb7092a38fd3838faa35ad6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Ms Blank said domestic flights were delayed by about an hour and international flights faced delays up to an hour.",
+          "locator": "Article body",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0e960427532e598f361258bdd3d4e2183d5aca717eb7092a38fd3838faa35ad6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "C12"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "43794b6798fdc045e866f6de549191bd40c1f5853e88f9f3ff3f4edc7d7068ae",
+        "evidence": "889226b2b31a4ee729da46be211f599fe0c2125c7b3f8719494425c27f3bf69c",
+        "sources": {
+          "6": "0e960427532e598f361258bdd3d4e2183d5aca717eb7092a38fd3838faa35ad6"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В 2005 году часть кластерных систем Google показала небольшие отказы на високосной секунде (сайт и данные не пострадали), и в 2008 году компания решила убрать скачок.",
+      "article_span": "Google заметил небольшие отказы части кластеров ещё в 2005 году (сайт и данные не пострадали) и в 2008 году решил убрать скачок целиком[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "We saw some of our clustered systems stop accepting work on a small scale during the leap second in 2005, and while it didn’t affect the site or any of our data, we wanted to fix such issues once and for all.",
+          "locator": "Why time matters at Google",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "This was the problem that a group of our engineers identified during 2008, with a leap second scheduled for December 31.",
+          "locator": "Why time matters at Google",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2005",
+          "unit": "",
+          "context": "C13"
+        },
+        {
+          "value": "2008",
+          "unit": "",
+          "context": "C13"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "52983f3e0262dcda1c8adae87b9ddde1ea42c44650714353274ad7fac79819cc",
+        "evidence": "0429e3377ce8fe7de9209befc0fb9fd7a0c421f998a85fb0e13ba2ca54065487",
+        "sources": {
+          "7": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В 2011 году Кристофер Паско описал leap smear по косинусной кривой без флага LI, рассчитанный на сохранность блокировок Chubby, проверенный в двух прогонах (отрицательном и положительном) примерно на 10 000 серверов, с «большой красной кнопкой» при включении в Новый год.",
+      "article_span": "Инженер Кристофер Паско описал в 2011 году приём `leap smear`: внутренние серверы NTP (они раздают точное время) перестали ставить флаг предстоящей високосной секунды и начали говорить клиентам маленькую «ложь» по косинусной кривой, плавно растягивая секунду до полуночи. Правку рассчитали так, чтобы даже распределённые блокировки Chubby не сорвались; схему проверили в двух прогонах (отрицательное, потом положительное смещение) примерно на 10 000 серверов, а когда её включили в Новый год, держали «большую красную кнопку», чтобы всё остановить[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "September 15, 2011",
+          "locator": "Post date",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "Posted by Christopher Pascoe, Site Reliability Engineer",
+          "locator": "Author signature",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "applied a patch to the NTP server software on our internal Stratum 2 NTP servers to not set LI, and tell a small “lie” about the time, modulating this “lie” over a time window w before midnight: lie(t) = (1.0 - cos(pi * t / w)) / 2.0",
+          "locator": "Here's the science bit",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "Chubby locks wouldn't lose those locks or abandon any operations.",
+          "locator": "Here's the science bit",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "we performed two smears—one negative then one positive—and tested this setup using about 10,000 servers.",
+          "locator": "Here's the science bit",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        },
+        {
+          "source_id": 7,
+          "quote": "ready for New Year's Eve, when they would automatically activate the smear for all production machines, without any further human intervention required. We had a “big red button” opt-out that allowed us to stop the smear in case anything went wrong.",
+          "locator": "Here's the science bit",
+          "snapshot": "sources/source-07.html",
+          "sha256": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2011",
+          "unit": "",
+          "context": "C14"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "C14"
+        },
+        {
+          "value": "000",
+          "unit": "",
+          "context": "C14"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "1da6c96b6c8815506b571f68dff2065305dbbfd3b685f58f2e0a2f0a0fd4fdaf",
+        "evidence": "c49631b93e550eb0dfac70e97cb8ffe500bde74dda0ae6cbdf88c6e6966a25c5",
+        "sources": {
+          "7": "f359ae5615339a61fe58003422a75573105c217085f7f80a677451a03705e1ad"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "После 20-часового линейного сдвига в 2012, 2015 и 2016 годах Google перешёл на 24-часовое линейное размазывание от полудня до полудня UTC, которое также использует AWS.",
+      "article_span": "После 20-часовых сдвигов в 2012, 2015 и 2016 годах Google перешёл на 24-часовое линейное «размазывание» от полудня до полудня UTC, так же поступает Amazon в AWS[8].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Google's second leap smear was a 20-hour linear smear centered on the leap. We used this in 2012, 2015, and 2016.",
+          "locator": "Other smears",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        },
+        {
+          "source_id": 8,
+          "quote": "We encourage anyone smearing leap seconds to use a 24-hour linear smear from noon to noon UTC",
+          "locator": "Our proposed standard smear",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        },
+        {
+          "source_id": 8,
+          "quote": "Amazon uses this smear in AWS.",
+          "locator": "Our proposed standard smear",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "C15"
+        },
+        {
+          "value": "2012",
+          "unit": "",
+          "context": "C15"
+        },
+        {
+          "value": "2015",
+          "unit": "",
+          "context": "C15"
+        },
+        {
+          "value": "2016",
+          "unit": "",
+          "context": "C15"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "C15"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "e0a47c4e6e13066c3ebd5e5fbdd388691af51ba6bea2c34cb813fe849d0ee960",
+        "evidence": "84d0b02695a5abb79a35b4770a390292cdcf3d337ad6d49c2dce42fd23172e5c",
+        "sources": {
+          "8": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "При 24-часовом размазывании каждая секунда длиннее примерно на 11,6 микросекунды (чуть больше 11,5 микросекунды), смещение меньше 0,5 секунды, а через 24 часа часы снова совпадают с UTC.",
+      "article_span": "Каждая секунда в эти сутки тянется чуть больше чем на одиннадцать с половиной микросекунд дольше, часы расходятся с эталонным UTC меньше чем на полсекунды, а через 24 часа снова совпадают[8].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Each second of time in the smeared timescale is about 11.6 μs longer than an SI second as realized in Terrestrial Time",
+          "locator": "Example of the standard smear",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        },
+        {
+          "source_id": 8,
+          "quote": "At the beginning of the leap second, smeared time is just under 0.5 s behind UTC.",
+          "locator": "Example of the standard smear",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        },
+        {
+          "source_id": 8,
+          "quote": "Smeared time briefly deviates from UTC during the smear period but realigns after 24 hours.",
+          "locator": "Page Summary",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24",
+          "unit": "",
+          "context": "C16"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "85687f54f4a70195e9f43b0c099bdce4403eca5f11623df7c32b43f42cf37c0b",
+        "evidence": "4823b2324d7d540fb257e762c0f2cb1022c963b2e6ffc2bed21dd1ba18b64191",
+        "sources": {
+          "8": "d5859b7020959c7323277c4fc726a346e33d761e3705e1951b443304621fc9a0"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В 2022 году 27-я Генеральная конференция по мерам и весам (CGPM) приняла Резолюцию 4: увеличить максимум разницы UT1-UTC в 2035 году или раньше, чтобы UTC был непрерывным хотя бы столетие.",
+      "article_span": "В 2022 году 27-я Генеральная конференция по мерам и весам (CGPM) приняла Резолюцию 4: поднять допустимую разницу между астрономическим временем UT1 и UTC в 2035 году или раньше, чтобы шкала UTC не рвалась хотя бы столетие[9].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "Resolution 4 of the 27th CGPM (2022)",
+          "locator": "Heading",
+          "snapshot": "sources/source-09.html",
+          "sha256": "3255e9d2c29151e07ef110b0be64f159d53f7df085d1f6d1512c9878fbcf5675"
+        },
+        {
+          "source_id": 9,
+          "quote": "decides that the maximum value for the difference (UT1-UTC) will be increased in, or before, 2035",
+          "locator": "Decides",
+          "snapshot": "sources/source-09.html",
+          "sha256": "3255e9d2c29151e07ef110b0be64f159d53f7df085d1f6d1512c9878fbcf5675"
+        },
+        {
+          "source_id": 9,
+          "quote": "propose a new maximum value for the difference (UT1-UTC) that will ensure the continuity of UTC for at least a century",
+          "locator": "Requests",
+          "snapshot": "sources/source-09.html",
+          "sha256": "3255e9d2c29151e07ef110b0be64f159d53f7df085d1f6d1512c9878fbcf5675"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "C17"
+        },
+        {
+          "value": "27",
+          "unit": "",
+          "context": "C17"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "C17"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "C17"
+        },
+        {
+          "value": "2035",
+          "unit": "",
+          "context": "C17"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "390855d9fa33cb27eef2e74befa02aef8feb30e5e0a00af6fd2bb1d1ec21fcfe",
+        "evidence": "2e8bcff0e040fec01d67a9df34c0952849cace39496bb0f77f51e68e7582ed89",
+        "sources": {
+          "9": "3255e9d2c29151e07ef110b0be64f159d53f7df085d1f6d1512c9878fbcf5675"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В марте 2025 года семинар CCTF и IERS оценил вероятность отрицательной високосной секунды в 30% к 2035 году.",
+      "article_span": "В марте 2025 года эксперты на семинаре CCTF (Консультативного комитета по времени и частоте) и службы вращения Земли IERS оценили шанс первой отрицательной високосной секунды, когда минуту придётся укоротить, в 30% к 2035 году[10].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        10
+      ],
+      "evidence": [
+        {
+          "source_id": 10,
+          "quote": "a workshop organized by the Consultative Committee for Time and Frequency (CCTF) and IERS in March 2025, which included experts on Earth rotation, estimated that the probability of a negative leap second will increase rapidly in the near future, reaching a 30 % probability by 2035",
+          "locator": "Noting",
+          "snapshot": "sources/source-10.html",
+          "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "C18"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "C18"
+        },
+        {
+          "value": "2035",
+          "unit": "",
+          "context": "C18"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "7f93291cf2456a8d7081790171a266c219cd65d26535f54a7dd844f1c784b6eb",
+        "evidence": "d7e2a1cc3e4f76f90ca82a991666a2dbbe2f5a05d3c9c6f5f460fbdeb7f0285e",
+        "sources": {
+          "10": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На 28-й конференции CGPM в 2026 году Резолюция 5 отдельно отметила оценку затрат на подготовку на уровне проблемы тысячелетия и приблизила переход: непрерывный UTC вступает в силу 20 мая 2027 года с максимальной разницей |UT1-UTC| в 3 600 секунд (1 час).",
+      "article_span": "В 2026 году на 28-й конференции Резолюция 5 отдельно отметила, что траты на подготовку оценивают на уровне проблемы тысячелетия, и приблизила переход: непрерывный UTC вступает в силу 20 мая 2027 года, а порог поднимают до 3 600 секунд, то есть до одного часа[10].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        10
+      ],
+      "evidence": [
+        {
+          "source_id": 10,
+          "quote": "Resolution 5 of the 28th CGPM (2026)",
+          "locator": "Heading",
+          "snapshot": "sources/source-10.html",
+          "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        },
+        {
+          "source_id": 10,
+          "quote": "bring forward the implementation of UTC as a continuous time scale",
+          "locator": "Noting",
+          "snapshot": "sources/source-10.html",
+          "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        },
+        {
+          "source_id": 10,
+          "quote": "continuous UTC will become effective on 20 May 2027, the maximum value for the difference |UT1-UTC| will be 3 600 seconds (1 hour)",
+          "locator": "Decides",
+          "snapshot": "sources/source-10.html",
+          "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        },
+        {
+          "source_id": 10,
+          "quote": "a need for financial investment, whose amount is estimated to be similar to their preparations for the millennium bug",
+          "locator": "Noting",
+          "snapshot": "sources/source-10.html",
+          "sha256": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "28",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "2026",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "2027",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "C19"
+        },
+        {
+          "value": "600",
+          "unit": "",
+          "context": "C19"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T03:09:37Z",
+      "hashes": {
+        "article": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6",
+        "claim": "ebb336b919664c4c2ed0631bd0c628f20896887c92cc557dcceb0195db0f842c",
+        "evidence": "9b811882f09130a48634eb628bb3a9925a2919a9419f5d5e01caa0f96f74617e",
+        "sources": {
+          "10": "a829e1e8192b2e9af2b87bccc6060f2ad622e19329128594f11e712ad98a6bc0"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "approval_note": "автор явно попросил написать и опубликовать 20 статей 2026-12-26",
+      "checked_at": "2026-12-26T03:12:53Z",
+      "revision": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "revision": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T03:09:37Z",
+      "revision": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "91daab737a8c11bb4422164b3eb8dc0139fc2a8c65159556420e11a1f71569d6"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
