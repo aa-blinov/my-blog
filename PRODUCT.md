@@ -147,8 +147,9 @@ Present now, confirmed by the code:
   and the title in JetBrains Mono on Night with the Original accent, drawn at
   build time; the other pages share one image of the site.
 - Every published article and series carries a convention-based `960×540`
-  editorial cover under `public/covers/<slug>.webp` (documented in
-  `docs/visual-identity.md` and packed via `scripts/pack-cover.py`).
+  editorial cover under `public/covers/<slug>.svg` (primary standardized SVG
+  prompt) or legacy `.webp` (documented in `docs/visual-identity.md` and
+  validated/packed via `scripts/pack-cover.py`).
   The home feed crops covers to rounded `1:1` squares; hero cards and
   article/series headers display them wide (`16:9`).
 - The header links to the home page («Александр Блинов»), «Обо мне», the

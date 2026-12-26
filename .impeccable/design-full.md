@@ -196,18 +196,22 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 
 - **Style**: flat mid-century editorial print/vector illustration on solid
   warm cream paper (`#F7F4EC`), thin warm-navy outlines (`#2B3542`), 3–4 muted
-  accents (`#88B8BE`, `#C96A4A`, `#E2B86B`, `#78A27A`), zero text/letters/
-  numbers/watermarks/frames/corner blobs.
-- **Size & framing**: `960×540` (`16:9`) WebP (`quality=84`, `method=6`) with
-  the focal metaphor centered inside the `540×540` square safe zone.
+  accents (`#88B8BE`, `#C96A4A`, `#E2B86B`, `#78A27A` with one lighter/darker
+  flat shade step per hue), zero text/letters/numbers/watermarks/frames/corner
+  blobs/gradients.
+- **Format & framing**: standardized editorial SVG (`public/covers/<slug>.svg`,
+  `viewBox="0 0 960 540"`, validated structurally and visually via
+  `scripts/pack-cover.py`) as the primary format, plus legacy `960×540` `.webp`
+  assets. Focal metaphor stays inside the central square safe zone
+  (`x: 240..720`, `y: 55..485`).
 - **Rendering**: hero cards and article/series headers display `16:9` inside
   `border-radius: 12px` with a `1px` border; homepage feed rows crop to a
   rounded `1:1` thumbnail (`88px` desktop, `72px` mobile). Dark theme softens
   covers via `filter: brightness(0.92) contrast(1.02)`.
-- **Discovery**: `src/utils/covers.ts` discovers files by path convention under
-  `public/covers/<slug>.webp` without touching article Markdown or `flow.json`
-  hashes. Replacing an existing published cover requires bumping `CACHE` in
-  `public/sw.js`.
+- **Discovery**: `src/utils/covers.ts` checks `.svg` first and falls back to
+  `.webp` under `public/covers/<slug>.{svg,webp}` without touching article
+  Markdown or `flow.json` hashes. Replacing an existing published cover URL
+  requires bumping `CACHE` in `public/sw.js`.
 
 ## Components
 

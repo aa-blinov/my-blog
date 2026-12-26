@@ -7,7 +7,7 @@ set -euo pipefail
 npm run flow -- publish <slug>
 git add src/content/blog/<секция>/<файл>.md \
   src/content/blog/<секция>/_sources/<slug>/brief.json \
-  public/covers/<секция>/<slug>.webp \
+  public/covers/<секция>/<slug>.svg \
   drafts/articles/<slug>/flow.json \
   drafts/articles/<slug>/input.md \
   drafts/articles/<slug>/reader/
@@ -21,7 +21,7 @@ git push origin master
 
 Сборка и внутренние ссылки идут после финализации, иначе статья-черновик не попадает в маршруты и проверка ничего не доказывает. `set -euo pipefail` останавливает публикацию на первой ошибке; не пропускать команды через `grep` или `tail`, чтобы не скрыть код выхода.
 
-Перед коммитом проверь, что обложка `public/covers/<секция>/<slug>.webp` сгенерирована по шаблону из `docs/visual-identity.md`, упакована через `python3 scripts/pack-cover.py <файл> <секция>/<slug>` (960×540 WebP, чистый фон `#F7F4EC` по углам, без текста) и просмотрена глазами. Файл обложки подхватывается автоматически по пути и не меняет хеши в `flow.json` / `brief.json`.
+Перед коммитом проверь, что обложка `public/covers/<секция>/<slug>.svg` нарисована по типовому SVG-промпту из `docs/visual-identity.md`, прошла проверку через `python3 scripts/pack-cover.py --svg-stdin <секция>/<slug>` и `python3 scripts/pack-cover.py --verify-svg <секция>/<slug>` (viewBox `0 0 960 540`, палитра блога, чистый фон `#F7F4EC` по углам и полям, без текста) и просмотрена глазами. Файл обложки подхватывается автоматически по пути (`.svg` приоритетнее legacy `.webp`) и не меняет хеши в `flow.json` / `brief.json`.
 
 Локальные снимки источников и их текстовые версии лежат рядом в `_sources/<slug>/sources/` и в Git не попадают. Изменение снимка переводит источник в `needs_review`, изменение статьи или claim ломает хеш и блокирует gate. Пакеты reader round также локальные; manifest, ответы и отчёт остаются в потоке.
 

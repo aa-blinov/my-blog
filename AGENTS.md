@@ -69,8 +69,8 @@ because journals and news sites answer scripts that way.
 | `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the two body folders onto the body hub. |
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
 | `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
-| `public/covers/`, `src/utils/covers.ts` | Convention-based `960×540` editorial WebP covers discovered automatically by slug without editing article Markdown or `flow.json` hashes. |
-| `docs/visual-identity.md`, `scripts/pack-cover.py` | Cover art-direction guide, reusable prompt template, WebP packer, background uniformity audit, and contact-sheet builder. |
+| `public/covers/`, `src/utils/covers.ts` | Convention-based `960×540` editorial covers (`.svg` primary, legacy `.webp` fallback) discovered automatically by slug without editing article Markdown or `flow.json` hashes. |
+| `docs/visual-identity.md`, `scripts/pack-cover.py` | Standardized editorial SVG prompt template, SVG structural/Chrome validator, legacy WebP packer, audit tool, and Chrome contact-sheet builder. |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
 | `scripts/` | The internal and external link checkers, read-depth report and article-flow state machine. |
 | `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
@@ -169,11 +169,11 @@ because journals and news sites answer scripts that way.
   script also sets the `js` class: JS-only header controls and the search page
   stay hidden without it.
 - **Covers are discovered by path convention.** `src/utils/covers.ts` maps
-  articles to `public/covers/<slug>.webp` and series to
-  `public/covers/<series-folder>.webp` without editing `.md` files (preserving
-  `flow.json` / `brief.json` hashes). `public/sw.js` caches `/covers/*`
-  cache-first, so replacing an existing published cover URL requires bumping
-  `CACHE` in `public/sw.js`.
+  articles to `public/covers/<slug>.{svg,webp}` (checking `.svg` first) and
+  series to `public/covers/<series-folder>.{svg,webp}` without editing `.md`
+  files (preserving `flow.json` / `brief.json` hashes). `public/sw.js` caches
+  `/covers/*` cache-first, so replacing an existing published cover URL
+  requires bumping `CACHE` in `public/sw.js`.
 - **Pico overrides variables inside `<button>`, `<a>`, and `[role="group"]`.**
   Always use `var(--app-ink)` or `var(--app-contrast)` instead of
   `--pico-color` inside `<button>`, `var(--app-bg)` instead of

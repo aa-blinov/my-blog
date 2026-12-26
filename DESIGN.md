@@ -91,7 +91,7 @@ Layout & chrome rules:
 - Compact footer keeps social links, `Случайная`, `RSS`, and `TXT` in one wrapping row above the copyright and aggregate view count.
 - Topic labels use soft pastel tinted pills (`.topic-chip--science`, `--myths`, `--ai`, `--dev`, `--projects`, `--neutral`) with **no colored dots** and counts in parentheses (`Мифы (32)`, `Научпоп (180)`).
 - **No dot/asterisk/tilde separators (`·`, `*`, `~`) in metadata**: separate metadata items cleanly with flex spacing, slashes, or commas.
-- Editorial covers live in `public/covers/<slug>.webp` (`960×540` `16:9`, solid `#F7F4EC` warm cream paper background, flat mid-century editorial print style, zero text) and are discovered automatically by `src/utils/covers.ts` without modifying article Markdown hashes. Full prompt template and rules: `docs/visual-identity.md` and `scripts/pack-cover.py`.
+- Editorial covers live in `public/covers/<slug>.svg` (primary standardized editorial SVG prompt, zero text, exact approved palette on `#F7F4EC`) with legacy `960×540` `.webp` support, discovered automatically by `src/utils/covers.ts` (`.svg` first) without modifying article Markdown hashes. Full prompt template, validator, and Chrome render checks: `docs/visual-identity.md` and `scripts/pack-cover.py`.
 - Pico CSS stays isolated in cascade layer `pico` (no new `!important`). Inside `<button>`, use `var(--app-ink)` / `var(--app-contrast)` instead of `--pico-color`; inside `<a>`, use `var(--app-bg)` instead of `--pico-background-color`.
 - Reader scale (`data-font="xs..xl"` via `--app-zoom`), `>=44px` touch targets on mobile, `max(16px, ...)` form inputs, zero shadows/gradients.
 
