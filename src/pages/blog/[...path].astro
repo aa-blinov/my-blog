@@ -229,7 +229,7 @@ const articleSections = entry ? getArticleSections(entry.id, seriesTitles) : [];
 const articleCover = entry ? getArticleCover(entry.id) : null;
 const folderCover = kind === 'folder' ? getSeriesCover(path) : null;
 const topSectionSlug = entry ? entry.id.split('/')[0] : path.split('/')[0];
-const badgeTone = entry?.data.myth ? 'myths' : topicTone(topSectionSlug);
+const badgeTone = (entry?.data.myth || isMythsHub) ? 'myths' : topicTone(topSectionSlug);
 const badgeSection = articleSections[0];
 const badgeLabel = entry?.data.myth
   ? 'Мифы'
@@ -340,7 +340,9 @@ const articleLd = entry && !isIntro
   <Layout title={title} description={folderDescription}>
     <article>
       <div class="entry-header">
-        <p class="meta"><span>{folderSeries ? (folderSeries.kind === 'course' ? 'Курс' : `Серия (${folderSeries.parts.length} ${plural(folderSeries.parts.length, 'часть', 'части', 'частей')})`) : 'Раздел'}</span></p>
+        <div class="article-eyebrow">
+          <span class:list={['topic-chip', `topic-chip--${badgeTone}`]}>{folderSeries ? (folderSeries.kind === 'course' ? 'Курс' : `Серия (${folderSeries.parts.length} ${plural(folderSeries.parts.length, 'часть', 'части', 'частей')})`) : 'Раздел'}</span>
+        </div>
         <hgroup>
           <h1>{title}</h1>
         </hgroup>

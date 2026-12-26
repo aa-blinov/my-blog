@@ -214,52 +214,48 @@ import { chartHtml } from '../utils/chart';
 
         const diagramWrapper = document.createElement("div");
         diagramWrapper.className = "mermaid-wrapper highlight";
-        diagramWrapper.style.display = "flex";
-        diagramWrapper.style.justifyContent = "center";
-        diagramWrapper.style.alignItems = "center";
-        diagramWrapper.style.margin = "2rem 0";
-        diagramWrapper.style.overflowX = "auto";
-        // Force dark background to match Astro Shiki dark theme
-        diagramWrapper.style.backgroundColor = "var(--app-editor-bg)";
-        diagramWrapper.style.padding = "1rem";
-        diagramWrapper.style.borderRadius = "var(--app-radius-sm)";
 
-        // Add code button on Mermaid wrapper
+        const diagramBar = document.createElement("div");
+        diagramBar.className = "mermaid-bar";
+
         const diagramToggleBtn = document.createElement("button");
         diagramToggleBtn.type = "button";
-        diagramToggleBtn.className = "code-copy-btn";
+        diagramToggleBtn.className = "mermaid-bar-btn";
         diagramToggleBtn.textContent = "Код";
         diagramToggleBtn.setAttribute("aria-label", "Показать исходник диаграммы");
         diagramToggleBtn.title = "Показать исходник диаграммы";
-        diagramToggleBtn.style.right = "0.5rem"; // Use same offset as usual since there is no copy button here
 
-        diagramWrapper.appendChild(diagramToggleBtn);
+        diagramBar.appendChild(diagramToggleBtn);
+        diagramWrapper.appendChild(diagramBar);
+
+        const diagramScroll = document.createElement("div");
+        diagramScroll.className = "mermaid-scroll";
 
         const div = document.createElement("div");
         div.className = "mermaid";
         div.textContent = el.textContent;
         div.id = `mermaid-${index}`;
-        diagramWrapper.appendChild(div);
+        diagramScroll.appendChild(div);
+        diagramWrapper.appendChild(diagramScroll);
 
         const codeWrapper = document.createElement("div");
-        codeWrapper.className = "code-block-container mermaid-code-wrapper"; // reuse styles
+        codeWrapper.className = "mermaid-code-wrapper";
         codeWrapper.style.display = "none";
 
-        codeWrapper.appendChild(nodeToWrap);
+        const codeBar = document.createElement("div");
+        codeBar.className = "mermaid-bar";
 
-        // Add the toggle back button
+        // Кнопка возврата к схеме и кнопка копирования стоят в отдельной полосе над кодом
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
-        toggleBtn.className = "code-copy-btn";
+        toggleBtn.className = "mermaid-bar-btn";
         toggleBtn.textContent = "Диаграмма";
         toggleBtn.setAttribute("aria-label", "Показать диаграмму");
         toggleBtn.title = "Показать диаграмму";
-        toggleBtn.style.right = "3.75rem"; // Offset from copy button
 
-        // Add a copy button since we skipped it in enhanceCodeBlocks
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
-        copyBtn.className = "code-copy-btn";
+        copyBtn.className = "mermaid-bar-btn";
         copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`;
         copyBtn.setAttribute("aria-label", "Скопировать код");
         copyBtn.title = "Скопировать";
@@ -277,8 +273,10 @@ import { chartHtml } from '../utils/chart';
           } catch (_) {}
         });
 
-        codeWrapper.appendChild(toggleBtn);
-        codeWrapper.appendChild(copyBtn);
+        codeBar.appendChild(toggleBtn);
+        codeBar.appendChild(copyBtn);
+        codeWrapper.appendChild(codeBar);
+        codeWrapper.appendChild(nodeToWrap);
 
         toggleWrapper.appendChild(diagramWrapper);
         toggleWrapper.appendChild(codeWrapper);
@@ -291,7 +289,7 @@ import { chartHtml } from '../utils/chart';
 
         toggleBtn.addEventListener("click", () => {
           codeWrapper.style.display = "none";
-          diagramWrapper.style.display = "flex";
+          diagramWrapper.style.display = "block";
         });
       });
 

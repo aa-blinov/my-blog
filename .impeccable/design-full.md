@@ -130,7 +130,18 @@ into Pico CSS variables outside buttons/links):
   - Muted `--pico-muted-color`: `#9b958b` (`5.91:1` on canvas)
   - Accent `--app-primary`: `#e09f5a` honey amber (`7.76:1` on canvas)
 - **Editor block**: code blocks and Mermaid diagrams remain dark (`#24292e` /
-  `#e1e4e8`) in both themes to preserve Shiki syntax contrast.
+  `#e1e4e8`) in both themes to preserve Shiki syntax contrast. Mermaid controls
+  («Код», «Диаграмма», copy) sit in a dedicated `.mermaid-bar` header above
+  `.mermaid-scroll` so they never overlap diagram nodes.
+- **Form controls & interactive widgets**: Pico CSS `--pico-form-element-*`,
+  `--pico-switch-background-color`, and `--pico-range-*` tokens are explicitly
+  mapped to the warm light and dark palettes. Inputs, selects, textareas, option
+  cards, and buttons across `Tools`, `Picker`, `CourseQuiz`, and
+  `Questionnaire` use Onest and `10px` radius, with inset focus outlines
+  (`outline-offset: -2px`) so `article { overflow-x: clip }` never clips them.
+- **Internal prose links**: ordinary internal links inside `.content` use
+  accented underlined text (`--pico-primary`, `--pico-primary-underline`) rather
+  than bordered pills, keeping punctuation and multi-line wraps clean.
 - **Persistence**: `localStorage['theme-v2']` stores `"light"` or `"dark"`.
   When unset, the site follows `prefers-color-scheme`. An inline script in
   `src/layouts/Layout.astro` applies `data-theme`, `data-font`, and
@@ -267,7 +278,9 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 ### Article Page (`src/pages/blog/[...path].astro`)
 - Eyebrow combines one top-level pastel `.topic-chip` (or `Мифы`) with
   remaining slash-separated breadcrumb trail (`articleSections.slice(1)`).
-- Literata `h1`, optional summary, series nav (`-`-separated), `read-line`
+  Folder, series, and course pages also show a pastel `.topic-chip` eyebrow.
+- Literata `h1`, optional summary, series nav (`-`-separated, stacked vertically
+  without a leading hyphen on `<=640px`), `read-line`
   (date, reading time, and aggregate view count separated by `-`; no source
   count and no visible `TXT` link — `<link rel="alternate" type="text/plain">`
   stays in `<head>` and `/txt` in the footer), wide
