@@ -248,7 +248,14 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 - Used on section pages, series contents, hubs, and «Ещё в разделе».
 - Each row keeps `-`-separated metadata, title, and summary on the left, with
   a lazy-loaded rounded square cover thumbnail (`72px` desktop, `60px` mobile)
-  on the right (including nested series cards in parent sections).
+  on the right (including nested series cards in parent sections), and uses a
+  stretched link so the entire row is clickable.
+
+### Search (`src/pages/search.astro`)
+- Search input includes a `44×44px` clear (`×`) button (`#search-clear`) and
+  hides the duplicate native cancel button.
+- Every search result row uses a stretched link so tapping the title, section,
+  or highlighted excerpt opens the article.
 
 ### Article Page (`src/pages/blog/[...path].astro`)
 - Eyebrow combines one top-level pastel `.topic-chip` (or `Мифы`) with
@@ -261,10 +268,22 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   `[N]` source chips, interactive blocks where configured, reading-progress
   line (`2px`), and related articles.
 
-### Compact Footer (`src/components/SiteFooter.astro`)
-- One wrapping row (`GitHub`, `Telegram`, `LinkedIn`, `Случайная`, `RSS`,
-  `TXT`), copyright line, and aggregate `SiteViews` counter.
-- `Случайная` keeps the animated pour overlay on `/random/`.
+### Compact Footer (`src/components/Footer.astro`)
+- One wrapping row (`GitHub`, `Telegram`, `LinkedIn`, `Архив`, `Случайная`,
+  `RSS`, `TXT`), copyright line, and aggregate `SiteViews` counter, with
+  `>=44×44px` touch targets on mobile and coarse pointers.
+- `Случайная` keeps the animated pour overlay on `/random/`, skippable by
+  tapping anywhere or pressing `Escape`, `Enter`, or `Space`.
+
+### Touch Interactions (`src/scripts/ref-tip.js`, `src/scripts/theme.js`)
+- On touch devices, tapping a `[N]` source chip opens an interactive `.ref-tip`
+  tooltip with a direct `Открыть <host> →` link; adjacent `[1][2]` chips keep
+  separate non-overlapping tap zones.
+- Mermaid diagrams switch to source code only via the «Код» button so touch
+  scrolling does not trigger accidental toggles.
+- Article eyebrows, breadcrumbs, series links, TOC items, archive tags/jumps,
+  hero parts, and interactive `Picker`/`Tools` controls (including range
+  sliders) use `>=40–44px` touch targets on mobile and coarse pointers.
 
 ### Icons (`src/utils/icons.ts`, `src/components/Icon.astro`)
 - Heroicons outline set (MIT), 24-unit grid, `1.5` stroke, `currentColor`,

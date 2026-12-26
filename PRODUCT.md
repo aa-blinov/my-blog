@@ -125,7 +125,10 @@ Present now, confirmed by the code:
   Every list of articles (a section page, the home page, "more in this
   section" after an article) shows a summary: the `summary` field, or the
   opening of the first paragraph when there is none, with source chips and
-  link addresses removed.
+  link addresses removed. Cards in `PostList.astro` (sections, series, hubs,
+  and related articles) and rows in `/search/` are clickable across their
+  entire area (title, summary, metadata, and thumbnail), and `/search/`
+  includes a clear (`×`) button.
   The dedicated search page matches titles, sections, file names and article
   text, including Russian word forms: the build maps every word form of the
   articles to its dictionary form, so «сна» finds «сон». A match counts from the start
@@ -157,9 +160,10 @@ Present now, confirmed by the code:
   holds the light/dark theme switcher («Тёплая бумага» / «Тёплый вечер»,
   stored in `theme-v2`, defaulting to `prefers-color-scheme`), the five font
   sizes (`font-size-v2`), and on mobile the archive and notes links.
-  «Случайная» lives in the shared site footer and keeps its animated pour
-  transition on `/random/`. Every theme and font choice is applied inline before
-  the first paint.
+  «Случайная» lives in the shared site footer alongside `Архив` (giving every
+  page one-tap access to the archive on mobile) and keeps its animated pour
+  transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
+  theme and font choice is applied inline before the first paint.
 - The home page opens with a concise one-line byline, followed by a featured
   hero card when the newest article belongs to a multi-part series (with its
   16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
@@ -199,8 +203,10 @@ Present now, confirmed by the code:
   scroll depth; pages too short to scroll show no line. Up to three related
   articles appear after the text. Author details and site links stay
   in the shared footer rather than repeating after every article.
-- Code blocks with a copy button, Mermaid diagrams with a toggle back to the
-  source, a sitemap.
+- Code blocks with a copy button, Mermaid diagrams that switch to source only
+  via the «Код» button (preventing accidental swaps while scrolling on touch),
+  a sitemap. On touch screens, tapping a `[N]` source chip opens an interactive
+  tooltip linking straight to the source without overlapping neighboring chips.
 - The shared footer links to `/txt`, a plain-text index for `curl` and terminal
   readers. Every published article exposes its plain-text version at
   `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the

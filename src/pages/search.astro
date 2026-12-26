@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
 import { BASE } from '../config';
 import { getArticleSections } from '../utils/breadcrumb';
 import { sortByDateDesc } from '../utils/date';
@@ -17,7 +18,12 @@ const seriesTitles = await getSeriesTitles();
     </div>
     <div class="search-field needs-js" role="search" aria-label="Поиск по блогу">
       <label for="site-search-input">Название, тема или фраза из статьи</label>
-      <input type="search" id="site-search-input" placeholder="Найти статью" autocomplete="off" />
+      <div class="search-input-wrap">
+        <input type="search" id="site-search-input" placeholder="Найти статью" autocomplete="off" />
+        <button type="button" id="search-clear" class="search-clear" aria-label="Очистить поиск" hidden>
+          <Icon name="x-mark" />
+        </button>
+      </div>
     </div>
     <p id="search-status" class="search-status needs-js" role="status">
       <span id="search-status-text"></span>
@@ -52,6 +58,7 @@ const seriesTitles = await getSeriesTitles();
   };
   const normalize = normalizeWord;
   const input = document.querySelector<HTMLInputElement>('#site-search-input');
+  const clearBtn = document.getElementById('search-clear') as HTMLButtonElement | null;
   const status = document.getElementById('search-status');
   const statusText = document.getElementById('search-status-text');
   const archiveLink = document.getElementById('search-archive-link') as HTMLAnchorElement | null;
@@ -158,6 +165,7 @@ const seriesTitles = await getSeriesTitles();
 
     const update = () => {
       const current = ++revision;
+      if (clearBtn) clearBtn.hidden = input.value.length === 0;
       const raw = input.value.trim().replace(/\s+/g, ' ');
       const query = normalize(raw);
       const terms = queryWords(query);
@@ -224,6 +232,12 @@ const seriesTitles = await getSeriesTitles();
       }
     };
 
+    clearBtn?.addEventListener('click', () => {
+      input.value = '';
+      update();
+      input.focus();
+    });
+
     input.value = sessionStorage.getItem('sidebar-search') ?? '';
     input.addEventListener('input', update);
     update();
@@ -243,16 +257,58 @@ const seriesTitles = await getSeriesTitles();
     font-size: var(--app-font-sm);
   }
 
+  .search-input-wrap {
+    position: relative;
+    margin: 0 0 var(--app-spacing-md);
+  }
+
   /* Текст поля как у интерфейса, но не мельче 16 px: iOS увеличивает страницу при фокусе на более мелком поле */
   #site-search-input {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     height: auto;
-    margin: 0 0 var(--app-spacing-md);
+    margin: 0;
+    padding-inline-end: 2.85rem;
     min-height: var(--app-touch-target);
     border-radius: var(--app-radius-sm);
     font-size: max(16px, var(--app-font-sm));
+  }
+
+  #site-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .search-clear {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--app-touch-target);
+    height: var(--app-touch-target);
+    min-width: var(--app-touch-target);
+    min-height: var(--app-touch-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    /* Pico внутри <button> подменяет --pico-color на цвет фона */
+    color: var(--pico-muted-color);
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .search-clear[hidden] {
+    display: none;
+  }
+
+  .search-clear:hover {
+    color: var(--pico-primary);
   }
 
   #site-search-input:focus-visible {
@@ -278,9 +334,32 @@ const seriesTitles = await getSeriesTitles();
   }
 
   .search-results li {
+    position: relative;
     margin: 0;
     padding: var(--app-spacing-md) 0;
+    border-top: 1px solid var(--pico-muted-border-color);
     list-style: none;
+  }
+
+  .search-results li:last-child {
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+
+  .search-results li > a {
+    position: static;
+  }
+
+  .search-results li > a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (hover: hover) {
+    .search-results li:hover > a {
+      color: var(--pico-primary);
+      text-decoration-color: currentColor;
+    }
   }
 
   .search-section {

@@ -219,12 +219,10 @@ import { chartHtml } from '../utils/chart';
         diagramWrapper.style.alignItems = "center";
         diagramWrapper.style.margin = "2rem 0";
         diagramWrapper.style.overflowX = "auto";
-        diagramWrapper.style.cursor = "pointer";
         // Force dark background to match Astro Shiki dark theme
         diagramWrapper.style.backgroundColor = "var(--app-editor-bg)";
         diagramWrapper.style.padding = "1rem";
         diagramWrapper.style.borderRadius = "var(--app-radius-sm)";
-        diagramWrapper.title = "Нажмите, чтобы увидеть код исходника";
 
         // Add code button on Mermaid wrapper
         const diagramToggleBtn = document.createElement("button");
@@ -256,7 +254,7 @@ import { chartHtml } from '../utils/chart';
         toggleBtn.textContent = "Диаграмма";
         toggleBtn.setAttribute("aria-label", "Показать диаграмму");
         toggleBtn.title = "Показать диаграмму";
-        toggleBtn.style.right = "3.5rem"; // Offset from copy button
+        toggleBtn.style.right = "3.75rem"; // Offset from copy button
 
         // Add a copy button since we skipped it in enhanceCodeBlocks
         const copyBtn = document.createElement("button");
@@ -285,7 +283,8 @@ import { chartHtml } from '../utils/chart';
         toggleWrapper.appendChild(diagramWrapper);
         toggleWrapper.appendChild(codeWrapper);
 
-        diagramWrapper.addEventListener("click", () => {
+        // Переключение в код вешаем только на кнопку «Код», чтобы прокрутка схемы пальцем не прятала диаграмму
+        diagramToggleBtn.addEventListener("click", () => {
           diagramWrapper.style.display = "none";
           codeWrapper.style.display = "block";
         });

@@ -105,9 +105,25 @@ const isCurrent = (href: string) => currentPath === href.replace(/\/$/, '');
     overlay.hidden = false;
     overlay.classList.add('is-pouring');
     sessionStorage.setItem('rp-done', '1');
-    window.setTimeout(() => {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      overlay.removeEventListener('click', skip);
+      document.removeEventListener('keydown', onKey);
       location.assign(link.href);
-    }, 3000);
+    };
+    const skip = () => go();
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        go();
+      }
+    };
+    const timer = window.setTimeout(go, 3000);
+    overlay.addEventListener('click', skip);
+    document.addEventListener('keydown', onKey);
   });
 </script>
 

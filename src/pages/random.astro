@@ -19,7 +19,22 @@ const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
     const played = sessionStorage.getItem('rp-done') === '1';
     sessionStorage.removeItem('rp-done');
     if (played) document.documentElement.style.visibility = 'hidden';
-    if (pick) window.setTimeout(() => location.replace(pick), reduce || played ? 0 : 3100);
+    if (pick) {
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        window.clearTimeout(timer);
+        location.replace(pick);
+      };
+      const timer = window.setTimeout(go, reduce || played ? 0 : 3100);
+      if (!reduce && !played) {
+        document.addEventListener('click', go, { once: true });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') go();
+        }, { once: true });
+      }
+    }
   </script>
   <article>
     <div class="entry-header">

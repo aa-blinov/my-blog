@@ -35,18 +35,26 @@
     const holder = document.fullscreenElement ?? document.body;
     if (tip.parentElement !== holder) holder.append(tip);
     tip.textContent = a.dataset.tip;
+    tip.classList.remove("ref-tip--interactive");
     // Хост показываем только у ссылки: у банки в подсказке нет ничего, кроме имени
     if (a instanceof HTMLAnchorElement) {
-      const host = document.createElement("span");
-      host.className = "ref-tip-host";
-      host.textContent = new URL(a.href).hostname.replace(/^www\./, "");
-      tip.append(host);
-    }
-    if (!canHover && a instanceof HTMLAnchorElement) {
-      const hint = document.createElement("span");
-      hint.className = "ref-tip-hint";
-      hint.textContent = "ещё одно нажатие откроет источник";
-      tip.append(hint);
+      const hostName = new URL(a.href).hostname.replace(/^www\./, "");
+      if (canHover) {
+        const host = document.createElement("span");
+        host.className = "ref-tip-host";
+        host.textContent = hostName;
+        tip.append(host);
+      } else {
+        // На таче саму подсказку делаем нажимаемой: один тап по ней открывает источник
+        tip.classList.add("ref-tip--interactive");
+        const openLink = document.createElement("a");
+        openLink.className = "ref-tip-open";
+        openLink.href = a.href;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        openLink.textContent = `Открыть ${hostName} →`;
+        tip.append(openLink);
+      }
     }
     tip.hidden = false;
     place();
@@ -55,6 +63,7 @@
   const hide = () => {
     if (!current) return;
     current = null;
+    tip.classList.remove("ref-tip--interactive");
     tip.hidden = true;
   };
 
@@ -70,6 +79,14 @@
     document.addEventListener("pointercancel", () => { pointerFocus = false; }, true);
     document.addEventListener("click", (e) => {
       pointerFocus = false;
+      if (e.target.closest?.("#ref-tip")) {
+        const openLink = tip.querySelector(".ref-tip-open");
+        if (openLink) {
+          if (!e.target.closest?.(".ref-tip-open")) openLink.click();
+          hide();
+        }
+        return;
+      }
       const a = refOf(e);
       if (!a) { hide(); return; }
       // Месяц гистограммы не открывает ничего: тап просто показывает число статей
