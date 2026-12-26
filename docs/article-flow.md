@@ -15,8 +15,8 @@ publishing.
 | `draft` | The article exists as a draft | `draft: true` article |
 | `review` | Humanizer, factual review and external links passed | Current `brief.json` revisions |
 | `reader` | Reader v2 packets have been generated | `.manifest.json` in `reader/` |
-| `ready` | Reader report exists and the author approved the text | `report.json`, `quality: diagnostic` |
-| `published` | The article was finalized and the site build passed | `draft: false`, passing publish gate |
+| `ready` | Reader report exists, cover SVG is valid and the author approved the text | `report.json`, `quality: diagnostic`, `public/covers/<section>/<slug>.svg` (or legacy `.webp`) |
+| `published` | The article was finalized and the site build passed | `draft: false`, valid cover, passing publish gate |
 | `archived` | The idea or article is no longer active | Flow history explains why |
 
 Transitions are guarded. `draft -> ready`, `review -> published` and similar
@@ -63,8 +63,9 @@ and push remain explicit manual steps.
 CI runs `validate-all --no-snapshots`: source snapshots are intentionally ignored
 by Git, so CI checks their metadata and hashes without requiring the local files.
 CI also runs `check-new` against the pull-request base or previous push: a newly
-added article without a flow, or a flow that has not reached `ready`, fails the
-check.
+added article without a flow, a flow that has not reached `ready`, or a missing
+or invalid editorial cover under `public/covers/<section>/<slug>.{svg,webp}`
+fails the check.
 
 Reader packets are local artifacts and are ignored by Git. The manifest, answers,
 report, feedback and flow history stay with the article so the decision can be

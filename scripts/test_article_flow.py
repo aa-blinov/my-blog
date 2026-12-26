@@ -16,9 +16,40 @@ from publish_gate import claim_payload, digest, finalize  # noqa: E402
 
 CHIP = '<span class="ref-run"><a class="ref" href="https://example.com" data-tip="Источник" aria-label="Источник 1: Источник">[1]</a></span>'
 FRONT = '---\ntitle: "Тест"\ndate: 2026-12-08T00:00:00Z\ndraft: true\nquality_read: 8\nquality_share: 7.5\nquality_status: diagnostic\nquality_checked_at: "2026-12-08T00:00:00Z"\n---\n\n'
+VALID_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <rect x="0" y="0" width="960" height="540" fill="#F7F4EC"/>
+  <ellipse cx="480" cy="402" rx="140" ry="20" fill="#EAE3D2"/>
+  <path d="M360 360 C360 220 420 150 480 150 C540 150 600 220 600 360 Z" fill="#88B8BE" stroke="#2B3542" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M385 352 C385 245 430 185 480 185 C530 185 575 245 575 352 Z" fill="#B7D4D8" stroke="#2B3542" stroke-width="1.6"/>
+  <path d="M415 344 C415 268 446 218 480 218 C514 218 545 268 545 344 Z" fill="#78A27A" stroke="#2B3542" stroke-width="1.6"/>
+  <path d="M445 336 C445 288 462 250 480 250 C498 250 515 288 515 336 Z" fill="#E2B86B" stroke="#2B3542" stroke-width="1.6"/>
+  <path d="M466 328 C466 300 473 280 480 280 C487 280 494 300 494 328 Z" fill="#C96A4A" stroke="#2B3542" stroke-width="1.6"/>
+  <path d="M340 360 L620 360 L608 386 L352 386 Z" fill="#C96A4A" stroke="#2B3542" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="380" cy="180" r="14" fill="#EED29A" stroke="#2B3542" stroke-width="1.6"/>
+  <circle cx="580" cy="180" r="12" fill="#A7C4A8" stroke="#2B3542" stroke-width="1.6"/>
+  <circle cx="350" cy="240" r="8" fill="#DF9A82" stroke="#2B3542" stroke-width="1.5"/>
+  <circle cx="610" cy="240" r="9" fill="#B7D4D8" stroke="#2B3542" stroke-width="1.5"/>
+  <circle cx="480" cy="122" r="10" fill="#E2B86B" stroke="#2B3542" stroke-width="1.8"/>
+  <line x1="480" y1="132" x2="480" y2="150" stroke="#2B3542" stroke-width="2"/>
+  <line x1="360" y1="368" x2="600" y2="368" stroke="#2B3542" stroke-width="1.4"/>
+  <line x1="370" y1="376" x2="590" y2="376" stroke="#2B3542" stroke-width="1.4"/>
+  <rect x="440" y="386" width="80" height="14" rx="4" fill="#5A8E96" stroke="#2B3542" stroke-width="1.8"/>
+  <rect x="420" y="400" width="120" height="10" rx="5" fill="#9E4B31" stroke="#2B3542" stroke-width="1.6"/>
+  <circle cx="420" cy="140" r="5" fill="#537C55"/>
+  <circle cx="540" cy="140" r="5" fill="#C39543"/>
+  <circle cx="480" cy="96" r="4" fill="#2B3542"/>
+</svg>
+"""
 
 
-def make_ready(root, slug="test-article"):
+def write_valid_cover(root, slug="test-article"):
+    cover = root / "public" / "covers" / "science" / "test" / f"{slug}.svg"
+    cover.parent.mkdir(parents=True, exist_ok=True)
+    cover.write_text(VALID_SVG, encoding="utf-8")
+    return cover
+
+
+def make_ready(root, slug="test-article", with_cover=True):
     with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
         flow = article_flow.init_flow(root, slug, "science/test")
         article_flow.advance(root, slug, "research")
@@ -94,7 +125,9 @@ def make_ready(root, slug="test-article"):
         article_flow.write_json(reader / ".manifest.json", {"protocol": "reader-v2", "calibrated": False})
         article_flow.write_json(reader / "report.json", {"protocol": "reader-v2", "calibrated": False, "articles": []})
         article_flow.advance(root, slug, "reader")
-        article_flow.advance(root, slug, "ready")
+        if with_cover:
+            write_valid_cover(root, slug)
+            article_flow.advance(root, slug, "ready")
         return article_flow.load_flow(root, slug)
 
 
@@ -209,8 +242,52 @@ def test_feedback_and_new_article_guard():
             assert any("без flow" in error for error in errors)
 
 
+def test_cover_required_for_ready_and_publish():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            make_ready(root, "covered-test", with_cover=False)
+            try:
+                article_flow.advance(root, "covered-test", "ready")
+            except ValueError as exc:
+                assert "нет обложки статьи" in str(exc), str(exc)
+            else:
+                raise AssertionError("missing cover allowed ready")
+
+            cover = root / "public" / "covers" / "science" / "test" / "covered-test.svg"
+            cover.parent.mkdir(parents=True, exist_ok=True)
+            cover.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">'
+                '<rect width="960" height="540" fill="#ff00ff"/><text x="10" y="20">hi</text></svg>',
+                encoding="utf-8",
+            )
+            try:
+                article_flow.advance(root, "covered-test", "ready")
+            except ValueError as exc:
+                assert "невалидная SVG-обложка" in str(exc), str(exc)
+            else:
+                raise AssertionError("invalid cover allowed ready")
+
+            write_valid_cover(root, "covered-test")
+            article_flow.advance(root, "covered-test", "ready")
+
+            cover.unlink()
+            try:
+                article_flow.publish(root, "covered-test")
+            except ValueError as exc:
+                assert "нет обложки статьи" in str(exc), str(exc)
+            else:
+                raise AssertionError("missing cover allowed publish")
+
+            result = subprocess.CompletedProcess([], 0, stdout="src/content/blog/science/test/covered-test.md\n", stderr="")
+            with patch.object(article_flow.subprocess, "run", return_value=result):
+                errors = article_flow.check_new(root, "abc123")
+            assert any("нет обложки статьи" in error for error in errors), errors
+
+
 if __name__ == "__main__":
     test_init_and_guards()
     test_publish_rollback_and_success()
     test_feedback_and_new_article_guard()
+    test_cover_required_for_ready_and_publish()
     print("article flow: ok")

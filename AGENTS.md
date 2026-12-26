@@ -14,9 +14,10 @@ When the user asks for a new article, an article from a transcript, an article
 on a topic, or a rewrite of an existing article, automatically use
 `.claude/skills/write-my-article/SKILL.md` and the full article flow in
 `docs/article-flow.md`. The user does not need to mention the skill or the flow.
-Start with `npm run flow -- init`, move through the required states, and stop at
-`ready` unless the user explicitly asks to commit, push or publish. Do not create
-or publish a new article by hand.
+Start with `npm run flow -- init`, move through the required states (including a
+validated SVG cover per `.claude/skills/write-my-article/parts/09-cover.md`
+before `ready`), and stop at `ready` unless the user explicitly asks to commit,
+push or publish. Do not create or publish a new article by hand.
 
 ## Run / build / test
 
@@ -168,12 +169,14 @@ because journals and news sites answer scripts that way.
   stale `theme`, `flavor`, and `reading-width` keys are ignored. The inline
   script also sets the `js` class: JS-only header controls and the search page
   stay hidden without it.
-- **Covers are discovered by path convention.** `src/utils/covers.ts` maps
-  articles to `public/covers/<slug>.{svg,webp}` (checking `.svg` first) and
-  series to `public/covers/<series-folder>.{svg,webp}` without editing `.md`
-  files (preserving `flow.json` / `brief.json` hashes). `public/sw.js` caches
-  `/covers/*` cache-first, so replacing an existing published cover URL
-  requires bumping `CACHE` in `public/sw.js`.
+- **Covers are discovered by path convention and required for `ready`/`published`.**
+  `src/utils/covers.ts` maps articles to `public/covers/<slug>.{svg,webp}`
+  (checking `.svg` first) and series to `public/covers/<series-folder>.{svg,webp}`
+  without editing `.md` files (preserving `flow.json` / `brief.json` hashes).
+  `scripts/article_flow.py` validates cover presence and pure-stdlib SVG rules
+  (`scripts/svg_cover_check.py`) on `ready`, `published`, and `check-new`.
+  `public/sw.js` caches `/covers/*` cache-first, so replacing an existing
+  published cover URL requires bumping `CACHE` in `public/sw.js`.
 - **Pico overrides variables inside `<button>`, `<a>`, and `[role="group"]`.**
   Always use `var(--app-ink)` or `var(--app-contrast)` instead of
   `--pico-color` inside `<button>`, `var(--app-bg)` instead of

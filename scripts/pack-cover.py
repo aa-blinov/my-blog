@@ -11,11 +11,11 @@ import math
 import mimetypes
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PIL import Image, ImageOps
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from svg_cover_check import APPROVED_HEX, strip_svg_fences, validate_svg_text  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BLOG_DIR = REPO_ROOT / "src" / "content" / "blog"
@@ -24,181 +24,11 @@ CHROME_PATH = "/usr/bin/google-chrome"
 
 TARGET_SIZE = (960, 540)
 MIN_WEBP_BYTES = 3000
-MIN_SVG_BYTES = 1500
-MAX_SVG_BYTES = 45000
 WEBP_QUALITY = 84
 WEBP_METHOD = 6
 
-SVG_NS = "http://www.w3.org/2000/svg"
-APPROVED_HEX = {
-    # Canvas
-    "#f7f4ec",
-    # Ink
-    "#2b3542",
-    # Turquoise family
-    "#88b8be",
-    "#b7d4d8",
-    "#5a8e96",
-    # Terracotta family
-    "#c96a4a",
-    "#df9a82",
-    "#9e4b31",
-    # Ochre family
-    "#e2b86b",
-    "#eed29a",
-    "#c39543",
-    # Sage family
-    "#78a27a",
-    "#a7c4a8",
-    "#537c55",
-    # Warm sand / paper shadow
-    "#eae3d2",
-    "#d6cebc",
-    "#f0ece0",
-}
-ACCENT_HEX = APPROVED_HEX - {"#f7f4ec", "#eae3d2", "#d6cebc", "#f0ece0"}
-BANNED_TAGS = {
-    "text",
-    "tspan",
-    "textpath",
-    "script",
-    "foreignobject",
-    "image",
-    "filter",
-    "lineargradient",
-    "radialgradient",
-}
-PRIMITIVE_TAGS = {"path", "circle", "ellipse", "rect", "polygon", "polyline", "line"}
-HEX_RE = re.compile(r"#[0-9a-fA-F]{3,8}\b")
-URL_RE = re.compile(r"https?://", re.I)
 
-
-def local_tag(tag: str) -> str:
-    return tag.split("}", 1)[-1].lower() if "}" in tag else tag.lower()
-
-
-def normalize_hex(value: str) -> str:
-    low = value.lower()
-    if len(low) == 4:
-        return "#" + "".join(ch * 2 for ch in low[1:])
-    return low
-
-
-def strip_svg_fences(raw: str) -> str:
-    text = raw.strip()
-    text = re.sub(r"^```(?:svg|xml|html)?\s*", "", text, flags=re.I)
-    text = re.sub(r"\s*```$", "", text)
-    m = re.search(r"<svg\b[\s\S]*</svg>", text, re.I)
-    return m.group(0).strip() if m else text
-
-
-def validate_svg_text(raw: str) -> tuple[list[str], dict]:
-    """Validate editorial SVG markup against palette, safety, and craft rules."""
-    errors: list[str] = []
-    data = raw.encode("utf-8")
-    size = len(data)
-    if size < MIN_SVG_BYTES or size > MAX_SVG_BYTES:
-        errors.append(f"size={size} out of range ({MIN_SVG_BYTES}..{MAX_SVG_BYTES})")
-
-    try:
-        root = ET.fromstring(raw)
-    except ET.ParseError as exc:
-        return [f"invalid XML: {exc}"], {"bytes": size}
-
-    if local_tag(root.tag) != "svg":
-        errors.append(f"root tag is <{local_tag(root.tag)}>, expected <svg>")
-        return errors, {"bytes": size}
-
-    if root.attrib.get("viewBox", "").strip() != "0 0 960 540":
-        errors.append(f"viewBox={root.attrib.get('viewBox')!r}, expected '0 0 960 540'")
-    if root.attrib.get("width", "").strip() not in {"960", "960px"}:
-        errors.append(f"width={root.attrib.get('width')!r}, expected '960'")
-    if root.attrib.get("height", "").strip() not in {"540", "540px"}:
-        errors.append(f"height={root.attrib.get('height')!r}, expected '540'")
-
-    # Check xmlns using raw start tag because ElementTree consumes xmlns attributes.
-    start_tag_m = re.match(r"<svg\b[^>]*>", raw, re.I | re.S)
-    start_tag = start_tag_m.group(0) if start_tag_m else ""
-    if 'xmlns="http://www.w3.org/2000/svg"' not in start_tag and "xmlns='http://www.w3.org/2000/svg'" not in start_tag:
-        errors.append("missing xmlns='http://www.w3.org/2000/svg' on <svg>")
-
-    # First drawable child must be a full-bleed #F7F4EC rect.
-    first_drawable = None
-    for child in root:
-        t = local_tag(child.tag)
-        if t in {"defs", "title", "desc", "metadata"}:
-            continue
-        first_drawable = child
-        break
-
-    if first_drawable is None or local_tag(first_drawable.tag) != "rect":
-        errors.append("first drawable element must be a full-bleed #F7F4EC <rect>")
-    else:
-        fx = first_drawable.attrib.get("x", "0").strip()
-        fy = first_drawable.attrib.get("y", "0").strip()
-        fw = first_drawable.attrib.get("width", "").strip()
-        fh = first_drawable.attrib.get("height", "").strip()
-        ffill = normalize_hex(first_drawable.attrib.get("fill", "").strip())
-        if fx not in {"0", "0px", ""} or fy not in {"0", "0px", ""} or fw not in {"960", "960px", "100%"} or fh not in {"540", "540px", "100%"} or ffill != "#f7f4ec":
-            errors.append(f"background rect must cover 0,0 960x540 with fill='#F7F4EC' (got x={fx} y={fy} w={fw} h={fh} fill={ffill})")
-
-    primitives = 0
-    paths = 0
-    colors: set[str] = set()
-    off_palette: set[str] = set()
-    banned_found: set[str] = set()
-    event_attrs: list[str] = []
-    ext_urls: list[str] = []
-
-    for elem in root.iter():
-        t = local_tag(elem.tag)
-        if t in BANNED_TAGS:
-            banned_found.add(t)
-        if t in PRIMITIVE_TAGS and elem is not first_drawable:
-            primitives += 1
-            if t == "path":
-                paths += 1
-        for k, v in elem.attrib.items():
-            attr = local_tag(k)
-            if attr.startswith("on"):
-                event_attrs.append(attr)
-            if URL_RE.search(v) and attr not in {"xmlns"}:
-                if not v.startswith(("http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink")):
-                    ext_urls.append(f"{attr}={v[:48]}")
-            for hx in HEX_RE.findall(v):
-                nh = normalize_hex(hx)
-                if len(nh) == 7:
-                    colors.add(nh)
-                    if nh not in APPROVED_HEX:
-                        off_palette.add(nh)
-
-    if banned_found:
-        errors.append(f"banned elements: {', '.join(sorted(banned_found))}")
-    if event_attrs:
-        errors.append(f"event handler attrs: {', '.join(sorted(set(event_attrs)))}")
-    if ext_urls:
-        errors.append(f"external URLs: {', '.join(ext_urls[:4])}")
-    if primitives < 18:
-        errors.append(f"too few primitives: {primitives} (min 18 excluding background rect)")
-    if paths < 4:
-        errors.append(f"too few <path> elements: {paths} (min 4)")
-
-    accent_used = sorted(colors & ACCENT_HEX)
-    if len(accent_used) < 3:
-        errors.append(f"too few approved accent hues: {len(accent_used)} (min 3; got {accent_used})")
-    if off_palette:
-        errors.append(f"off-palette hex color(s): {', '.join(sorted(off_palette))}")
-
-    meta = {
-        "bytes": size,
-        "primitives": primitives,
-        "paths": paths,
-        "accents": len(accent_used),
-    }
-    return errors, meta
-
-
-def corner_stats(img: Image.Image, strict_cream: bool = False) -> tuple[bool, list[tuple[int, int, int]], int]:
+def corner_stats(img, strict_cream: bool = False) -> tuple[bool, list[tuple[int, int, int]], int]:
     """Sample 12x12 patches inset 6px from each corner and check warm-paper uniformity."""
     rgb = img.convert("RGB")
     w, h = rgb.size
@@ -245,7 +75,7 @@ def pixel_diff_fraction(pixels: list[tuple[int, int, int]], ref: tuple[int, int,
     return non_bg / len(pixels)
 
 
-def crop_pixels(rgb: Image.Image, box: tuple[int, int, int, int]) -> list[tuple[int, int, int]]:
+def crop_pixels(rgb, box: tuple[int, int, int, int]) -> list[tuple[int, int, int]]:
     crop = rgb.crop(box)
     return list(crop.get_flattened_data() if hasattr(crop, "get_flattened_data") else crop.getdata())
 
@@ -261,6 +91,8 @@ def clean_slug_name(slug: str) -> str:
 
 
 def pack_webp(src: Path, slug: str) -> int:
+    from PIL import Image, ImageOps
+
     clean_slug = clean_slug_name(slug)
     if not src.is_file():
         print(f"ERROR missing source image: {src}", file=sys.stderr)
@@ -321,6 +153,7 @@ def verify_svgs_rendered(slugs: list[str]) -> int:
     """Render each SVG in headless Chrome at 960x540 and verify corners, margins, and center density."""
     if not slugs:
         return 0
+    from PIL import Image
     from playwright.sync_api import sync_playwright
 
     failures: list[str] = []
@@ -409,6 +242,8 @@ def discover_published() -> tuple[list[str], list[str]]:
 
 
 def audit(strict: bool, strict_bg: bool, render_check: bool) -> int:
+    from PIL import Image
+
     articles, series = discover_published()
     targets = [("series", s) for s in series] + [("article", a) for a in articles]
 
@@ -508,6 +343,7 @@ def build_contact_sheet(out_path: Path, slugs: list[str], cols: int) -> int:
     if not slugs:
         print("ERROR no slugs supplied for contact sheet", file=sys.stderr)
         return 2
+    from PIL import Image
     from playwright.sync_api import sync_playwright
 
     cols = max(1, cols)

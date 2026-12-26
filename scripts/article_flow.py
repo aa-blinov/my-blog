@@ -11,6 +11,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from svg_cover_check import validate_svg_text  # noqa: E402
+
 ROOT = Path(os.environ.get("BLOG_REPO", Path(__file__).resolve().parents[1]))
 SKILL = ROOT / ".claude" / "skills" / "write-my-article"
 STATES = ("idea", "research", "draft", "review", "reader", "ready", "published", "archived")
@@ -104,6 +107,32 @@ def reader_dir(root, flow):
 def draft_state(article):
     match = DRAFT_RE.search(article.read_text(encoding="utf-8"))
     return match.group(1) if match else None
+
+
+def cover_slug(article_rel):
+    return Path(article_rel).relative_to("src/content/blog").with_suffix("").as_posix()
+
+
+def find_cover(root, article_rel):
+    rel = cover_slug(article_rel)
+    covers = root / "public" / "covers"
+    svg_path = covers / f"{rel}.svg"
+    webp_path = covers / f"{rel}.webp"
+    has_svg = svg_path.exists()
+    has_webp = webp_path.exists()
+    return rel, svg_path if has_svg else None, webp_path if has_webp else None
+
+
+def cover_errors(root, article_rel):
+    rel, svg_path, webp_path = find_cover(root, article_rel)
+    if not svg_path and not webp_path:
+        return [f"нет обложки статьи: public/covers/{rel}.svg"]
+    if svg_path and webp_path:
+        return [f"дубликат обложки (.svg и .webp одновременно): public/covers/{rel}"]
+    if svg_path:
+        errors, _ = validate_svg_text(svg_path.read_text(encoding="utf-8"))
+        return [f"невалидная SVG-обложка public/covers/{rel}.svg: {err}" for err in errors]
+    return []
 
 
 def init_flow(root, slug, section, source=None):
@@ -216,6 +245,7 @@ def check_state(root, flow, state=None, require_snapshots=True):
         require_snapshots=require_snapshots,
     ))
     if state in ("ready", "published"):
+        errors.extend(cover_errors(root, flow["article"]))
         report = reader_dir(root, flow) / "report.json"
         if not report.exists():
             errors.append(f"нет отчёта reader v2: {report}")
@@ -369,6 +399,8 @@ def check_new(root, base):
             errors.append(f"новая статья без flow: {article}")
         elif flow["state"] not in ("ready", "published"):
             errors.append(f"новая статья {article} ещё не прошла flow: {flow['state']}")
+        else:
+            errors.extend(cover_errors(root, article))
     return errors
 
 
@@ -429,6 +461,12 @@ def main(argv=None):
                 print(f"{flow['slug']}: {flow['state']}")
                 print(f"статья: {flow['article']}")
                 print(f"brief:  {flow['brief']}")
+                _, svg_cover, webp_cover = find_cover(ROOT, flow["article"])
+                found_cover = svg_cover or webp_cover
+                if found_cover:
+                    print(f"обложка: {found_cover.relative_to(ROOT).as_posix()}")
+                else:
+                    print("обложка: нет (нужна перед ready)")
             else:
                 found = False
                 for path in sorted((ROOT / "drafts" / "articles").glob("*/flow.json")):
