@@ -411,13 +411,23 @@ const articleLd = entry && !isIntro
               </header>
               {group.nestedSeries.length > 0 && (
                 <div class="post-list">
-                  {group.nestedSeries.map((s) => (
-                    <div class="post-list-item">
-                      <p class="meta"><span>Серия ({s.parts.length} {plural(s.parts.length, 'часть', 'части', 'частей')})</span></p>
-                      <h3 class="post-title"><a class="post-title-link" href={`${BASE}blog/${s.folder}/`}>{s.title}</a></h3>
-                      {s.about?.data.summary && <p class="summary">{s.about.data.summary}</p>}
-                    </div>
-                  ))}
+                  {group.nestedSeries.map((s) => {
+                    const seriesCover = getSeriesCover(s.folder);
+                    return (
+                      <div class:list={['post-list-item', { 'post-list-item--has-cover': !!seriesCover }]}>
+                        <div class="post-list-copy">
+                          <p class="meta"><span>Серия ({s.parts.length} {plural(s.parts.length, 'часть', 'части', 'частей')})</span></p>
+                          <h3 class="post-title"><a class="post-title-link" href={`${BASE}blog/${s.folder}/`}>{s.title}</a></h3>
+                          {s.about?.data.summary && <p class="summary">{s.about.data.summary}</p>}
+                        </div>
+                        {seriesCover && (
+                          <a class="post-list-thumb" href={`${BASE}blog/${s.folder}/`} tabindex="-1" aria-hidden="true">
+                            <img src={seriesCover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               {group.isMythsHubLink ? (

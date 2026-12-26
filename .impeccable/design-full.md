@@ -146,10 +146,6 @@ dots:
 - `.topic-chip--dev` (Разработка)
 - `.topic-chip--projects` (Проекты)
 - `.topic-chip--neutral` (fallback / Личное)
-- `.topic-chip--all` (active filter uses `--app-contrast` background and
-  `--app-bg` text)
-
-Counts sit in parentheses: `Все (289)`, `Мифы (32)`, `Научпоп (180)`.
 
 ## Typography & Reader Scale
 
@@ -207,7 +203,10 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   (`x: 240..720`, `y: 55..485`).
 - **Rendering**: hero cards and article/series headers display `16:9` inside
   `border-radius: 12px` with a `1px` border; homepage feed rows crop to a
-  rounded `1:1` thumbnail (`88px` desktop, `72px` mobile). Dark theme softens
+  rounded `1:1` thumbnail (`88px` desktop, `72px` mobile); archive chronology
+  rows (`/blog/`) show lazy-loaded compact squares (`56px` desktop, `52px`
+  mobile); section, series, hub, and related-article lists (`PostList.astro`)
+  show lazy-loaded squares (`72px` desktop, `60px` mobile). Dark theme softens
   covers via `filter: brightness(0.92) contrast(1.02)`.
 - **Discovery**: `src/utils/covers.ts` checks `.svg` first and falls back to
   `.webp` under `public/covers/<slug>.{svg,webp}` without touching article
@@ -234,12 +233,22 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   flush right, expanding into a numbered list inside `<details>`).
 
 ### Home Feed (`src/components/ChronologyList.astro`)
-- Horizontally scrollable row of pastel `.topic-chip` filters without dots.
+- Flows directly below the hero card with no horizontal topic filter strip.
 - Feed rows show the pastel topic chip and full reading time (`3 минуты`, no
   source count) at the top, bold Onest title, clean two-line Literata summary,
   date below the summary, and optional rounded square cover thumbnail on the
   right.
-- Bottom controls: `Показать ещё` button and `Все статьи по датам →` link.
+- In archive mode (`/blog/`), rows show the Onest title, `-`-separated date
+  and category path below it, hairline dividers, and a lazy-loaded rounded
+  square cover thumbnail (`56px` desktop, `52px` mobile) on the right.
+- Bottom controls on the home feed: `Показать ещё` button and `Все статьи по
+  датам →` link.
+
+### Section & Related Lists (`src/components/PostList.astro`)
+- Used on section pages, series contents, hubs, and «Ещё в разделе».
+- Each row keeps `-`-separated metadata, title, and summary on the left, with
+  a lazy-loaded rounded square cover thumbnail (`72px` desktop, `60px` mobile)
+  on the right (including nested series cards in parent sections).
 
 ### Article Page (`src/pages/blog/[...path].astro`)
 - Eyebrow combines one top-level pastel `.topic-chip` (or `Мифы`) with

@@ -16,7 +16,7 @@ interface Props {
   groupSeries?: boolean;
   /** Сколько строк видно сразу; остальные получают hidden, и лента их раскрывает по кнопке */
   limit?: number;
-  /** Папка серии, уже вынесенная в обложку выше: на «Все» дубль скрыт, при фильтре по теме виден */
+  /** Папка серии, уже вынесенная в обложку выше: дубль не выводится в ленте */
   heroFolder?: string;
 }
 
@@ -86,16 +86,19 @@ let visibleIndex = 0;
   <ul class:list={['chronology-list', { 'chronology-list--details': showDetails }]} role="list">
     {rows.map((row) => {
       const isHeroDup = row.kind === 'series' && heroFolder !== undefined && row.folder === heroFolder;
-      const shouldHide = isHeroDup || (limit !== undefined && visibleIndex >= limit);
-      if (!isHeroDup) visibleIndex++;
+      if (isHeroDup) return null;
+      const shouldHide = limit !== undefined && visibleIndex >= limit;
+      visibleIndex++;
 
       if (row.kind === 'post') {
-        const cover = showDetails ? getArticleCover(row.entry.id) : null;
+        const cover = getArticleCover(row.entry.id);
         return (
           <li
-            class:list={{ 'feed-row': showDetails, 'feed-row--has-cover': !!cover }}
-            data-topic={topicOf(row)}
-            data-myth={row.entry.data.myth ? 'true' : undefined}
+            class:list={{
+              'feed-row': showDetails,
+              'feed-row--has-cover': showDetails && !!cover,
+              'archive-row--has-cover': !showDetails && !!cover,
+            }}
             data-count="1"
             hidden={shouldHide}
           >
@@ -114,15 +117,24 @@ let visibleIndex = 0;
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
-                      <img src={cover} alt="" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
+                      <img src={cover} alt="" width="960" height="540" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
                     </span>
                   )}
                 </>
               ) : (
                 <>
-                  <span class="chronology-title">{row.entry.data.title}</span>
-                  <time datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
-                  {showCategory && categoryLabel(row.entry) && <span class="chronology-category">{categoryLabel(row.entry)}</span>}
+                  <span class="chronology-copy">
+                    <span class="chronology-title">{row.entry.data.title}</span>
+                    <span class="chronology-meta">
+                      <time datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
+                      {showCategory && categoryLabel(row.entry) && <span class="chronology-category">{categoryLabel(row.entry)}</span>}
+                    </span>
+                  </span>
+                  {cover && (
+                    <span class="chronology-thumb" aria-hidden="true">
+                      <img src={cover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+                    </span>
+                  )}
                 </>
               )}
             </a>
@@ -131,11 +143,15 @@ let visibleIndex = 0;
       }
 
       if (row.kind === 'course') {
-        const cover = showDetails ? getSeriesCover(row.folder) : null;
+        const cover = getSeriesCover(row.folder);
+        const courseCategory = showCategory ? sectionTitle(row.folder.split('/')[0]) : '';
         return (
           <li
-            class:list={{ 'feed-row': showDetails, 'feed-row--has-cover': !!cover }}
-            data-topic={topicOf(row)}
+            class:list={{
+              'feed-row': showDetails,
+              'feed-row--has-cover': showDetails && !!cover,
+              'archive-row--has-cover': !showDetails && !!cover,
+            }}
             data-count={row.parts.length}
             hidden={shouldHide}
           >
@@ -151,14 +167,24 @@ let visibleIndex = 0;
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
-                      <img src={cover} alt="" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
+                      <img src={cover} alt="" width="960" height="540" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
                     </span>
                   )}
                 </>
               ) : (
                 <>
-                  <span class="chronology-title">Курс «{seriesTitles[row.folder]}»</span>
-                  <time datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                  <span class="chronology-copy">
+                    <span class="chronology-title">Курс «{seriesTitles[row.folder]}»</span>
+                    <span class="chronology-meta">
+                      <time datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                      {courseCategory && <span class="chronology-category">{courseCategory}</span>}
+                    </span>
+                  </span>
+                  {cover && (
+                    <span class="chronology-thumb" aria-hidden="true">
+                      <img src={cover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+                    </span>
+                  )}
                 </>
               )}
             </a>
@@ -166,13 +192,17 @@ let visibleIndex = 0;
         );
       }
 
-      const cover = showDetails ? getSeriesCover(row.folder) : null;
+      const cover = getSeriesCover(row.folder);
       return (
         <li
-          class:list={['chronology-group', { 'feed-row': showDetails }]}
-          data-topic={topicOf(row)}
+          class:list={[
+            'chronology-group',
+            {
+              'feed-row': showDetails,
+              'archive-row--has-cover': !showDetails && !!cover,
+            },
+          ]}
           data-count={row.parts.length}
-          data-hero-dup={isHeroDup ? 'true' : undefined}
           hidden={shouldHide}
         >
           <details>
@@ -193,17 +223,26 @@ let visibleIndex = 0;
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
-                      <img src={cover} alt="" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
+                      <img src={cover} alt="" width="960" height="540" loading={visibleIndex <= 4 ? 'eager' : 'lazy'} decoding="async" />
                     </span>
                   )}
                 </span>
               ) : (
                 <>
-                  <span class="chronology-group-head">
-                    <span class="chronology-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
-                    <span class="chronology-title">Серия «{seriesTitles[row.folder]}» ({row.parts.length})</span>
+                  <span class="chronology-copy">
+                    <span class="chronology-group-head">
+                      <span class="chronology-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
+                      <span class="chronology-title">Серия «{seriesTitles[row.folder]}» ({row.parts.length})</span>
+                    </span>
+                    <span class="chronology-meta">
+                      <time datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                    </span>
                   </span>
-                  <time datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                  {cover && (
+                    <span class="chronology-thumb" aria-hidden="true">
+                      <img src={cover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+                    </span>
+                  )}
                 </>
               )}
             </summary>
@@ -237,26 +276,86 @@ let visibleIndex = 0;
     list-style: none;
   }
 
-  .chronology-list--details > li {
+  .chronology-list > li {
     border-top: 1px solid var(--pico-muted-border-color);
   }
 
-  .chronology-list--details > li:last-child {
+  .chronology-list > li:last-child {
     border-bottom: 1px solid var(--pico-muted-border-color);
   }
 
   .chronology-list a,
   .chronology-list summary {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
-    align-items: baseline;
+    align-items: center;
     column-gap: var(--app-spacing);
     row-gap: var(--app-spacing-xs);
     padding-block: 0.55rem;
     color: inherit;
     text-decoration: none;
-    transition: background-color var(--app-transition), color var(--app-transition);
+    transition: color var(--app-transition);
+  }
+
+  .chronology-list:not(.chronology-list--details) > li > a,
+  .chronology-list:not(.chronology-list--details) > li > details > summary {
+    padding-block: 0.7rem;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+
+  .chronology-list:not(.chronology-list--details) > li.archive-row--has-cover > a,
+  .chronology-list:not(.chronology-list--details) > li.archive-row--has-cover > details > summary {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    column-gap: 0.9rem;
+  }
+
+  .chronology-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    min-width: 0;
+  }
+
+  .chronology-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.45em;
+    row-gap: 0.1rem;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: var(--app-font-control);
+    line-height: 1.35;
+  }
+
+  .chronology-meta > :not(:first-child)::before {
+    content: "-";
+    margin-right: 0.45em;
+    color: var(--pico-muted-color);
+  }
+
+  .chronology-thumb {
+    display: block;
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--pico-muted-border-color);
+    background: var(--pico-code-background-color);
+    flex-shrink: 0;
+  }
+
+  .chronology-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(html[data-theme="dark"]) .chronology-thumb img {
+    filter: brightness(0.92) contrast(1.02);
   }
 
   /* Визуальная лента: текстовая колонка слева и необязательный квадрат обложки справа */
@@ -337,18 +436,7 @@ let visibleIndex = 0;
     filter: brightness(0.92) contrast(1.02);
   }
 
-  /* В архиве подложка мягко выделяет строку при фокусе или наведении, не залипая на таче */
-  .chronology-list:not(.chronology-list--details) a:focus-visible,
-  .chronology-list:not(.chronology-list--details) summary:focus-visible {
-    background-color: var(--pico-code-background-color);
-  }
-
   @media (hover: hover) {
-    .chronology-list:not(.chronology-list--details) a:hover,
-    .chronology-list:not(.chronology-list--details) summary:hover {
-      background-color: var(--pico-code-background-color);
-    }
-
     .chronology-list a:hover .chronology-title,
     .chronology-group summary:hover .chronology-title {
       color: var(--pico-primary);
@@ -381,7 +469,6 @@ let visibleIndex = 0;
   }
 
   .chronology-category {
-    grid-column: 1 / -1;
     color: var(--pico-muted-color);
     font-family: var(--app-ui-font);
     font-size: var(--app-font-control);
@@ -389,8 +476,7 @@ let visibleIndex = 0;
     overflow-wrap: anywhere;
   }
 
-  .chronology-list:not(.chronology-list--details) time {
-    justify-self: end;
+  .chronology-meta time {
     color: var(--pico-muted-color);
     font-family: var(--app-ui-font);
     font-size: var(--app-font-control);
@@ -489,6 +575,23 @@ let visibleIndex = 0;
   }
 
   @media (max-width: 640px) {
+    .chronology-list:not(.chronology-list--details) > li > a,
+    .chronology-list:not(.chronology-list--details) > li > details > summary {
+      padding-block: 0.65rem;
+    }
+
+    .chronology-list:not(.chronology-list--details) > li.archive-row--has-cover > a,
+    .chronology-list:not(.chronology-list--details) > li.archive-row--has-cover > details > summary {
+      grid-template-columns: minmax(0, 1fr) 52px;
+      column-gap: 0.75rem;
+    }
+
+    .chronology-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+    }
+
     .chronology-list--details > li > a,
     .chronology-list--details > li > details > summary {
       padding-block: 0.85rem;

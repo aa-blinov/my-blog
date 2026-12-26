@@ -9,7 +9,7 @@ import { getCollection } from 'astro:content';
 import { sortByDateDesc, plural, readingMinutes } from '../utils/date';
 import { articleSummary } from '../utils/article-summary';
 import { getSeriesCover } from '../utils/covers';
-import { BASE, sectionTitle, topicTone } from '../config';
+import { BASE, topicTone } from '../config';
 import { getAllSeries, isAbout, seriesOf } from '../utils/series';
 
 const pages = (await getCollection('pages')).filter((e) => !e.data.draft);
@@ -23,11 +23,6 @@ const posts = sortByDateDesc(articles);
 const series = await getAllSeries({ includeDrafts });
 const seriesTitles = Object.fromEntries(series.map(({ folder, title }) => [folder, title]));
 const courseFolders = new Set(series.filter((item) => item.kind === 'course').map((item) => item.folder));
-
-const mythCount = articles.filter((p) => p.data.myth).length;
-const topSections = [...new Set(articles.map((p) => p.id.split('/')[0]))]
-  .map((s) => ({ slug: s, title: sectionTitle(s), count: articles.filter((p) => p.id.startsWith(s + '/')).length }))
-  .sort((a, b) => b.count - a.count);
 
 // Выносим свежую серию в карточку-обложку вверху главной, если самая свежая статья — часть серии из 2+ выпусков
 const newest = posts[0];
@@ -98,25 +93,6 @@ const entryData = homeEntry
       <h1 class="section-heading">Статьи</h1>
     )}
 
-    {/* Без JS чипы ведут на страницы разделов; с JS фильтруют ленту на месте */}
-    <div class="feed-topics-wrap">
-      <ul class="feed-topics" role="list" aria-label="Темы ленты">
-        <li>
-          <a class="topic-chip topic-chip--all" href={`${BASE}blog/`} data-filter="all" aria-current="true">Все ({articles.length})</a>
-        </li>
-        {mythCount > 0 && (
-          <li>
-            <a class="topic-chip topic-chip--myths" href={`${BASE}blog/science/myths/`} data-filter="myths">Мифы ({mythCount})</a>
-          </li>
-        )}
-        {topSections.map((s) => (
-          <li>
-            <a class:list={['topic-chip', `topic-chip--${topicTone(s.slug)}`]} href={`${BASE}blog/${s.slug}/`} data-filter={s.slug}>{s.title} ({s.count})</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-
     <p class="feed-status needs-js sr-only" role="status" aria-live="polite"></p>
     <ChronologyList
       posts={posts}
@@ -149,58 +125,27 @@ const entryData = homeEntry
   const feed = document.querySelector<HTMLElement>('.home-feed');
   if (feed) {
     const page = Number(feed.dataset.page) || 10;
-    const hero = feed.querySelector<HTMLElement>('.home-hero');
     const heroCount = Number(feed.dataset.heroCount) || 0;
-    const filters = [...feed.querySelectorAll<HTMLAnchorElement>('[data-filter]')];
     const rows = [...feed.querySelectorAll<HTMLLIElement>('.chronology-list > li')];
-    const more = feed.querySelector<HTMLButtonElement>('.feed-more-button')!;
-    const status = feed.querySelector<HTMLElement>('.feed-status')!;
-    const known = new Set(filters.map((a) => a.dataset.filter));
-    const fromUrl = new URLSearchParams(location.search).get('topic');
-    let topic = fromUrl && known.has(fromUrl) ? fromUrl : 'all';
+    const more = feed.querySelector<HTMLButtonElement>('.feed-more-button');
+    const status = feed.querySelector<HTMLElement>('.feed-status');
     let shown = page;
 
-    const matching = () => rows.filter((row) => {
-      if (topic === 'all') return !row.dataset.heroDup;
-      if (topic === 'myths') return row.dataset.myth === 'true';
-      return row.dataset.topic === topic;
-    });
+    const count = (list: HTMLLIElement[]) => list.reduce((sum, row) => sum + (Number(row.dataset.count) || 1), 0);
 
     const render = () => {
-      const visible = matching();
-      if (hero) hero.hidden = topic !== 'all';
-      rows.forEach((row) => { row.hidden = true; });
-      visible.slice(0, shown).forEach((row) => { row.hidden = false; });
-      filters.forEach((a) => (a.dataset.filter === topic ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-      more.hidden = visible.length <= shown;
-      const count = (list: HTMLLIElement[]) => list.reduce((sum, row) => sum + (Number(row.dataset.count) || 1), 0);
-      const current = filters.find((a) => a.dataset.filter === topic);
-      const strip = current?.closest('ul');
-      if (current && strip && strip.scrollWidth > strip.clientWidth) {
-        const left = current.offsetLeft - strip.offsetLeft;
-        if (left < strip.scrollLeft || left + current.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = left - 16;
+      rows.forEach((row, index) => { row.hidden = index >= shown; });
+      if (more) more.hidden = rows.length <= shown;
+      if (status) {
+        status.textContent = `Показано ${count(rows.slice(0, shown)) + heroCount} из ${count(rows) + heroCount}`;
       }
-      const label = current?.textContent?.trim() ?? 'Все темы';
-      const extra = topic === 'all' ? heroCount : 0;
-      status.textContent = `${label}: показано ${count(visible.slice(0, shown)) + extra} из ${count(visible) + extra}`;
     };
 
-    filters.forEach((a) => a.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-      event.preventDefault();
-      topic = a.dataset.filter ?? 'all';
-      shown = page;
-      const url = new URL(location.href);
-      if (topic === 'all') url.searchParams.delete('topic'); else url.searchParams.set('topic', topic);
-      history.replaceState(null, '', url);
-      render();
-    }));
-
-    more.addEventListener('click', () => {
-      const before = Math.min(shown, matching().length);
+    more?.addEventListener('click', () => {
+      const before = Math.min(shown, rows.length);
       shown += page;
       render();
-      matching()[before]?.querySelector<HTMLElement>('a, summary')?.focus();
+      rows[before]?.querySelector<HTMLElement>('a, summary')?.focus();
     });
 
     render();
@@ -407,57 +352,6 @@ const entryData = homeEntry
     flex-shrink: 0;
   }
 
-  /* Ряд цветных пастельных чипов тем без точек и скобок */
-  .feed-topics-wrap {
-    position: relative;
-    margin: 0 0 0.65rem;
-  }
-
-  .feed-topics-wrap::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 28px;
-    background: linear-gradient(to left, var(--pico-background-color), transparent);
-    pointer-events: none;
-  }
-
-  .feed-topics {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 0.45rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    margin: 0;
-    padding: 0.15rem 1.75rem 0.25rem 0;
-  }
-
-  .feed-topics::-webkit-scrollbar {
-    display: none;
-  }
-
-  .feed-topics li {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    flex-shrink: 0;
-  }
-
-  .feed-topics a.topic-chip {
-    min-height: 36px;
-    padding: 0 0.85rem;
-    font-size: 0.82rem;
-  }
-
-  .feed-topics a.topic-chip[aria-current="true"] {
-    background: var(--app-contrast);
-    border-color: var(--app-contrast);
-    color: var(--app-bg);
-  }
-
   .feed-more {
     display: flex;
     align-items: center;
@@ -508,7 +402,7 @@ const entryData = homeEntry
     }
 
     .home-hero {
-      margin-bottom: 1.05rem;
+      margin-bottom: 1.15rem;
       border-radius: 12px;
     }
 
@@ -528,22 +422,6 @@ const entryData = homeEntry
     .hero-cta,
     .hero-all-toggle {
       min-height: var(--app-touch-target);
-    }
-
-    .feed-topics-wrap {
-      margin-inline: calc(-1 * var(--app-page-gutter-start)) calc(-1 * var(--app-page-gutter-end));
-      margin-bottom: 0.35rem;
-    }
-
-    .feed-topics {
-      padding-inline: var(--app-page-gutter-start) calc(var(--app-page-gutter-end) + 1.5rem);
-      gap: 0.4rem;
-    }
-
-    .feed-topics a.topic-chip {
-      min-height: 38px;
-      padding: 0 0.78rem;
-      font-size: 0.79rem;
     }
 
     .feed-more {

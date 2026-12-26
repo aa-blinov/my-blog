@@ -164,20 +164,22 @@ Present now, confirmed by the code:
   hero card when the newest article belongs to a multi-part series (with its
   16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
   a primary «Начать читать» CTA to part 1, and an expandable parts list). Below
-  it sits a horizontally scrollable row of pastel topic filter chips without
-  colored dots and with counts in parentheses (`Все (N)`, `Мифы (M)`,
-  `Научпоп (...)`, etc.), filtering the feed in place (`?topic=myths`,
-  `?topic=science`). Feed rows show a pastel topic chip and full reading time
-  (e.g., `3 минуты`, no source count) at the top, a bold sans-serif headline,
-  a clean two-line summary (with punctuation cleaned after stripping ref
-  chips), the date below the summary, and an optional rounded square cover
-  thumbnail on the right. The archive at `/blog/` opens with an
+  it sits the chronological feed directly, with pagination («Показать ещё» and
+  «Все статьи по датам →»). Feed rows show a pastel topic chip and full reading
+  time (e.g., `3 минуты`, no source count) at the top, a bold sans-serif
+  headline, a clean two-line summary (with punctuation cleaned after stripping
+  ref chips), the date below the summary, and a rounded square cover thumbnail
+  on the right. The archive at `/blog/` opens with an
   activity histogram: one bar per month from the first publication to the
   current one, empty months included, with the count in the shared tooltip and
   a caption of totals; it is a picture of the chronology, not a control. It then groups
-  articles by year and month, newest first, shows the topic path below each title and
-  links to the months, topic pages, subtopics and article series in a hierarchy,
-  with a shortcut from the topics to the chronological list. Each
+  articles by year and month, newest first, shows the date and topic path
+  separated by `-` below each title along with a lazy-loaded compact square
+  cover thumbnail on the right (`56px` desktop, `52px` mobile), and links to
+  the months, topic pages, subtopics and article series in a hierarchy,
+  with a shortcut from the topics to the chronological list. Section, series,
+  hub, and related-article lists (`PostList.astro`) also show lazy-loaded
+  square cover thumbnails (`72px` desktop, `60px` mobile). Each
   section and subfolder has a page. Articles link to their parent sections
   above the title and show the date and reading time below it. Health
   articles carry no separate disclaimer line: the sources sit in the text as

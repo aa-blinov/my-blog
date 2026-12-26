@@ -1,6 +1,7 @@
 ---
 import { formatDate, humanDate, readingMinutes, plural } from '../utils/date';
 import { BASE } from '../config';
+import { getArticleCover } from '../utils/covers';
 // Описание есть у малой части статей, а заголовки образные: без первых строк текста
 // по списку раздела не понять, о чём статья
 import { articleSummary } from '../utils/article-summary';
@@ -21,22 +22,30 @@ const Heading = level === 2 ? 'h2' : 'h3';
   ) : (
     posts.map((entry) => {
       const minutes = entry.body ? readingMinutes(entry.body) : null;
+      const cover = getArticleCover(entry.id);
       return (
-        <div class="post-list-item">
-          <p class="meta">
-            {numbered && entry.data.part !== undefined
-              ? <span>часть {entry.data.part}</span>
-              : <time datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>}
-            {minutes !== null && (
-              <span>{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
-            )}
-          </p>
-          <Heading class="post-title">
-            <a href={`${BASE}blog/${entry.id}/`} class="post-title-link">
-              {entry.data.title}
+        <div class:list={['post-list-item', { 'post-list-item--has-cover': !!cover }]}>
+          <div class="post-list-copy">
+            <p class="meta">
+              {numbered && entry.data.part !== undefined
+                ? <span>часть {entry.data.part}</span>
+                : <time datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>}
+              {minutes !== null && (
+                <span>{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
+              )}
+            </p>
+            <Heading class="post-title">
+              <a href={`${BASE}blog/${entry.id}/`} class="post-title-link">
+                {entry.data.title}
+              </a>
+            </Heading>
+            {articleSummary(entry) && <p class="summary">{articleSummary(entry)}</p>}
+          </div>
+          {cover && (
+            <a class="post-list-thumb" href={`${BASE}blog/${entry.id}/`} tabindex="-1" aria-hidden="true">
+              <img src={cover} alt="" width="960" height="540" loading="lazy" decoding="async" />
             </a>
-          </Heading>
-          {articleSummary(entry) && <p class="summary">{articleSummary(entry)}</p>}
+          )}
         </div>
       );
     })
