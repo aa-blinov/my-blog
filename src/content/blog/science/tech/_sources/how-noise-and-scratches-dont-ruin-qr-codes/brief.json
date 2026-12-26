@@ -1,0 +1,913 @@
+{
+  "article": "src/content/blog/science/tech/how-noise-and-scratches-dont-ruin-qr-codes.md",
+  "revision": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+  "audience": "Любопытный читатель без подготовки в теории кодирования",
+  "question": "Как QR-код читается, даже если почти треть квадрата закрыта логотипом или царапиной?",
+  "answer": "На уровне защиты H код восстанавливает около 30% своих байтов благодаря коду Рида-Соломона, перемешиванию блоков и восьми маскам, но три угловых квадрата обязаны остаться целыми.",
+  "form": "under-the-hood",
+  "opening": "Предмет",
+  "ending": "Что проверить самому",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Предмет на столе в кофейне и короткий ответ с тремя узлами защиты",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "target_words": 75,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Боль заводов, создание QR-кода и редчайшая угловая метка 1:1:3:1:1",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "target_words": 150,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Код Рида-Соломона, четыре уровня защиты и парадокс двойного расхода байтов",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10"
+      ],
+      "target_words": 135,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Перемешивание блоков как раздача карт, восемь масок и штрафы до 40 баллов",
+      "claim_ids": [
+        "C11",
+        "C12"
+      ],
+      "target_words": 115,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Граница в эстетических кодах Text2QR и безопасная проверка на экране",
+      "claim_ids": [
+        "C13"
+      ],
+      "target_words": 80,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Denso Wave (qrcode.com). QR Code Standardization",
+      "url": "https://www.qrcode.com/en/about/standards.html",
+      "locator": "Error correction feature table & outline specification",
+      "snapshot": "sources/source-01.html",
+      "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "78962783cc6817e47d10e76c67aa9aad210231db450790c73098f622617adbe3",
+      "downloaded_at": "2026-12-26T22:04:33+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Denso Wave (qrcode.com). Error Correction Feature",
+      "url": "https://www.qrcode.com/en/about/error_correction.html",
+      "locator": "Error Correction Feature",
+      "snapshot": "sources/source-02.html",
+      "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "d02562213a03d6a6fbd4993811cb1d728512492608adb7787ae5a67568c40a0a",
+      "downloaded_at": "2026-12-26T22:04:33+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Thonky. QR Code Tutorial: Structure Final Message",
+      "url": "https://www.thonky.com/qr-code-tutorial/structure-final-message",
+      "locator": "Step 1-2: Interleaving",
+      "snapshot": "sources/source-03.html",
+      "sha256": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "e626f03d1aebf364cd53c3eed5eb158867329ff7ab88e3ff5b13843297233e0a",
+      "downloaded_at": "2026-12-26T22:04:33+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Thonky. QR Code Tutorial: Data Masking",
+      "url": "https://www.thonky.com/qr-code-tutorial/data-masking",
+      "locator": "What to Mask & The Four Penalty Rules",
+      "snapshot": "sources/source-04.html",
+      "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "1f8793798dd7471ffd5960fb99a49f8762fcb4d13a697d00e09358f47f2d9e29",
+      "downloaded_at": "2026-12-26T22:04:33+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Denso Wave. QR Code Development Story",
+      "url": "https://www.denso-wave.com/en/technology/vol1.html",
+      "locator": "Development team & 1:1:3:1:1 ratio",
+      "snapshot": "sources/source-05.html",
+      "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "ddc1630d181d911914dcb7981ffa9aa62bba646edbe76118fbc2c827f3b91b5d",
+      "downloaded_at": "2026-12-26T22:04:36+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 6,
+      "title": "Reed I. S., Solomon G. Polynomial Codes Over Certain Finite Fields (SIAM, 1960)",
+      "url": "https://sites.math.rutgers.edu/~zeilberg/akherim/ReedS1960.pdf",
+      "locator": "Pages 300-301",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "ceef3285e6ed0ee400266712a8053b80029bde6d7a6af0680cf41879e4121b17",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "371189160a5ec7a8e667d4c6b8329eab00c5a00a3c0acc588637a0dd6b0a355c",
+      "downloaded_at": "2026-12-26T22:04:37+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    },
+    {
+      "id": 7,
+      "title": "Wu G. et al. Text2QR (arXiv:2403.06452, 2024)",
+      "url": "https://arxiv.org/html/2403.06452",
+      "locator": "Section 3: Preliminary",
+      "snapshot": "sources/source-07.html",
+      "sha256": "30b7786e7643dc431b0de72a31155cd9cdaaac4612d796ced9e1425f862ed210",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "5d5f2ab818d0088afb5e16810f216f7fe3ad969e9d2863767d98874478ede8e0",
+      "downloaded_at": "2026-12-26T22:04:37+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На уровне защиты H QR-код восстанавливает около 30% кодовых слов.",
+      "article_span": "На самом высоком уровне защиты H код восстанавливает около 30% своих байтов, то есть почти треть[1].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Level H Approx. 7% of codewords can be restored. Approx. 15% of codewords can be restored. Approx. 25% of codewords can be restored. Approx. 30% of codewords can be restored.",
+          "locator": "Error correction (data restoration) table",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "e13a8332eab776cd495a759090504f82046067223a9ef0e2c03078194f9227dc",
+        "evidence": "e8f74673cc18cd2241c6007b1c853476e0a7bd64aab4b3d1a65b02fccf9eaa6e",
+        "sources": {
+          "1": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Повреждённые данные QR-кода восстанавливает код Рида-Соломона.",
+      "article_span": "Потери чинит код Рида-Соломона[2],",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The QR Code error correction feature is implemented by adding a Reed-Solomon Code*to the original data.",
+          "locator": "Error Correction Feature",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "5a6abbadc750455e5bce11bb9a51aaca9a7bba1f37423810d0f30e3bbf20c3cd",
+        "evidence": "deb4b1e45cae3ab9b7fe97730546149c89e5790144543212e0480a02bd5a8175",
+        "sources": {
+          "2": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В крупных кодах блоки данных и проверки перемешиваются, чтобы распределить потери.",
+      "article_span": "перемешанные блоки разносят урон по разным группам байтов[3],",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "larger QR codes require you to break the data codewords into smaller blocks, and generate error correction codewords separately for each block. When this is the case, the data blocks and error correction codewords must be interleaved",
+          "locator": "Structure Final Message",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "8bf8d6853a7c3b6b898a020660ca40f7acf3af108d9b63543a8e3e63c833f555",
+        "evidence": "4052204686dbf8c42d6721a7496a877bbfe9c79e5472a2639ebf911b16abe9d9",
+        "sources": {
+          "3": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Маска переворачивает модули, чтобы улучшить читаемость и убрать мешающие узоры.",
+      "article_span": "а маска убирает обманчивые пятна[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The purpose of this step is to modify the QR code to make it as easy for a QR code reader to scan as possible.",
+          "locator": "Data Masking",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "f83a57cc0303e485c02c33ec340b2b3b28fd8386fa665f1b3ef6d5ae04f13a64",
+        "evidence": "39a2c18e5f6a2e5bdda9a59607b46ab46afcd7cfc8039af4ad201aa1562bcb43",
+        "sources": {
+          "4": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Штрихкод хранил около 20 знаков, из-за чего в 1990-х рабочим приходилось сканировать около 1 000 кодов в день; грязь и масло делали их нечитаемыми.",
+      "article_span": "Обычный штрихкод вмещает около 20 латинских знаков. В 1990-х на заводах из-за этого клеили по нескольку полос сразу, и рабочие сканировали примерно по 1 000 кодов в день[5]. А в цеху листы пачкались маслом и грязью, и сканер слеп[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In the 1990s, due to a shift from mass manufacturing of one type of product to more flexible production",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "since each barcode can store only 20 alphabetic characters or so, workers had to scan as many as approximately 1,000 barcodes per day",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "Documents exchanged in manufacturing fields are often stained due to grease and the like. While stained barcodes cannot be read by scanners",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "латинских знаков"
+        },
+        {
+          "value": "1990",
+          "unit": "год (начало десятилетия)"
+        },
+        {
+          "value": "1",
+          "unit": "тысячный разряд (1 000)"
+        },
+        {
+          "value": "000",
+          "unit": "единицы разряда (1 000)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "23013b17371620f418264dc10ff39bfe45e00779a722aa27badfd5056158f42e",
+        "evidence": "649b345a48eadf9a11d2c845b4d45e13280c6dbe2cc61af2c15b8c52f3ccc532",
+        "sources": {
+          "5": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Масахиро Хара и второй инженер Denso Wave разработали QR-код с 1992 по 1994 год; он читался быстрее других кодов более чем в 10 раз, вмещает до 7 089 цифр; патент 2938338 открыт для стандартных кодов, стандарт ISO принят в июне 2000 года.",
+      "article_span": "Масахиро Хара с одним напарником в Denso Wave взялся за задачу в 1992 году и через полтора года, в 1994 году, выпустил QR-код[5]. Он читался больше чем в 10 раз быстрее других кодов и вмещал до 7 089 цифр[5][1]. Компания отказалась от прав по патенту 2938338 для стандартных кодов, и в июне 2000 года формат утвердил ISO[1].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In 1994, there was an event that totally changed the concept of code reading, that is, the advent of the QR Code system. It was developed by engineers working for DENSO WAVE.",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "In 1992, Masahiro Hara, who was engaged in the development of barcode scanners",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "The development team led by Masahiro Hara began to develop a new 2D code system with only two members.",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "After a year and a half from the start of the development project",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "can be read at more than 10 times the speed of other codes.",
+          "locator": "QR Code development story",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 1,
+          "quote": "Max. 7,089 characters",
+          "locator": "QR Code Outline Specification (Numeric)",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        },
+        {
+          "source_id": 1,
+          "quote": "DENSO WAVE has waived the rights to a patent in its possession (Patent No. 2938338) for standardized QR Codes only.",
+          "locator": "QR Code Standardization",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        },
+        {
+          "source_id": 1,
+          "quote": "It was approved as an international standard in June 2000.",
+          "locator": "History of QR Code Standardization",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1992",
+          "unit": "год"
+        },
+        {
+          "value": "1994",
+          "unit": "год"
+        },
+        {
+          "value": "10",
+          "unit": "раз"
+        },
+        {
+          "value": "7",
+          "unit": "тысячный разряд (7 089)"
+        },
+        {
+          "value": "089",
+          "unit": "младшие разряды (7 089)"
+        },
+        {
+          "value": "2938338",
+          "unit": "номер патента"
+        },
+        {
+          "value": "2000",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "c5846983267b212808e31295f314ea5ca16d9d9ceb527ade79705fd183f9f6be",
+        "evidence": "1fb14c49266f6228d674cc9851024d6474d362c7f68070bda9a1da6dcb91a3c8",
+        "sources": {
+          "5": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00",
+          "1": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Инженеры поместили метки в три угла и выбрали редчайшее в печати соотношение ширины 1:1:3:1:1.",
+      "article_span": "Чтобы камера ловила квадрат под любым углом, инженеры отметили три угла метками[5]. Сутками перебирали листовки, журналы и картонные коробки и отыскали редчайшую для печати пропорцию чёрного и белого: 1:1:3:1:1[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "a position detection pattern, located at three corners of each code, was created.",
+          "locator": "Development team with only two members",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "the ratio of white to black areas in pictures and characters printed on leaflets, magazines, corrugated cartons and other documents",
+          "locator": "Development team with only two members",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "at last identified the ratio that least appeared on the printed matter. It was 1:1:3:1:1.",
+          "locator": "Development team with only two members",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        },
+        {
+          "source_id": 5,
+          "quote": "scanners became able to detect the code regardless of the scanning angle by finding this unique ratio.",
+          "locator": "Development team with only two members",
+          "snapshot": "sources/source-05.html",
+          "sha256": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "доля ширины в пропорции 1:1:3:1:1"
+        },
+        {
+          "value": "3",
+          "unit": "доля ширины в пропорции 1:1:3:1:1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "c61a0625dd099698cbda772994013d94ef1104efa3fcdc04e247c567714c5ea6",
+        "evidence": "ee5e199898488921b19fd884333cfcfd38579377ab42c81d3ae848d91aa7f7cb",
+        "sources": {
+          "5": "36ca8458e43d70fe8dba7af4daf82f1c162756e3f0d0d529d54001aab1d84b00"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В июне 1960 года Ирвинг Рид и Густав Соломон (MIT Lincoln Laboratory) описали полиномиальные коды над конечным полем для исправления пачек ошибок; тот же класс кодов применяется на музыкальных дисках, спутниках и зондах.",
+      "article_span": "Стёртые клетки возвращает математика, которую в июне 1960 года опубликовали Ирвинг Рид и Густав Соломон из лаборатории Линкольна MIT[6]. Их код строит многочлены над конечным полем и чинит сообщение, даже когда ошибки сыплются плотными пачками[6]. В Denso Wave поясняют: та же схема спасает музыкальные диски, спутники и межпланетные зонды[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Author(s): I. S. Reed and G. Solomon Source: Journal of the Society for Industrial and Applied Mathematics , Jun., 1960",
+          "locator": "Title page",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "ceef3285e6ed0ee400266712a8053b80029bde6d7a6af0680cf41879e4121b17"
+        },
+        {
+          "source_id": 6,
+          "quote": "The work reported here was performed at Lincoln Laboratory, a technical center operated by Massachusetts Institute of Technology",
+          "locator": "Page 300 footnote",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "ceef3285e6ed0ee400266712a8053b80029bde6d7a6af0680cf41879e4121b17"
+        },
+        {
+          "source_id": 6,
+          "quote": "Hence when the binary errors are strongly correlated or occur in \"bursts,\" this code may be more desirable",
+          "locator": "Page 301",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "ceef3285e6ed0ee400266712a8053b80029bde6d7a6af0680cf41879e4121b17"
+        },
+        {
+          "source_id": 2,
+          "quote": "Reed-Solomon Code is a mathematical error correction method used for music CDs etc. The technology was originally developed as a measure against communication noise for artificial satellites and planetary probes.",
+          "locator": "Error Correction Feature footnote",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1960",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "2d506e232339b467432cab43f556599aa2132c46c7c0f5fb0feaf79a387a0d45",
+        "evidence": "59bdd8251dccc27b063a752def13bbf8af77b02ee935367d279e15c7f3a95aad",
+        "sources": {
+          "6": "ceef3285e6ed0ee400266712a8053b80029bde6d7a6af0680cf41879e4121b17",
+          "2": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Кодовые слова QR-кода имеют длину 8 битов; уровни L, M, Q, H восстанавливают около 7%, 15%, 25% и 30%; чаще всего выбирают M.",
+      "article_span": "QR-код режет данные на 8-битные кодовые слова, то есть байты[2]. Уровней защиты четыре: L возвращает примерно 7% кодовых слов, M около 15%, Q около 25%, а H примерно 30%[1]. Чаще берут M[2].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        2,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "One codeword of QR Code is equal to 8 bits.",
+          "locator": "Error Correction Feature",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        },
+        {
+          "source_id": 1,
+          "quote": "Approx. 7% of codewords can be restored. Approx. 15% of codewords can be restored. Approx. 25% of codewords can be restored. Approx. 30% of codewords can be restored.",
+          "locator": "Error correction (data restoration) table",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        },
+        {
+          "source_id": 2,
+          "quote": "Typically, Level M (15%) is most frequently selected.",
+          "locator": "Error Correction Feature",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "битов"
+        },
+        {
+          "value": "7",
+          "unit": "%"
+        },
+        {
+          "value": "15",
+          "unit": "%"
+        },
+        {
+          "value": "25",
+          "unit": "%"
+        },
+        {
+          "value": "30",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "e6b5cbfa811b2666f59b209f97e848fa419c69eee9ceae61c7e71e956ba0bb9d",
+        "evidence": "cce0084cb002700fa9a468155c6de4340f846de24a26b2a4655c0b5f14193b44",
+        "sources": {
+          "2": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11",
+          "1": "8075589ca8d1abe927a1885bf23beafd28ac402cbaa03da2945564c83b083b2b"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Код Рида-Соломона требует вдвое больше проверочных байтов, чем нужно исправить: 100 байтов данных плюс 100 проверочных дают 200 байтов и 50 исправлений повреждённых байтов (25%, уровень Q).",
+      "article_span": "Здесь прячется неожиданный расход: на каждую ошибку код Рида-Соломона требует вдвое больше проверочных байтов[2]. Хотите чинить 50 повреждённых байтов из 100, допишите ещё 100 проверочных[2]. Из общих 200 байтов те же 50 составляют 25%, уровень Q: грязь и логотип одинаково портят и проверочные клетки[2].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "if there are 100 codewords of QR Code to be encoded,50 of which need to be corrected, 100 codewords of Reed-Solomon Code are required, as Reed-Solomon Code requires twice the amount of codewords to be corrected. In this case, the total codewords are 200, 50 of which can be corrected. Thus, the error correction rate for the total codewords is 25%. This corresponds to QR Code error correction Level Q.",
+          "locator": "Error Correction Feature",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        },
+        {
+          "source_id": 2,
+          "quote": "it is not always the case that codewords of not Reed-Solomon Code but only QR Code are susceptible to dirt and damage.",
+          "locator": "Error Correction Feature",
+          "snapshot": "sources/source-02.html",
+          "sha256": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "байтов"
+        },
+        {
+          "value": "100",
+          "unit": "байтов"
+        },
+        {
+          "value": "200",
+          "unit": "байтов"
+        },
+        {
+          "value": "25",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "880912d1f447f7e2903adf3b88929a45fc348c5aaa7a28e087cc18c52924d105",
+        "evidence": "2e7447474148146592ddd570134ce5e2e03f510a52226c71bd100e3a047ff5e6",
+        "sources": {
+          "2": "44e25f08579ea5f63e86404969afcb63595658e303a767652f1e2247da1a5d11"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В крупных кодах данные делят на блоки, отдельно считают кодовые слова проверки и чередуют их по порядку (первый из каждого блока, затем второй).",
+      "article_span": "В крупных кодах данные делят на блоки, отдельно считают к ним проверку и перемешивают их[3]. Похоже на раздачу карт по кругу: сначала первый байт из каждого блока, затем второй и дальше по очереди[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "larger QR codes require you to break the data codewords into smaller blocks, and generate error correction codewords separately for each block.",
+          "locator": "Step 1",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784"
+        },
+        {
+          "source_id": 3,
+          "quote": "take the first data codeword from the first block followed by the first data codeword from the second block followed by the first data codeword from the third block followed by the first data codeword from the fourth block followed by the second data codeword from the first block and so on",
+          "locator": "Step 2: Interleave the Blocks",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "618d65597593680f7ff840e73b7d4ce0a7ec8745481443878966e0a939a1b883",
+        "evidence": "4c5cdeb4b702bced8928a412b581f2a99794fc36d3e475fa716980e6d8b4733c",
+        "sources": {
+          "3": "ac2a99884f4e6283008782462d61e6a9463923b301633c052b8148654c38f784"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Восемь масок переворачивают только клетки данных и проверки, не трогая служебные зоны; четыре правила штрафов (ряды 5+, блоки 2×2, перекос тёмных/светлых, ложный угловой квадрат +40 баллов) выбирают наименьшую сумму.",
+      "article_span": "Потом кодировщик перебирает восемь масок и переворачивает чёрные и белые клетки по координатам[4]. Углы не трогает. Маска меняет лишь данные и проверочные байты, а угловые квадраты, полосы синхронизации, метки выравнивания и поля формата остаются прежними[4].\n\nКаждый вариант штрафуют по четырём правилам: за пять и более одинаковых клеток подряд, за сплошные квадраты 2×2 и за сильный перекос между тёмным и светлым[4]. Ещё 40 баллов прилетает за случайный узор, похожий на угловой квадрат[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The QR code specification defines eight mask patterns that can be applied to the QR code.",
+          "locator": "Overview of Mask Patterns",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        },
+        {
+          "source_id": 4,
+          "quote": "Mask patterns must ONLY be applied to data modules and error correction modules . In other words: Do not mask function patterns (finder patterns, timing patterns, separators, alignment patterns) Do not mask reserved areas (format information area, version information area)",
+          "locator": "What to Mask",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        },
+        {
+          "source_id": 4,
+          "quote": "The first rule gives the QR code a penalty for each group of five or more same-colored modules in a row (or column). The second rule gives the QR code a penalty for each 2x2 area of same-colored modules in the matrix. The third rule gives the QR code a large penalty if there are patterns that look similar to the finder patterns. The fourth rule gives the QR code a penalty if more than half of the modules are dark or light, with a larger penalty for a larger difference.",
+          "locator": "The Four Penalty Rules",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        },
+        {
+          "source_id": 4,
+          "quote": "Each time this pattern is found, add 40 to the penalty score.",
+          "locator": "Evaluation Condition #3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "размер стороны блока 2×2"
+        },
+        {
+          "value": "40",
+          "unit": "баллов штрафа"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "aa056bfc7d954dbfc98771fb5a03c06baea75a8533666d36bb19fd44ede9b8c5",
+        "evidence": "c543c0720ff568b2c065941fdf610132b52092b96b7f1555a765fdb4bde651f6",
+        "sources": {
+          "4": "e856926c578d36ba6ba491733e7d3007cde0ed57b44209926d1e319fad863441"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В препринте Text2QR (Гуанъян У и др., 2024, arXiv:2403.06452v2) выборка модулей даёт верные двоичные значения при изменении оттенков и формы; метрика доли ошибок исключает угловые и выравнивающие метки.",
+      "article_span": "Генератор художественных кодов Text2QR из препринта команды Гуанъяна У 2024 года держится за ту же границу: он меняет оттенки и форму клеток, но сохраняет верный двоичный сигнал в точках считывания[7]. Сами авторы оговаривают: их доля ошибок меряет лишь область данных и выводит угловые и выравнивающие метки за скобки[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "arXiv:2403.06452v2 [cs.CV] 13 Mar 2024 Text2QR: Harmonizing Aesthetic Customization and Scanning Robustness for Text-Guided QR Code Generation Guangyang Wu",
+          "locator": "Title & header",
+          "snapshot": "sources/source-07.html",
+          "sha256": "30b7786e7643dc431b0de72a31155cd9cdaaac4612d796ced9e1425f862ed210"
+        },
+        {
+          "source_id": 7,
+          "quote": "even when colors and shapes subtly blend and vary, the sampled pixels consistently yield binary results aligned with ideal QR codes",
+          "locator": "Section 3: Preliminary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "30b7786e7643dc431b0de72a31155cd9cdaaac4612d796ced9e1425f862ed210"
+        },
+        {
+          "source_id": 7,
+          "quote": "only characterizes the error proportion within data regions, omitting Finder and Alignment regions in a QR code.",
+          "locator": "Section 3: Preliminary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "30b7786e7643dc431b0de72a31155cd9cdaaac4612d796ced9e1425f862ed210"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "символ в названии Text2QR"
+        },
+        {
+          "value": "2024",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T22:16:51+00:00",
+      "hashes": {
+        "article": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8",
+        "claim": "25dfbc661640e5deb6a3021a85bec0a2b8f55e621379207fcd5afb8ac1e6753a",
+        "evidence": "571390c5802d319625fd9bf12e50bebc2659a0c7225a443093c201f632fcbd10",
+        "sources": {
+          "7": "30b7786e7643dc431b0de72a31155cd9cdaaac4612d796ced9e1425f862ed210"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 7.17,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-26T22:55:10Z",
+      "revision": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "revision": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T22:16:51+00:00",
+      "revision": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "05d9cb3e140dcbf108d326655a4f52223e0cb9bb533c707133a5b5caa74825e8"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
