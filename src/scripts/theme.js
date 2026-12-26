@@ -49,24 +49,37 @@ import { chartHtml } from '../utils/chart';
     });
   };
 
-  // === Вкус: банка, выбранная читателем, перекрашивает только акцент ===
-  const flavorButtons = [...document.querySelectorAll(".flavor-btn")];
-  const flavors = ["original", "ultra-white", "khaos", "mango", "vr46", "ultra-black"];
+  // === Тема: светлая («Тёплая бумага») и мягкая тёмная («Тёплый вечер») ===
+  const themeToggle = document.getElementById("theme-toggle");
+  const metaTheme = document.getElementById("meta-theme-color");
 
-  const applyFlavorUi = (flavor) => {
-    root.dataset.flavor = flavor;
-    flavorButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.flavor === flavor)));
+  const applyThemeUi = (theme) => {
+    const isDark = theme === "dark";
+    root.dataset.theme = isDark ? "dark" : "light";
+    if (metaTheme) metaTheme.setAttribute("content", isDark ? "#1a1917" : "#fcfbfa");
+    if (themeToggle) {
+      const label = isDark ? "Включить светлую тему" : "Включить тёмную тему";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.setAttribute("aria-label", label);
+      themeToggle.title = label;
+    }
   };
 
-  if (flavorButtons.length) {
-    // Тот же ключ, что в inline-скрипте Layout: страница красится до первой отрисовки
-    const storedFlavor = localStorage.getItem("flavor");
-    applyFlavorUi(flavors.includes(storedFlavor) ? storedFlavor : "original");
-    flavorButtons.forEach((b) => b.addEventListener("click", () => {
-      localStorage.setItem("flavor", b.dataset.flavor);
-      applyFlavorUi(b.dataset.flavor);
-    }));
+  const savedTheme = localStorage.getItem("theme-v2");
+  const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
+  applyThemeUi(savedTheme === "light" || savedTheme === "dark" ? savedTheme : (mediaDark.matches ? "dark" : "light"));
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("theme-v2", next);
+      applyThemeUi(next);
+    });
   }
+
+  mediaDark.addEventListener("change", (event) => {
+    if (!localStorage.getItem("theme-v2")) applyThemeUi(event.matches ? "dark" : "light");
+  });
 
   // === Font Size Logic ===
   const fontIncreaseBtn = document.getElementById("font-increase");
@@ -141,9 +154,8 @@ import { chartHtml } from '../utils/chart';
     try {
       const { default: mermaid } = await import("mermaid");
 
-      // Тема forest рисовала светлые блоки, а подписи брали светлый цвет текста страницы и пропадали.
-      // Цвета окна редактора и акцент текущей банки: диаграмма читается как часть тёмной страницы
-      const accent = getComputedStyle(document.documentElement).getPropertyValue("--app-primary").trim() || "#95d600";
+      // Цвета окна редактора всегда тёмные: берём акцент текущей темы с тёплым резервом
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--app-primary").trim() || "#e09f5a";
       const ink = "#e1e4e8", muted = "#7b8495", box = "#2f363d", bg = "#24292e";
       const axis = { LabelColor: ink, TitleColor: ink, TickColor: muted, LineColor: muted };
       mermaid.initialize({

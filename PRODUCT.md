@@ -80,9 +80,10 @@ opinion and the guideline are kept apart.
   they apply. The sections are `ai`, `dev`, `ideas`, `knowledge`, `life`,
   `mgmt`, `projects` and `science`, the last with subfolders. Most of them
   carry an `about-<section>.md`.
-- Stack: Astro 7 with the content layer and the glob loader, Pico CSS, JetBrains
-  Mono for interface and code, Literata for article prose, Shiki for the code,
-  Mermaid for the diagrams, rendered in the browser by `src/scripts/theme.js`.
+- Stack: Astro 7 with the content layer and the glob loader, Pico CSS, Onest
+  for interface, topic chips and feed headlines, Literata for article prose and
+  headings, JetBrains Mono for code blocks, Shiki for the code, Mermaid for the
+  diagrams, rendered in the browser by `src/scripts/theme.js`.
   A data chart is written as a fenced block with no language: the first line is
   the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
   then `---` and the rows `label | number`. `src/utils/chart.ts` draws it as plain
@@ -148,33 +149,25 @@ Present now, confirmed by the code:
   Every article also carries its own preview image, 1200×630: the section line
   and the title in JetBrains Mono on Night with the Original accent, drawn at
   build time; the other pages share one image of the site.
-- The header disclosure offers five font sizes and
-  a lineup of can swatches that moves the accent to the chosen flavour. The
-  default is the Original green; the choice is remembered and applied
-  before the first paint. The site is dark only: the night palette is the
-  single palette, and Monster Green at 10.17:1 on Night is the green of the
-  text as well as of the marks.
-- The home page is a feed under a short introduction. The feed lists every
-  article newest first, ten rows at a time with a «Показать ещё» button, each
-  row with its topic path, summary, date and reading time. The first row is
-  the lead: its title is emphasized above the rest of the feed (while staying
-  smaller than the «Статьи» heading above it), and after a topic filter the
-  newest article of that topic takes the lead. A row under the pointer or in
-  the keyboard focus gets a Night Code fill. Parts of one series
-  published within a week of each other collapse into one row that unfolds
-  into the parts in order. A series enters the public home feed automatically
-  when a numbered part is published. Publish its `about-<folder>.md` with the
-  first part so the feed uses the series title. Mark both with `draft: false`.
-  Above the feed, a row of topics in the bracket idiom of
-  the header, «[все N] [научпоп M] …», filters the feed in place and
-  writes the topic into the address (`?topic=science`), so a filtered feed can
-  be shared; all six fit on one line at the measure and the row never wraps,
-  scrolling sideways when the window is narrower, bleeding to both screen
-  edges on a phone. Without
-  JavaScript the topics are links to the section pages and the first ten rows
-  show, with a link to the full list by date. The latest notes follow once
-  notes are published. A hand-picked «start here» list was tried and removed: placed under
-  the feed nobody reached it, and the topic filter answers the same question. The archive at `/blog/` opens with an
+- The header links to the home page («Александр Блинов»), «Обо мне», the
+  archive, notes (desktop when published), search, the light/dark theme toggle
+  («Тёплая бумага» / «Тёплый вечер», stored in `theme-v2`, defaulting to
+  `prefers-color-scheme`) and an `Aa` popover with the five font sizes
+  (`font-size-v2`). «Случайная статья» lives in the home feed footer and the
+  shared site footer and keeps its animated pour transition on `/random/`.
+  Every theme and font choice is applied inline before the first paint.
+- The home page opens with a concise one-line byline, followed by a featured
+  hero card when the newest article belongs to a multi-part series (with its
+  16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
+  a primary «Начать читать» CTA to part 1, and an expandable parts list). Below
+  it sits a horizontally scrollable row of pastel topic filter chips without
+  colored dots and with counts in parentheses (`Все (N)`, `Мифы (M)`,
+  `Научпоп (...)`, etc.), filtering the feed in place (`?topic=myths`,
+  `?topic=science`). Feed rows show a pastel topic chip, reading time, unique
+  source count, date (spaced cleanly with no `·`/`*`/`~` separators), a bold
+  sans-serif headline, a clean two-line summary (with punctuation cleaned after
+  stripping ref chips), and an optional rounded square cover thumbnail on the
+  right. The archive at `/blog/` opens with an
   activity histogram: one bar per month from the first publication to the
   current one, empty months included, with the count in the shared tooltip and
   a caption of totals; it is a picture of the chronology, not a control. It then groups

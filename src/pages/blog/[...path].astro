@@ -19,9 +19,10 @@ import type { MarkdownHeading } from 'astro';
 import { formatDate, humanDate, readingMinutes, plural } from '../../utils/date';
 import { sortByDateDesc } from '../../utils/date';
 import { getSeries, getAllSeries, seriesOf, isAbout, liveFolders, type Series } from '../../utils/series';
-import { BASE, sectionTitle } from '../../config';
+import { BASE, sectionTitle, topicTone } from '../../config';
 import { getArticleSections } from '../../utils/breadcrumb';
-import { articleSummary } from '../../utils/article-summary';
+import { articleSummary, sourceCount } from '../../utils/article-summary';
+import { getArticleCover, getSeriesCover } from '../../utils/covers';
 import { articleJsonLd } from '../../utils/json-ld';
 import { SITE } from '../../config';
 
@@ -225,6 +226,19 @@ const title = entry ? entry.data.title : (folderAbout?.data.title.replace(/:\s*�
 const mythsHubDescription = 'Разборы того, что все знают, но что не подтвердилось: восемь стаканов воды, десять процентов мозга, сахар и гиперактивность, эффект Моцарта и другие. Каждая статья живёт в своей теме, а здесь они собраны вместе.';
 const bodyHubDescription = 'Научпоп о том, как устроено тело человека и как на него влияют условия вокруг: вес, холод, свет, высота и шум. Здесь собраны отдельные статьи, подборка о теле в самолёте, в море, в бане и в разные сезоны и серия «Тело и среда».';
 const articleSections = entry ? getArticleSections(entry.id, seriesTitles) : [];
+const articleSources = entry ? sourceCount(entry.body) : 0;
+const articleCover = entry ? getArticleCover(entry.id) : null;
+const folderCover = kind === 'folder' ? getSeriesCover(path) : null;
+const topSectionSlug = entry ? entry.id.split('/')[0] : path.split('/')[0];
+const badgeTone = entry?.data.myth ? 'myths' : topicTone(topSectionSlug);
+const badgeSection = articleSections[0];
+const badgeLabel = entry?.data.myth
+  ? 'Мифы'
+  : (badgeSection?.title ?? sectionTitle(topSectionSlug));
+const badgeHref = entry?.data.myth
+  ? `${BASE}blog/science/myths/`
+  : (badgeSection?.href ?? `${BASE}blog/`);
+const trailSections = entry?.data.myth ? articleSections : articleSections.slice(1);
 // У раздела без вводного файла описывать нечем, кроме его же статей: три свежих заголовка
 // честнее общей фразы сайта, которая одинакова для любой страницы
 const newestTitles = sortByDateDesc([...directEntries, ...subGroups.flatMap((group) => group.entries)])
@@ -272,15 +286,20 @@ const articleLd = entry && !isIntro
   >
     <article>
       <div class="entry-header">
-        {articleSections.length > 0 && (
-          <nav class="article-sections" aria-label="Разделы статьи">
-            <ol role="list">
-              {articleSections.map(({ title, href }, index) => (
-                <li><a href={href}>{title}</a>{index < articleSections.length - 1 && <span aria-hidden="true">/</span>}</li>
-              ))}
-            </ol>
-          </nav>
-        )}
+        <div class="article-eyebrow">
+          {badgeLabel && (
+            <a class:list={['topic-chip', `topic-chip--${badgeTone}`]} href={badgeHref}>{badgeLabel}</a>
+          )}
+          {trailSections.length > 0 && (
+            <nav class="article-sections" aria-label="Разделы статьи">
+              <ol role="list">
+                {trailSections.map(({ title, href }, index) => (
+                  <li><a href={href}>{title}</a>{index < trailSections.length - 1 && <span aria-hidden="true">/</span>}</li>
+                ))}
+              </ol>
+            </nav>
+          )}
+        </div>
         <hgroup>
           <h1>{entry.data.title}</h1>
           {entry.data.summary && <p class="summary">{entry.data.summary}</p>}
@@ -288,22 +307,25 @@ const articleLd = entry && !isIntro
         {series && <SeriesNav series={series} entry={entry} where="head" />}
         <p class="read-line">
           <time datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>
-          <span><span class="meta-sep meta-sep-accent" aria-hidden="true">*</span>{' '}≈ {minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
-          {headings.filter((h) => h.depth === 2).length >= 3 && (
-            <span><span class="meta-sep meta-sep-accent" aria-hidden="true">*</span>{' '}{headings.filter((h) => h.depth === 2).length} {plural(headings.filter((h) => h.depth === 2).length, 'раздел', 'раздела', 'разделов')}</span>
+          <span>{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
+          {articleSources > 0 && (
+            <span>{articleSources} {plural(articleSources, 'источник', 'источника', 'источников')}</span>
           )}
           {!entry.data.draft && !isAbout(entry.id) && (
             <span>
-              <span class="meta-sep meta-sep-accent" aria-hidden="true">*</span>{' '}
               <a href={`${BASE}blog/${entry.id}.txt`} aria-label="Текстовая версия статьи (TXT)">TXT</a>
             </span>
           )}
           <span data-article-views hidden>
-            <span class="meta-sep meta-sep-accent" aria-hidden="true">*</span>{' '}
             <span data-view-label></span>
           </span>
         </p>
       </div>
+      {articleCover && (
+        <figure class="article-cover">
+          <img src={articleCover} alt="" loading="eager" decoding="async" />
+        </figure>
+      )}
       {questionnaire && questionnaireFirst && (
         <div class="content">
           <Questionnaire data={questionnaire} headingLevel={2} />
@@ -327,11 +349,16 @@ const articleLd = entry && !isIntro
   <Layout title={title} description={folderDescription}>
     <article>
       <div class="entry-header">
-        <p class="meta"><span>{folderSeries ? (folderSeries.kind === 'course' ? 'курс' : 'серия') : 'раздел'}</span></p>
+        <p class="meta"><span>{folderSeries ? (folderSeries.kind === 'course' ? 'Курс' : `Серия (${folderSeries.parts.length} ${plural(folderSeries.parts.length, 'часть', 'части', 'частей')})`) : 'Раздел'}</span></p>
         <hgroup>
           <h1>{title}</h1>
         </hgroup>
       </div>
+      {folderCover && (
+        <figure class="article-cover">
+          <img src={folderCover} alt="" loading="eager" decoding="async" />
+        </figure>
+      )}
 
       {AboutContent && (
         <div class="content">
@@ -395,7 +422,7 @@ const articleLd = entry && !isIntro
                 <div class="post-list">
                   {group.nestedSeries.map((s) => (
                     <div class="post-list-item">
-                      <p class="meta"><span>серия</span><span class="meta-sep" aria-hidden="true">~</span><span>{s.parts.length} {plural(s.parts.length, 'часть', 'части', 'частей')}</span></p>
+                      <p class="meta"><span>Серия ({s.parts.length} {plural(s.parts.length, 'часть', 'части', 'частей')})</span></p>
                       <h3 class="post-title"><a class="post-title-link" href={`${BASE}blog/${s.folder}/`}>{s.title}</a></h3>
                       {s.about?.data.summary && <p class="summary">{s.about.data.summary}</p>}
                     </div>
@@ -426,12 +453,20 @@ const articleLd = entry && !isIntro
 )}
 
 <style>
-  /* Разделы это навигация над заголовком: зазор до H1 больше, чем у H1 до подзаголовка,
-     иначе крошки читались как часть заголовка */
+  .article-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.7rem;
+    margin-bottom: var(--app-spacing-md);
+  }
+
+  /* Разделы это навигация над заголовком: держатся в одной строке с чипом темы */
   .article-sections {
-    margin-bottom: var(--app-spacing);
+    margin: 0;
     color: var(--pico-muted-color);
-    font-size: var(--app-font-sm);
+    font-family: var(--app-ui-font);
+    font-size: var(--app-font-control);
   }
 
   /* Черта держится за раздел слева: при переносе строка кончается на «/», а новая
@@ -439,7 +474,7 @@ const articleLd = entry && !isIntro
   .article-sections ol {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--app-spacing-md);
+    column-gap: 0.35rem;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -447,14 +482,13 @@ const articleLd = entry && !isIntro
 
   .article-sections li {
     display: inline-flex;
-    gap: var(--app-spacing-md);
+    gap: 0.35rem;
     align-items: center;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  /* Pico ставит в пункт nav невидимый символ, и flex-отступ сдвигал первый раздел с края заголовка */
   .article-sections li::before {
     content: none;
   }
@@ -470,26 +504,14 @@ const articleLd = entry && !isIntro
     color: var(--pico-primary);
   }
 
-  @media (max-width: 640px), (pointer: coarse) {
-    .article-sections a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--app-touch-target);
-    }
-  }
-
   @media (max-width: 640px) {
+    .article-eyebrow {
+      gap: 0.35rem 0.6rem;
+      margin-bottom: 0.45rem;
+    }
+
     .article-sections {
-      margin-bottom: var(--app-spacing-sm);
-      font-size: var(--app-font-control);
-    }
-
-    .article-sections ol {
-      column-gap: var(--app-spacing-sm);
-    }
-
-    .article-sections li {
-      gap: var(--app-spacing-sm);
+      font-size: 0.76rem;
     }
   }
 </style>

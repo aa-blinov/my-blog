@@ -65,7 +65,7 @@ const activity: { key: string; count: number; level: number; tip: string }[] = [
       count,
       // Пустой месяц остаётся без столбца; один выпуск не сливаётся с линией подложки
       level: count > 0 ? Math.max(4, Math.round((count / peakCount) * 100)) : 0,
-      tip: `${monthName.format(monthStamp(key))} ${y} · ${count} ${plural(count, 'статья', 'статьи', 'статей')}`,
+      tip: `${monthName.format(monthStamp(key))} ${y}: ${count} ${plural(count, 'статья', 'статьи', 'статей')}`,
     });
     m += 1;
     if (m > 12) { m = 1; y += 1; }
@@ -73,10 +73,10 @@ const activity: { key: string; count: number; level: number; tip: string }[] = [
 }
 const sameYear = firstMonth.slice(0, 4) === lastMonth.slice(0, 4);
 const genitive = (key: string) => genitiveMonth.format(monthStamp(key)).replace(/^\d+\s*/, '');
-// «225 статей · с марта по декабрь 2026» внутри одного года, с годами на краях между ними.
+// «225 статей, с марта по декабрь 2026» внутри одного года, с годами на краях между ними.
 // После «по» именительный, поэтому правый край берётся из monthName, а не из падежного формата
 const fromMonth = sameYear ? genitive(firstMonth) : `${genitive(firstMonth)} ${firstMonth.slice(0, 4)}`;
-const activityCaption = `${entries.length} ${plural(entries.length, 'статья', 'статьи', 'статей')} · с ${fromMonth} по ${monthName.format(monthStamp(lastMonth))} ${lastMonth.slice(0, 4)}`;
+const activityCaption = `${entries.length} ${plural(entries.length, 'статья', 'статьи', 'статей')}, с ${fromMonth} по ${monthName.format(monthStamp(lastMonth))} ${lastMonth.slice(0, 4)}`;
 ---
 
 <Layout title="Архив статей">
@@ -111,7 +111,7 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
         {sections.map(([name, posts]) => (
           <li id={`section-${name}`}>
             <a href={`${BASE}blog/${name}/`}>
-              {sectionTitle(name)} <span class="tag-count">{posts.length}</span>
+              {sectionTitle(name)} <span class="tag-count">({posts.length})</span>
             </a>
             {hasChildren(name) && <ul class="section-tags archive-topic-children archive-topic-branches" role="list">
               {seriesUnder(name).map((item) => (

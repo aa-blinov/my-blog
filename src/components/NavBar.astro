@@ -5,54 +5,76 @@ import { BASE } from '../config';
 
 interface Props {
   hasAbout: boolean;
-  hasNotes: boolean; // пустая лента в меню выглядит заброшенной: ссылка появится с первой опубликованной заметкой
+  hasNotes: boolean;
 }
 
 const { hasAbout, hasNotes } = Astro.props;
 const currentPath = Astro.url.pathname.replace(/\/$/, '');
 const isCurrent = (href: string) => currentPath === href.replace(/\/$/, '');
-const links = [
-  { label: 'главная', href: BASE },
-  { label: 'архив', href: BASE + 'blog/' },
-  { label: 'поиск', href: BASE + 'search/', id: 'site-search-link', shortcut: '/' },
-  { label: 'случайная', href: BASE + 'random/' },
-  ...(hasNotes ? [{ label: 'заметки', href: BASE + 'notes/' }] : []),
-  ...(hasAbout ? [{ label: 'обо мне', href: BASE + 'about-me/' }] : []),
-];
 ---
 
 <header class="site-header">
   <nav class="site-nav" aria-label="Навигация по сайту">
-    <ul role="list">
-      {links.map(({ label, href, id, shortcut }) => (
-        <li><a id={id} href={href} aria-current={isCurrent(href) ? 'page' : undefined} aria-keyshortcuts={shortcut}><span class="nav-bracket">[</span>{label}<span class="nav-bracket">]</span></a></li>
-      ))}
-    </ul>
-    <details class="reader-settings needs-js">
-      <summary title="Настройки чтения" aria-label="Настройки чтения"><Icon name="adjustments-horizontal" /></summary>
-      <div class="reader-controls" role="group" aria-label="Настройки чтения">
-        <button type="button" id="font-decrease" title="Уменьшить шрифт" aria-label="Уменьшить шрифт"><Icon name="minus" /></button>
-        <button type="button" id="font-increase" title="Увеличить шрифт" aria-label="Увеличить шрифт"><Icon name="plus" /></button>
-        <span class="flavor-row" role="group" aria-label="Банка для акцента">
-          <button type="button" class="flavor-btn" data-flavor="original" data-tip="Monster Energy Original" aria-label="Акцент: Оригинал" aria-pressed="true"><span class="flavor-dot" aria-hidden="true"></span></button>
-          <button type="button" class="flavor-btn" data-flavor="ultra-white" data-tip="Monster Ultra White" aria-label="Акцент: Ультра уайт" aria-pressed="false"><span class="flavor-dot" aria-hidden="true"></span></button>
-          <button type="button" class="flavor-btn" data-flavor="khaos" data-tip="Monster Khaos" aria-label="Акцент: Хаос" aria-pressed="false"><span class="flavor-dot" aria-hidden="true"></span></button>
-          <button type="button" class="flavor-btn" data-flavor="mango" data-tip="Monster Mango Loco" aria-label="Акцент: Манго Локо" aria-pressed="false"><span class="flavor-dot" aria-hidden="true"></span></button>
-          <button type="button" class="flavor-btn" data-flavor="vr46" data-tip="Monster VR46 The Doctor" aria-label="Акцент: VR46" aria-pressed="false"><span class="flavor-dot" aria-hidden="true"></span></button>
-          <button type="button" class="flavor-btn" data-flavor="ultra-black" data-tip="Monster Ultra Violet" aria-label="Акцент: Ультра вайолет" aria-pressed="false"><span class="flavor-dot" aria-hidden="true"></span></button>
-        </span>
-      </div>
-    </details>
+    <div class="nav-start">
+      <a class="site-brand" href={BASE} aria-current={isCurrent(BASE) ? 'page' : undefined}>Александр Блинов</a>
+      {hasAbout && (
+        <a class="nav-about" href={`${BASE}about-me/`} aria-current={isCurrent(BASE + 'about-me/') ? 'page' : undefined}>Обо мне</a>
+      )}
+    </div>
+
+    <div class="nav-end">
+      <a
+        class="nav-text-link nav-archive"
+        href={`${BASE}blog/`}
+        aria-current={isCurrent(BASE + 'blog/') ? 'page' : undefined}
+        aria-label="Архив статей"
+        title="Архив статей"
+      >
+        <span class="nav-label">Архив</span>
+        <span class="nav-icon-mobile" aria-hidden="true"><Icon name="archive-box" /></span>
+      </a>
+      {hasNotes && (
+        <a
+          class="nav-text-link nav-notes"
+          href={`${BASE}notes/`}
+          aria-current={isCurrent(BASE + 'notes/') ? 'page' : undefined}
+        >Заметки</a>
+      )}
+      <a
+        id="site-search-link"
+        class="nav-icon-btn"
+        href={`${BASE}search/`}
+        aria-current={isCurrent(BASE + 'search/') ? 'page' : undefined}
+        aria-keyshortcuts="/"
+        aria-label="Поиск"
+        title="Поиск (/)"
+      ><Icon name="magnifying-glass" /></a>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="nav-icon-btn needs-js"
+        aria-label="Переключить тему"
+        aria-pressed="false"
+        title="Переключить тему"
+      >
+        <span class="icon-to-dark" aria-hidden="true"><Icon name="moon" /></span>
+        <span class="icon-to-light" aria-hidden="true"><Icon name="sun" /></span>
+      </button>
+      <details class="reader-settings needs-js">
+        <summary class="nav-aa" title="Размер шрифта" aria-label="Размер шрифта">Aa</summary>
+        <div class="reader-controls" role="group" aria-label="Размер шрифта">
+          <button type="button" id="font-decrease" title="Уменьшить шрифт" aria-label="Уменьшить шрифт"><Icon name="minus" /></button>
+          <span class="reader-scale-label" aria-hidden="true">Размер</span>
+          <button type="button" id="font-increase" title="Увеличить шрифт" aria-label="Увеличить шрифт"><Icon name="plus" /></button>
+        </div>
+      </details>
+    </div>
     <span id="font-status" class="sr-only" aria-live="polite"></span>
   </nav>
   <RandomPour overlay />
 </header>
 
 <script>
-  // Тык по «случайной»: наливаем банку в стакан, потом уходим на /random/.
-  // Новую вкладку и reduced-motion не трогаем: там сразу по адресу
-  // Кнопка «назад» из статьи возвращает страницу из кэша вместе с налитой банкой на оверлее:
-  // сбрасываем сцену, иначе анимация идёт «наоборот» поверх страницы
   window.addEventListener('pageshow', () => {
     const overlay = document.getElementById('random-pour');
     if (overlay && !overlay.hidden) {
@@ -76,7 +98,6 @@ const links = [
     event.preventDefault();
     overlay.hidden = false;
     overlay.classList.add('is-pouring');
-    // /random/ увидит флаг и уйдёт сразу, не играя сцену второй раз
     sessionStorage.setItem('rp-done', '1');
     window.setTimeout(() => {
       location.assign(link.href);
@@ -112,78 +133,157 @@ const links = [
   .site-header {
     position: relative;
     z-index: var(--app-z-navbar);
+    background: var(--pico-background-color);
     border-bottom: 1px solid var(--pico-muted-border-color);
-    color: var(--pico-color);
+    color: var(--pico-contrast);
   }
 
   .site-nav {
     display: flex;
-    align-items: flex-start;
-    column-gap: var(--app-spacing);
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--app-spacing-md);
     max-width: var(--app-reading-measure);
     margin-inline: auto;
     padding-inline: var(--app-page-gutter-start) var(--app-page-gutter-end);
-    padding-block: var(--app-spacing-sm);
+    padding-block: 0.3rem;
   }
 
-  .site-nav ul {
+  .nav-start,
+  .nav-end {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--app-spacing);
+    align-items: center;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    font-size: var(--app-font-sm);
   }
 
-  .site-nav li {
-    display: block;
-    padding: 0;
-    margin: 0;
-    list-style: none;
+  .nav-start {
+    gap: 0.55rem;
   }
 
-  .site-nav a,
-  .reader-settings summary {
+  .nav-end {
+    gap: 0.15rem;
+    flex: none;
+  }
+
+  .site-brand {
     display: inline-flex;
     align-items: center;
     min-height: var(--app-touch-target);
+    color: var(--pico-contrast);
+    font-family: var(--app-ui-font);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .site-brand:hover {
+    color: var(--pico-primary);
+  }
+
+  .nav-about {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    background: var(--pico-code-background-color);
+    border: 1px solid var(--pico-muted-border-color);
+    color: var(--pico-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color var(--app-transition), color var(--app-transition), background-color var(--app-transition);
+  }
+
+  .nav-about:hover,
+  .nav-about[aria-current="page"] {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .nav-text-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--app-touch-target);
+    padding-inline: 0.5rem;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--app-transition);
+  }
+
+  .nav-text-link:hover,
+  .nav-text-link[aria-current="page"] {
+    color: var(--pico-primary);
+  }
+
+  .nav-icon-mobile {
+    display: none;
+  }
+
+  .nav-icon-btn,
+  .nav-aa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    min-width: 38px;
+    height: var(--app-touch-target);
+    min-height: var(--app-touch-target);
     margin: 0;
     padding: 0;
-    color: inherit;
+    border: 0;
+    border-radius: var(--app-radius-sm);
+    background: transparent;
+    /* Берём --app-ink, а не --pico-color: внутри <button> Pico подменяет --pico-color на цвет фона */
+    color: var(--app-ink);
     text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+    box-shadow: none;
+    transition: color var(--app-transition), background-color var(--app-transition);
   }
 
-  .site-nav a:hover,
-  .reader-settings summary:hover,
-  .reader-settings[open] summary {
+  .nav-aa {
+    font-family: var(--app-ui-font);
+    font-size: 0.82rem;
+    font-weight: 600;
+    width: auto;
+    min-width: 38px;
+    padding-inline: 0.35rem;
+  }
+
+  .nav-icon-btn:hover,
+  .nav-icon-btn[aria-current="page"],
+  .nav-aa:hover,
+  .reader-settings[open] .nav-aa {
     color: var(--pico-primary);
   }
 
-  /* Текущая страница помечается только скобками: цвет — единственный сигнал,
-     лишняя линия в шапке не нужна */
-  .site-nav [aria-current="page"] .nav-bracket {
-    color: var(--pico-primary);
+  .icon-to-light {
+    display: none;
   }
 
-  .site-nav ul a {
-    justify-content: center;
-    min-width: var(--app-touch-target);
-    white-space: nowrap;
+  :global(html[data-theme="dark"]) .icon-to-dark {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .icon-to-light {
+    display: inline-flex;
   }
 
   .reader-settings {
     position: relative;
     flex: none;
     margin: 0;
-    margin-inline-start: auto;
-  }
-
-  .reader-settings summary {
-    position: relative;
-    justify-content: center;
-    width: var(--app-touch-target);
-    list-style: none;
   }
 
   .reader-settings summary::-webkit-details-marker,
@@ -191,40 +291,26 @@ const links = [
     display: none;
   }
 
-  .reader-settings summary:focus-visible {
-    outline: none;
-  }
-
-  .reader-settings summary:focus-visible::before {
-    content: '';
-    position: absolute;
-    inset-block-end: var(--app-spacing-md);
-    inset-inline: 0;
-    width: var(--app-icon-size);
-    margin-inline: auto;
-    border-bottom: 2px solid var(--pico-primary);
-  }
-
   .reader-controls {
     position: absolute;
-    inset-block-start: 100%;
+    inset-block-start: calc(100% + 4px);
     inset-inline-end: 0;
-    flex-wrap: wrap;
     display: flex;
-    /* Кнопки шрифта встают к правому краю, над банками: панель открывается от иконки справа */
-    justify-content: flex-end;
-    width: calc(var(--app-touch-target) * 6 + 2px);
-    max-width: calc(100vw - var(--app-page-gutter-start) - var(--app-page-gutter-end));
-    background: var(--pico-background-color);
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: var(--app-surface-raised);
     border: 1px solid var(--pico-muted-border-color);
-    border-radius: var(--app-radius-sm);
+    border-radius: 8px;
+    box-shadow: none;
+    white-space: nowrap;
   }
 
-  /* Pico обводит [role="group"] кольцом, когда кнопка внутри в фокусе: после клика по банке
-     панель и ряд банок вспыхивали рамкой. Клавиатурный фокус остаётся на самой кнопке */
-  .reader-controls,
-  .reader-controls [role="group"] {
-    box-shadow: none !important;
+  .reader-scale-label {
+    padding-inline: 0.35rem;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: var(--app-font-control);
   }
 
   .reader-controls button {
@@ -235,66 +321,65 @@ const links = [
     min-height: var(--app-touch-target);
     padding: 0;
     margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-size: var(--app-font-md);
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 6px;
+    background: var(--pico-code-background-color);
+    color: var(--app-contrast);
+    box-shadow: none;
   }
 
-  .reader-controls button:hover {
+  .reader-controls button:hover:not(:disabled) {
+    border-color: var(--pico-primary);
     color: var(--pico-primary);
   }
 
-  /* Банки из настроек чтения: кружок — вид банки сверху, не иконка */
-  .flavor-row {
-    display: flex;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    border-top: 1px solid var(--pico-muted-border-color);
+  .reader-controls button:disabled {
+    opacity: 0.4;
   }
-
-  .flavor-btn {
-    display: grid;
-    place-items: center;
-    width: var(--app-touch-target);
-    height: var(--app-touch-target);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .flavor-dot {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-  }
-
-  /* Рамок на банках нет: тёмный фон держит и светлую Ультру. Единственный маркер —
-     тонкое кольцо у налитой банки; ховер без рамок, его отклик — всплывашка с именем.
-     Зазор кольца пишем ночным значением напрямую: внутри <button> Pico подменяет
-     --pico-background-color на цвет ховера, и кольцо вспыхивает цветным (см. комментарий в MindMap) */
-  .flavor-btn[aria-pressed="true"] .flavor-dot {
-    box-shadow: 0 0 0 2px #13171f, 0 0 0 3px var(--pico-muted-color);
-  }
-
-  .flavor-btn[data-flavor="original"] .flavor-dot { background: var(--app-flavor-original); }
-  .flavor-btn[data-flavor="ultra-white"] .flavor-dot { background: var(--app-flavor-ultra-white); }
-  .flavor-btn[data-flavor="khaos"] .flavor-dot { background: var(--app-flavor-khaos); }
-  .flavor-btn[data-flavor="mango"] .flavor-dot { background: var(--app-flavor-mango); }
-  .flavor-btn[data-flavor="vr46"] .flavor-dot { background: var(--app-flavor-vr46); }
-  .flavor-btn[data-flavor="ultra-black"] .flavor-dot { background: var(--app-flavor-ultra-black); }
 
   @media (max-width: 640px) {
     .site-nav {
-      column-gap: var(--app-spacing-md);
+      padding-block: 0.2rem;
+      column-gap: 0.35rem;
     }
 
-    .site-nav ul {
-      font-size: var(--app-font-control);
-      column-gap: var(--app-spacing-md);
+    .nav-start {
+      gap: 0.45rem;
+    }
+
+    .site-brand {
+      font-size: 0.92rem;
+    }
+
+    .nav-about {
+      min-height: 26px;
+      padding: 0 0.5rem;
+      font-size: 0.72rem;
+    }
+
+    .nav-notes {
+      display: none;
+    }
+
+    .nav-archive {
+      width: 36px;
+      min-width: 36px;
+      padding-inline: 0;
+      color: var(--app-ink);
+    }
+
+    .nav-label {
+      display: none;
+    }
+
+    .nav-icon-mobile {
+      display: inline-flex;
+    }
+
+    .nav-icon-btn,
+    .nav-aa {
+      width: 36px;
+      min-width: 36px;
     }
   }
 </style>

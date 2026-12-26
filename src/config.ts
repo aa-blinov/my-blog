@@ -54,6 +54,19 @@ export function sectionPagePath(path: string): string {
   return SECTION_PAGE_PATHS[path] ?? path;
 }
 
+export type TopicTone = 'science' | 'myths' | 'ai' | 'dev' | 'projects' | 'neutral';
+
+export function topicTone(slug: string): TopicTone {
+  switch (slug) {
+    case 'science': return 'science';
+    case 'myths': return 'myths';
+    case 'ai': return 'ai';
+    case 'dev': return 'dev';
+    case 'projects': return 'projects';
+    default: return 'neutral';
+  }
+}
+
 export function isBlogSection(s: string): boolean {
   return typeof s === 'string' && s.length > 0;
 }

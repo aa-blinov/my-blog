@@ -101,6 +101,37 @@ components:
 
 ## Overview
 
+The site is a personal reading room with a quiet single-row top navigation,
+dual light («Тёплая бумага») and warm dark («Тёплый вечер») themes, and
+editorial flat mid-century cover illustrations for featured series and articles.
+Onest carries UI, navigation, chips, feed headlines and metadata; Literata
+carries reading prose and article headings; JetBrains Mono is reserved for code.
+
+## Dual Themes
+
+- **Light («Тёплая бумага», default when system is light)**: `#fcfbfa` canvas,
+  `#f4f1ea` surface, `#ffffff` raised, `#e7e3da` rule, `#242320` ink, `#141413`
+  contrast, `#6b6860` muted, `#2d6a4f` forest-green accent.
+- **Dark («Тёплый вечер», default when system is dark)**: `#1a1917` canvas,
+  `#24221f` surface, `#2b2824` raised, `#33302b` rule, `#dcd7cd` ink, `#f3efe7`
+  contrast, `#9b958b` muted, `#e09f5a` honey-amber accent.
+- Theme selection is stored under `theme-v2` in `localStorage` and applied
+  inline before first paint in `Layout.astro`.
+
+## Topic Chips, Dot-Free Metadata & Covers
+
+- Topic indicators are soft pastel tinted pills (`.topic-chip--*`) without
+  colored dots; counts appear in parentheses (`Все (289)`, `Мифы (32)`).
+- Metadata rows omit middle dots (`·`), asterisks (`*`) and tildes (`~`), using
+  spacing, commas, or slashes instead.
+- Convention-based cover illustrations live in `public/covers/<slug>.webp`
+  (`16:9` aspect ratio, zero text inside artwork), served by `src/utils/covers.ts`.
+  Homepage feed rows crop covers to rounded `1:1` squares on the right; hero
+  cards and article headers show them wide (`16:9`). In dark mode, covers get a
+  gentle `brightness(0.92) contrast(1.02)` tone adjustment.
+
+## Legacy Reference (pre-redesign notes below)
+
 The site is a personal reading room with a compact top navigation. JetBrains
 Mono shapes the navigation and hierarchy; Literata carries the prose in the
 centered reading column. The archive is a chronological list with a date at

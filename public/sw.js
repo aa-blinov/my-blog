@@ -1,6 +1,6 @@
 // Офлайн-чтение: открытые страницы остаются в кэше. HTML берём из сети, чтобы правки статей доходили сразу,
 // файлы из /_astro/ лежат под хешем в имени, поэтому им кэш первый.
-const CACHE = 'blog-v1';
+const CACHE = 'blog-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   // Счётчик просмотров и прочие чужие адреса не трогаем
   if (request.method !== 'GET' || url.origin !== location.origin) return;
 
-  if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/covers/')) {
     event.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((r) => put(request, r))));
     return;
   }

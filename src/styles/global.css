@@ -1,6 +1,7 @@
-/* Self-hosted: Pico from npm, JetBrains Mono variable (latin + cyrillic subsets load on demand).
-   Pico lives in its own cascade layer, so every unlayered rule below beats it without. */
+/* Self-hosted: Pico from npm, Onest variable (UI), Literata variable (reading), JetBrains Mono variable (code).
+   Pico lives in its own cascade layer, so every unlayered rule below beats it without !important. */
 @import "@picocss/pico/css/pico.min.css" layer(pico);
+@import "@fontsource-variable/onest";
 @import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/literata/wght.css";
 @import "@fontsource-variable/literata/wght-italic.css";
@@ -12,26 +13,39 @@
 :root {
   /* --- Design tokens (app- prefix to avoid Pico collisions) --- */
 
-  /* Brand primary colors. Тема одна и тёмная: кислотный зелёный — это и текст тоже (10.17:1 на фоне #13171f).
-     Светлая тема ушла вместе с «чернильными» оттенками: на белом этот зелёный даёт 2.1:1. */
-  --app-primary: #95d600;
-  --app-primary-rgb: 149, 214, 0;
-  --app-primary-hover: #a8e00a;
-  --app-primary-inverse: #13171f;
-  --app-primary-underline-opacity: 0.5;
-  --app-primary-focus-opacity: 0.375;
-  --app-primary-selection-opacity: 0.2;
+  /* Базовая светлая тема («Тёплая бумага»): мягкий бумажный фон, угольные чернила,
+     спокойный хвойный акцент вместо неонового терминального зелёного */
+  color-scheme: light;
+  --app-bg: #fcfbfa;
+  --app-ink: #242320;
+  --app-contrast: #141413;
+  --app-primary: #2d6a4f;
+  --app-primary-rgb: 45, 106, 79;
+  --app-primary-hover: #1f513b;
+  --app-primary-inverse: #fcfbfa;
+  --app-primary-underline-opacity: 0.45;
+  --app-primary-focus-opacity: 0.3;
+  --app-primary-selection-opacity: 0.16;
 
-  /* Палитра вкусов: цвета банок линейки, для категорий данных, где одного зелёного мало.
-     Хром сайта остаётся зелёным (Single Highlight Rule): вкус не красит навигацию, ссылку или состояние.
-     Происхождение значений и контраст на Night — в DESIGN.md, раздел The flavour palette. */
-  --app-flavor-original: #95d600;
-  --app-flavor-black: #0b0c0c;
-  --app-flavor-ultra-white: #f0f1f3;
-  --app-flavor-khaos: #ff8a00;
-  --app-flavor-mango: #19bcd9;
-  --app-flavor-vr46: #ffe012;
-  --app-flavor-ultra-black: #ce69d6;
+  --app-surface-raised: #ffffff;
+  --app-teaser-color: #55524b;
+  --app-ref-bg: #f1ede4;
+  --app-ref-border: #ddd7ca;
+  --app-ref-ink: #575249;
+
+  /* Пастельные чипы тем (без точек): светлая тема */
+  --chip-sci-bg: #e3f2f6;
+  --chip-sci-ink: #1b6b7f;
+  --chip-myth-bg: #f9e6df;
+  --chip-myth-ink: #9a3b1f;
+  --chip-ai-bg: #e6f2e4;
+  --chip-ai-ink: #2b6a2e;
+  --chip-dev-bg: #fbf0dc;
+  --chip-dev-ink: #8a5610;
+  --chip-proj-bg: #eee9fa;
+  --chip-proj-ink: #553c9a;
+  --chip-neutral-bg: #f1eee7;
+  --chip-neutral-ink: #4d4942;
 
   /* Layout */
   --app-scroll-offset: var(--app-spacing-xl);
@@ -50,12 +64,12 @@
   --app-spacing-2xl: 3rem;
   --app-spacing-3xl: 4rem;
 
-  /* Touch target and icons: one size and one set everywhere (see DESIGN.md) */
+  /* Touch target and icons */
   --app-touch-target: 44px;
   --app-icon-size: 1em;
   --app-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8.25 4.5 7.5 7.5-7.5 7.5'/%3E%3C/svg%3E");
 
-  /* Editor block: code and diagrams live in a dark window in both themes */
+  /* Editor block: код всегда живёт в тёмном окне для контраста подсветки Shiki */
   --app-editor-bg: #24292e;
   --app-editor-fg: #e1e4e8;
 
@@ -72,20 +86,27 @@
 
   /* Scrollbar, radius, z-index, transition */
   --app-scrollbar-size: 10px;
-  --app-scrollbar-thumb-radius: 4px; /* шкала DESIGN.md: 0, 3px, 4px */
+  --app-scrollbar-thumb-radius: 4px;
   --app-radius-xs: 3px;
   --app-radius-sm: 4px;
   --app-z-navbar: 1000;
   --app-z-code-copy: 10;
   --app-transition: 0.2s ease;
 
-  /* Font family & Pico primary (synced from app-primary for compatibility) */
-  --font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  /* Три роли шрифтов: Onest для интерфейса и списков, Literata для чтения и заголовков статей,
+     JetBrains Mono только для кода и терминальных блоков */
+  --app-ui-font: 'Onest Variable', Onest, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family: var(--app-ui-font);
+  --font-family-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   --app-article-reading-font: 'Literata Variable', Literata, Georgia, serif;
 
-  /* Тема прибита к тёмной в разметке (data-theme="dark" на <html>): Pico рисует ночные фоны,
-     здесь остаётся согласовать зелёный и служебные тона с ним */
-  color-scheme: dark;
+  /* Совместимость с переменными Pico */
+  --pico-background-color: #fcfbfa;
+  --pico-color: #242320;
+  --pico-contrast: #141413;
+  --pico-muted-color: #6b6860;
+  --pico-muted-border-color: #e7e3da;
+  --pico-code-background-color: #f4f1ea;
   --pico-primary: var(--app-primary);
   --pico-primary-rgb: var(--app-primary-rgb);
   --pico-primary-background: var(--app-primary);
@@ -98,24 +119,116 @@
   --pico-primary-focus: rgba(var(--app-primary-rgb), var(--app-primary-focus-opacity));
   --pico-primary-inverse: var(--app-primary-inverse);
   --pico-text-selection-color: rgba(var(--app-primary-rgb), var(--app-primary-selection-opacity));
-  --pico-code-background-color: #1a1e28; /* Night Code из DESIGN.md */
-  /* Нейтрали ночной темы называем здесь же: Pico рисует ими весь интерфейс,
-     но значения лежат в его минифицированном CSS, и палитра DESIGN.md на них
-     не находилась. Значения совпадают с тёмной темой Pico, визуально ничего
-     не меняется: страница тёмная всегда. */
-  --pico-color: #c2c7d0; /* Night Ink */
-  --pico-contrast: #dfe3eb; /* Night Contrast */
-  --pico-muted-color: #7b8495; /* Night Muted */
-  --pico-muted-border-color: #202632; /* Night Rule */
-  --pico-border-radius: var(--app-radius-sm); /* у Pico 0.25rem = 4.8px: вне шкалы на inline code */
-  /* Отступы Pico (0.75rem по вертикали) при нашей крупной базе давали полю поиска и кнопкам
-     54 px на телефоне и 60 px на ПК, рядом с 36–44 px у карты и подбора. С 0.5rem высота
-     ложится в 44–48 px: палец попадает, на ПК поле не выглядит плашкой */
+  --pico-border-radius: var(--app-radius-sm);
   --pico-form-element-spacing-vertical: 0.5rem;
   --pico-form-element-spacing-horizontal: 0.75rem;
-  /* Рамка поля у Pico #2a3140 давала 1.38:1 к фону при заливке 1.11:1: поле со слабым зрением
-     было не найти (WCAG 1.4.11 просит 3:1). Тот же серый, что у границ подборщика, даёт 3.8:1 */
-  --pico-form-element-border-color: color-mix(in srgb, var(--pico-muted-color) 85%, var(--pico-background-color));
+  --pico-form-element-border-color: color-mix(in srgb, var(--pico-muted-color) 75%, var(--pico-background-color));
+}
+
+/* Тёмная тема («Тёплый вечер»): мягкий уголь, кремовый текст и янтарный акцент вместо холодного сине-чёрного */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #1a1917;
+  --app-ink: #dcd7cd;
+  --app-contrast: #f3efe7;
+  --app-primary: #e09f5a;
+  --app-primary-rgb: 224, 159, 90;
+  --app-primary-hover: #edb578;
+  --app-primary-inverse: #1a1917;
+  --app-primary-underline-opacity: 0.5;
+  --app-primary-focus-opacity: 0.35;
+  --app-primary-selection-opacity: 0.22;
+
+  --app-surface-raised: #2b2824;
+  --app-teaser-color: #b7b0a4;
+  --app-ref-bg: #292622;
+  --app-ref-border: #3b3730;
+  --app-ref-ink: #c9c2b6;
+
+  --pico-background-color: #1a1917;
+  --pico-color: #dcd7cd;
+  --pico-contrast: #f3efe7;
+  --pico-muted-color: #9b958b;
+  --pico-muted-border-color: #33302b;
+  --pico-code-background-color: #24221f;
+  --pico-primary: var(--app-primary);
+  --pico-primary-rgb: var(--app-primary-rgb);
+  --pico-primary-background: var(--app-primary);
+  --pico-primary-border: var(--app-primary);
+  --pico-primary-underline: rgba(var(--app-primary-rgb), var(--app-primary-underline-opacity));
+  --pico-primary-hover: var(--app-primary-hover);
+  --pico-primary-hover-background: var(--app-primary-hover);
+  --pico-primary-hover-border: var(--app-primary-hover);
+  --pico-primary-hover-underline: var(--app-primary-hover);
+  --pico-primary-focus: rgba(var(--app-primary-rgb), var(--app-primary-focus-opacity));
+  --pico-primary-inverse: var(--app-primary-inverse);
+  --pico-text-selection-color: rgba(var(--app-primary-rgb), var(--app-primary-selection-opacity));
+  --pico-form-element-border-color: color-mix(in srgb, var(--pico-muted-color) 70%, var(--pico-background-color));
+
+  /* Пастельные чипы тем: тёплая тёмная тема */
+  --chip-sci-bg: #1e2d33;
+  --chip-sci-ink: #8fd0de;
+  --chip-myth-bg: #35231e;
+  --chip-myth-ink: #f0a78e;
+  --chip-ai-bg: #223022;
+  --chip-ai-ink: #9bd19e;
+  --chip-dev-bg: #352b1d;
+  --chip-dev-ink: #edc17d;
+  --chip-proj-bg: #2b2538;
+  --chip-proj-ink: #c6b5ef;
+  --chip-neutral-bg: #292622;
+  --chip-neutral-ink: #cdc6ba;
+}
+
+/* Единые цветные чипы тем без цветных точек */
+.topic-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.16rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--chip-neutral-bg);
+  color: var(--chip-neutral-ink);
+  font-family: var(--app-ui-font);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color var(--app-transition), background-color var(--app-transition), color var(--app-transition);
+}
+.topic-chip--science { background: var(--chip-sci-bg); color: var(--chip-sci-ink); }
+.topic-chip--myths { background: var(--chip-myth-bg); color: var(--chip-myth-ink); }
+.topic-chip--ai { background: var(--chip-ai-bg); color: var(--chip-ai-ink); }
+.topic-chip--dev { background: var(--chip-dev-bg); color: var(--chip-dev-ink); }
+.topic-chip--projects { background: var(--chip-proj-bg); color: var(--chip-proj-ink); }
+.topic-chip--neutral { background: var(--chip-neutral-bg); color: var(--chip-neutral-ink); }
+.topic-chip--all {
+  background: var(--chip-neutral-bg);
+  color: var(--pico-contrast);
+}
+a.topic-chip:hover {
+  border-color: currentColor;
+}
+
+/* Иллюстрация-обложка статьи или серии: мягкое скругление и лёгкое приглушение яркости в тёмной теме */
+.article-cover {
+  margin: 0 0 var(--app-spacing-lg);
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-code-background-color);
+}
+.article-cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+html[data-theme="dark"] .article-cover img {
+  filter: brightness(0.92) contrast(1.02);
 }
 
 /* ==========================================================================
@@ -132,46 +245,6 @@ html {
   background-color: var(--pico-background-color);
   scrollbar-width: thin;
   scrollbar-color: var(--pico-muted-border-color) var(--pico-background-color);
-}
-
-/* Выбранная банка перекрашивает только акцент: ссылки, метки, состояния.
-   Фон, нейтрали и типографика не меняются. Чёрная банка не выбирается:
-   1.09:1 на Night — это фон, а не акцент. */
-html[data-flavor="original"],
-html:not([data-flavor]) {
-  --app-primary: var(--app-flavor-original);
-  --app-primary-rgb: 149, 214, 0;
-  --app-primary-hover: #a8e00a;
-}
-
-html[data-flavor="ultra-white"] {
-  --app-primary: var(--app-flavor-ultra-white);
-  --app-primary-rgb: 240, 241, 243;
-  --app-primary-hover: #ffffff;
-}
-
-html[data-flavor="khaos"] {
-  --app-primary: var(--app-flavor-khaos);
-  --app-primary-rgb: 255, 138, 0;
-  --app-primary-hover: #ffb25e;
-}
-
-html[data-flavor="mango"] {
-  --app-primary: var(--app-flavor-mango);
-  --app-primary-rgb: 25, 188, 217;
-  --app-primary-hover: #6fe0f2;
-}
-
-html[data-flavor="vr46"] {
-  --app-primary: var(--app-flavor-vr46);
-  --app-primary-rgb: 255, 224, 18;
-  --app-primary-hover: #fff27a;
-}
-
-html[data-flavor="ultra-black"] {
-  --app-primary: var(--app-flavor-ultra-black);
-  --app-primary-rgb: 206, 105, 214;
-  --app-primary-hover: #f0a0f5;
 }
 
 /* На телефонах корень чуть компактнее: база md даёт около 16.3px для Literata,
@@ -702,13 +775,18 @@ main article .content :is(.mm, .pk, .tools, .qn, .mermaid) {
   font-family: var(--font-family);
 }
 main article .entry-header h1 {
+  font-family: var(--app-article-reading-font);
   font-size: 2em;
-  line-height: 1.15;
-  color: var(--pico-primary);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--pico-contrast);
 }
 /* Подзаголовок держится за заголовок, но отдельной строкой: вплотную он читался как продолжение H1 */
 main article .entry-header .summary {
+  font-family: var(--app-ui-font);
   font-size: 1em;
+  color: var(--app-teaser-color);
   margin-top: 0.5em;
 }
 
@@ -723,11 +801,12 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-family);
 }
 
-/* Заголовки внутри статьи: ступени от кегля статьи, H1 2em остаётся главным.
-   H1, H2 и H3 берут акцент выбранной банки */
+/* Заголовки внутри статьи: спокойная антиква в основном цвете контраста */
 main article .content h2,
 main article .content h3 {
-  color: var(--pico-primary);
+  font-family: var(--app-article-reading-font);
+  font-weight: 600;
+  color: var(--pico-contrast);
 }
 main article .content h2 {
   font-size: 1.35em;
@@ -760,16 +839,17 @@ main article .content h4 {
 .chart {
   --k: 0.78;
   margin: 1.5em 0;
-  padding: var(--app-spacing-md);
+  padding: var(--app-spacing);
   background-color: var(--pico-code-background-color);
-  border-radius: var(--app-radius-sm);
-  font-family: var(--font-family);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 10px;
+  font-family: var(--app-ui-font);
   font-size: var(--app-font-sm);
 }
 .chart figcaption {
   margin-bottom: var(--app-spacing-sm);
-  color: var(--pico-color);
-  font-weight: 700;
+  color: var(--pico-contrast);
+  font-weight: 600;
 }
 .chart ul {
   margin: 0;
@@ -1122,8 +1202,13 @@ main article .content h4 {
 .toc-list a:hover {
   color: var(--pico-primary);
 }
-pre, code {
-  font-family: var(--font-family);
+pre, code, kbd, samp {
+  font-family: var(--font-family-mono);
+}
+.code-block-container pre,
+.highlight pre,
+.highlight-wrapper pre {
+  border-radius: 8px;
 }
 
 /* ==========================================================================
@@ -1254,8 +1339,8 @@ pre, code {
   max-width: 100%;
 }
 
-/* Ссылка внутри фразы подводки на главной (.home-intro) остаётся обычной ссылкой: плашка посреди строки её рвала */
-.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.feed-topics a):not(.home-intro a) {
+/* Ссылка внутри фразы подводки, чипы тем и обложка серии не превращаются в строчные плашки */
+.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.feed-topics a):not(.home-intro a):not(.home-hero a):not(.topic-chip) {
   display: inline;
   padding: 0.1rem var(--app-spacing-md);
   border-radius: var(--app-radius-sm);
@@ -1273,7 +1358,7 @@ pre, code {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.feed-topics a):not(.home-intro a):hover {
+.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.feed-topics a):not(.home-intro a):not(.home-hero a):not(.topic-chip):hover {
   background-color: var(--pico-primary);
   border-color: var(--pico-primary);
   color: var(--pico-primary-inverse);
@@ -1376,8 +1461,10 @@ a.all-articles-link.post-title-link:hover {
 .read-line {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 0.6em;
+  column-gap: 0.85em;
+  row-gap: 0.2em;
   margin: var(--app-spacing-md) 0 0;
+  font-family: var(--app-ui-font);
   font-size: var(--app-font-control);
   color: var(--pico-muted-color);
 }
@@ -1838,20 +1925,23 @@ details.am-why > .am-src {
   }
 }
 
-/* Ссылки на источники [n]: маленький чип, как у внутренней ссылки */
+/* Ссылки на источники [n]: тихий тёплый чип, не рвущий чтение в светлой и тёмной темах */
 .content a.ref {
   display: inline-block;
   margin-left: 0.15em;
-  padding: 0 0.3em;
-  border: 1px solid var(--pico-muted-border-color);
-  border-radius: var(--app-radius-xs);
-  background: var(--pico-code-background-color);
-  font-size: max(0.72em, 11px); /* на шаге xs чип падал до 10.4px */
-  line-height: 1.5;
-  vertical-align: 0.15em;
-  color: var(--pico-primary);
+  padding: 0 0.34em;
+  border: 1px solid var(--app-ref-border);
+  border-radius: 4px;
+  background: var(--app-ref-bg);
+  font-family: var(--app-ui-font);
+  font-size: max(0.72em, 11px);
+  font-weight: 500;
+  line-height: 1.48;
+  vertical-align: 0.14em;
+  color: var(--app-ref-ink);
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color var(--app-transition), border-color var(--app-transition), color var(--app-transition);
 }
 .content a.ref:hover {
   background: var(--pico-primary);

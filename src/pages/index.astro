@@ -3,17 +3,18 @@ import PageFromEntry from '../components/PageFromEntry.astro';
 import ChronologyList from '../components/ChronologyList.astro';
 import NoteList from '../components/NoteList.astro';
 import Arrow from '../components/Arrow.astro';
+import Icon from '../components/Icon.astro';
 import { homeJsonLd } from '../utils/json-ld';
-import { getCollection, render } from 'astro:content';
-import { sortByDateDesc } from '../utils/date';
-import { BASE, sectionTitle } from '../config';
+import { getCollection } from 'astro:content';
+import { sortByDateDesc, plural, readingMinutes } from '../utils/date';
+import { articleSummary } from '../utils/article-summary';
+import { getSeriesCover } from '../utils/covers';
+import { BASE, sectionTitle, topicTone } from '../config';
 import { getAllSeries, isAbout, seriesOf } from '../utils/series';
 
 const pages = (await getCollection('pages')).filter((e) => !e.data.draft);
 const homeEntry = pages.find((e) => e.id === 'main');
 
-// Вводные страницы разделов не входят в список статей и счётчики.
-// Локально можно проверить, как серия из черновиков попадёт в ленту после публикации.
 const includeDrafts = import.meta.env.DEV;
 const articles = await getCollection('blog', (entry) =>
   !isAbout(entry.id) && (!entry.data.draft || (includeDrafts && seriesOf(entry) !== null))
@@ -22,48 +23,116 @@ const posts = sortByDateDesc(articles);
 const series = await getAllSeries({ includeDrafts });
 const seriesTitles = Object.fromEntries(series.map(({ folder, title }) => [folder, title]));
 const courseFolders = new Set(series.filter((item) => item.kind === 'course').map((item) => item.folder));
+
+const mythCount = articles.filter((p) => p.data.myth).length;
 const topSections = [...new Set(articles.map((p) => p.id.split('/')[0]))]
   .map((s) => ({ slug: s, title: sectionTitle(s), count: articles.filter((p) => p.id.startsWith(s + '/')).length }))
   .sort((a, b) => b.count - a.count);
+
+// Выносим свежую серию в карточку-обложку вверху главной, если самая свежая статья — часть серии из 2+ выпусков
+const newest = posts[0];
+const newestSeriesFolder = newest ? seriesOf(newest) : null;
+const heroSeries = newestSeriesFolder
+  ? (series.find((s) => s.folder === newestSeriesFolder && s.parts.length >= 2 && s.kind !== 'course') ?? null)
+  : null;
+const heroCover = heroSeries ? getSeriesCover(heroSeries.folder) : null;
+const heroMinutes = heroSeries ? heroSeries.parts.reduce((sum, p) => sum + readingMinutes(p.body ?? ''), 0) : 0;
+const heroSummary = heroSeries
+  ? (heroSeries.about?.data.summary?.trim() || (heroSeries.about ? articleSummary(heroSeries.about, 160) : ''))
+  : '';
+const heroTopic = heroSeries ? heroSeries.folder.split('/')[0] : 'science';
 
 const recentNotes = sortByDateDesc(
   (await getCollection('notes')).filter((n) => !n.data.draft)
 ).slice(0, 3);
 
-// По десять строк: столько помещается на два экрана телефона, дальше читатель решает сам
 const FEED_PAGE = 10;
 
-let Content: Awaited<ReturnType<typeof render>>['Content'] | null = null;
-let entryData: { data: { title: string; date: Date; summary?: string }; fileLabel: string } | null = null;
-
-if (homeEntry) {
-  const rendered = await render(homeEntry);
-  Content = rendered.Content;
-  entryData = {
-    data: homeEntry.data,
-    fileLabel: 'main.md',
-  };
-}
+const entryData = homeEntry
+  ? {
+      data: homeEntry.data,
+      fileLabel: 'main.md',
+    }
+  : null;
 ---
 
-<PageFromEntry entry={entryData} fallbackTitle="Главная" fallbackH1="Главная" prompt="main &gt;" hideHeader jsonLd={homeJsonLd()}>
-  {Content ? <div class="home-intro"><Content /></div> : <p>Добавь в <code>content/pages/</code> файл <code>main.md</code> с frontmatter: <code>title</code>, <code>date</code>.</p>}
+<PageFromEntry entry={entryData} fallbackTitle="Блог Александра Блинова" fallbackH1="Блог Александра Блинова" prompt="main &gt;" hideHeader jsonLd={homeJsonLd()}>
+  <p class="home-byline">CTO в EORA. Пишу об ИИ, науке, теле и коде с источником у каждого утверждения.</p>
 
-  <section class="home-feed" aria-labelledby="feed-heading" data-page={FEED_PAGE}>
-    <h1 id="feed-heading" class="section-heading">Статьи</h1>
-    {/* Без JS фильтр это ссылки на страницы разделов; с JS тема фильтрует ленту на месте и пишется в адрес */}
-    <ul class="feed-topics" role="list" aria-label="Темы ленты">
-      <li><a href={`${BASE}blog/`} data-filter="all" aria-current="true"><span class="nav-bracket" aria-hidden="true">[</span>все <span class="feed-count">{articles.length}</span><span class="nav-bracket" aria-hidden="true">]</span></a></li>
-      {topSections.map((s) => (
-        <li><a href={`${BASE}blog/${s.slug}/`} data-filter={s.slug}><span class="nav-bracket" aria-hidden="true">[</span>{s.title.toLowerCase()} <span class="feed-count">{s.count}</span><span class="nav-bracket" aria-hidden="true">]</span></a></li>
-      ))}
-    </ul>
+  <section class="home-feed" aria-label="Лента статей" data-page={FEED_PAGE} data-hero-count={heroSeries?.parts.length ?? 0}>
+    {heroSeries ? (
+      <article class="home-hero">
+        {heroCover && (
+          <a class="hero-media" href={`${BASE}blog/${heroSeries.parts[0].id}/`} tabindex="-1" aria-hidden="true">
+            <img src={heroCover} alt="" loading="eager" decoding="async" />
+          </a>
+        )}
+        <div class="hero-body">
+          <div class="hero-meta">
+            <span class:list={['topic-chip', `topic-chip--${topicTone(heroTopic)}`]}>
+              Серия ({heroSeries.parts.length} {plural(heroSeries.parts.length, 'часть', 'части', 'частей')})
+            </span>
+            <span class="hero-time">{heroMinutes} мин</span>
+          </div>
+          <h1 class="hero-title"><a href={`${BASE}blog/${heroSeries.folder}/`}>{heroSeries.title}</a></h1>
+          {heroSummary && <p class="hero-lead">{heroSummary}</p>}
+          <div class="hero-actions">
+            <a class="hero-cta" href={`${BASE}blog/${heroSeries.parts[0].id}/`}>Начать читать <Arrow /></a>
+            <details class="hero-parts-details">
+              <summary class="hero-all-toggle">Все части <span class="hero-chevron" aria-hidden="true"><Icon name="chevron-right" /></span></summary>
+              <ol class="hero-parts-list">
+                {heroSeries.parts.map((part) => (
+                  <li>
+                    <a href={`${BASE}blog/${part.id}/`}>
+                      <span class="hero-part-num">{part.data.part && part.data.part < 10 ? `0${part.data.part}` : part.data.part}</span>
+                      <span>{part.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </div>
+        </div>
+      </article>
+    ) : (
+      <h1 class="section-heading">Статьи</h1>
+    )}
+
+    {/* Без JS чипы ведут на страницы разделов; с JS фильтруют ленту на месте */}
+    <div class="feed-topics-wrap">
+      <ul class="feed-topics" role="list" aria-label="Темы ленты">
+        <li>
+          <a class="topic-chip topic-chip--all" href={`${BASE}blog/`} data-filter="all" aria-current="true">Все ({articles.length})</a>
+        </li>
+        {mythCount > 0 && (
+          <li>
+            <a class="topic-chip topic-chip--myths" href={`${BASE}blog/science/myths/`} data-filter="myths">Мифы ({mythCount})</a>
+          </li>
+        )}
+        {topSections.map((s) => (
+          <li>
+            <a class:list={['topic-chip', `topic-chip--${topicTone(s.slug)}`]} href={`${BASE}blog/${s.slug}/`} data-filter={s.slug}>{s.title} ({s.count})</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
     <p class="feed-status needs-js sr-only" role="status" aria-live="polite"></p>
-    <ChronologyList posts={posts} showDetails showCategory groupSeries limit={FEED_PAGE} seriesTitles={seriesTitles} courseFolders={courseFolders} lead />
+    <ChronologyList
+      posts={posts}
+      showDetails
+      groupSeries
+      limit={FEED_PAGE}
+      seriesTitles={seriesTitles}
+      courseFolders={courseFolders}
+      heroFolder={heroSeries?.folder}
+    />
+
     <p class="feed-more">
       <button type="button" class="feed-more-button needs-js">Показать ещё</button>
       <a href={`${BASE}blog/`} class="post-title-link all-articles-link">Все статьи по датам <Arrow /></a>
-      <a href={`${BASE}txt`} class="post-title-link all-articles-link">Текстовое оглавление</a>
+      <a href={`${BASE}random/`} class="post-title-link all-articles-link">Случайная статья</a>
+      <a href={`${BASE}txt`} class="post-title-link all-articles-link">Текстовая версия</a>
     </p>
   </section>
 
@@ -82,6 +151,8 @@ if (homeEntry) {
   const feed = document.querySelector<HTMLElement>('.home-feed');
   if (feed) {
     const page = Number(feed.dataset.page) || 10;
+    const hero = feed.querySelector<HTMLElement>('.home-hero');
+    const heroCount = Number(feed.dataset.heroCount) || 0;
     const filters = [...feed.querySelectorAll<HTMLAnchorElement>('[data-filter]')];
     const rows = [...feed.querySelectorAll<HTMLLIElement>('.chronology-list > li')];
     const more = feed.querySelector<HTMLButtonElement>('.feed-more-button')!;
@@ -91,31 +162,29 @@ if (homeEntry) {
     let topic = fromUrl && known.has(fromUrl) ? fromUrl : 'all';
     let shown = page;
 
-    const matching = () => rows.filter((row) => topic === 'all' || row.dataset.topic === topic);
-    const nameOf = (a: HTMLAnchorElement) => [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+    const matching = () => rows.filter((row) => {
+      if (topic === 'all') return !row.dataset.heroDup;
+      if (topic === 'myths') return row.dataset.myth === 'true';
+      return row.dataset.topic === topic;
+    });
 
     const render = () => {
       const visible = matching();
+      if (hero) hero.hidden = topic !== 'all';
       rows.forEach((row) => { row.hidden = true; });
       visible.slice(0, shown).forEach((row) => { row.hidden = false; });
-      // Герой ленты — первая видимая строка: после фильтра по теме лидирует свежая статья этой темы
-      rows.forEach((row) => row.classList.remove('chronology-lead'));
-      visible[0]?.classList.add('chronology-lead');
       filters.forEach((a) => (a.dataset.filter === topic ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
       more.hidden = visible.length <= shown;
-      // Считаем статьи, а не строки: свёрнутая серия это одна строка и несколько статей,
-      // и счёт должен сходиться с числом у темы
       const count = (list: HTMLLIElement[]) => list.reduce((sum, row) => sum + (Number(row.dataset.count) || 1), 0);
       const current = filters.find((a) => a.dataset.filter === topic);
-      // На телефоне ряд тем листается вбок: выбранная тема не должна уехать за край. Двигаем только
-      // сам ряд, без scrollIntoView: тот прокручивал и страницу, если лента ниже первого экрана
       const strip = current?.closest('ul');
       if (current && strip && strip.scrollWidth > strip.clientWidth) {
         const left = current.offsetLeft - strip.offsetLeft;
         if (left < strip.scrollLeft || left + current.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = left - 16;
       }
-      const label = topic === 'all' ? 'Все темы' : (current ? nameOf(current) : '');
-      status.textContent = `${label[0]?.toUpperCase() ?? ''}${label.slice(1)}: показано ${count(visible.slice(0, shown))} из ${count(visible)}`;
+      const label = current?.textContent?.trim() ?? 'Все темы';
+      const extra = topic === 'all' ? heroCount : 0;
+      status.textContent = `${label}: показано ${count(visible.slice(0, shown)) + extra} из ${count(visible) + extra}`;
     };
 
     filters.forEach((a) => a.addEventListener('click', (event) => {
@@ -123,7 +192,6 @@ if (homeEntry) {
       event.preventDefault();
       topic = a.dataset.filter ?? 'all';
       shown = page;
-      // Адрес с темой можно отправить: ?topic=science открывает ленту уже отфильтрованной
       const url = new URL(location.href);
       if (topic === 'all') url.searchParams.delete('topic'); else url.searchParams.set('topic', topic);
       history.replaceState(null, '', url);
@@ -134,7 +202,6 @@ if (homeEntry) {
       const before = Math.min(shown, matching().length);
       shown += page;
       render();
-      // Фокус на первую новую строку: с клавиатуры не приходится искать, где кончилось прочитанное
       matching()[before]?.querySelector<HTMLElement>('a, summary')?.focus();
     });
 
@@ -143,32 +210,228 @@ if (homeEntry) {
 </script>
 
 <style>
+  .home-byline {
+    margin: 0 0 var(--app-spacing);
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
   .home-feed {
-    margin-top: var(--app-spacing-xl);
+    margin-top: 0;
   }
 
-  .home-feed .section-heading {
-    margin-bottom: var(--app-spacing-sm);
+  /* Обложка свежей серии: тёплая подложка, спокойная рамка, без теней */
+  .home-hero {
+    margin: 0 0 var(--app-spacing-lg);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--pico-code-background-color);
+    border: 1px solid var(--pico-muted-border-color);
   }
 
-  /* Фильтр тем той же идиомой, что шапка: скобки, текущая тема отмечена скобками в акценте.
-     Без плашек и рамок, чтобы ряд читался как навигация, а не как набор кнопок */
+  .home-hero[hidden] {
+    display: none;
+  }
+
+  .hero-media {
+    display: block;
+    overflow: hidden;
+    border-bottom: 1px solid var(--pico-muted-border-color);
+  }
+
+  .hero-media img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  :global(html[data-theme="dark"]) .hero-media img {
+    filter: brightness(0.92) contrast(1.02);
+  }
+
+  .hero-body {
+    padding: 1.15rem 1.25rem 1.2rem;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .hero-time {
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: var(--app-font-control);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-title {
+    margin: 0 0 0.45rem;
+    font-family: var(--app-article-reading-font);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: var(--pico-contrast);
+  }
+
+  .hero-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hero-title a:hover {
+    color: var(--pico-primary);
+  }
+
+  .hero-lead {
+    margin: 0 0 0.95rem;
+    color: var(--app-teaser-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.94rem;
+    line-height: 1.48;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.15rem;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: var(--app-contrast);
+    /* Берём --app-bg вместо --pico-background-color: внутри <a> Pico сбрасывает фон в transparent */
+    color: var(--app-bg);
+    font-family: var(--app-ui-font);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--app-transition), color var(--app-transition);
+  }
+
+  .hero-cta:hover {
+    background: var(--pico-primary);
+    color: var(--app-primary-inverse);
+  }
+
+  .hero-cta :global(.arrow) {
+    color: inherit;
+  }
+
+  .hero-parts-details {
+    margin: 0;
+    width: auto;
+  }
+
+  .hero-parts-details[open] {
+    flex-basis: 100%;
+  }
+
+  .hero-all-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 40px;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .hero-all-toggle::-webkit-details-marker,
+  .hero-all-toggle::after {
+    display: none;
+  }
+
+  .hero-all-toggle:hover {
+    color: var(--pico-primary);
+  }
+
+  .hero-chevron {
+    display: inline-flex;
+    transition: transform var(--app-transition);
+  }
+
+  .hero-parts-details[open] .hero-chevron {
+    transform: rotate(90deg);
+  }
+
+  .hero-parts-list {
+    margin: 0.6rem 0 0;
+    padding: 0.5rem 0 0;
+    list-style: none;
+    border-top: 1px solid var(--pico-muted-border-color);
+  }
+
+  .hero-parts-list li {
+    margin: 0;
+    list-style: none;
+  }
+
+  .hero-parts-list a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    padding-block: 0.42rem;
+    color: var(--pico-contrast);
+    font-family: var(--app-ui-font);
+    font-size: 0.86rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .hero-parts-list a:hover {
+    color: var(--pico-primary);
+  }
+
+  .hero-part-num {
+    color: var(--pico-primary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  /* Ряд цветных пастельных чипов тем без точек и скобок */
+  .feed-topics-wrap {
+    position: relative;
+    margin: 0 0 0.65rem;
+  }
+
+  .feed-topics-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    background: linear-gradient(to left, var(--pico-background-color), transparent);
+    pointer-events: none;
+  }
+
   .feed-topics {
     display: flex;
-    /* При промежутке в half-rem шесть тем на ширине меры не влезали: 6px уходили
-       в перенос, и «личное» оставалось сиротой. Ряд больше не оборачивается вовсе,
-       но зазор остался сжатым, чтобы на мере он помещался целиком, без скролла */
     flex-wrap: nowrap;
-    column-gap: var(--app-spacing-sm);
-    /* Уже меры ряд листается вбок внутри себя, как на телефоне: следующая тема
-       видна наполовину и приглашает к жесту. Скроллбар спрятан */
+    gap: 0.45rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    margin: 0 0 var(--app-spacing-sm);
-    padding: 0;
-    font-family: var(--font-family);
-    font-size: var(--app-font-sm);
+    margin: 0;
+    padding: 0.15rem 1.75rem 0.25rem 0;
   }
 
   .feed-topics::-webkit-scrollbar {
@@ -179,59 +442,26 @@ if (homeEntry) {
     margin: 0;
     padding: 0;
     list-style: none;
-    /* Без этого темы сжимаются под ширину ряда и текст внутри них переносится */
     flex-shrink: 0;
   }
 
-  /* Колонка обрезает всё, что выступает за её край, и внешняя рамка фокуса у крайних ссылок
-     срезалась. Рамка рисуется внутрь, а отступ в четверть rem не даёт ей лечь на буквы */
-  .feed-topics a,
-  .feed-more .all-articles-link {
-    padding-inline: var(--app-spacing-sm);
+  .feed-topics a.topic-chip {
+    min-height: 36px;
+    padding: 0 0.85rem;
+    font-size: 0.82rem;
   }
 
-  .feed-topics a:focus-visible,
-  .feed-more .all-articles-link:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .feed-topics a {
-    display: inline-flex;
-    align-items: baseline;
-    min-height: var(--app-touch-target);
-    padding-block: 0.6rem;
-    color: var(--pico-muted-color);
-    text-decoration: none;
-  }
-
-  .feed-topics a:hover {
-    color: var(--pico-primary);
-  }
-
-  .feed-topics a[aria-current="true"] {
-    color: var(--pico-color);
-  }
-
-  .feed-topics a[aria-current="true"] .nav-bracket {
-    color: var(--pico-primary);
-  }
-
-  /* Пробел в разметке нужен диктору («научпоп 57»), но во flex он схлопывается: зазор рисует отступ */
-  .feed-count {
-    margin-inline-start: 0.35em;
-    color: var(--pico-muted-color);
-    font-size: var(--app-font-control);
+  .feed-topics a.topic-chip[aria-current="true"] {
+    background: var(--app-contrast);
+    border-color: var(--app-contrast);
+    color: var(--app-bg);
   }
 
   .feed-more {
-    /* Внутри <button> Pico подменяет --pico-color на тёмный цвет кнопки, и текст сливался с фоном.
-       Цвет берётся из своей переменной, объявленной снаружи кнопки */
-    --feed-ink: var(--pico-color);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--app-spacing);
+    gap: 0.6rem 1.25rem;
     margin-top: var(--app-spacing-lg);
   }
 
@@ -239,13 +469,15 @@ if (homeEntry) {
     width: auto;
     min-height: var(--app-touch-target);
     margin: 0;
-    padding-inline: var(--app-spacing);
+    padding-inline: 1.1rem;
     border: 1px solid var(--pico-form-element-border-color);
-    border-radius: var(--app-radius-sm);
+    border-radius: 999px;
     background: transparent;
-    color: var(--feed-ink);
-    font-family: var(--font-family);
+    color: var(--app-contrast);
+    font-family: var(--app-ui-font);
     font-size: var(--app-font-sm);
+    font-weight: 500;
+    box-shadow: none;
   }
 
   .feed-more-button:hover {
@@ -257,27 +489,58 @@ if (homeEntry) {
     display: inline-flex;
     align-items: center;
     min-height: var(--app-touch-target);
+    font-family: var(--app-ui-font);
     font-size: var(--app-font-sm);
   }
 
-  /* На телефоне ряд уходит от края до края экрана: отрицательные поля вытягивают
-     его за колонку, кегль совпадает с мобильной навигацией, чтобы помещалось больше тем */
   @media (max-width: 640px) {
-    .home-feed {
-      margin-top: var(--app-spacing-lg);
+    .home-byline {
+      margin-bottom: 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    .home-hero {
+      margin-bottom: 1.05rem;
+      border-radius: 12px;
+    }
+
+    .hero-body {
+      padding: 0.9rem 1rem 1rem;
+    }
+
+    .hero-title {
+      font-size: 1.45rem;
+    }
+
+    .hero-lead {
+      font-size: 0.88rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .hero-cta,
+    .hero-all-toggle {
+      min-height: var(--app-touch-target);
+    }
+
+    .feed-topics-wrap {
+      margin-inline: calc(-1 * var(--app-page-gutter-start)) calc(-1 * var(--app-page-gutter-end));
+      margin-bottom: 0.35rem;
     }
 
     .feed-topics {
-      column-gap: var(--app-spacing-sm);
-      margin-inline: calc(-1 * var(--app-page-gutter-start)) calc(-1 * var(--app-page-gutter-end));
-      padding-inline: var(--app-page-gutter-start) var(--app-page-gutter-end);
-      font-size: var(--app-font-control);
-      white-space: nowrap;
+      padding-inline: var(--app-page-gutter-start) calc(var(--app-page-gutter-end) + 1.5rem);
+      gap: 0.4rem;
+    }
+
+    .feed-topics a.topic-chip {
+      min-height: 38px;
+      padding: 0 0.78rem;
+      font-size: 0.79rem;
     }
 
     .feed-more {
       margin-top: var(--app-spacing);
-      gap: var(--app-spacing-md) var(--app-spacing);
+      gap: 0.35rem 1rem;
     }
   }
 </style>

@@ -18,6 +18,9 @@ function plainText(markdown: string): string {
     .replace(/\[\^[^\]]+\]/g, '')
     .replace(/[*_~]/g, '')
     .replace(/\s+/g, ' ')
+    // После вырезания чипов источников [N] перед точкой или запятой оставался висячий пробел
+    .replace(/\s+([.,;:!?»)])/g, '$1')
+    .replace(/([«(])\s+/g, '$1')
     .trim();
 }
 
@@ -33,8 +36,22 @@ function firstParagraph(body: string): string {
 
 function shorten(text: string, limit: number): string {
   if (text.length <= limit) return text;
+  const slice = text.slice(0, limit);
+  // Режем по концу предложения в разумном окне, чтобы анонс не обрывался на полуслове
+  let sentenceEnd = -1;
+  for (const m of slice.matchAll(/[.!?](?=\s|$)/g)) {
+    if (m.index !== undefined && m.index >= limit * 0.5) sentenceEnd = m.index + 1;
+  }
+  if (sentenceEnd > 0) return slice.slice(0, sentenceEnd).trimEnd();
   const end = text.lastIndexOf(' ', limit - 1);
   return `${text.slice(0, end > limit * 0.65 ? end : limit).trimEnd()}…`;
+}
+
+export function sourceCount(body?: string): number {
+  if (!body) return 0;
+  const urls = new Set<string>();
+  for (const m of body.matchAll(/<a class="ref"[^>]*\bhref="([^"]+)"/g)) urls.add(m[1]);
+  return urls.size;
 }
 
 export function articleSummary(entry: SummarizableArticle, limit = 180): string {

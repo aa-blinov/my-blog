@@ -5,8 +5,7 @@ import Footer from '../components/Footer.astro';
 import { BASE, SITE } from '../config';
 import '../styles/global.css';
 // Тот же файл, что берёт CSS fontsource: Vite отдаёт один хешированный адрес, предзагрузка не качает шрифт дважды
-import monoLatin from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
-import monoCyrillic from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-cyrillic-wght-normal.woff2?url';
+import onestCyrillic from '@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2?url';
 import literataCyrillic from '@fontsource-variable/literata/files/literata-cyrillic-wght-normal.woff2?url';
 
 interface Props {
@@ -44,19 +43,18 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
 ---
 
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     {viewsOrigin && <link rel="preconnect" href={viewsOrigin} />}
-    <link rel="preload" href={monoCyrillic} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={onestCyrillic} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={literataCyrillic} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href={`${BASE}favicon.svg`} />
     <link rel="apple-touch-icon" href={`${BASE}icons/apple-touch-icon.png`} />
     <link rel="manifest" href={`${BASE}manifest.webmanifest`} />
-    <meta name="theme-color" content="#13171f" />
+    <meta name="theme-color" id="meta-theme-color" content="#fcfbfa" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     {!isNotFound && <link rel="canonical" href={canonical} />}
@@ -90,15 +88,18 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
     <script is:inline>
       (function() {
         document.documentElement.classList.add('js'); // без JS скрываем настройки чтения
-        // Тёмная тема прибита в разметке; из хранилища читаем только то, что меняет вид текста
+
+        // Тема выбирается до первой отрисовки, иначе тёмная тема мигает светлой вспышкой
+        const savedTheme = localStorage.getItem('theme-v2');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        const metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#1a1917' : '#fcfbfa');
 
         // Тот же ключ, что у кнопок в theme.js: иначе страница рисуется в md и перескакивает, когда модуль применит сохранённый размер
         const font = localStorage.getItem('font-size-v2');
         document.documentElement.dataset.font = ['xs', 'sm', 'md', 'lg', 'xl'].includes(font) ? font : 'md';
-
-        // Банка для акцента из настроек чтения: красит ссылки до первой отрисовки; тот же ключ, что в theme.js
-        const flavor = localStorage.getItem('flavor');
-        document.documentElement.dataset.flavor = ['original', 'ultra-white', 'khaos', 'mango', 'vr46', 'ultra-black'].includes(flavor) ? flavor : 'original';
       })();
     </script>
   </head>
