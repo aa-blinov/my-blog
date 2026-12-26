@@ -252,10 +252,17 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   stretched link so the entire row is clickable.
 
 ### Search (`src/pages/search.astro`)
-- Search input includes a `44×44px` clear (`×`) button (`#search-clear`) and
-  hides the duplicate native cancel button.
-- Every search result row uses a stretched link so tapping the title, section,
-  or highlighted excerpt opens the article.
+- Warm rounded `12px` search input (`min-height: 48px`) using
+  `--pico-code-background-color` / `--app-surface-raised`, an inline Heroicons
+  magnifying glass, and a `44×44px` clear (`×`) button (`#search-clear`), with
+  the duplicate native cancel button hidden.
+- Result rows match the home/archive editorial system: pastel topic chip +
+  remaining section trail, Onest semibold headline, clean Literata excerpt
+  (with `[N]` citation chips stripped in `articleText()`), primary-tinted
+  `<mark>` highlights, date, and lazy-loaded square cover thumbnails (`64px`
+  desktop, `56px` mobile).
+- Every search result row uses a stretched link so tapping anywhere on the card
+  opens the article.
 
 ### Article Page (`src/pages/blog/[...path].astro`)
 - Eyebrow combines one top-level pastel `.topic-chip` (or `Мифы`) with

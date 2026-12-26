@@ -2,9 +2,10 @@
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
-import { BASE } from '../config';
+import { BASE, sectionTitle, topicTone } from '../config';
 import { getArticleSections } from '../utils/breadcrumb';
-import { sortByDateDesc } from '../utils/date';
+import { getArticleCover } from '../utils/covers';
+import { formatDate, humanDate, sortByDateDesc } from '../utils/date';
 import { getSeriesTitles, isAbout } from '../utils/series';
 
 const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
@@ -19,24 +20,50 @@ const seriesTitles = await getSeriesTitles();
     <div class="search-field needs-js" role="search" aria-label="Поиск по блогу">
       <label for="site-search-input">Название, тема или фраза из статьи</label>
       <div class="search-input-wrap">
+        <span class="search-icon" aria-hidden="true"><Icon name="magnifying-glass" /></span>
         <input type="search" id="site-search-input" placeholder="Найти статью" autocomplete="off" />
         <button type="button" id="search-clear" class="search-clear" aria-label="Очистить поиск" hidden>
           <Icon name="x-mark" />
         </button>
       </div>
     </div>
-    <p id="search-status" class="search-status needs-js" role="status">
+    <p id="search-status" class="search-status needs-js" role="status" hidden>
       <span id="search-status-text"></span>
       <a id="search-archive-link" href={`${BASE}blog/`} hidden>Открыть архив</a>
     </p>
     <ul id="search-results" class="search-results needs-js" data-index-url={`${BASE}search-index.json`} data-lemmas-url={`${BASE}search-lemmas.json`} aria-label="Результаты поиска" role="list">
       {articles.map((entry) => {
-        const section = getArticleSections(entry.id, seriesTitles).map(({ title }) => title).join(' / ');
+        const sections = getArticleSections(entry.id, seriesTitles);
+        const section = sections.map(({ title }) => title).join(' / ');
+        const topSlug = entry.id.split('/')[0];
+        const chipText = entry.data.myth ? 'Мифы' : (sections[0]?.title ?? sectionTitle(topSlug));
+        const chipTone = entry.data.myth ? 'myths' : topicTone(topSlug);
+        const trail = entry.data.myth ? section : sections.slice(1).map(({ title }) => title).join(' / ');
+        const cover = getArticleCover(entry.id);
         return (
-          <li hidden data-id={entry.id} data-file={`${entry.id}.md`} data-alias={entry.data.section} data-summary={entry.data.summary}>
-            <a class="post-title-link" href={`${BASE}blog/${entry.id}/`}>{entry.data.title}</a>
-            <span class="search-section" hidden={!section}>{section}</span>
-            <p class="search-excerpt" hidden></p>
+          <li
+            hidden
+            class:list={{ 'search-row--has-cover': !!cover }}
+            data-id={entry.id}
+            data-file={`${entry.id}.md`}
+            data-alias={entry.data.section}
+            data-section={section}
+            data-summary={entry.data.summary}
+          >
+            <div class="search-copy">
+              <div class="search-meta">
+                <span class:list={['topic-chip', `topic-chip--${chipTone}`]}>{chipText}</span>
+                {trail && <span class="search-section">{trail}</span>}
+              </div>
+              <a class="post-title-link search-title" href={`${BASE}blog/${entry.id}/`}>{entry.data.title}</a>
+              <p class="search-excerpt" hidden></p>
+              <time class="search-date" datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>
+            </div>
+            {cover && (
+              <span class="search-thumb" aria-hidden="true">
+                <img src={cover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+              </span>
+            )}
           </li>
         );
       })}
@@ -112,14 +139,16 @@ const seriesTitles = await getSeriesTitles();
   if (input && status && statusText && archiveLink && list) {
     const results = [...list.querySelectorAll('li')].map((item) => {
       const titleNode = item.querySelector('a')!;
-      const sectionNode = item.querySelector<HTMLElement>('.search-section')!;
+      const sectionNode = item.querySelector<HTMLElement>('.search-section');
       const title = titleNode.textContent ?? '';
-      const section = sectionNode.textContent ?? '';
+      const section = item.dataset.section ?? '';
+      const trail = sectionNode?.textContent ?? '';
       const summary = item.dataset.summary ?? '';
       return {
-        item, titleNode, sectionNode, title, section, summary,
+        item, titleNode, sectionNode, title, section, trail, summary,
         titleWords: wordsIn(normalize(title)),
         sectionWords: wordsIn(normalize(section)),
+        trailWords: wordsIn(normalize(trail)),
         summaryWords: wordsIn(normalize(summary)),
         excerptNode: item.querySelector<HTMLElement>('.search-excerpt')!,
         id: item.dataset.id ?? '',
@@ -172,10 +201,12 @@ const seriesTitles = await getSeriesTitles();
       sessionStorage.setItem('sidebar-search', input.value);
       if (!query) {
         results.forEach(({ item }) => { item.hidden = true; });
+        status.hidden = true;
         statusText.textContent = '';
         archiveLink.hidden = true;
         return;
       }
+      status.hidden = false;
 
       // Первый проход не ждёт сети: названия, разделы и описания лежат прямо в странице.
       // Полные тексты догоняют вторым проходом, когда индекс доедет
@@ -184,14 +215,16 @@ const seriesTitles = await getSeriesTitles();
       const translit = /[а-яё]/i.test(raw) ? [...raw.toLowerCase()].map((letter) => ruToEn[letter] ?? letter).join('') : '';
       const matches: { item: HTMLLIElement; rank: number; hits: number }[] = [];
       for (const result of results) {
-        const { item, name, alias, title, section, summary, titleWords, sectionWords, summaryWords } = result;
+        const { item, name, alias, title, section, trail, summary, titleWords, sectionWords, trailWords, summaryWords } = result;
         const text = index?.get(result.id);
         const titleMatch = indexAtWordStart(normalize(title), query);
         const sectionMatch = indexAtWordStart(normalize(section), query);
+        const trailMatch = indexAtWordStart(normalize(trail), query);
         const summaryMatch = indexAtWordStart(normalize(summary), query);
         const textMatch = text ? indexAtWordStart(text.normalized, query) : -1;
         const titleTokenMatches = findWordMatches(titleWords, terms);
         const sectionTokenMatches = findWordMatches(sectionWords, terms);
+        const trailTokenMatches = findWordMatches(trailWords, terms);
         const summaryTokenMatches = findWordMatches(summaryWords, terms);
         const textTokenMatches = text ? findWordMatches(text.words, terms) : null;
         const nameMatch = name.includes(query) || alias.includes(query)
@@ -202,8 +235,10 @@ const seriesTitles = await getSeriesTitles();
 
         showMatch(result.titleNode, title, titleMatch, query.length);
         if (titleMatch < 0 && titleTokenMatches) showMatches(result.titleNode, title, titleTokenMatches);
-        showMatch(result.sectionNode, section, sectionMatch, query.length);
-        if (sectionMatch < 0 && sectionTokenMatches) showMatches(result.sectionNode, section, sectionTokenMatches);
+        if (result.sectionNode) {
+          showMatch(result.sectionNode, trail, trailMatch, query.length);
+          if (trailMatch < 0 && trailTokenMatches) showMatches(result.sectionNode, trail, trailTokenMatches);
+        }
 
         if (text && textMatch >= 0) showExcerpt(result.excerptNode, text.text, [{ start: textMatch, end: textMatch + query.length }]);
         else if (text && textTokenMatches) showExcerpt(result.excerptNode, text.text, textTokenMatches);
@@ -252,27 +287,68 @@ const seriesTitles = await getSeriesTitles();
 
   /* Подпись это подсказка к полю, а не текст статьи: размером с мету, и на телефоне в одну строку */
   .search-field label {
-    margin-bottom: var(--app-spacing-sm);
+    display: block;
+    margin: 0 0 0.45rem;
     color: var(--pico-muted-color);
-    font-size: var(--app-font-sm);
+    font-family: var(--app-ui-font);
+    font-size: 0.84rem;
   }
 
   .search-input-wrap {
     position: relative;
-    margin: 0 0 var(--app-spacing-md);
+    margin: 0 0 0.85rem;
   }
 
-  /* Текст поля как у интерфейса, но не мельче 16 px: iOS увеличивает страницу при фокусе на более мелком поле */
+  .search-icon {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    inset-inline-start: 0.85rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    color: var(--pico-muted-color);
+    pointer-events: none;
+  }
+
+  /* Текст поля не мельче 16 px: iOS увеличивает страницу при фокусе на более мелком поле */
   #site-search-input {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     height: auto;
+    min-height: 48px;
     margin: 0;
-    padding-inline-end: 2.85rem;
-    min-height: var(--app-touch-target);
-    border-radius: var(--app-radius-sm);
-    font-size: max(16px, var(--app-font-sm));
+    padding: 0.65rem 2.85rem 0.65rem 2.65rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 12px;
+    background-color: var(--pico-code-background-color);
+    background-image: none;
+    color: var(--pico-contrast);
+    font-family: var(--app-ui-font);
+    font-size: max(16px, 0.96rem);
+    line-height: 1.3;
+    box-shadow: none;
+    transition: border-color var(--app-transition), background-color var(--app-transition);
+  }
+
+  #site-search-input::placeholder {
+    color: var(--pico-muted-color);
+    opacity: 0.85;
+  }
+
+  #site-search-input:focus {
+    border-color: var(--pico-primary);
+    background-color: var(--app-surface-raised);
+    box-shadow: none;
+    outline: none;
+  }
+
+  #site-search-input:focus-visible {
+    border-color: var(--pico-primary);
+    outline: 2px solid color-mix(in srgb, var(--pico-primary) 35%, transparent);
+    outline-offset: 0;
+    box-shadow: none;
   }
 
   #site-search-input::-webkit-search-cancel-button {
@@ -284,7 +360,7 @@ const seriesTitles = await getSeriesTitles();
     position: absolute;
     z-index: 3;
     top: 50%;
-    inset-inline-end: 0;
+    inset-inline-end: 0.15rem;
     transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
@@ -296,11 +372,13 @@ const seriesTitles = await getSeriesTitles();
     margin: 0;
     padding: 0;
     border: 0;
+    border-radius: 8px;
     background: transparent;
     /* Pico внутри <button> подменяет --pico-color на цвет фона */
     color: var(--pico-muted-color);
     box-shadow: none;
     cursor: pointer;
+    transition: color var(--app-transition);
   }
 
   .search-clear[hidden] {
@@ -311,19 +389,21 @@ const seriesTitles = await getSeriesTitles();
     color: var(--pico-primary);
   }
 
-  #site-search-input:focus-visible {
-    /* Колонка обрезает выступающие края, поэтому рамка остаётся внутри поля. */
-    outline-offset: -2px;
+  .search-status {
+    margin: 0 0 0.75rem;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.84rem;
   }
 
-  .search-status {
-    color: var(--pico-muted-color);
-    font-size: var(--app-font-sm);
+  .search-status[hidden] {
+    display: none;
   }
 
   .search-status a {
     margin-left: var(--app-spacing-xs);
-    color: inherit;
+    color: var(--pico-primary);
+    font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -335,78 +415,154 @@ const seriesTitles = await getSeriesTitles();
 
   .search-results li {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     margin: 0;
-    padding: var(--app-spacing-md) 0;
+    padding: 0.95rem 0;
     border-top: 1px solid var(--pico-muted-border-color);
     list-style: none;
+  }
+
+  .search-results li[hidden] {
+    display: none;
+  }
+
+  .search-results li.search-row--has-cover {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    column-gap: 0.9rem;
   }
 
   .search-results li:last-child {
     border-bottom: 1px solid var(--pico-muted-border-color);
   }
 
-  .search-results li > a {
-    position: static;
+  .search-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
   }
 
-  .search-results li > a::after {
+  .search-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.55rem;
+  }
+
+  .search-section {
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .search-results li .search-title {
+    position: static;
+    display: block;
+    padding: 0;
+    color: var(--pico-contrast);
+    font-family: var(--app-ui-font);
+    font-size: 1.04rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: color var(--app-transition);
+  }
+
+  .search-results li .search-title::after {
     content: "";
     position: absolute;
     inset: 0;
   }
 
   @media (hover: hover) {
-    .search-results li:hover > a {
+    .search-results li:hover .search-title {
       color: var(--pico-primary);
-      text-decoration-color: currentColor;
     }
-  }
-
-  .search-section {
-    color: var(--pico-muted-color);
-    font-size: var(--app-font-control);
-  }
-
-  .search-section:not([hidden]) {
-    display: block;
   }
 
   .search-excerpt {
-    margin: var(--app-spacing-sm) 0 0;
-    font-size: var(--app-font-sm);
+    margin: 0;
+    color: var(--app-teaser-color);
+    font-family: var(--app-article-reading-font);
+    font-size: 0.9rem;
+    line-height: 1.48;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     overflow-wrap: anywhere;
   }
 
+  .search-excerpt[hidden] {
+    display: none;
+  }
+
+  .search-date {
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .search-thumb {
+    display: block;
+    width: 64px;
+    height: 64px;
+    margin-top: 0.1rem;
+    border-radius: 9px;
+    overflow: hidden;
+    border: 1px solid var(--pico-muted-border-color);
+    background: var(--pico-code-background-color);
+    flex-shrink: 0;
+  }
+
+  .search-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(html[data-theme="dark"]) .search-thumb img {
+    filter: brightness(0.92) contrast(1.02);
+  }
+
   .search-results :global(mark) {
-    padding: 0;
-    color: inherit;
-    background-color: var(--pico-text-selection-color);
-    font-weight: 700;
-  }
-
-  .search-results a {
-    display: inline-block;
-    padding-block: var(--app-spacing-sm);
-    text-decoration: underline;
-    text-decoration-color: var(--pico-muted-border-color);
-    text-underline-offset: 0.2em;
-  }
-
-  .search-results a:hover {
-    text-decoration-color: currentColor;
-  }
-
-  @media (pointer: coarse) {
-    .search-results a {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--app-touch-target);
-    }
+    padding: 0 0.14em;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--pico-primary) 22%, transparent);
+    color: var(--pico-contrast);
+    font-weight: 600;
   }
 
   @media (max-width: 640px) {
     .search-results li {
-      padding: var(--app-spacing-sm) 0;
+      padding: 0.85rem 0;
+    }
+
+    .search-results li.search-row--has-cover {
+      grid-template-columns: minmax(0, 1fr) 56px;
+      column-gap: 0.75rem;
+    }
+
+    .search-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+    }
+
+    .search-results li .search-title {
+      font-size: 0.98rem;
+    }
+
+    .search-excerpt {
+      font-size: 0.86rem;
+      line-height: 1.44;
     }
   }
 </style>
