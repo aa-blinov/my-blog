@@ -150,12 +150,13 @@ Present now, confirmed by the code:
   and the title in JetBrains Mono on Night with the Original accent, drawn at
   build time; the other pages share one image of the site.
 - The header links to the home page («Александр Блинов»), «Обо мне», the
-  archive, notes (desktop when published), search, the light/dark theme toggle
-  («Тёплая бумага» / «Тёплый вечер», stored in `theme-v2`, defaulting to
-  `prefers-color-scheme`) and an `Aa` popover with the five font sizes
-  (`font-size-v2`). «Случайная» lives in the shared site footer and keeps its
-  animated pour transition on `/random/`. Every theme and font choice is applied
-  inline before the first paint.
+  archive and notes (desktop when published), search, and an `Aa` popover that
+  holds the light/dark theme switcher («Тёплая бумага» / «Тёплый вечер»,
+  stored in `theme-v2`, defaulting to `prefers-color-scheme`), the five font
+  sizes (`font-size-v2`), and on mobile the archive and notes links.
+  «Случайная» lives in the shared site footer and keeps its animated pour
+  transition on `/random/`. Every theme and font choice is applied inline before
+  the first paint.
 - The home page opens with a concise one-line byline, followed by a featured
   hero card when the newest article belongs to a multi-part series (with its
   16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,

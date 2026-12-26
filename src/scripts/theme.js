@@ -50,32 +50,31 @@ import { chartHtml } from '../utils/chart';
   };
 
   // === Тема: светлая («Тёплая бумага») и мягкая тёмная («Тёплый вечер») ===
-  const themeToggle = document.getElementById("theme-toggle");
+  const themeButtons = Array.from(document.querySelectorAll("[data-set-theme]"));
   const metaTheme = document.getElementById("meta-theme-color");
 
   const applyThemeUi = (theme) => {
-    const isDark = theme === "dark";
-    root.dataset.theme = isDark ? "dark" : "light";
+    const normalized = theme === "dark" ? "dark" : "light";
+    const isDark = normalized === "dark";
+    root.dataset.theme = normalized;
     if (metaTheme) metaTheme.setAttribute("content", isDark ? "#1a1917" : "#fcfbfa");
-    if (themeToggle) {
-      const label = isDark ? "Включить светлую тему" : "Включить тёмную тему";
-      themeToggle.setAttribute("aria-pressed", String(isDark));
-      themeToggle.setAttribute("aria-label", label);
-      themeToggle.title = label;
-    }
+    themeButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.setTheme === normalized));
+    });
   };
 
   const savedTheme = localStorage.getItem("theme-v2");
   const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
   applyThemeUi(savedTheme === "light" || savedTheme === "dark" ? savedTheme : (mediaDark.matches ? "dark" : "light"));
 
-  if (themeToggle) {
-    themeToggle.addEventListener("click", () => {
-      const next = root.dataset.theme === "dark" ? "light" : "dark";
+  themeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.setTheme;
+      if (next !== "light" && next !== "dark") return;
       localStorage.setItem("theme-v2", next);
       applyThemeUi(next);
     });
-  }
+  });
 
   mediaDark.addEventListener("change", (event) => {
     if (!localStorage.getItem("theme-v2")) applyThemeUi(event.matches ? "dark" : "light");
