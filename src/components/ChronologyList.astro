@@ -1,7 +1,7 @@
 ---
 import { BASE, sectionPagePath, sectionTitle, topicTone } from '../config';
 import { formatDate, humanDayMonth, readingMinutes, plural } from '../utils/date';
-import { articleSummary, sourceCount } from '../utils/article-summary';
+import { articleSummary } from '../utils/article-summary';
 import { getArticleCover, getSeriesCover } from '../utils/covers';
 import type { BlogEntry } from '../utils/series';
 import Icon from './Icon.astro';
@@ -49,13 +49,9 @@ for (const entry of posts) {
 
 const topicOf = (row: Row) => (row.kind === 'post' ? row.entry.id : row.parts[0].id).split('/')[0];
 
-function readingShort(entry: BlogEntry): string {
-  return `${readingMinutes(entry.body ?? '')} мин`;
-}
-
-function sourceLabel(entry: BlogEntry): string {
-  const count = sourceCount(entry.body);
-  return count > 0 ? `${count} ист.` : '';
+function readingLabel(entry: BlogEntry): string {
+  const minutes = readingMinutes(entry.body ?? '');
+  return `${minutes} ${plural(minutes, 'минута', 'минуты', 'минут')}`;
 }
 
 function chipLabel(entry: BlogEntry): string {
@@ -95,7 +91,6 @@ let visibleIndex = 0;
 
       if (row.kind === 'post') {
         const cover = showDetails ? getArticleCover(row.entry.id) : null;
-        const sources = showDetails ? sourceLabel(row.entry) : '';
         return (
           <li
             class:list={{ 'feed-row': showDetails, 'feed-row--has-cover': !!cover }}
@@ -110,13 +105,12 @@ let visibleIndex = 0;
                   <span class="feed-copy">
                     <span class="feed-meta">
                       <span class:list={['topic-chip', `topic-chip--${chipTone(row.entry)}`]}>{chipLabel(row.entry)}</span>
-                      <span class="feed-meta-text">{readingShort(row.entry)}</span>
-                      {sources && <span class="feed-meta-text">{sources}</span>}
-                      <time class="feed-date" datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
+                      <span class="feed-meta-text">{readingLabel(row.entry)}</span>
                     </span>
                     <span class="chronology-title">{row.entry.data.title}</span>
                     {seriesLabel(row.entry) && <span class="feed-series">{seriesLabel(row.entry)}</span>}
                     {articleSummary(row.entry, 150) && <span class="chronology-summary">{articleSummary(row.entry, 150)}</span>}
+                    <time class="feed-date" datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -151,9 +145,9 @@ let visibleIndex = 0;
                   <span class="feed-copy">
                     <span class="feed-meta">
                       <span class:list={['topic-chip', `topic-chip--${topicTone(topicOf(row))}`]}>Курс ({row.parts.length})</span>
-                      <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
                     </span>
                     <span class="chronology-title">{seriesTitles[row.folder]}</span>
+                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -190,12 +184,12 @@ let visibleIndex = 0;
                       <span class:list={['topic-chip', `topic-chip--${topicTone(topicOf(row))}`]}>
                         Серия ({row.parts.length} {plural(row.parts.length, 'часть', 'части', 'частей')})
                       </span>
-                      <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
                     </span>
                     <span class="chronology-group-head">
                       <span class="chronology-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
                       <span class="chronology-title">{seriesTitles[row.folder]}</span>
                     </span>
+                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -308,6 +302,11 @@ let visibleIndex = 0;
     font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .feed-copy > .feed-date {
+    margin-top: 0.1rem;
+    font-family: var(--app-ui-font);
   }
 
   .feed-series {

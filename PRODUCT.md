@@ -167,11 +167,11 @@ Present now, confirmed by the code:
   it sits a horizontally scrollable row of pastel topic filter chips without
   colored dots and with counts in parentheses (`Все (N)`, `Мифы (M)`,
   `Научпоп (...)`, etc.), filtering the feed in place (`?topic=myths`,
-  `?topic=science`). Feed rows show a pastel topic chip, reading time, unique
-  source count, date (spaced cleanly with no `·`/`*`/`~` separators), a bold
-  sans-serif headline, a clean two-line summary (with punctuation cleaned after
-  stripping ref chips), and an optional rounded square cover thumbnail on the
-  right. The archive at `/blog/` opens with an
+  `?topic=science`). Feed rows show a pastel topic chip and full reading time
+  (e.g., `3 минуты`, no source count) at the top, a bold sans-serif headline,
+  a clean two-line summary (with punctuation cleaned after stripping ref
+  chips), the date below the summary, and an optional rounded square cover
+  thumbnail on the right. The archive at `/blog/` opens with an
   activity histogram: one bar per month from the first publication to the
   current one, empty months included, with the count in the shared tooltip and
   a caption of totals; it is a picture of the chronology, not a control. It then groups
@@ -200,9 +200,11 @@ Present now, confirmed by the code:
 - Code blocks with a copy button, Mermaid diagrams with a toggle back to the
   source, a sitemap.
 - The shared footer links to `/txt`, a plain-text index for `curl` and terminal
-  readers. A TXT link under each published article's title opens its text
-  version at `/blog/<path>.txt`. The index lists all published articles by
-  date and links to their text versions, the about page and published notes.
+  readers. Every published article exposes its plain-text version at
+  `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the
+  document head (no visible `TXT` link inside the article header's metadata
+  line). The index lists all published articles by date and links to their text
+  versions, the about page and published notes.
   Text versions
   preserve the written content, code and source links and link back to the
   index and the web page with its interactive features.
@@ -219,7 +221,8 @@ Present now, confirmed by the code:
   the name and the intro. In the series contents, consecutive parts with
   the same optional `partGroup` sit under that heading. The chapter order
   and links still follow `part`. Under the heading of a part, the line names
-  the series and "part N of M" with clean spacing (no tilde separator); after
+  the series and "part N of M" separated by a short hyphen `-` (no tilde
+  separator); after
   the text, links to the previous and the next part with their titles. The
   folder page lists the parts in chapter order, and so does the parent page
   when the series is its direct subfolder. A page further up shows the series

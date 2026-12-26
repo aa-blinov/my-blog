@@ -186,7 +186,8 @@ Counts sit in parentheses: `Все (289)`, `Мифы (32)`, `Научпоп (180
   - Reset `margin: 0` on custom `[role="group"]` rows because Pico adds
     `margin-bottom: var(--pico-spacing)` to them.
 - **Dot-free metadata**: no `·`, `*`, or `~` separators anywhere in UI
-  metadata; separate items with flex gaps, commas, or slashes.
+  metadata; article, series, and section metadata rows separate items with
+  short hyphens (`-`).
 
 ## Editorial Cover Identity
 
@@ -234,16 +235,19 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 
 ### Home Feed (`src/components/ChronologyList.astro`)
 - Horizontally scrollable row of pastel `.topic-chip` filters without dots.
-- Feed rows separate chip, reading time, source count, and date cleanly with
-  flex spacing; bold Onest title, clean two-line Literata summary, optional
-  rounded square cover thumbnail on the right.
+- Feed rows show the pastel topic chip and full reading time (`3 минуты`, no
+  source count) at the top, bold Onest title, clean two-line Literata summary,
+  date below the summary, and optional rounded square cover thumbnail on the
+  right.
 - Bottom controls: `Показать ещё` button and `Все статьи по датам →` link.
 
 ### Article Page (`src/pages/blog/[...path].astro`)
 - Eyebrow combines one top-level pastel `.topic-chip` (or `Мифы`) with
   remaining slash-separated breadcrumb trail (`articleSections.slice(1)`).
-- Literata `h1`, optional summary, series nav, dot-free `read-line` (date,
-  reading time, unique source count, `TXT` link, aggregate view count), wide
+- Literata `h1`, optional summary, series nav (`-`-separated), `read-line`
+  (date, reading time, and aggregate view count separated by `-`; no source
+  count and no visible `TXT` link — `<link rel="alternate" type="text/plain">`
+  stays in `<head>` and `/txt` in the footer), wide
   `16:9` cover when present, collapsed TOC (`6+` `h2` headings), prose with
   `[N]` source chips, interactive blocks where configured, reading-progress
   line (`2px`), and related articles.
