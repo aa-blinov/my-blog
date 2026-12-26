@@ -9,21 +9,24 @@ interface Props {
 
 const { showViews } = Astro.props;
 const year = new Date().getFullYear();
-// Ссылки на ленту появляются вместе с первой заметкой, как и пин в дереве
+// Ссылки на ленту появляются вместе с первой заметкой
 const hasNotes = (await getCollection('notes')).some((n) => !n.data.draft);
 ---
 <footer class="site-footer">
   <small>
-    <span class="footer-line">{year} © {SITE.author}</span>
     <span class="footer-line">
       <a href={SITE.github} target="_blank" rel="noopener noreferrer me" aria-label="GitHub, откроется в новой вкладке">GitHub</a>
       <a href={SITE.telegram} target="_blank" rel="noopener noreferrer me" aria-label="Telegram, откроется в новой вкладке">Telegram</a>
       <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer me" aria-label="LinkedIn, откроется в новой вкладке">LinkedIn</a>
-      {hasNotes && <a href={`${BASE}notes/`}>Заметки</a>}
-      <a href={`${BASE}random/`}>Случайная статья</a>
-      <a href={`${BASE}rss.xml`}>RSS статей</a>
-      {hasNotes && <a href={`${BASE}notes.xml`}>RSS заметок</a>}
     </span>
+    <span class="footer-line footer-utils">
+      {hasNotes && <a href={`${BASE}notes/`}>Заметки</a>}
+      <a href={`${BASE}random/`}>Случайная</a>
+      <a href={`${BASE}rss.xml`}>RSS</a>
+      {hasNotes && <a href={`${BASE}notes.xml`}>RSS заметок</a>}
+      <a href={`${BASE}txt`}>TXT</a>
+    </span>
+    <span class="footer-line footer-copy">{year} © {SITE.author}</span>
   </small>
   {showViews && <SiteViews />}
 </footer>

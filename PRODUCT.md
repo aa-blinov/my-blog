@@ -153,9 +153,9 @@ Present now, confirmed by the code:
   archive, notes (desktop when published), search, the light/dark theme toggle
   («Тёплая бумага» / «Тёплый вечер», stored in `theme-v2`, defaulting to
   `prefers-color-scheme`) and an `Aa` popover with the five font sizes
-  (`font-size-v2`). «Случайная статья» lives in the home feed footer and the
-  shared site footer and keeps its animated pour transition on `/random/`.
-  Every theme and font choice is applied inline before the first paint.
+  (`font-size-v2`). «Случайная» lives in the shared site footer and keeps its
+  animated pour transition on `/random/`. Every theme and font choice is applied
+  inline before the first paint.
 - The home page opens with a concise one-line byline, followed by a featured
   hero card when the newest article belongs to a multi-part series (with its
   16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
@@ -195,7 +195,7 @@ Present now, confirmed by the code:
   in the shared footer rather than repeating after every article.
 - Code blocks with a copy button, Mermaid diagrams with a toggle back to the
   source, a sitemap.
-- The home feed links to `/txt`, a plain-text index for `curl` and terminal
+- The shared footer links to `/txt`, a plain-text index for `curl` and terminal
   readers. A TXT link under each published article's title opens its text
   version at `/blog/<path>.txt`. The index lists all published articles by
   date and links to their text versions, the about page and published notes.
