@@ -1,0 +1,1391 @@
+{
+  "article": "src/content/blog/dev/why-passwords-are-never-stored-and-how-salted-hashes-work.md",
+  "revision": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему сайты не хранят пароль в открытом виде, и как соль с медленными хешами мешают его угадать после утечки?",
+  "answer": "Сервис хранит односторонний отпечаток пароля (хеш) с уникальной случайной солью, чтобы сломать радужные таблицы и скрыть совпадения между аккаунтами. Чтобы замедлить прямой перебор, используют медленные и требовательные к памяти алгоритмы вроде bcrypt, scrypt и Argon2id, а сверху добавляют правила длины, проверку по спискам утечек и лимит попыток входа.",
+  "form": "Объяснительная цепочка с наращиванием защиты (хеш -> радужная таблица -> соль -> медленный и memory-hard хеш -> границы защиты)",
+  "opening": "бытовая сцена",
+  "ending": "вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп бытовой сценой сброса пароля, прямой ответ про односторонний хеш с солью и сравнение с кофемолкой",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 120,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Одинаковые хеши, радужные таблицы Хеллмана и Экслина, уникальная открытая соль и переход от 12 бит Unix к 128 битам",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "target_words": 245,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему быстрые хеши устаревают: адаптивная цена bcrypt (1999) и требование к памяти в scrypt (RFC 7914, 2016)",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "target_words": 175,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Argon2id (RFC 9106, 2021), практический порядок выбора OWASP, обновление хеша при входе и отдельный «перец»",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17"
+      ],
+      "target_words": 175,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Границы защиты по OWASP и NIST SP 800-63B (август 2025) и финальный вопрос",
+      "claim_ids": [
+        "C18",
+        "C19"
+      ],
+      "target_words": 140,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Salt (cryptography) — Wikipedia (Unix passwd, Morris & Thompson 1979)",
+      "url": "https://en.wikipedia.org/wiki/Salt_(cryptography)",
+      "locator": "Sections: History / Unix, Benefits, Common mistakes",
+      "status": "verified",
+      "snapshot": "sources/source-01.html",
+      "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "72853efebb2749a2f083900fe5ca28337d9c5e176eb6d2980d688e8ea188be46",
+      "downloaded_at": "2026-12-27T11:18:41Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:41Z"
+    },
+    {
+      "id": 2,
+      "title": "Rainbow table — Wikipedia (Philippe Oechslin 2003)",
+      "url": "https://en.wikipedia.org/wiki/Rainbow_table",
+      "locator": "Sections: Background, Precomputed hash chains, Rainbow tables, Defense against rainbow tables",
+      "status": "verified",
+      "snapshot": "sources/source-02.html",
+      "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "73fe5b9f219970a82b0e8ebf256c16c5d28b3a1b7f66f8762ca8e8b0556875b6",
+      "downloaded_at": "2026-12-27T11:18:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:42Z"
+    },
+    {
+      "id": 3,
+      "title": "Provos & Mazières (1999) — A Future-Adaptable Password Scheme (USENIX ATC '99)",
+      "url": "https://www.usenix.org/legacy/events/usenix99/provos/provos.pdf",
+      "locator": "Abstract, Eksblowfish, bcrypt, cost factor",
+      "status": "verified",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "c21c5aaea24532b89767e8182c8549adae1daef292e29cd577516f9101d762c2",
+      "downloaded_at": "2026-12-27T11:18:42Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:42Z"
+    },
+    {
+      "id": 4,
+      "title": "RFC 7914 — The scrypt Password-Based Key Derivation Function (Percival & Josefsson, 2016)",
+      "url": "https://datatracker.ietf.org/doc/html/rfc7914",
+      "locator": "Abstract, Section 1 (Introduction), Section 2 (Parameters), Section 6 (scrypt Algorithm)",
+      "status": "verified",
+      "snapshot": "sources/source-04.html",
+      "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "aa2bad4dc4f8696de299faabb6633e8d17bde0786d8bd392d180c6a134121186",
+      "downloaded_at": "2026-12-27T11:18:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:42Z"
+    },
+    {
+      "id": 5,
+      "title": "RFC 9106 — Argon2 Memory-Hard Function for Password Hashing (Biryukov et al., 2021)",
+      "url": "https://datatracker.ietf.org/doc/html/rfc9106",
+      "locator": "Abstract, Section 1 (Introduction, PHC 2015), Section 3 (Argon2d/2i/2id), Section 4 (Parameter Choice)",
+      "status": "verified",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "144dc262f74e29aabb69901cf369f36b316122ad8d3a168c91d97e0a3657c81f",
+      "downloaded_at": "2026-12-27T11:18:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:42Z"
+    },
+    {
+      "id": 6,
+      "title": "OWASP Password Storage Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "locator": "Password Hashing Algorithms (Argon2id, scrypt, bcrypt, PBKDF2), Salting, Peppering, Work Factors",
+      "status": "verified",
+      "snapshot": "sources/source-06.html",
+      "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "95650ff70d0ea3ae09a4318f59d688d3c0de294376a8b7521983031c807e7fdf",
+      "downloaded_at": "2026-12-27T11:18:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:42Z"
+    },
+    {
+      "id": 7,
+      "title": "NIST SP 800-63B-4 — Digital Identity Guidelines: Authentication and Authenticator Management",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "locator": "Section 3.1.1 / Memorized Secret Verifiers (salt length, memory-hard hashing, additional verifier secret)",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "e6d3672bb39c8782ef9c3ac487eee694f7d4ac3d8d0f2eabdd0a1e26939df615",
+      "downloaded_at": "2026-12-27T11:18:43Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:18:43Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Сервис хранит криптографический хеш пароля вместе с уникальной случайной солью.",
+      "article_span": "Дело в том, что сервис хранит отпечаток пароля, называемый криптографическим хешем, вместе со случайной строкой, которую называют солью[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Typically, a unique salt is randomly generated for each password.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "is then stored with the salt in a database.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "2db6e4dbd9674dc29a641b205414ead9c9f46dc32d7a4bee420e67654e5f03e8",
+        "evidence": "686b093c5d5981449da1c783d8900c01806958fc9aa384298d0b33139cb9e1f6",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "При входе система заново хеширует введённый пароль и сверяет результат; ввод украденного хеша не даёт войти.",
+      "article_span": "Хеш работает в одну сторону: при входе программа заново пропускает введённый пароль через ту же формулу и сверяет результат с записью в базе[2]. Если ввести туда сам украденный хеш, система переработает его повторно и откажет в доступе[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When a user enters a password for authentication, a hash is computed for it and then compared to the stored hash for that user. Authentication fails if the two hashes do not match; moreover, authentication would equally fail if a hashed value were entered as a password, since the authentication system would hash it a second time.",
+          "locator": "Background, paragraph 2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "9cc95a89f80ee00d8770fd1e18cd2282448f55cfb06d0b197ad2ab04181e4788",
+        "evidence": "4c71a79d67480033d291d56316a45220aae26b5d4b4dcab0dae3c707f2fb3334",
+        "sources": {
+          "2": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Без соли одинаковые пароли дают одинаковые хеши, раскрывая совпадения между аккаунтами.",
+      "article_span": "Одинаковые пароли всегда превращаются в одинаковые строки, поэтому при краже базы сразу видно, у каких аккаунтов совпадают секреты[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Without a salt, this password would be stored as the same hash string in the password file. This would disclose the fact that the two accounts have the same password, allowing anyone who knows one of the account's passwords to access the other account.",
+          "locator": "Benefits, paragraph 4",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "76f273fa101a4cfc752cb04738e73296646ffcb83615407d5f47bddbf5d26f94",
+        "evidence": "2f534f640956e19c8bcf74b1a4af069fd0d78dba4007605edb6d0ad3f40f59a0",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Мартин Хеллман в 1980 году предложил компромисс времени и памяти, а Филипп Экслин в 2003 году развил его в радужные таблицы.",
+      "article_span": "в 1980 году Мартин Хеллман описал идею компромисса между памятью и временем вычислений, а в 2003 году Филипп Экслин развил её в радужные таблицы[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "they use less computer processing time and more storage than a\nbrute-force attack\nwhich calculates a hash on every attempt, but more processing time and less storage than a simple table that stores the hash of every possible password.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Rainbow tables were invented by Philippe Oechslin",
+          "locator": "Lead, paragraph 3",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "an earlier, simpler algorithm by\nMartin Hellman",
+          "locator": "Lead, paragraph 3",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Oechslin, P. (2003).\n\"Making a Faster Cryptanalytic Time-Memory Trade-Off\"",
+          "locator": "Notes [1]",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Hellman, M. (1980).\n\"A cryptanalytic time-memory trade-off\"",
+          "locator": "Notes [2]",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1980",
+          "unit": "год",
+          "context": "работа Мартина Хеллмана о компромиссе времени и памяти"
+        },
+        {
+          "value": "2003",
+          "unit": "год",
+          "context": "публикация Филиппа Экслина о радужных таблицах"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "8a47a22010e14744eea1fec9e1c36581b004ff6abbc76f1e332c9ee855b1bc5b",
+        "evidence": "cc0062e6f8732c9625fdee93f2a38e12b54183f21655f36967a4bcdc84bbdbb5",
+        "sources": {
+          "2": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Радужная таблица хранит начало и конец каждой цепочки, применяет разные функции свёртки по столбцам и экономит место.",
+      "article_span": "В такой таблице чередование хеша и функции свёртки (которая переводит отпечаток обратно в строку, похожую на пароль) строит длинную цепочку, а на диске сохраняют только её начало и конец. Разные шаги свёртки на каждой позиции не дают цепочкам сливаться в одну[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "store\nonly\nthe first and last password in each chain",
+          "locator": "Precomputed hash chains, paragraph 2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Rainbow tables are much bigger and use a different reduction function in each column.",
+          "locator": "Etymology, paragraph 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Hash chains are a technique for decreasing this space requirement.",
+          "locator": "Precomputed hash chains, paragraph 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "ce782e1f26cd6d0894c7cd3ca18982c9bb0b938e968eb85d984e66f43778524c",
+        "evidence": "a9aa7704db3720e6c45894c950f1c6e333971ffb5c4f024fb439f45730361df0",
+        "sources": {
+          "2": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Соль генерируют случайной для каждого пароля, склеивают с ним и хранят рядом с хешем открыто без шифрования.",
+      "article_span": "Когда человек задаёт пароль, сервер генерирует уникальную случайную строку и склеивает её с паролем перед хешированием, а затем сохраняет соль рядом с итоговым хешем[1]. Прятать соль бессмысленно: она лежит в базе открыто, потому что её роль совсем другая[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Typically, a unique salt is randomly generated for each password.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "a salt is generated and\nconcatenated\nwith each password",
+          "locator": "Example, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "is then stored with the salt in a database.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "The salt does not need to be encrypted, because knowing the salt would not help the attacker.",
+          "locator": "Lead, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "f44871c1b88c560bf16b494465d9a7faf3a651e4552581512314e71f2cdcd910",
+        "evidence": "f025181ca48adc05fed958c7c75275310d91c412de0e48ae0644f2dfb91c6213",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Уникальная соль скрывает совпадение паролей и не даёт одной попыткой взломать несколько записей, тогда как общая соль обесценивает защиту.",
+      "article_span": "Две записи с одинаковым паролем получают разные отпечатки, и один удачный подбор больше не вскрывает соседние аккаунты[1]. Главное не использовать одну общую соль для всей базы, иначе злоумышленник соберёт единственную таблицу под неё и обнулит защиту[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "By salting the passwords with two random characters, even if two accounts use the same password, no one can discover this just by reading hashes.",
+          "locator": "Benefits, paragraph 4",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "This prevents any one attempt from cracking multiple passwords, given that salt re-use is avoided.",
+          "locator": "Benefits, paragraph 1",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 1,
+          "quote": "Using the same salt for all passwords is dangerous because a precomputed table which simply accounts for the salt will render the salt useless.",
+          "locator": "Common mistakes / Salt re-use",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "528b05c8f19391136c5fee324f087ce34dbe55242357d0fd10d8b029ed3e531c",
+        "evidence": "579ba99bf7211fc70bc84ba989bddedebdbe1c38b9b0fd9bf5a35f7c932e1734",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В раннем Unix (Моррис и Томпсон, 1979) пароли ограничивались восемью знаками, а 12-битная соль давала 4096 значений.",
+      "article_span": "В ранних версиях Unix, историю которых Роберт Моррис и Кен Томпсон описали в статье 1979 года[3], пароли ограничивались восемью знаками, а соль занимала 12 бит и давала 4096 возможных вариантов[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2,
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Early Unix implementations limited passwords to eight characters and used a 12-bit salt, which allowed for 4,096 possible salt values.",
+          "locator": "Unix implementations / 1970s–1980s",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 2,
+          "quote": "For older\nUnix passwords\nwhich used a 12-bit salt this would require 4096 tables, a significant increase in cost for the attacker, but not impractical with terabyte hard drives.",
+          "locator": "Defense against rainbow tables, paragraph 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 3,
+          "quote": "Robert Morris and Ken Thompson. Password Secu-\n     rity: A Case History. Communications of the ACM,\n     22(11):594{597, November 1979",
+          "locator": "References [9]",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1979",
+          "unit": "год",
+          "context": "публикация статьи Морриса и Томпсона о паролях Unix"
+        },
+        {
+          "value": "12",
+          "unit": "бит",
+          "context": "длина соли в раннем Unix"
+        },
+        {
+          "value": "4096",
+          "unit": "вариантов",
+          "context": "число возможных значений 12-битной соли"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "2242180112dfc880aba32c08fd39a4edb7231a8b951a66bdbff41ed7ab9edc7f",
+        "evidence": "56aafc27d544cc5c9f1fa445c859a6194cedf1c5c3aaf22ab19771352053711f",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c",
+          "2": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9",
+          "3": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В 1970-х 12-битной соли хватало, но позже 4096 таблиц стали посильными; сейчас обычно рекомендуют от 128 бит (16 байт), делая пересчёт таблиц делом миллиардов лет.",
+      "article_span": "Для 1970-х годов этого хватало, но позже 4096 заранее посчитанных таблиц перестали быть фантастикой на терабайтных дисках[2]. Обычно советуют минимум 128 бит, то есть 16 байт случайных данных на каждый пароль[1]. Даже при скорости миллион таблиц в секунду на пересчёт всех вариантов ушли бы миллиарды лет[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This was an appropriate balance for 1970s computational and storage costs.",
+          "locator": "Unix implementations / 1970s–1980s",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 2,
+          "quote": "For older\nUnix passwords\nwhich used a 12-bit salt this would require 4096 tables, a significant increase in cost for the attacker, but not impractical with terabyte hard drives.",
+          "locator": "Defense against rainbow tables, paragraph 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        },
+        {
+          "source_id": 1,
+          "quote": "16 bytes (128 bits) or more is generally sufficient to provide a large enough space of possible values, minimizing the risk of collisions (i.e., two different passwords ending up with the same salt).",
+          "locator": "Common mistakes / Salt length",
+          "snapshot": "sources/source-01.html",
+          "sha256": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c"
+        },
+        {
+          "source_id": 2,
+          "quote": "Even if the attacker could generate a million tables per second, they would still need billions of years to generate tables for all possible salts.",
+          "locator": "Defense against rainbow tables, paragraph 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1970",
+          "unit": "годы",
+          "context": "эпоха 12-битной соли Unix"
+        },
+        {
+          "value": "4096",
+          "unit": "таблиц",
+          "context": "число таблиц для 12-битной соли"
+        },
+        {
+          "value": "128",
+          "unit": "бит",
+          "context": "современный ориентир длины соли"
+        },
+        {
+          "value": "16",
+          "unit": "байт",
+          "context": "эквивалент 128 бит"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "ac18d5a695544471d471d8bce9e5c6159fde97329851ba9aee95a569da66d971",
+        "evidence": "061afc0473e1d51f7d24fd3fe4caffca19b2be0af4de7fd703320ff527d6a440",
+        "sources": {
+          "1": "decdc5c74b70a2fc4e70c0d21c2c3b26f2d6850f52fb7089284aed703ea6428c",
+          "2": "c5922a35668cd14b3f45abd389095f925c01dbf2139474b28067679314b6fac9"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В 1999 году Провос и Мазьер указали, что длина и случайность пользовательских паролей не растут со временем, тогда как железо ускоряется.",
+      "article_span": "Ещё в 1999 году Нильс Провос и Дэвид Мазьер описали неприятный перекос: длина и случайность человеческих паролей со временем не меняются, зато компьютеры стремительно ускоряются[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Unfortunately, the length and ran-            ample of failure to adapt, is the UNIX password\ndomness of user-chosen passwords remain xed",
+          "locator": "Introduction",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        },
+        {
+          "source_id": 3,
+          "quote": "cost|eksblow sh, a block         At the time of deployment in 1976, crypt could hash\ncipher with a purposefully expensive key schedule",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        },
+        {
+          "source_id": 3,
+          "quote": "1999 USENIX Annual Technical Conference",
+          "locator": "Title page",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1999",
+          "unit": "год",
+          "context": "публикация статьи о bcrypt"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "76b09a04310db2cbd896e5735b924a088351cbb305ae7ef229c4d875df46edff",
+        "evidence": "1ba587514ea22c20295c8742ac78982ad90039219b14ae36215066c4503d2caf",
+        "sources": {
+          "3": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В 1976 году crypt считал меньше 4 паролей в секунду, а спустя 20 лет рабочая станция выполняла более 200 тысяч операций в секунду.",
+      "article_span": "При появлении в 1976 году стандартный алгоритм crypt считал меньше 4 паролей в секунду, а более чем через 20 лет быстрая рабочая станция с сильно оптимизированной программой выполняла уже более 200 тысяч операций в секунду[3].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "time of deployment in 1976, crypt could hash\ncipher with a purposefully expensive key schedule,       fewer than 4 passwords per second.",
+          "locator": "Section 3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        },
+        {
+          "source_id": 3,
+          "quote": "20 years later, a fast workstation with heavily opti-\n1 Introduction                                           mized software can perform over 200,000",
+          "locator": "Section 3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1976",
+          "unit": "год",
+          "context": "внедрение Unix crypt"
+        },
+        {
+          "value": "4",
+          "unit": "пароля/с",
+          "context": "скорость crypt в 1976 году"
+        },
+        {
+          "value": "20",
+          "unit": "лет",
+          "context": "прошедшее время до оценки 1999 года"
+        },
+        {
+          "value": "200",
+          "unit": "тысяч операций/с",
+          "context": "скорость оптимизированного crypt на рабочей станции"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "1ff21a43327860f615138e9e3399abc2651b131609ad380c9e88ba0ded320862",
+        "evidence": "d8722bac9cacf3ccb413d93c231cd0db888ef583812ddec1c530f54ba5d039d2",
+        "sources": {
+          "3": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "bcrypt использует 128-битную соль, настраиваемую стоимость и 64 раза шифрует строку OrpheanBeholderScryDoubt.",
+      "article_span": "Провос и Мазьер предложили схему bcrypt с 128-битной солью и настраиваемой ценой расчёта, чтобы сервер мог постепенно замедлять проверку вслед за ростом мощности процессоров[3]. Любопытная деталь: внутри bcrypt 64 раза подряд шифрует фиксированную строку OrpheanBeholderScryDoubt[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The salt is a 128-bit value",
+          "locator": "Section 5",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        },
+        {
+          "source_id": 3,
+          "quote": "192-bit value \\OrpheanBeholderScry-\nAfter calling InitState to ll a new key schedule with     Doubt\" is encrypted 64 times",
+          "locator": "Section 5",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        },
+        {
+          "source_id": 3,
+          "quote": "cost|eksblow sh, a block         At the time of deployment in 1976, crypt could hash\ncipher with a purposefully expensive key schedule",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "128",
+          "unit": "бит",
+          "context": "длина соли в bcrypt"
+        },
+        {
+          "value": "64",
+          "unit": "раза",
+          "context": "число раундов шифрования константы в bcrypt"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "89d2b377c672538f43b1d42c0d8a41b894a3130a95626f8cd07c2dd557975516",
+        "evidence": "596a13570d057a1e93b65745706f7dedb5513cb777348b7f83ed65ca7bfa79a6",
+        "sources": {
+          "3": "648f307f2bf357786cba06fe633081a3d2960c4982369f5acae43a2d2ac8f58b"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Спецификация RFC 7914 (2016) показала, что из-за роста параллелизма цена аппаратного перебора падает каждый год даже при росте числа итераций.",
+      "article_span": "Спецификация RFC 7914, опубликованная в 2016 году, объяснила слабость чисто вычислительного замедления: микросхемы ускоряются и одновременно позволяют запускать больше параллельных копий за те же деньги[4]. Даже если регулярно повышать число итераций и удерживать время входа постоянным, цена перебора на специализированном оборудовании падает каждый год[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Request for Comments: 7914",
+          "locator": "Header, page 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "August 2016",
+          "locator": "Header, page 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "As\n   semiconductor technology develops, circuits do not merely become\n   faster; they also become smaller, allowing for a larger amount of\n   parallelism at the same cost.",
+          "locator": "Section 1 (Introduction), page 3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "Consequently, with existing key derivation algorithms, even when the\n   iteration count is increased so that the time taken to verify a\n   password remains constant, the cost of finding a password by using a\n   brute-force attack implemented in hardware drops each year.",
+          "locator": "Section 1 (Introduction), page 3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7914",
+          "unit": "номер RFC",
+          "context": "спецификация scrypt"
+        },
+        {
+          "value": "2016",
+          "unit": "год",
+          "context": "публикация RFC 7914"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "b841183800dbf6d628450cf0d2a6c7b57db4fb6e64bf8c816777812bb9a0f28d",
+        "evidence": "e9bd2eae7248ebc3e1286be10e315eee54b05f506b56763a261e0d110a108f3e",
+        "sources": {
+          "4": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Алгоритм scrypt Колина Персиваля опирается на memory-hard вычисления, снижая преимущество заказных параллельных схем.",
+      "article_span": "Описанный в документе алгоритм scrypt Колина Персиваля опирается на тяжёлую работу с оперативной памятью, снижая выгоду от заказных параллельных схем[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "This document specifies the password-based key derivation function\n   scrypt.",
+          "locator": "Abstract, page 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "It is based on memory-hard functions, which offer added\n   protection against attacks using custom hardware.",
+          "locator": "Abstract, page 1",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "The scrypt function aims to reduce the advantage that attackers can\n   gain by using custom-designed parallel circuits for breaking\n   password-based key derivation functions.",
+          "locator": "Section 1 (Introduction), page 3",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        },
+        {
+          "source_id": 4,
+          "quote": "Colin Percival",
+          "locator": "Authors' Addresses, page 16",
+          "snapshot": "sources/source-04.html",
+          "sha256": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "002a1a079832cce6b39e14de04643fc0e17d4577ce265d6031f71d0100f49b54",
+        "evidence": "8fa343e3c4afafce7e2fd307e6d58cff09c0862849715377fa663bdbe7957138",
+        "sources": {
+          "4": "12b5b0aa957b265b0c880e0bc238c20f4ea325e802900445fb002133b22288fa"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "RFC 9106 (2021) описывает Argon2 с основным гибридным вариантом Argon2id, рекомендует соль 16 байт и даёт вариант 64 МиБ для систем с ограниченной памятью.",
+      "article_span": "Следующим шагом стал Argon2, который Алекс Бирюков, Даниэль Дину, Дмитрий Ховратович и Симон Юсефссон описали в документе RFC 9106 в 2021 году[5]. Из трёх его версий главной стала Argon2id[5]. В первой половине первого прохода по памяти она обращается к данным независимо от пароля, защищаясь от атак по побочным каналам (когда секрет вычисляют по косвенным признакам вроде времени работы или порядка обращения к памяти), а затем переходит к зависимому режиму и удорожает перебор за счёт памяти[5]. Для паролей документ рекомендует соль на 16 байт, а при скромном запасе ресурсов приводит вариант с 64 мебибайтами памяти[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "RFC:\n9106\nCategory:\nInformational\nPublished:\nSeptember 2021",
+          "locator": "Header, page 1",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Alex Biryukov",
+          "locator": "Authors' Addresses",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Daniel Dinu",
+          "locator": "Authors' Addresses",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Dmitry Khovratovich",
+          "locator": "Authors' Addresses",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Simon Josefsson",
+          "locator": "Authors' Addresses",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Argon2 has one primary variant, Argon2id, and two supplementary variants, Argon2d and\n      Argon2i.",
+          "locator": "Section 1 (Introduction)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "Argon2id works as Argon2i for the first half of the first pass over the\nmemory and as Argon2d for the rest, thus providing both side-channel attack protection and \n brute-force cost savings due to time-memory trade-offs.",
+          "locator": "Section 1 (Introduction)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "16 bytes is\nRECOMMENDED\nfor\n   password hashing.  The salt\nSHOULD\nbe unique for each password.",
+          "locator": "Section 3.1 (Argon2 Inputs and Outputs)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        },
+        {
+          "source_id": 5,
+          "quote": "If much less memory is available, a uniformly safe option is Argon2id with t=3 iterations, p=4 lanes, m=2^(16) \n   (64 MiB of RAM), 128-bit salt, and 256-bit tag size.",
+          "locator": "Section 4 (Parameter Choice)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия в названии",
+          "context": "алгоритм Argon2 и вариант Argon2id"
+        },
+        {
+          "value": "9106",
+          "unit": "номер RFC",
+          "context": "спецификация Argon2"
+        },
+        {
+          "value": "2021",
+          "unit": "год",
+          "context": "публикация RFC 9106"
+        },
+        {
+          "value": "16",
+          "unit": "байт",
+          "context": "рекомендуемая длина соли в RFC 9106"
+        },
+        {
+          "value": "64",
+          "unit": "МиБ",
+          "context": "вариант памяти для ограниченных систем"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "3808a717e02be0d0823062713802bf80cf5dfcbfa2211563d55c44d9ee2084e5",
+        "evidence": "141bc5dc3ca431513ee6f2a99ac09d951aafa101e958e3cbc6259146cfbd01ea",
+        "sources": {
+          "5": "c83c84849b3e625d67294e99730d813dcbbe87d96e05c013ad6eea06153abef1"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "OWASP советует Argon2id (победитель конкурса 2015 года) с расчётом меньше секунды, scrypt как запасной вариант и bcrypt только для старых систем с лимитом 72 байта.",
+      "article_span": "На практике ориентируются на справочник OWASP[6]. Для новых систем там советуют победителя конкурса 2015 года Argon2id, подбирая нагрузку так, чтобы один расчёт занимал меньше секунды[6]. Запасным вариантом служит scrypt, а bcrypt оставляют старым проектам с ограничением длины пароля в 72 байта[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Argon2\nwas the winner of the 2015\nPassword Hashing Competition\n. Out of the three Argon2 versions, use the  Argon2id variant since it provides a balanced approach to resisting both side-channel and GPU-based attacks.",
+          "locator": "Password Hashing Algorithms / Argon2id",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "As a general rule, calculating a hash should take less than one second.",
+          "locator": "Using Work Factors",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "While\nArgon2id\nshould be the best choice for password hashing,\nscrypt\nshould be used when the former is not available.",
+          "locator": "Password Hashing Algorithms / scrypt",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "For legacy systems using\nbcrypt\n, use a work factor of 10 or more and with a password limit of 72 bytes.",
+          "locator": "Introduction, recommendations summary",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "bcrypt has a maximum input length of 72 bytes\nfor most implementations\n, so you should enforce a maximum password length of 72 bytes",
+          "locator": "Password Hashing Algorithms / Input Limits of bcrypt",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2015",
+          "unit": "год",
+          "context": "победа Argon2 в Password Hashing Competition"
+        },
+        {
+          "value": "2",
+          "unit": "версия в названии",
+          "context": "рекомендуемый вариант Argon2id"
+        },
+        {
+          "value": "72",
+          "unit": "байта",
+          "context": "лимит длины пароля для большинства реализаций bcrypt"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "584fd296ebd47e9e52734ac7d1f99478159efaf746876a99f2b70fa7c9143339",
+        "evidence": "6d84379dd2026724ea687ca5538cc073df9501f77ea3473e93b9acc2409136b8",
+        "sources": {
+          "6": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "OWASP отвергает быстрые хеши (MD5, SHA-1) и обратимое шифрование, советует пересчитывать хеш при следующем входе и упоминает отдельный «перец».",
+      "article_span": "Быстрые хеши вроде MD5 и SHA-1 для паролей не годятся, как и обратимое шифрование, позволяющее вернуть исходный текст[6]. Обновлять старые параметры удобно незаметно: когда человек снова входит в аккаунт, сервер пересчитывает хеш по более строгому правилу[6]. Поверх этого иногда добавляют «перец»: общий секретный ключ, хранимый отдельно от самой базы[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "This means that they should be slow (unlike algorithms such as MD5 and SHA-1, which were designed to be fast), and you can change how slow they are by changing the work factor.",
+          "locator": "Password Hashing Algorithms",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "Since\nencryption is a two-way function\n, attackers can retrieve the original plaintext from the encrypted data.",
+          "locator": "Background / Hashing vs Encryption",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "The most common approach to upgrading the work factor is to wait until the user next authenticates, then re-hash their password with the new work factor.",
+          "locator": "Upgrading the Work Factor",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "Unlike a password salt, the pepper should not be public and\nshould not be stored along with the generated hash\n. The pepper should be stored separately from the password database.",
+          "locator": "Methods for Enhancing Password Storage / Peppering",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "версия в названии",
+          "context": "быстрый алгоритм MD5"
+        },
+        {
+          "value": "1",
+          "unit": "версия в названии",
+          "context": "быстрый алгоритм SHA-1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "7565c099d986c6b26dd4bc2e9c9c7e46ff356ee0c7ba2052c20cb95fca78924b",
+        "evidence": "7ee2d750ace02931c747c11a7fbf12eaec393793ad265956adce212769ba6d45",
+        "sources": {
+          "6": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "При выборе слабого пароля из утечек злоумышленник после кражи базы перебирает списки кандидатов на видеокартах и арендованных облачных серверах.",
+      "article_span": "Если человек выбрал популярное слово из прошлых утечек, злоумышленник после кражи базы прогонит готовые списки кандидатов на быстрых видеокартах и арендованных серверах[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Lists of passwords obtained from other compromised sites",
+          "locator": "Background / When Password Hashes Can Be Cracked",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "While the number of permutations can be enormous, with high speed hardware (such as GPUs) and cloud services with many servers for rent, the cost to an attacker is relatively small to do successful password cracking, especially when best practices for hashing are not followed.",
+          "locator": "Background / When Password Hashes Can Be Cracked",
+          "snapshot": "sources/source-06.html",
+          "sha256": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "8eea3814d3bd9d66d3e4c1a2245b39f7bb8b346fbcca1465da5f0643a80dad8d",
+        "evidence": "6cefb4ecce501b7a0720474c0a998f3f41976b44729416787886b029125746d2",
+        "sources": {
+          "6": "006fed2b106358c3277f415efadff1612b414c510a7aea81d9d6c92b4a89cb3b"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "NIST SP 800-63B (август 2025) требует соль >=32 бит, советует отдельный секретный ключ (лучше в HSM), длину >=15 символов без MFA (>=8 с MFA), проверку по блоклисту и лимит <=100 попыток онлайн.",
+      "article_span": "Руководство NIST SP 800-63B в редакции августа 2025 года требует минимум 32 бита соли и советует добавлять секретный ключ, спрятанный вне базы, лучше в аппаратном модуле безопасности[7]. Пароли без второго фактора по этому документу должны быть длиной минимум 15 символов, а со вторым фактором допускаются от восьми символов[7]. Новые комбинации стандарт обязывает сверять со списком известных слабых и скомпрометированных значений, а онлайн-перебор сдерживать лимитом не выше 100 неудачных попыток подряд с отключением этого способа входа[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "NIST Special Publication 800-63B",
+          "locator": "Document header",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "Tue, 26 Aug 2025",
+          "locator": "Document header timestamp",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "The salt\nSHALL\nbe at least 32 bits in length and chosen to minimize salt value collisions among stored hashes",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "In addition, verifiers\nSHOULD\nperform an additional iteration of a keyed hashing or encryption operation using a secret key known only to the verifier.",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "The secret key value\nSHALL\nbe stored separately from the hashed passwords. It\nSHOULD\nbe stored and used within a hardware-protected area, such as a hardware security module or trusted execution environment (TEE), such as a trusted platform module (TPM).",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "Verifiers and CSPs\nSHALL\nrequire passwords that are used as a single-factor authentication mechanism to be a minimum of 15 characters in length.",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "minimum of eight characters in length.",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "When processing a request to establish or change a password, verifiers\nSHALL\ncompare the prospective secret against a blocklist that contains known commonly used, expected, or compromised passwords.",
+          "locator": "Section 3.1.1.2 (Password Verifiers)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        },
+        {
+          "source_id": 7,
+          "quote": "the verifier\nSHALL\nlimit consecutive failed authentication attempts using a specific authenticator on a single subscriber account to no more than 100 by disabling that authenticator.",
+          "locator": "Section 3.2.2 (Rate Limiting / Throttling)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "800",
+          "unit": "номер стандарта",
+          "context": "NIST SP 800-63B"
+        },
+        {
+          "value": "63",
+          "unit": "номер стандарта",
+          "context": "NIST SP 800-63B"
+        },
+        {
+          "value": "2025",
+          "unit": "год",
+          "context": "дата редакции NIST SP 800-63B"
+        },
+        {
+          "value": "32",
+          "unit": "бита",
+          "context": "минимальная длина соли"
+        },
+        {
+          "value": "15",
+          "unit": "символов",
+          "context": "минимальная длина пароля без второго фактора"
+        },
+        {
+          "value": "100",
+          "unit": "попыток",
+          "context": "предел подряд идущих неудачных попыток входа"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T12:41:43Z",
+      "hashes": {
+        "article": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3",
+        "claim": "caf9d618a37d1c0cf279e65f91c30abce87eb88609b36f9051c67014a6217770",
+        "evidence": "e691789cc09db6f7195eb9996d6e5e637c39338f5f6cf752a5eaf8061638ca69",
+        "sources": {
+          "7": "492fd9ad387d5090d9a280406daf8b4e40b1a01f74022747d7acf7bd7ed0bdb4"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.17,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T13:03:36Z",
+      "revision": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "revision": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T12:46:36Z",
+      "revision": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "825365d30936d3731fd0b26394ed86b7ee9fd9b5c3b14e5dbd5f8997e4c228e3"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "meta": {
+    "slug": "dev/why-passwords-are-never-stored-and-how-salted-hashes-work",
+    "title": "Почему сайты не хранят пароли и зачем к ним подмешивают соль",
+    "date": "2026-12-27T11:30:00Z",
+    "audience": "Любопытный читатель без подготовки (не только разработчики)",
+    "question": "Почему сайты не хранят пароль в открытом виде, и как соль с медленными хешами мешают его угадать после утечки?",
+    "answer": "Сервис хранит односторонний отпечаток пароля (хеш) с уникальной случайной солью, чтобы сломать радужные таблицы и скрыть совпадения между аккаунтами. Чтобы замедлить прямой перебор, используют медленные и требовательные к памяти алгоритмы вроде bcrypt, scrypt и Argon2id, а сверху добавляют правила длины, проверку по спискам утечек и лимит попыток входа.",
+    "form": "Объяснительная цепочка с наращиванием защиты (хеш -> радужная таблица -> соль -> медленный и memory-hard хеш -> границы защиты)",
+    "opening": "бытовая сцена",
+    "ending": "вопрос",
+    "word_count_approx": 855,
+    "ending_question_words": 15,
+    "sources_used": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "cover_metaphor": "Архитектурная кофемолка-трансформатор без текста: терракотовый ключ и шалфейная солонка с кристаллами падают в бирюзовую воронку, проходят через лабиринт перегородок и ячеек памяти внутри корпуса с ручным воротом и выходят внизу плоским шестигранным жетоном хеша на охряном поддоне.",
+    "cover_note": "Использована каноническая палитра scripts/svg_cover_check.py (#F7F4EC, #F0ECE0, #EAE3D2, #D6CEBC, #2B3542, #88B8BE/#B7D4D8/#5A8E96, #C96A4A/#DF9A82/#9E4B31, #E2B86B/#EED29A/#C39543, #78A27A/#A7C4A8/#537C55) — сдвинутые hex из сообщения не прошли бы off-palette проверку CI. 80 примитивов (55-85), 33 <path>, безопасная зона x:[284,676] y:[92,442].",
+    "notes_for_reviewer": [
+      "В source-03.pdf.txt встречаются артефакты TeX-лигатур ('xed', 'cost|eksblow sh', '\\\\OrpheanBeholderScryDoubt\"', '594{597') — в evidence[].quote сохранены дословно под publish_gate.py.",
+      "В source-01.html.txt при конвертации HTML в текст вокруг ссылок вставляются пробелы перед знаками препинания; выбранные цитаты обходят эти места.",
+      "В source-06.html.txt 'SHA-256' содержит неразрывный дефис U+2011; вместо него использован чистый ASCII-фрагмент про MD5 и SHA-1.",
+      "Все claim.status оставлены как pending_review, hashes и checks.* — для заполнения родительским скриптом после прогона lint/humanizer/check-links/pack-cover."
+    ]
+  }
+}
