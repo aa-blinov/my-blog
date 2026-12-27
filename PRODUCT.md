@@ -146,16 +146,18 @@ Present now, confirmed by the code:
   the opening of its text cut at 160 characters; a section takes its intro, or
   names its three newest articles when it has none. The general line of the
   site is left for the home page and the archive.
-  Every article also carries its own preview image, 1200×630: the section line
-  and the title in JetBrains Mono on Night with the Original accent, drawn at
-  build time; the other pages share one image of the site.
+  Every article also carries its own preview image, 1200×630: the dot-free
+  `[Б]` citation-bracket mark, `blinov.monster`, the section line, and the title
+  in JetBrains Mono on warm editorial paper (`#f7f4ec` / `#2b3542` / `#c96a4a`),
+  drawn at build time; the other pages share one image of the site.
 - Every published article and series carries a convention-based `960×540`
   editorial cover under `public/covers/<slug>.svg` (primary standardized SVG
   prompt) or legacy `.webp` (documented in `docs/visual-identity.md` and
   validated/packed via `scripts/pack-cover.py`).
   The home feed crops covers to rounded `1:1` squares; hero cards and
   article/series headers display them wide (`16:9`).
-- The header links to the home page («Александр Блинов»), «Обо мне», the
+- The header links to the home page via the dot-free `[Б]` monogram (matching
+  `public/favicon.svg` and the PWA icons), «Обо мне», the
   archive and notes (desktop when published), search, and an `Aa` popover that
   holds the light/dark theme switcher («Тёплая бумага» / «Тёплый вечер»,
   stored in `theme-v2`, defaulting to `prefers-color-scheme`), the five font
@@ -164,7 +166,8 @@ Present now, confirmed by the code:
   page one-tap access to the archive on mobile) and keeps its animated pour
   transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
   theme and font choice is applied inline before the first paint.
-- The home page opens with a concise one-line byline, followed by a featured
+- The home page opens with a concise one-line byline naming the author and role
+  («Александр Блинов, CTO в EORA…»), followed by a featured
   hero card when the newest article belongs to a multi-part series (with its
   16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
   a primary «Начать читать» CTA to part 1, and an expandable parts list). Below

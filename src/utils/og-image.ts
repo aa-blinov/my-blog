@@ -20,11 +20,20 @@ const H = 630;
 const PAD = 80;
 const ADVANCE = 0.6; // ширина знака JetBrains Mono в долях кегля
 
-// Цвета Night из DESIGN.md: фон, заголовок, приглушённый текст и акцент Original
-const BG = '#13171f';
-const INK = '#f0f1f3';
-const MUTED = '#7b8495';
-const ACCENT = '#95d600';
+// Тёплая журнальная палитра из docs/visual-identity.md и DESIGN.md: бумага, чернила, приглушённый текст и терракотовый акцент
+const BG = '#f7f4ec';
+const INK = '#2b3542';
+const MUTED = '#6b6860';
+const ACCENT = '#c96a4a';
+const BORDER = '#d6cebc';
+
+const MARK = `
+  <rect width="64" height="64" rx="14" fill="${BG}"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="${BORDER}" stroke-width="1.6"/>
+  <path d="M16.5 14.5 H10.5 V49.5 H16.5" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47.5 14.5 H53.5 V49.5 H47.5" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill-rule="evenodd" d="M22 17.5 H41.2 V22.8 H27.8 V29.2 H33.6 C39.4 29.2 42.6 32.4 42.6 37.8 C42.6 43.2 39.2 46.5 33.2 46.5 H22 Z M27.8 34 V41.6 H32.6 C35.6 41.6 37.1 40.2 37.1 37.8 C37.1 35.4 35.6 34 32.6 34 Z" fill="${INK}"/>
+`;
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -63,8 +72,9 @@ export function renderOgImage({ title, section }: { title: string; section?: str
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="${W}" height="${H}" fill="${BG}"/>
-  <text x="${PAD}" y="${PAD + 24}" font-family="JetBrains Mono" font-size="30" fill="${ACCENT}">[<tspan fill="${INK}">blinov.monster</tspan>]</text>
-  ${sectionLine ? `<text x="${PAD}" y="${PAD + 80}" font-family="JetBrains Mono" font-size="26" fill="${MUTED}">${escape(sectionLine)}</text>` : ''}
+  <g transform="translate(${PAD}, 66) scale(0.75)">${MARK}</g>
+  <text x="${PAD + 64}" y="${PAD + 20}" font-family="JetBrains Mono" font-weight="700" font-size="30" fill="${INK}">blinov.monster</text>
+  ${sectionLine ? `<text x="${PAD}" y="${PAD + 86}" font-family="JetBrains Mono" font-size="26" fill="${MUTED}">${escape(sectionLine)}</text>` : ''}
   ${lines.map((l, i) => `<text x="${PAD}" y="${titleTop + i * lineHeight + size}" font-family="JetBrains Mono" font-weight="700" font-size="${size}" fill="${INK}">${escape(l)}</text>`).join('\n  ')}
   <text x="${PAD}" y="${H - PAD + 6}" font-family="JetBrains Mono" font-size="26" fill="${MUTED}">Александр Блинов</text>
   <rect x="0" y="${H - 10}" width="${W}" height="10" fill="${ACCENT}"/>
