@@ -1,0 +1,1107 @@
+{
+  "article": "src/content/blog/dev/why-unix-time-will-overflow-in-2038.md",
+  "revision": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему 19 января 2038 года часть старых компьютеров решит, что наступил 1901 год?",
+  "answer": "Знаковый 32-битный счётчик секунд от 1 января 1970 года упирается в потолок 2038-01-19 03:14:07 UTC и при переполнении откатывается к минимальному отрицательному значению, которое соответствует 13 декабря 1901 года (20:45:52 UTC); современные 64-битные ОС и обновлённые 32-битные дистрибутивы уже перешли на 64-битный time_t, но ограничение остаётся в старых бинарниках, прошивках, файловых структурах и 32-битных форматах данных.",
+  "form": "under-the-hood",
+  "opening": "Дата-опыт",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп через дату-опыт (19 января 2038 года, 03:14:07 UTC) и прямой ответ про 32-битный счётчик и откат к 1901 году",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 70,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Под капотом: знаковый счётчик от эпохи 1970-01-01, бытовая аналогия, EOVERFLOW на 64-битном ядре и почему смена ширины time_t ломает ABI",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "target_words": 120,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Три реальных шага перехода: OpenBSD 5.5 (2014), glibc 2.34 (2021) и переход t64 в Debian (февраль 2024)",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "target_words": 130,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему проблема остаётся в 2026+: старые бинарные форматы (TZif v1 vs v2+), 128-байтные inode ext4 и два дополнительных бита до 2446 года",
+      "claim_ids": [
+        "C15",
+        "C16"
+      ],
+      "target_words": 120,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Прямой вывод: где риск реально живёт (встраиваемые системы, старые бинарники и структуры на диске), плюс проверяемая граница с беззнаковым 32-битным временем до 2106 года",
+      "claim_ids": [
+        "C18"
+      ],
+      "target_words": 80,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "RFC 9636: The Time Zone Information Format (TZif)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9636.txt",
+      "locator": "Раздел 3 (version 1 32-bit transition times: 1901-12-13 20:45:52 through 2038-01-19 03:14:07 UT; version 2+ 64-bit data block)",
+      "snapshot": "sources/source-01.txt",
+      "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+      "text_snapshot": "sources/source-01.txt.txt",
+      "text_sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+      "downloaded_at": "2026-12-27T03:35:52+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "article-reviewer",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 2,
+      "title": "time(2): Linux manual page",
+      "url": "https://man7.org/linux/man-pages/man2/time.2.html",
+      "locator": "Разделы DESCRIPTION, ERRORS (EOVERFLOW) и NOTES/BUGS (Epoch 1970-01-01, 2038-01-19 03:14:08 UTC, 32-bit time_t ABI)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "399fa9a5b31dd63dd641ddadfc89b33348876fdcec404ff0b149e53d429f505e",
+      "downloaded_at": "2026-12-27T03:35:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-reviewer",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 3,
+      "title": "OpenBSD 5.5 Release Notes",
+      "url": "https://www.openbsd.org/55.html",
+      "locator": "Секция о переходе на 64-bit time_t на всех архитектурах (2014), аудит дерева исходников, ABI-несовместимость и беззнаковые 32-битные поля до 2106 года",
+      "snapshot": "sources/source-03.html",
+      "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "5795880f92c622ff8071cb85a029ca9fee34e9fc0524b463321918c598302d2e",
+      "downloaded_at": "2026-12-27T03:35:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-reviewer",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 4,
+      "title": "GNU C Library (glibc) 2.34 release announcement",
+      "url": "https://sourceware.org/pipermail/libc-announce/2021/000032.html",
+      "locator": "Анонс glibc 2.34 от 2 августа 2021 года: поддержка 64-битного time_t на 32-битных архитектурах (_TIME_BITS=64, _FILE_OFFSET_BITS=64, ядро Linux)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "dd3d8355c64825681e2fbbfa7757f7f560fa760e7e5024ed6d903614d3837611",
+      "downloaded_at": "2026-12-27T03:35:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-reviewer",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 5,
+      "title": "Linux Kernel Newbies: Linux 5.6 (Year 2038 fixes on 32-bit architectures)",
+      "url": "https://kernelnewbies.org/Linux_5.6",
+      "locator": "Year 2038 problem section",
+      "status": "verified",
+      "checked_by": "article-reviewer",
+      "checked_at": "2026-12-27",
+      "snapshot": "sources/source-05.html",
+      "sha256": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78",
+      "downloaded_at": "2026-12-27T03:35:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "90716bae6c9dc8642bde563db5a5d5127cc4f5003046d4e4c6a8fe7a1d17cf64"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "32-битные знаковые метки времени ограничены диапазоном с 13 декабря 1901 года 20:45:52 по 19 января 2038 года 03:14:07 UT.",
+      "article_span": "Старый сервер отсчитывает 19 января 2038 года, 03:14:07 по всемирному времени. Проходит ещё секунда, знаковый 32-битный счётчик упирается в потолок, а внизу шкала начинается с 13 декабря 1901 года, 20:45:52[1].",
+      "kind": "number",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "These 32-bit values are limited to representing time changes from 1901-12-13 20:45:52 through 2038-01-19 03:14:07 UT"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19",
+          "unit": "день (январь 2038)"
+        },
+        {
+          "value": "2038",
+          "unit": "год"
+        },
+        {
+          "value": "03",
+          "unit": "час"
+        },
+        {
+          "value": "14",
+          "unit": "минута"
+        },
+        {
+          "value": "07",
+          "unit": "секунда"
+        },
+        {
+          "value": "32",
+          "unit": "бит"
+        },
+        {
+          "value": "13",
+          "unit": "день (декабрь 1901)"
+        },
+        {
+          "value": "1901",
+          "unit": "год"
+        },
+        {
+          "value": "20",
+          "unit": "час"
+        },
+        {
+          "value": "45",
+          "unit": "минута"
+        },
+        {
+          "value": "52",
+          "unit": "секунда"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "c7e99b6a4d61b95dd43a4ac25413e75e36aab0e6ecb510b8153b802a5444e167",
+        "evidence": "f04fd9fc0e697c747b8bb950419b1f2a029c3361e5b8c32ea1d2528c1ca8b2a4",
+        "sources": {
+          "1": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Функция time() возвращает число секунд с начала эпохи 1970-01-01 00:00:00 UTC.",
+      "article_span": "Функция `time()` в UNIX-системах отмеряет целые секунды с начала эпохи, 1 января 1970 года 00:00:00 UTC (всемирное координированное время)[2].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "time () returns the time as the number of seconds since the Epoch, 1970-01-01 00:00:00 +0000 (UTC)."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "день (январь 1970)"
+        },
+        {
+          "value": "1970",
+          "unit": "год"
+        },
+        {
+          "value": "00",
+          "unit": "час/минута/секунда"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "447398803dc46f4a4400a590e521df4123de0d8b52a6fa038abbb8b93598832b",
+        "evidence": "624a397b2b0c7f8c8349caac0983308573cd4f35fca72ce2a2958d3631b93391",
+        "sources": {
+          "2": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Знаковое 32-битное число хранится в дополнительном коде, начинается с -2147483648 и упирается в январь 2038 года.",
+      "article_span": "Знаковое 32-битное число делит свой диапазон пополам на секунды до и после 1970 года: оно стартует с минус 2147483648 и упирается в верхний предел в январе 2038-го[1].",
+      "kind": "number",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "These 32-bit values are limited to representing time changes from 1901-12-13 20:45:52 through 2038-01-19 03:14:07 UT"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "Signed integer values MUST be represented using two's complement."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "trans time[0] | -2147483648 |"
+        },
+        {
+          "source_id": 1,
+          "quote": "1970-01-01",
+          "locator": "RFC 9636",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "бит"
+        },
+        {
+          "value": "2147483648",
+          "unit": "секунда (отрицательная граница)"
+        },
+        {
+          "value": "2038",
+          "unit": "год"
+        },
+        {
+          "value": "1970",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "fc5049908cee5fee0851e05e4665c4b15c6038987bece51ea83588531f798e73",
+        "evidence": "5d21ebf51969ddc50c3a1d8474ae345e1890c813ec34df528cc9c01a3d89d6df",
+        "sources": {
+          "1": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Формула POSIX.1 учитывает високосные годы, но игнорирует високосные секунды ради согласованной интерпретации меток.",
+      "article_span": "Считать так договорились условно: стандарт POSIX.1 учитывает високосные годы, но пропускает високосные секунды, чтобы разные системы читали метки одинаково[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "POSIX.1 defines seconds since the Epoch using a formula that approximates the number of seconds between a specified time and the Epoch."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "This formula takes account of the facts that all years that are evenly divisible by 4 are leap years, but years that are evenly divisible by 100 are not leap years unless they are also evenly divisible by 400, in which case they are leap years."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "Linux systems normally follow the POSIX requirement that this value ignore leap seconds, so that conforming systems interpret it consistently"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "версия стандарта POSIX.1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "3d976991abf32f7e34708e333b117c18c82310b4dcf1bae31e7ede2f44919e67",
+        "evidence": "e3f7c8a74202031b4202bb8851a2cff351fc287292ddfbbee87796e17493d7ee",
+        "sources": {
+          "2": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Возвращаемое при ошибке значение ((time_t) -1) неотличимо от корректной даты за несколько секунд до эпохи, поэтому обёртка в библиотеке C не выставляет errno.",
+      "article_span": "У функции `time()` есть тихая ловушка: при сбое системный вызов возвращает минус 1, но то же значение обозначает корректное время за одну секунду до начала эпохи, поэтому обёртка в библиотеке C вообще не выставляет код ошибки[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "On error, ((time_t) -1) is returned, and errno is set to indicate the error."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "Error returns from this system call are indistinguishable from successful reports that the time is a few seconds before the Epoch, so the C library wrapper function never sets errno as a result of this call."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "код возврата при ошибке (-1)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "0cd8b4ec6a3389bac622b1074a3300de4c368d8dc0e025b5e4c90d9f136d3da9",
+        "evidence": "c01ff3b95ab880a8a30887e935f2247c201d6fdd33bd5a12fa828ca45c006df3",
+        "sources": {
+          "2": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Исполняемый файл с 32-битным time_t на 64-битном ядре Linux с 2038-01-19 03:14:08 UTC может получить ошибку EOVERFLOW.",
+      "article_span": "Старая программа с 32-битным типом хранения времени `time_t` на 64-битном ядре Linux в 03:14:08 UTC 19 января 2038 года или позже может получить ошибку переполнения `EOVERFLOW`[2].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "EOVERFLOW The time cannot be represented as a time_t value. This can happen if an executable with 32-bit time_t is run on a 64-bit kernel when the time is 2038-01-19 03:14:08 UTC or later."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "бит"
+        },
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "03",
+          "unit": "час"
+        },
+        {
+          "value": "14",
+          "unit": "минута"
+        },
+        {
+          "value": "08",
+          "unit": "секунда"
+        },
+        {
+          "value": "19",
+          "unit": "день (январь 2038)"
+        },
+        {
+          "value": "2038",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "e0d23d1db29cd944ae07f50ab6e8031c52bb27432979bd6d8fd7c5c890922948",
+        "evidence": "2549d548188740864905b8385c5d347778cb79e61c6fb42c9aa42b6137131992",
+        "sources": {
+          "2": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В остальных случаях выхода за пределы time_t поведение не определено, а приложениям советуют ABI шире 32 бит.",
+      "article_span": "В остальных случаях поведение не определено, и руководство советует переходить на формат вызовов шире 32 бит[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "However, when the system time is out of time_t range in other situations, the behavior is undefined."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7",
+          "quote": "Applications intended to run after 2038 should use ABIs with time_t wider than 32 bits;"
+        },
+        {
+          "source_id": 2,
+          "quote": "Applications intended to run after 2038 should use ABIs with time_t wider than 32 bits; see time_t(3type) ",
+          "locator": "NOTES",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "бит"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "e976c4d183b8fe563c6d598a03000b3cc40304368d877a787380054e000b2a97",
+        "evidence": "837a3f33821cc87fd8f87b2f83f14be78b4d66e9db5b12ff0bd72ef2a320f45f",
+        "sources": {
+          "2": "4ece1b7dbe600e9a32184f6cef71066aba25dad85df31028ca8291a0ff62d9d7"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "OpenBSD 5.5 (1 мая 2014 года, песня Wrap in Time) перевела time_t на 64 бита на всех платформах и проверила всё дерево кода, включая утилиты и игры.",
+      "article_span": "OpenBSD 5.5 перебрала весь свой исходный код: система вышла 1 мая 2014 года с песней «Wrap in Time». Разработчики перевели `time_t` на 64 бита на всех платформах, проверили ядро, библиотеки и утилиты вроде `ssh`, `cron`, `tar`, `tmux`, `top`, `ping` и заглянули даже в игры[3].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "OpenBSD 5.5"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "Released May 1, 2014"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "5.5 Song: \"Wrap in Time\""
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "time_t is now 64 bits on all platforms."
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "The entire source tree (kernel, libraries, and userland programs) has been carefully and comprehensively audited to support 64-bit time_t."
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "Userland programs that were changed include arp(8) , bgpd(8) , calendar(8) , cron(8) , find(1) , fsck_ffs(8) , ifconfig(8) , ksh(1) , ld(1) , ld.so(1) , netstat(1) , pfctl(8) , ping(8) , rtadvd(8) , ssh(1) , tar(1) , tmux(1) , top(1) , and many others, including games!"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.5",
+          "unit": "версия OpenBSD"
+        },
+        {
+          "value": "1",
+          "unit": "день (май 2014)"
+        },
+        {
+          "value": "2014",
+          "unit": "год"
+        },
+        {
+          "value": "64",
+          "unit": "бит"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "a61143bbd2b8c28439328356972df9a622880fb84888bd1b2a64010da534be72",
+        "evidence": "789a55ecb35773dbc5ebe938ae386ea60bfa919229fd233411ce2a8f0a1ac481",
+        "sources": {
+          "3": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В OpenBSD 5.5 перевели строки форматирования на %lld и (long long), убрали лишние приведения (time_t) и заменили timeval на timespec.",
+      "article_span": "Все места, где программа хранила или печатала время, переписали под широкие 64-битные ячейки, а тип убрали из форматов сети, диска и баз. Там, где 64 бита не подошли, поставили беззнаковые 32 бита, которых хватит до 2106 года[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "Removed as many (time_t) casts as possible."
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "Format strings were converted to use %lld and (long long) casts."
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "Uses of timeval were converted to timespec where possible."
+        },
+        {
+          "source_id": 3,
+          "quote": "not use 64-bit time_t were converted to use unsigned 32-bit instead, so they are good till the year 2106.",
+          "locator": "64-bit time_t",
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3"
+        },
+        {
+          "source_id": 3,
+          "quote": "64-bit time_t",
+          "locator": "64-bit time_t",
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "32",
+          "unit": "бит"
+        },
+        {
+          "value": "2106",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "d5d379e196755531571b9fddc5461ebcc598a900d78d8543c335f38d90e917ff",
+        "evidence": "2190858d66243a4429fc8aed3f3e2764720f94710ecad33ccc6d24eff5f30316",
+        "sources": {
+          "3": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В OpenBSD 5.5 тип clock_t стал 64-битным и перестал переполняться каждые 248 дней.",
+      "article_span": "Заодно расширили до 64 бит внутренний счётчик процессорного времени, чтобы он больше не переполнялся каждые 248 дней[3].",
+      "kind": "number",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "OpenBSD 5.5"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.html",
+          "sha256": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3",
+          "quote": "clock_t is now a 64 bit type, so it no longer wraps around in only 248 days."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "248",
+          "unit": "дней"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "128e48a1f4874ea4a9f3c5d0781d6356967c1c11874d2fe1a5397a03545bbdb2",
+        "evidence": "3b9c3dfe163026467ad2481bf0eb35c7ed9eb1eb54d52321f9b53aa35753417b",
+        "sources": {
+          "3": "76e72af02ff5ce5091f645201161de23cb12f19ea83d38db0aa9b3e3b346f6b3"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "glibc 2.34 вышла 2 августа 2021 года и добавила поддержку 64-битного time_t на 32-битных конфигурациях вроде x86, оставив 32-битный тип значением по умолчанию.",
+      "article_span": "На современных 64-битных платформах время давно хранится в 64 битах, но на традиционно 32-битных сборках вроде старого x86 GNU C Library 2.34 (вышла 2 августа 2021 года) лишь добавила возможность включить 64-битный `time_t`, оставив 32 бита по умолчанию[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.html",
+          "sha256": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4",
+          "quote": "The GNU C Library version 2.34 is now available"
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.html",
+          "sha256": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4",
+          "quote": "Mon Aug 2 03:52:46 GMT 2021"
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.html",
+          "sha256": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4",
+          "quote": "Add support for 64-bit time_t on configurations like x86 where time_t is traditionally 32-bit. Although time_t still defaults to 32-bit on these configurations, this default may change in future versions."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.34",
+          "unit": "версия glibc"
+        },
+        {
+          "value": "2",
+          "unit": "день (август 2021)"
+        },
+        {
+          "value": "2021",
+          "unit": "год"
+        },
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "86",
+          "unit": "архитектура x86"
+        },
+        {
+          "value": "32",
+          "unit": "бит"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "ec6a8107d7c8f712d21a67d3e79159e9a346aa9a194059c68d6bbcda70b8fb68",
+        "evidence": "61a9f3d3b6731ac3ab3f8467d7e73e15d29dc377cd3db25cbeb5178101deaeb8",
+        "sources": {
+          "4": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В glibc 2.34 64-битный time_t включается через _TIME_BITS=64 вместе с _FILE_OFFSET_BITS=64 и требует ядра Linux не ниже 5.1.",
+      "article_span": "Для такой сборки задают флаги `_TIME_BITS=64` и `_FILE_OFFSET_BITS=64`, что опирается на базовую поддержку в ядре Linux 5.1 или новее[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.html",
+          "sha256": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4",
+          "quote": "This is enabled with the _TIME_BITS preprocessor macro set to 64 and is only supported when LFS (_FILE_OFFSET_BITS=64) is also enabled. It is only enabled for Linux and the full support requires a minimum kernel version of 5.1."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "бит / значение макроса"
+        },
+        {
+          "value": "5.1",
+          "unit": "версия ядра Linux"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "c89dcdd7b9d0a33056320ae5b74535b658f5511511cb7d02b0af56a18502fb53",
+        "evidence": "1b7153273f7d32515cb92c1c6fa5d3c04124993facb356b93b8be5cc02025966",
+        "sources": {
+          "4": "5463e4e1354eb400d84853e3e7a85f4fa63db506ddb5f9be05da460209fe80d4"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Linux 5.6 вышел 29 марта 2020 года с правками y2038, обновлениями временных меток VFS и исправлением ошибки 2038 года в звуковой подсистеме.",
+      "article_span": "В Linux 5.6 (29 марта 2020 года) довели правки под 2038 год для виртуальной файловой системы и звуковой подсистемы[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.html",
+          "sha256": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78",
+          "quote": "Linux 5.6 has been released on Sun, 29 Mar 2020."
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.html",
+          "sha256": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78",
+          "quote": "Fix year 2038 issue for sound subsystem"
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.html",
+          "sha256": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78",
+          "quote": "y2038 updates"
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.html",
+          "sha256": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78",
+          "quote": "vfs timestamp updates"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "версия ядра Linux"
+        },
+        {
+          "value": "29",
+          "unit": "день (март 2020)"
+        },
+        {
+          "value": "2020",
+          "unit": "год"
+        },
+        {
+          "value": "2038",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "8b087d94f65d5f98e6fa6aa45eacfa1a4e0d8ee7324f936a4bc36f12f38cb65e",
+        "evidence": "41d914cfc70de5dfcfb294fe8399d7c3e1d8eb2daa6246b4afbb95f9253bf4f0",
+        "sources": {
+          "5": "00ed6f594596945753afab88389d2574dbe5a522defc702a3f153e18b19a6f78"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Двоичный формат TZif появился в 1980-х годах, а его версия 1 хранит переходы времени в 32-битных значениях с потолком в 2038 году.",
+      "article_span": "Двоичный формат файлов часовых поясов TZif используют в большинстве UNIX-систем с 1980-х: версия 1 хранит переходы в 32 битах до 2038-го[1].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "It is a binary format used by most UNIX systems to calculate local time. This format was introduced in the 1980s"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "The version 1 header is followed by a variable-length version 1 data block (Section 3.2) containing four-octet (32-bit) transition times and leap-second occurrences. These 32-bit values are limited to representing time changes from 1901-12-13 20:45:52 through 2038-01-19 03:14:07 UT"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1980",
+          "unit": "десятилетие (1980-е)"
+        },
+        {
+          "value": "1",
+          "unit": "версия формата TZif"
+        },
+        {
+          "value": "32",
+          "unit": "бит"
+        },
+        {
+          "value": "2038",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "3da9155ff785150d6e9629feab1897102da7b6d07c0c443d6fdb14546ba7cba9",
+        "evidence": "117a6260f0c537497908b57d9b4d7b90b6d0a3069e5c993aeec4b9e6f5b88e8e",
+        "sources": {
+          "1": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "TZif версий 2 и выше добавляет 64-битный блок примерно на 292 миллиарда лет в прошлое или будущее, но RFC 9636 (октябрь 2024 года) отмечает, что часть читателей проверяет только версию 1.",
+      "article_span": "Версии 2 и выше дописывают 64-битный блок примерно на 292 миллиарда лет в прошлое или будущее, но стандарт RFC 9636 (октябрь 2024-го) отмечает: некоторые программы читают лишь версию 1[1].",
+      "kind": "number",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "Files from versions 2 and higher extend the format by appending a second 44-octet version 2+ header, a variable-length version 2+ data block containing eight-octet (64-bit) transition times and leap-second occurrences, and a variable-length footer (Section 3.3). These 64-bit values can represent times approximately 292 billion years into the past or future."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "Request for Comments: 9636"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "October 2024"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "Some readers examine only version 1 data."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия формата TZif"
+        },
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "292",
+          "unit": "миллиарда лет"
+        },
+        {
+          "value": "9636",
+          "unit": "номер RFC"
+        },
+        {
+          "value": "2024",
+          "unit": "год"
+        },
+        {
+          "value": "1",
+          "unit": "версия формата TZif"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "07ad07d0f691fa1724ff0a62f493c5dd0065e9173328689c1dd850ef6aec29a2",
+        "evidence": "8cd48cfea1fd6eacd9fd1a0ecc9ee945fb055e4e8c45ead44d51f7f2836b5c94",
+        "sources": {
+          "1": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "RFC 9636 рекомендует читателям, даже использующим 32-битные метки времени, игнорировать данные версии 1 и использовать 64-битный блок версий 2 и выше.",
+      "article_span": "Если вы поддерживаете такой код или парсеры времени, проверьте, где `time_t` уходит в файл или по сети, и читайте именно 64-битные данные версий 2 и выше в TZif[1].",
+      "kind": "recommendation",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "However, a reader should ignore version 1 data and use version 2+ data, even if the reader's timestamps have only 32 bits."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "Request for Comments: 9636"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.txt",
+          "sha256": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac",
+          "quote": "a variable-length version 2+ data block containing eight-octet (64-bit) transition times"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "бит"
+        },
+        {
+          "value": "2",
+          "unit": "версия"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+        "claim": "8da13a77a1940e74893e5a7a4cac02a9113c87cc4411a95f6aad655193289f97",
+        "evidence": "106e7a64ee5c2b3d13068f29e8b42bc954d9fe7feed3773b6dffe0fb333e0010",
+        "sources": {
+          "1": "12edb768c7c931915493d820398835b8e2a9c4681ca0c0de05da3686e10786ac"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.83,
+      "share": 4.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T05:29:31Z",
+      "revision": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "revision": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+      "checked_at": "2026-12-27T05:17:17+00:00",
+      "genre": null
+    },
+    "review": {
+      "status": "pass",
+      "revision": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+      "checked_at": "2026-12-27T05:03:40+00:00",
+      "reviewer": "независимый проход: агент-проверяющий, не автор"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "b6c8c57572fe5c84943662fb5e7715de1d68745f303ccda4b70d23fe2f48878c",
+      "checked_at": "2026-12-27T04:17:08+00:00"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

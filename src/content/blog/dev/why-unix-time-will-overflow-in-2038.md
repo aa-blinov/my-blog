@@ -1,0 +1,35 @@
+---
+title: "Почему 19 января 2038 года часть старых компьютеров решит, что наступил 1901 год?"
+date: 2026-12-27T03:37:00Z
+draft: false
+quality_read: 5.83
+quality_share: 4.5
+quality_status: diagnostic
+quality_checked_at: "2026-12-27T05:29:31Z"
+---
+
+Старый сервер отсчитывает 19 января 2038 года, 03:14:07 по всемирному времени. Проходит ещё секунда, знаковый 32-битный счётчик упирается в потолок, а внизу шкала начинается с 13 декабря 1901 года, 20:45:52<span class="ref-run"><a class="ref" href="https://www.rfc-editor.org/rfc/rfc9636.txt" data-tip="RFC 9636: The Time Zone Information Format (TZif)" aria-label="Источник 1: RFC 9636: The Time Zone Information Format (TZif)">[1]</a></span>.
+
+## Как 32-битный счётчик превращает 2038 год в 1901-й?
+
+Всё дело в том, как машина считает время. Функция `time()` в UNIX-системах отмеряет целые секунды с начала эпохи, 1 января 1970 года 00:00:00 UTC (всемирное координированное время)<span class="ref-run"><a class="ref" href="https://man7.org/linux/man-pages/man2/time.2.html" data-tip="time(2): Linux manual page" aria-label="Источник 2: time(2): Linux manual page">[2]</a></span>. Знаковое 32-битное число делит свой диапазон пополам на секунды до и после 1970 года: оно стартует с минус 2147483648 и упирается в верхний предел в январе 2038-го<span class="ref-run"><a class="ref" href="https://www.rfc-editor.org/rfc/rfc9636.txt" data-tip="RFC 9636: The Time Zone Information Format (TZif)" aria-label="Источник 1: RFC 9636: The Time Zone Information Format (TZif)">[1]</a></span>.
+
+Считать так договорились условно: стандарт POSIX.1 учитывает високосные годы, но пропускает високосные секунды, чтобы разные системы читали метки одинаково<span class="ref-run"><a class="ref" href="https://man7.org/linux/man-pages/man2/time.2.html" data-tip="time(2): Linux manual page" aria-label="Источник 2: time(2): Linux manual page">[2]</a></span>. Выглядит это как старый счётчик пробега со знаком: когда число доходит до потолка, следующий щелчок перекидывает его сразу в глубокий минус.
+
+У функции `time()` есть тихая ловушка: при сбое системный вызов возвращает минус 1, но то же значение обозначает корректное время за одну секунду до начала эпохи, поэтому обёртка в библиотеке C вообще не выставляет код ошибки<span class="ref-run"><a class="ref" href="https://man7.org/linux/man-pages/man2/time.2.html" data-tip="time(2): Linux manual page" aria-label="Источник 2: time(2): Linux manual page">[2]</a></span>.
+
+Старая программа с 32-битным типом хранения времени `time_t` на 64-битном ядре Linux в 03:14:08 UTC 19 января 2038 года или позже может получить ошибку переполнения `EOVERFLOW`<span class="ref-run"><a class="ref" href="https://man7.org/linux/man-pages/man2/time.2.html" data-tip="time(2): Linux manual page" aria-label="Источник 2: time(2): Linux manual page">[2]</a></span>. В остальных случаях поведение не определено, и руководство советует переходить на формат вызовов шире 32 бит<span class="ref-run"><a class="ref" href="https://man7.org/linux/man-pages/man2/time.2.html" data-tip="time(2): Linux manual page" aria-label="Источник 2: time(2): Linux manual page">[2]</a></span>.
+
+## Как OpenBSD и Linux переводят время на 64 бита?
+
+OpenBSD 5.5 перебрала весь свой исходный код: система вышла 1 мая 2014 года с песней «Wrap in Time». Разработчики перевели `time_t` на 64 бита на всех платформах, проверили ядро, библиотеки и утилиты вроде `ssh`, `cron`, `tar`, `tmux`, `top`, `ping` и заглянули даже в игры<span class="ref-run"><a class="ref" href="https://www.openbsd.org/55.html" data-tip="OpenBSD 5.5 Release Notes" aria-label="Источник 3: OpenBSD 5.5 Release Notes">[3]</a></span>.
+
+Все места, где программа хранила или печатала время, переписали под широкие 64-битные ячейки, а тип убрали из форматов сети, диска и баз. Там, где 64 бита не подошли, поставили беззнаковые 32 бита, которых хватит до 2106 года<span class="ref-run"><a class="ref" href="https://www.openbsd.org/55.html" data-tip="OpenBSD 5.5 Release Notes" aria-label="Источник 3: OpenBSD 5.5 Release Notes">[3]</a></span>. Заодно расширили до 64 бит внутренний счётчик процессорного времени, чтобы он больше не переполнялся каждые 248 дней<span class="ref-run"><a class="ref" href="https://www.openbsd.org/55.html" data-tip="OpenBSD 5.5 Release Notes" aria-label="Источник 3: OpenBSD 5.5 Release Notes">[3]</a></span>.
+
+На современных 64-битных платформах время давно хранится в 64 битах, но на традиционно 32-битных сборках вроде старого x86 GNU C Library 2.34 (вышла 2 августа 2021 года) лишь добавила возможность включить 64-битный `time_t`, оставив 32 бита по умолчанию<span class="ref-run"><a class="ref" href="https://sourceware.org/pipermail/libc-announce/2021/000032.html" data-tip="GNU C Library (glibc) 2.34 release announcement" aria-label="Источник 4: GNU C Library (glibc) 2.34 release announcement">[4]</a></span>. Для такой сборки задают флаги `_TIME_BITS=64` и `_FILE_OFFSET_BITS=64`, что опирается на базовую поддержку в ядре Linux 5.1 или новее<span class="ref-run"><a class="ref" href="https://sourceware.org/pipermail/libc-announce/2021/000032.html" data-tip="GNU C Library (glibc) 2.34 release announcement" aria-label="Источник 4: GNU C Library (glibc) 2.34 release announcement">[4]</a></span>. В Linux 5.6 (29 марта 2020 года) довели правки под 2038 год для виртуальной файловой системы и звуковой подсистемы<span class="ref-run"><a class="ref" href="https://kernelnewbies.org/Linux_5.6" data-tip="Linux Kernel Newbies: Linux 5.6 (Year 2038 fixes on 32-bit architectures)" aria-label="Источник 5: Linux Kernel Newbies: Linux 5.6 (Year 2038 fixes on 32-bit architectures)">[5]</a></span>.
+
+## Где проблема 2038 года ещё остаётся?
+
+В файлах ограничение живёт дольше всего. Двоичный формат файлов часовых поясов TZif используют в большинстве UNIX-систем с 1980-х: версия 1 хранит переходы в 32 битах до 2038-го<span class="ref-run"><a class="ref" href="https://www.rfc-editor.org/rfc/rfc9636.txt" data-tip="RFC 9636: The Time Zone Information Format (TZif)" aria-label="Источник 1: RFC 9636: The Time Zone Information Format (TZif)">[1]</a></span>. Версии 2 и выше дописывают 64-битный блок примерно на 292 миллиарда лет в прошлое или будущее, но стандарт RFC 9636 (октябрь 2024-го) отмечает: некоторые программы читают лишь версию 1<span class="ref-run"><a class="ref" href="https://www.rfc-editor.org/rfc/rfc9636.txt" data-tip="RFC 9636: The Time Zone Information Format (TZif)" aria-label="Источник 1: RFC 9636: The Time Zone Information Format (TZif)">[1]</a></span>.
+
+Риск 2038 года сохраняется в долгоживущих 32-битных бинарниках, встраиваемых прошивках и двоичных форматах, где жёстко закреплён старый размер поля. Если вы поддерживаете такой код или парсеры времени, проверьте, где `time_t` уходит в файл или по сети, и читайте именно 64-битные данные версий 2 и выше в TZif<span class="ref-run"><a class="ref" href="https://www.rfc-editor.org/rfc/rfc9636.txt" data-tip="RFC 9636: The Time Zone Information Format (TZif)" aria-label="Источник 1: RFC 9636: The Time Zone Information Format (TZif)">[1]</a></span>.

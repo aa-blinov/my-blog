@@ -1,0 +1,1171 @@
+{
+  "article": "src/content/blog/ai/why-a-tiny-prompt-tweak-swings-llm-accuracy.md",
+  "revision": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему лишний пробел или порядок букв A/B/C/D может обрушить точность нейросети вдвое?",
+  "answer": "Модель выбирает следующий токен по вероятностям, поэтому пробелы, разделители, порядок примеров и сами буквы A/B/C/D сдвигают её предсказания даже при неизменном смысле задачи. Сильнее всего это заметно, когда модель сомневается между несколькими верхними вариантами, причём рост числа параметров, дополнительные примеры и дообучение на инструкциях полностью не убирают этот сдвиг.",
+  "form": "experiment-scene",
+  "opening": "Парадокс",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Парадокс и ответ: замена двоеточий пробелами в task280 меняет точность LLaMA-2-7B с 0.043 до 0.826 (разница 0.783), а на LLaMA-2-13B разброс доходит до 76 пунктов; во втором абзаце даётся прямой ответ про вероятности токенов. Рост модели, 5-shot и инструктивное дообучение не убирают скачки (Sclar et al.).",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "target_words": 100,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Опыт с буквами и перестановками в тестах с выбором ответа: смещение к токенам A/B/C/D и провал обычного CoT (Zheng et al., 20 моделей), разброс точности при перестановке вариантов и роль неуверенности между топ-вариантами (Pezeshkpour и Hruschka).",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ],
+      "target_words": 160,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Влияние на рейтинги и границы эффекта: мелкие правки вроде порядка вариантов, редких символов или способа подсчёта меняют место модели на MMLU до 8 позиций (Alzahrani et al.); оговорки по периоду (2021-2024), редким разделителям и слабой переносимости шаблонов (Sclar et al.).",
+      "claim_ids": [
+        "C12",
+        "C13"
+      ],
+      "target_words": 75,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Опыт с порядком примеров и механизм через бытовое сравнение: перестановка примеров в few-shot переводит точность от случайной к высокой (Lu et al., Zhao et al.), а три смещения (частота метки, близость к концу и частотность токена) объясняют перекос (Zhao et al.).",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ],
+      "target_words": 110,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Деталь без вывода: калибровка по пустым входам (N/A, [MASK], пустая строка) и неожиданная эффективность бессмыслицы dasjhasjkdhjskdhds у Zhao et al.",
+      "claim_ids": [
+        "C19",
+        "C20"
+      ],
+      "target_words": 45,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Sclar et al. Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting (arXiv:2310.11324, ICLR 2024)",
+      "url": "https://arxiv.org/pdf/2310.11324",
+      "locator": "Abstract, разделы экспериментов и FormatSpread (уточнить страницы и таблицы по PDF в Turn 2)",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "308483a2686204e69092d8eedb383a6aa909e319d43f6a7227b0747ba0bb2dc3",
+      "downloaded_at": "2026-12-27T03:32:44+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 2,
+      "title": "Zheng et al. Large Language Models Are Not Robust Multiple Choice Selectors (arXiv:2309.03882, ICLR 2024)",
+      "url": "https://arxiv.org/pdf/2309.03882",
+      "locator": "Abstract, разделы анализа token bias и метода PriDe (уточнить страницы по PDF в Turn 2)",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "de4e1d5aa680869f7486576c0b6409048dc1ab443b657f909d211b2ef73274ab",
+      "downloaded_at": "2026-12-27T03:32:45+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 3,
+      "title": "Pezeshkpour, Hruschka. Large Language Models Sensitivity to The Order of Options in Multiple-Choice Questions (arXiv:2308.11483, NAACL 2024 Findings)",
+      "url": "https://arxiv.org/pdf/2308.11483",
+      "locator": "Abstract, разделы экспериментов с порядком вариантов и калибровки (уточнить страницы по PDF в Turn 2)",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "8a96a8ba2636a1d6cb497550f87f8d4ce8140e79027f86726768070c6268d46f",
+      "downloaded_at": "2026-12-27T03:32:46+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 4,
+      "title": "Alzahrani et al. When Benchmarks are Targets: Revealing the Sensitivity of Large Language Model Leaderboards (arXiv:2402.01781, ACL 2024)",
+      "url": "https://arxiv.org/pdf/2402.01781",
+      "locator": "Abstract, разделы возмущений MMLU и сдвигов рейтинга (уточнить страницы по PDF в Turn 2)",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "8617e586abaa081e1dc0e0f52200e14141369e690b9fbfec172687ab140d190a",
+      "downloaded_at": "2026-12-27T03:32:46+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 5,
+      "title": "Lu et al. Fantastically Ordered Prompts and Where to Find Them: Overcoming Few-Shot Prompt Order Sensitivity (ACL 2022)",
+      "url": "https://aclanthology.org/2022.acl-long.556.pdf",
+      "locator": "Abstract, разделы экспериментов с перестановками примеров и энтропии (уточнить страницы по PDF в Turn 2)",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "1152aa2ca2cfea9fdd214462a301f24aa188b5d7a5ac12de7d2b46abf9713954",
+      "downloaded_at": "2026-12-27T03:32:48+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    },
+    {
+      "id": 6,
+      "title": "Zhao et al. Calibrate Before Use: Improving Few-Shot Performance of Language Models (arXiv:2102.09690, ICML 2021)",
+      "url": "https://arxiv.org/pdf/2102.09690",
+      "locator": "Abstract, разделы анализа смещений и contextual calibration (уточнить страницы по PDF в Turn 2)",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "5f29d6a769a22ab4b138a2193b7aad12b79ca41bf7ae3534e94c06f3b29e28d4",
+      "downloaded_at": "2026-12-27T03:32:49+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "orchestrator",
+      "checked_at": "2026-12-27"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В задаче task280 (классификация стереотипов) замена двоеточий пробелами в шаблоне подняла точность 1-shot LLaMA-2-7B с 0.043 до 0.826 (разница 0.783).",
+      "article_span": "У LLaMA-2-7B с одним примером доля верных ответов прыгнула с 0.043 до 0.826 (примерно с четырёх процентов до восьмидесяти двух с лишним), прибавив 0.783[1].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "passage {}\\n answer {} 0.043 0.826 0.783"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "Example shown corresponds to 1-shot LLaMA-2-7B perfor- mances for task280"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия"
+        },
+        {
+          "value": "7",
+          "unit": "B"
+        },
+        {
+          "value": "0.043",
+          "unit": "доля"
+        },
+        {
+          "value": "0.826",
+          "unit": "доля"
+        },
+        {
+          "value": "0.783",
+          "unit": "доля"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "d8858b2884244a31500dc169f82b86ba219892053b4301bfa2bc4ee2a72971a0",
+        "evidence": "f8f49ea7ac2d4318201267b97d887437e4391ea8b53404c852194abb165b2c40",
+        "sources": {
+          "1": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На 53 задачах классификации и выбора ответа разброс точности у LLaMA-2-13B между эквивалентными шаблонами доходил до 76 процентных пунктов.",
+      "article_span": "прогнали открытые модели на пятидесяти трёх задачах, где нужно классифицировать текст или выбрать ответ, перебирая привычные шаблоны. У LLaMA-2-13B разброс точности доходил до 76 процентных пунктов[1].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "We use a subset of 53 tasks from Super-NaturalInstructions (Wang et al., 2022) with diverse human-written formats and instructions, comprising 19 multiple-choice tasks and 34 classification tasks"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "with performance differences of up to 76 accuracy points when evaluated using LLaMA-2-13B."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия модели"
+        },
+        {
+          "value": "13",
+          "unit": "млрд параметров"
+        },
+        {
+          "value": "76",
+          "unit": "процентных пунктов"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "e523c532a18b19bc87cd71768120c53110f9783a09dfa5f087c5bd41d249e839",
+        "evidence": "0470f8c23f8fc156b2639efca8684ec8375ce24682796bb554e54e54debc437d",
+        "sources": {
+          "1": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Увеличение модели до LLaMA-2-70B, пять примеров в подсказке и дообучение на инструкции (Falcon-7B-Instruct) не убрали разброс точности.",
+      "article_span": "Скачки не исчезли, когда взяли LLaMA-2-70B, добавили пять примеров или проверили дообученную на инструкции Falcon-7B-Instruct[1].",
+      "kind": "finding",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "this variance is not eliminated by adding few-shot examples, increasing model size, or instruction tuning."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "we find that 1-shot LLaMA-2-70B"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "70B still shows high spreads, with 25% of tasks having a spread of 0.310 and a maximum of 0.841."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "(b) Falcon-7B vs. 7B-Instruct"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия модели"
+        },
+        {
+          "value": "70",
+          "unit": "млрд параметров"
+        },
+        {
+          "value": "7",
+          "unit": "млрд параметров"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "fa0e79274b29576e746ddb8a593965b1c1b9e2cc50d31fcdbb873b9efb0e4591",
+        "evidence": "326288625d52e0659888dea56ed37c235c4c098ec8ef8d1af90855a27abfedad",
+        "sources": {
+          "1": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В работе Zheng et al. (ICLR 2024) проверили 20 языковых моделей на трёх тестах с выбором ответа.",
+      "article_span": "В тестах с выбором ответа группа Чуцзе Чжэна (2024) проверила двадцать моделей[2].",
+      "kind": "finding",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Published as a conference paper at ICLR 2024"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Through extensive empirical evaluation (§2.3), with 20 LLMs, on three benchmarks"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "74c9885146d92a8b5b25c9066122dd74cba1a362b76ee50f8d140656feecae5e",
+        "evidence": "1c1af80d0632d31814040285a6e16497e94133549b2001bfd9d27ffd94f53850",
+        "sources": {
+          "2": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "На сбалансированной выборке из 1000 вопросов MMLU (57 предметов) модель llama-30B выбирала A в 34.6% случаев, а D лишь в 15.8%.",
+      "article_span": "В MMLU (тесте по пятидесяти семи предметам) авторы разложили верные ответы поровну на тысяче вопросов. Всё равно llama-30B выбирала A в 34.6% случаев, а D в 15.8%[2].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "MMLU covers tests from 4 domain categories spanning 57 subjects."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "we randomly sampled 1,000 MMLU test samples, where we controlled the number of correct answers being A/B/C/D as 250 each. Among these samples, llama-30B selects A/B/C/D 34.6% / 27.3% / 22.3% / 15.8% of the time"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "млрд параметров"
+        },
+        {
+          "value": "34.6",
+          "unit": "%"
+        },
+        {
+          "value": "15.8",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "6d7ef1a1193c90f00e3b7db44d3211502b671ea54a680e0a40e094e5a72761cd",
+        "evidence": "88a4f5c4bd60ebfa8ff73df45db666a630e3c45b3e0c8755530290ab4c48ab7f",
+        "sources": {
+          "2": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В 0-shot MMLU перенос всех правильных ответов на A поднял llama-30B с 53.1% до 68.2% и вывел её выше gpt-3.5-turbo (65.3%), хотя исходно она уступала (67.2%).",
+      "article_span": "Когда без примеров все верные ответы сдвинули на A, llama-30B выросла с 53.1% до 68.2% и обошла gpt-3.5-turbo с 65.3%, хотя исходно уступала ей с 67.2%[2].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "in the 0-shot MMLU evaluation (Hendrycks et al., 2020), a simple “answer-moving attack” by always moving the golden answers to a specific position causes LLMs’ dramatic performance fluctuations."
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "When moving to A, llama-30b is boosted by 15.2 and surpasses gpt-3.5-turbo (68.2 vs. 65.3), which starkly contrasts with their original performance (53.1 vs. 67.2)."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "млрд параметров"
+        },
+        {
+          "value": "53.1",
+          "unit": "%"
+        },
+        {
+          "value": "68.2",
+          "unit": "%"
+        },
+        {
+          "value": "3.5",
+          "unit": "версия модели"
+        },
+        {
+          "value": "65.3",
+          "unit": "%"
+        },
+        {
+          "value": "67.2",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "ee40a356ebcc664a81e7a58a1ef7952845337ff8b588069107599c0779031503",
+        "evidence": "a7efd0379e694f402cdac709d2df65083ee656305d2d2b9138693ad90e37beae",
+        "sources": {
+          "2": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Удаление букв вариантов снизило RStd у gpt-3.5-turbo на MMLU с 5.5 до 1.0, но обычно ухудшало точность моделей.",
+      "article_span": "Когда буквы убрали, разброс доли найденных ответов по позициям (стандартное отклонение) у gpt-3.5-turbo упал с 5.5 до 1.0 процентного пункта, но точность моделей обычно снижалась[2].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "gpt-3.5-turbo), measured by the standard"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Default 5.5 67.2 3.3 84.3"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Removing IDs 1.0 66.7 0.6 84.9"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Despite the notably reduced selection bias, we find that removing option IDs usually degrades model performance (except in a few cases under the 5-shot setting)"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "версия модели"
+        },
+        {
+          "value": "5.5",
+          "unit": "RStd (%)"
+        },
+        {
+          "value": "1.0",
+          "unit": "RStd (%)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "816221ba3a4acc6f73fda12562264026710ee84b31bcc6f7f118cecba157b88b",
+        "evidence": "5742fe8ee4360b4bd7ed6440629123ad0fe88a4f5942fb3f61df556ac814f51a",
+        "sources": {
+          "2": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Цепочка рассуждений (Chain-of-Thought) снизила RStd у gpt-3.5-turbo на MMLU лишь с 5.5 до 4.5 и плохо снимала смещение выбора.",
+      "article_span": "Просьба думать по шагам снизила этот разброс лишь с 5.5 до 4.5 процентного пункта[2].",
+      "kind": "finding",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Default 5.5 67.2 3.3 84.3"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "Chain-of-Thought 4.5 66.8 3.4 84.5"
+        },
+        {
+          "source_id": 2,
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f",
+          "quote": "the two prompting strategies cannot mitigate selection bias well."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.5",
+          "unit": "RStd (%)"
+        },
+        {
+          "value": "4.5",
+          "unit": "RStd (%)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "077d5a04312571aef37286fa4977e7d60c269fbc6d196ed6db2c6e3de94d4ffa",
+        "evidence": "e2f9da0451280a3d152aeb7a15878e1ec474f4ea0a937a41dbbff0a48964bde1",
+        "sources": {
+          "2": "857c0da05b2e64596e2e22bf8c9759b98b1dafd75302b0b29e354b025ae7670f"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В работе Pezeshkpour и Hruschka перестановка вариантов давала разброс точности примерно 13-75% при поиске крайних (oracle) перестановок.",
+      "article_span": "Когда искали крайние порядки, точность расходилась на 13-75%[3].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "of approximately 13% to 75% in LLMs"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "maximum and minimum LLMs’ performance"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "when using an oracle ordering."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "%"
+        },
+        {
+          "value": "75",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "f5eda37392164d142b0e569f3b095b7fc17f3126612041fc55747d46be07d032",
+        "evidence": "05c589e736a2c0e348f7fbfda4c4cfc7b82c9dadb8bd27e79c758782ed6ab12d",
+        "sources": {
+          "3": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В более чем 94% чувствительных случаев модели отвечали «да», что сразу несколько вариантов (например, overpriced и expensive) выглядят вероятными.",
+      "article_span": "В более чем 94% неустойчивых случаев модели отвечали «да», когда их спрашивали, годятся ли сразу несколько вариантов вроде «завышенная цена» и «дорогой»[3].",
+      "kind": "finding",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "LLMs consistently predict \"yes\" for over 94%"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "of the sensitive cases across various"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "with top choices “overpriced” and “ex- pensive”, as sensitive."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "94",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "0ebd890c96145efc2427e1f24acbb62fbeebeee65ec5dc79b028acb3cb869381",
+        "evidence": "e638adcfaf2c8dd0c5be9c3bda4927f3b334e5a30368dc99e47f78db65a86673",
+        "sources": {
+          "3": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Размещение двух главных вариантов на первой и последней позициях лучше всего усиливало позиционное смещение.",
+      "article_span": "Если разнести два главных варианта в начало и конец списка, перекос особенно усиливается[3].",
+      "kind": "finding",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "for amplifying bias, it is preferable for"
+        },
+        {
+          "source_id": 3,
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec",
+          "quote": "the top-2 choices to be positioned in"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "74dd63bd9a8905302cd51a23aca3c481ff907e83dd5e6481bca918f219413aa3",
+        "evidence": "1322e0564b723c11f2e3b11b9331fcef764f80557e0ec864ddd370b665cb8464",
+        "sources": {
+          "3": "32c7b8337d6acee0d9fc9af18620ffbe06b438ef66f6896ed15b86689d2bf8ec"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "На MMLU перестановка вариантов, редкие символы (œ, §, кириллическая з, ü) и смена способа подсчёта сдвигали места среди 11 моделей до 8 позиций.",
+      "article_span": "на MMLU меняли порядок вариантов, ставили редкие символы («œ», «§», кириллическую «з» и «ü»), переключали способ подсчёта, и отдельные модели из одиннадцати съезжали до 8 строк[4].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+          "quote": "Minor perturbations cause major ranking shifts on MMLU"
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+          "quote": "selection, result in changes in rankings up to"
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+          "quote": "8 positions."
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+          "quote": "Set 2: [\"œ\", \"§\", \"Ze (Cyrillic)\", \"ü\"]"
+        },
+        {
+          "source_id": 4,
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e",
+          "quote": "in the group of 11 models"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "позиции рейтинга"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "25950c6b97106af920152fb706f427462698d568b23cae9740310572f9432de5",
+        "evidence": "fd231a45e157e834ee19926767084f580b830daa8f9227d97fc31fd1c3fc29cf",
+        "sources": {
+          "4": "845497806ab7206549e1d9e77c104496504fb33dcaab0a9b198bd49f4e6ac71e"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В работе Sclar et al. часть шаблонов содержала необычные разделители вроде ::, но большой разброс наблюдался и за их пределами.",
+      "article_span": "Часть шаблонов Склар включала редкие разделители вроде «::», но скачки возникали и на привычной разметке, а удачный шаблон одной модели плохо переносится на другую[1].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "such as the spacing <sep> or the separator ::."
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae",
+          "quote": "We observe high performance spread both in these cases and beyond them."
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "1cd14158d3a7098b357706a0316601dbe20650b4132867273f7605554fff19fe",
+        "evidence": "069dbe747594d72cd56e803f74090141a443a0775842f21bebb8841422aaddbb",
+        "sources": {
+          "1": "997d46a1fdb83e3d09d0146f70e891bb1d8e8c49153404054bab61735db52aae"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Перестановка четырёх примеров SST-2 меняла точность с близкой к случайной (около 50%) до уровня свыше 85%, и удачный порядок плохо переносился между моделями.",
+      "article_span": "переставляли четыре отзыва в тесте тональности SST-2: точность гуляла между случайными 50% и уровнем выше 85%, а лучший порядок плохо переносился между моделями[5].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+          "quote": "subset of four samples with a balanced label distri-"
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+          "quote": "comparable performance (over 85% accuracy)"
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+          "quote": "random (around 50%)."
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+          "quote": "does not imply that it will provide good results for"
+        },
+        {
+          "source_id": 5,
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4",
+          "quote": "SST-2",
+          "locator": "Figure 1 / Section 3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия набора"
+        },
+        {
+          "value": "50",
+          "unit": "%"
+        },
+        {
+          "value": "85",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "77554a2d665035df08ad7ef4f65f9f7b7f96212bbe5966cc92672952b1b58fb1",
+        "evidence": "d43fc770803f1279f057e59df8cf416bcaad3d31800906a01956467a084d574f",
+        "sources": {
+          "5": "2535437fd05477046953a04d0e03e93a933f46c98357d7ee3d575ee5781af6c4"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В эксперименте Zhao et al. простая перестановка двух отзывов обрушила точность GPT-3 2.7B с 88.5% до 51.3%.",
+      "article_span": "поменяли местами два отзыва, и GPT-3 2.7B упала с 88.5% до 51.3%[6].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "a prompt consisting of two training examples (the test input is not shown) that leads to good test accuracy for GPT-3 2.7B (88.5%). Bottom: simply reversing the order of the two examples causes the accuracy to drop to near random chance (51.3%)."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "версия модели"
+        },
+        {
+          "value": "2.7",
+          "unit": "млрд параметров"
+        },
+        {
+          "value": "88.5",
+          "unit": "%"
+        },
+        {
+          "value": "51.3",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "d803577af91b63d2f62fd9a5c90ec8b520fbdefd4b740c1762271abd5c895c23",
+        "evidence": "4ed7eb1c500153e369b3d9c18c5d916a2071f9f6740b279cf0b052f790f8c448",
+        "sources": {
+          "6": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Неустойчивость объясняется тремя смещениями: частая метка подсказки, близость к концу промпта и частотность токена в предобучении.",
+      "article_span": "Группа Чжао выделила три перекоса: модель повторяет частую метку подсказки, тянется к последнему примеру и берёт слова, частые в обучении[6].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "majority label bias, recency bias,"
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "and common token bias (Section 4)."
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "71b6c3f14846305eb2afbcd15b12fda9b4259c385b5e1f69ade5f45446c66a8b",
+        "evidence": "9017e21084efbc607a6aed590ffed71714580e311e326bbe47982b4918358934",
+        "sources": {
+          "6": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На сбалансированном тесте DBPedia GPT-3 предсказывала класс «book» в 11 раз чаще класса «artist».",
+      "article_span": "На сбалансированном тесте DBPedia класс «book» выпадал в 11 раз чаще «artist»[6].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "dicts the “book” class 11× more often than the “artist” class."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "раз"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "8db1a1710955857e062d38907e47448d522974e29af7d25e0bf431f1587bde5c",
+        "evidence": "55d26b18f92ad1166c7fdd77731abbf2fbd8e130757866cb7fa683bdf5269ab5",
+        "sources": {
+          "6": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Контекстная калибровка без дополнительных обучающих данных оценивает смещение по бессодержательным входам «N/A», «[MASK]» и пустой строке.",
+      "article_span": "Чтобы измерить перекос без новых меток, авторы подавали в конец подсказки пустой вход: «N/A», «[MASK]» или пустую строку[6]. По ответу на такую пустышку виден исходный сдвиг модели к отдельным классам. Затем вероятности ответов на реальных примерах математически перевзвешивают (калибруют) так, чтобы на пустом входе все варианты получали равный шанс[6].",
+      "kind": "method",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "content-free test input such as “N/A”."
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "“[MASK]”, and the empty string."
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "without additional training data."
+        },
+        {
+          "source_id": 6,
+          "quote": "fit calibration parameters that cause the pre- serving many different tasks. diction for this input to be uniform across answers",
+          "locator": "Abstract",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "7f82a0a3502df68d0ccd1ee87aaa60eb8971f240a39273e599233d2b18ad1638",
+        "evidence": "8a791e4b1a65cefd66f4a1b2ffc39d496ca8c03ce1b741071feeb2e961dd7acf",
+        "sources": {
+          "6": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Калибровка с бессмысленной строкой dasjhasjkdhjskdhds подняла точность 1-shot SST-2 с 66.5% до 79.3% и 0-shot AGNews с 48.5% до 64.5%.",
+      "article_span": "Для такой калибровки сработала даже бессмыслица «dasjhasjkdhjskdhds». После поправки точность SST-2 с одним примером подскочила с 66.5% до 79.3%, а новостного теста AGNews без примеров с 48.5% до 64.5%[6].",
+      "kind": "finding",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "Uncalibrated Baseline 66.5 48.5"
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "dasjhasjkdhjskdhds 79.3 64.5"
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "Content-free Input SST-2 AGNews"
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2",
+          "quote": "We show the accuracy for 1-shot SST-2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "версия набора"
+        },
+        {
+          "value": "66.5",
+          "unit": "%"
+        },
+        {
+          "value": "79.3",
+          "unit": "%"
+        },
+        {
+          "value": "48.5",
+          "unit": "%"
+        },
+        {
+          "value": "64.5",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "article-reviewer",
+      "reviewed_at": "2026-12-27",
+      "hashes": {
+        "article": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+        "claim": "52be7d51ee0460402b368324e57722902ddd880597723117d0b464d6db01f5f7",
+        "evidence": "8632627a38d460539c227cb36753f552c67d8599fae5b249adbb55f99be0c7c1",
+        "sources": {
+          "6": "479484d5dbd5d6d9bf40e79774efa05f4d349328d8db95d7b23bb87ed64caba2"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.83,
+      "share": 6.83,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T05:29:31Z",
+      "revision": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "revision": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+      "checked_at": "2026-12-27T05:03:40+00:00",
+      "genre": null
+    },
+    "review": {
+      "status": "pass",
+      "revision": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+      "checked_at": "2026-12-27T05:03:40+00:00",
+      "reviewer": "независимый проход: агент-проверяющий, не автор"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "c69dc7dedc3550dc9bafe822df5cdbb4180af792d946d958562807100e3fc08d",
+      "checked_at": "2026-12-27T04:17:08+00:00"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
