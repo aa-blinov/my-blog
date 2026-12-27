@@ -1,0 +1,1768 @@
+{
+  "article": "src/content/blog/science/tech/how-noise-and-dithering-make-digital-audio-cleaner.md",
+  "revision": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как добавление слабого шума перед округлением делает цифровую запись чище и позволяет слышать сигналы ниже теоретического порога 16 бит?",
+  "answer": "На тихих сигналах ошибка округления перестаёт быть случайной и превращается в слышимые искажения; треугольный дизеринг (TPDF) заменяет эту регулярную ошибку ровным независимым шумом, а шейпинг шума через обратную связь уводит энергию шипения из самой чувствительной для слуха области около 4 кГц и поднимает воспринимаемый диапазон 16 бит до 120 дБ.",
+  "form": "Объяснение механизма через парадокс и историю приёма",
+  "opening": "Парадокс 16-битного тона 1 кГц на уровне -105 дБ с амплитудой в треть бита",
+  "ending": "Разворот Кристофера Монтгомери о подмене ошибки шумом и открытый компромисс между энтропией сжатия и слухом из препринта 2025 года",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп парадоксом -105 дБ в 16 битах, связь с дельта-сигма преобразователями и препринтом 2025 года",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "target_words": 115,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Квантование, правило 6 дБ на бит, поломка шумовой модели на тихих сигналах и опыт Смита 3.0001 В",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ],
+      "target_words": 205,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Происхождение термина dither, пример 4.8, переход к треугольному дизерингу TPDF и сравнение TPDF с RPDF в 2025 году",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22"
+      ],
+      "target_words": 250,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Петля обратной связи в шейпинге шума, опыт 750 Гц при 4 битах и рост эффективного диапазона 16 бит до 120 дБ",
+      "claim_ids": [
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ],
+      "target_words": 200,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "История дельта-сигма, ограничения однобитного DSD, переход к многобитным АЦП и слепой тест ABX",
+      "claim_ids": [
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32"
+      ],
+      "target_words": 200,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://people.xiph.org/~xiphmont/demo/neil-young.html",
+      "title": "24/192 Music Downloads are Very Silly Indeed (Xiph.org, C. Montgomery)",
+      "type": "article",
+      "year": 2012,
+      "why": "Explains how proper dither eliminates quantization distortion, preserves sub-LSB signals, and how noise-shaped dither lifts 16-bit audio from ~96 dB theoretical to ~120 dB effective dynamic range.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-01.html",
+      "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "45f7531049c035ec52653cdf6c982c217f7bca85240ba40d44d899350c24cdc7",
+      "downloaded_at": "2026-12-27T13:34:28Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:28Z"
+    },
+    {
+      "id": 2,
+      "url": "https://en.wikipedia.org/wiki/Delta-sigma_modulation",
+      "title": "Delta-sigma modulation (Wikipedia)",
+      "type": "wikipedia",
+      "year": 2026,
+      "why": "Overview of delta-sigma modulation, feedback quantization, and noise shaping.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-02.html",
+      "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "480885fb49514bcc52c8d664f569b5d23f616c13e913b446b186f8777f516bf3",
+      "downloaded_at": "2026-12-27T13:45:35Z",
+      "content_type": "text/html",
+      "checked_by": "parent-topic-audit",
+      "checked_at": "2026-12-27T13:45:35Z"
+    },
+    {
+      "id": 3,
+      "url": "https://arxiv.org/abs/2501.02293",
+      "title": "Optimizing Audio Compression Through Entropy-Controlled Dithering (arXiv:2501.02293)",
+      "type": "preprint",
+      "year": 2025,
+      "why": "arXiv:2501.02293 preprint evaluating entropy-controlled triangular dithering variants with objective VISQOL and STOI metrics.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-03.html",
+      "sha256": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "abf89c26913659a886bd9d2278cb2049335a0e74cbde8f959eb042a4eb21bd32",
+      "downloaded_at": "2026-12-27T13:34:28Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:28Z"
+    },
+    {
+      "id": 4,
+      "url": "https://en.wikipedia.org/wiki/Quantization_(signal_processing)",
+      "title": "Quantization (signal processing) — Wikipedia",
+      "type": "wikipedia",
+      "year": 2026,
+      "why": "Overview of quantization noise, SNR, and signal-dependent rounding errors.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-04.html",
+      "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "a55098d0c14479e1e019da23e16687c599bb8aa470651be485f695f19a5ab60f",
+      "downloaded_at": "2026-12-27T13:34:29Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:29Z"
+    },
+    {
+      "id": 5,
+      "url": "https://www.dspguide.com/ch3/1.htm",
+      "title": "The Scientist and Engineer's Guide to Digital Signal Processing, Ch. 3: Quantization (S. W. Smith)",
+      "type": "textbook",
+      "year": 1997,
+      "why": "S. W. Smith DSP Guide Ch. 3 textbook chapter on quantization, analog signal noise, and subtractive dithering.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-05.html",
+      "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "9d6df1bf5a17fce77ea4891bc1efb3b79e78f912e96557084771aefaff63a226",
+      "downloaded_at": "2026-12-27T13:34:29Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:29Z"
+    },
+    {
+      "id": 6,
+      "url": "https://en.wikipedia.org/wiki/Dither",
+      "title": "Dither (Wikipedia)",
+      "type": "wiki",
+      "year": 2026,
+      "why": "Encyclopedic synthesis of dither history (Goodall 1951 PCM, Roberts 1962 pseudo-random noise), Lipshitz & Vanderkooy audio dither, and RPDF vs 2-LSB TPDF preventing distortion and noise modulation.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-06.html",
+      "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "93ff8151b7cfe34e2d708c4614dc14052f81724c4faeff0808ceff09688e7a5a",
+      "downloaded_at": "2026-12-27T13:34:30Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:30Z"
+    },
+    {
+      "id": 7,
+      "url": "https://en.wikipedia.org/wiki/Noise_shaping",
+      "title": "Noise shaping (Wikipedia)",
+      "type": "wiki",
+      "year": 2026,
+      "why": "Wikipedia overview of noise shaping, psychoacoustic feedback weighting (citing Gerzon, Craven, Stuart & Wilson 1993), and 1-bit converters.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-07.html",
+      "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "313e395babb6b1a22964e585b813ffd2d6433ac5d0f65e38cb72b8c46fe91d0c",
+      "downloaded_at": "2026-12-27T13:34:32Z",
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:34:32Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На обычной 16-битной записи можно разместить чистый тон 1 кГц на уровне -105 дБ.",
+      "article_span": "На обычной 16-битной записи прячется чистый тон 1 кГц на уровне -105 дБ.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "one contains a 1kHz tone at 0 dB (where 0dB is the loudest possible tone) and the other a 1kHz tone at -105dB.",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "16 bit linear PCM has a dynamic range of 96dB according to the most common definition, which calculates dynamic range as (6*bits)dB.",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "bit",
+          "context": "bit depth"
+        },
+        {
+          "value": "1",
+          "unit": "kHz",
+          "context": "test tone frequency"
+        },
+        {
+          "value": "105",
+          "unit": "dB",
+          "context": "quiet test tone level (-105 dB)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "32875944495ebba48db89bb48ece6abe9171a2d4f308752c7cdee1b835e79712",
+        "evidence": "1fc2aa72233946e2f86139e7a939a3fa02672cc50c49492347b16af1dc841a8b",
+        "sources": {
+          "1": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Тон -105 дБ имеет пиковую амплитуду в треть бита, лежит ниже порога -96 дБ и остаётся слышимым без искажений.",
+      "article_span": "Его пиковая амплитуда равна трети одного бита, он лежит ниже порога шума в -96 дБ, но слух всё равно различает его без искажений.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "How is it possible to encode this signal, encode it with no distortion, and encode it well above the noise floor, when its peak amplitude is one third of a bit?",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "16 bit linear PCM has a dynamic range of 96dB according to the most common definition, which calculates dynamic range as (6*bits)dB.",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "96",
+          "unit": "dB",
+          "context": "broadband 16-bit noise floor (-96 dB)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "ebca483e05455c42246707b11a808ac81c49dd2c5438ad56a6307a248f59cc95",
+        "evidence": "b351be4da90aeff4949ddc8c51e4e595a9b373e7b4bd1fdc670ae7d6cedef985",
+        "sources": {
+          "1": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Правильный дизеринг делает шум квантования независимым от сигнала и убирает искажения.",
+      "article_span": "Часть секрета проста: перед округлением в звук намеренно подмешивают слабый случайный шум[1].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Part of this puzzle is solved by proper dither, which renders quantization noise independent of the input signal. By implication, this means that dithered quantization introduces no distortion, just uncorrelated noise.",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "c9941503ae5108d51734245081ed614886c7a28ed0aff5833d9e33872b199fe9",
+        "evidence": "bc5f7cdca308d36fa267d474dff0e6d2cfc1945cac3347e569e9c4c47b17e61e",
+        "sources": {
+          "1": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Дельта-сигма модуляторы используют отрицательную обратную связь и выталкивают шум квантования выше слышимой полосы.",
+      "article_span": "Они работают на очень высокой частоте и через отрицательную обратную связь постоянно поправляют ошибку округления, выталкивая шум выше слышимой полосы.",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Each contains a ΔΣ modulation negative feedback loop (the curly bracket) that outputs a new ΔΣM result on each clock cycle, which is fed back to compute the next ΔΣM result.",
+          "locator": "Lead section",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "3a82ca6456277523f9b1b3147c32f87140246dae921e10dc3dedef336bfc2af6",
+        "evidence": "c611b5fe585856ca98b4a185bf739a60b5f5ad95025c8d41c9f5e6fb787e9cde",
+        "sources": {
+          "2": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Без дизеринга зависимая от сигнала ошибка вызывает предельные циклы, тоны холостого хода и шумовые узоры.",
+      "article_span": "Без случайной добавки ошибка рождает предельные циклы (зацикленные колебания внутри схемы), тоны холостого хода (тихие паразитные призвуки на ровном сигнале) и повторяющиеся шумовые узоры[2].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In reality, the quantization noise is, of course, not independent of the signal and this dependence results in limit cycles and is the source of idle tones and pattern noise in delta–sigma converters. However, adding dithering noise (Figure 3) reduces such distortion by making quantization noise more random.",
+          "locator": "Reduction of baseband noise",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "579a5d88bcd0dd701654694b64ce9ccb2a0e39b7f9cb351b71119d8f479c5fc5",
+        "evidence": "7bf03b2f19b37ec135f907aa7aeb896855ff23f5a359b2d39fb44bf397ce9328",
+        "sources": {
+          "2": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В 2025 году вышел препринт о применении управляемого по энтропии дизеринга для сжатия звука.",
+      "article_span": "И задача до сих пор не закрыта: в препринте 2025 года дизеринг подбирают уже под сжатие звука[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "[Submitted on 4 Jan 2025",
+          "locator": "Submission header",
+          "snapshot": "sources/source-03.html",
+          "sha256": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        },
+        {
+          "source_id": 3,
+          "quote": "This paper explores entropy-controlled dithering techniques in audio compression, examining the application of standard and modified TPDFs, combined with noise shaping and entropy-controlled parameters, across various audio contexts, including pitch, loudness, rhythm, and instrumentation variations.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "year",
+          "context": "preprint submission year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "a8b7ebf7791063b933398454cd038110b5280a8787ab7b19445aeb77f70f7221",
+        "evidence": "0f4a836848fba4fe1c6c1bc02209f51f66ba34942b41fb1cecd8b7442fd38796",
+        "sources": {
+          "3": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Квантование отображает непрерывные значения в конечное счётное множество ступеней.",
+      "article_span": "Любая оцифровка упирается в квантование: гладкая непрерывная волна превращается в значения из конечной лестницы ступеней[4].",
+      "kind": "definition",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "quantization is the process of mapping input values from a large set (often a continuous set) to output values in a (countable) smaller set, often with a finite number of elements .",
+          "locator": "Lead section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "448fb643b81cf7720464310aed619487090cbf28006fd16c143ebdead3869ab3",
+        "evidence": "639657722dfd4e25aba14c8ff6720b6294fa3092b3a3acb2e5cf966dc4ce9905",
+        "sources": {
+          "4": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Восемь бит дают 256 уровней квантования, а 24 бита дают 16.8 миллиона уровней.",
+      "article_span": "Восемь бит дают 256 уровней, 24 бита доводят их число до 16.8 миллиона[4],",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "common word lengths are 8-bit (256 levels), 16-bit (65,536 levels) and 24-bit (16.8 million levels).",
+          "locator": "Types / Analog-to-digital converter",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "256",
+          "unit": "levels",
+          "context": "8-bit levels"
+        },
+        {
+          "value": "24",
+          "unit": "bit",
+          "context": "word length"
+        },
+        {
+          "value": "16.8",
+          "unit": "million",
+          "context": "24-bit levels"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "c5abd903ac6e81579626ed5d0e03a45fceef5cb3caa257f6b052ea07f79d45e3",
+        "evidence": "822c116f626c75dd662cc011616a04e42b698b14c0b9185cb2662fe4b3db95c6",
+        "sources": {
+          "4": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "16-битное преобразование содержит 65536 уровней.",
+      "article_span": "а 16 бит содержат 65536 значений[5].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "while a 16 bit conversion adds: 0.29/65536 ≈ 1/227,000.",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "bit",
+          "context": "word length"
+        },
+        {
+          "value": "65536",
+          "unit": "levels",
+          "context": "16-bit discrete values"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "d9f964b72cb1d497e42170b7ce1aa8fafe2b9f282c35a91f765af9333daefcf3",
+        "evidence": "5fa36e75c0da096bf351b53e5266dfde1c15907914df60770ab75a52a1bfd272",
+        "sources": {
+          "5": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "При достаточной амплитуде ошибка округления имеет стандартное отклонение около 0.29 младшего бита.",
+      "article_span": "Для громкого и сложного сигнала ошибка округления напоминает равномерный случайный шум со стандартным отклонением около 0.29 младшего бита[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "has a mean of zero, and a standard deviation of 1/√ 12 LSB (~0.29 LSB).",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.29",
+          "unit": "LSB",
+          "context": "quantization error standard deviation"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "ce3279d1b1bc9e4f06e927899c9ba0ad1bdf848b9319df206bb9034270c7e85d",
+        "evidence": "56dd2dc0e5ede406ed4053ce5646146fde8c2a5b36af5c42cc737c060151a8b6",
+        "sources": {
+          "5": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Каждый дополнительный бит уменьшает шаг вдвое и улучшает отношение сигнал/шум примерно на 6 дБ.",
+      "article_span": "Каждый добавленный бит вдвое сужает шаг лестницы и снижает мощность шума примерно на 6 дБ.",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Adding one bit to the quantizer halves the value of Δ, which reduces the noise power by the factor",
+          "locator": "Example",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        },
+        {
+          "source_id": 4,
+          "quote": "approximately 6 dB per bit.",
+          "locator": "Noise and error characteristics / Quantization error models",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "dB",
+          "context": "noise power improvement per added bit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "92b346b6bafdaa91e6aba86e6090b97ee7cb47e63abec5cf67ef7150cf61427e",
+        "evidence": "f335a98c13e36570b44dbff8ace96591cbb7ab79df1e2841fe988246fd47c0fa",
+        "sources": {
+          "4": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Для 16-битного АЦП SQNR составляет 96.3 дБ для треугольной/пилообразной волны и 98.09 дБ для синусоиды полной амплитуды (разница 1.761 дБ).",
+      "article_span": "У 16-битного преобразователя предельное отношение сигнала к шуму квантования достигает 96.3 дБ для треугольной или пилообразной волны и 98.09 дБ для синусоиды полной амплитуды. Разница в 1.761 дБ идёт от формы самой волны[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For example, a 16-bit ADC has a maximum signal-to-quantization-noise ratio of 6.02 × 16 = 96.3 dB.",
+          "locator": "Noise and error characteristics / Quantization noise model",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        },
+        {
+          "source_id": 4,
+          "quote": "In this case a 16-bit ADC has a maximum signal-to-noise ratio of 98.09 dB. The 1.761 difference in signal-to-noise only occurs due to the signal being a full-scale sine wave instead of a triangle or sawtooth.",
+          "locator": "Noise and error characteristics / Quantization noise model",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "bit",
+          "context": "ADC bit depth"
+        },
+        {
+          "value": "96.3",
+          "unit": "dB",
+          "context": "SQNR for triangle/sawtooth"
+        },
+        {
+          "value": "98.09",
+          "unit": "dB",
+          "context": "SQNR for full-scale sine"
+        },
+        {
+          "value": "1.761",
+          "unit": "dB",
+          "context": "difference due to waveform shape"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "c850a6b46cab574f6e4b5b867f8d061f731a8099e7fd86f111858b8f31921154",
+        "evidence": "5d7a857a359b9ea3a56e3eb35829e1f84dfdb4468db5cde15bf7b6b20ed0f909",
+        "sources": {
+          "4": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "На медленно меняющемся сигнале цифровой выход застревает на одном числе много отсчётов подряд.",
+      "article_span": "Код застревает на одном числе на много отсчётов подряд[5],",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The only common occurrence of this is when the analog signal remains at about the same value for many consecutive samples, as is illustrated in Fig. 3-2a. The output remains stuck on the same digital number for many samples in a row",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "6815b2ea64aedfec24f097aac3633b20b92e4faa4ab4bc577f9259aad27b124a",
+        "evidence": "ddf3f6bcdf8ae4c67f0df0c738bacbcc857b9cc30d7443c8a6a41899b147e3d0",
+        "sources": {
+          "5": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Повторяющаяся ошибка квантования воспринимается ухом как гармоники и искажения.",
+      "article_span": "ошибка перестаёт быть случайной и повторяется в такт волне, давая слышимые гармоники и резкие искажения[6].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "What the ear hears as distortion is the additional content at discrete frequencies created by the regular and repeated quantization error.",
+          "locator": "Digital audio / Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "quote": "a process that mathematically removes the harmonics or other highly undesirable distortions entirely, and that replaces it with a constant, fixed noise level.",
+          "locator": "Digital audio",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "b04e6d0e5dbf89098440c6efee1a1206ca2e7b5a9627ef649a1eecc456435801",
+        "evidence": "e2c6ede22669f2ace9e6c30989a066fff83194a24403b205b25aaece77043e0c",
+        "sources": {
+          "6": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Искажения выше половины частоты дискретизации заворачиваются обратно в слышимую полосу (алиасинг).",
+      "article_span": "Если они выше половины частоты дискретизации, то отражаются обратно в слышимую область[4].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "This distortion is created after the anti-aliasing filter, and if these distortions are above 1/2 the sample rate, they will alias back into the band of interest.",
+          "locator": "Noise and error characteristics / Quantization error models",
+          "snapshot": "sources/source-04.html",
+          "sha256": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "77f960bc891a231e5cc4ce14714d47c0f555fbc60e83b810df1ed7c51074cdd9",
+        "evidence": "799cc91e805693354a8cf045813943b3721e769854fb287d948cd3843e2d50a3",
+        "sources": {
+          "4": "f8bb7ac8526cc3c0a8f04f0d486663730b17ff47c536cc5c968ee9903eb3f762"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В опыте Смита при 3.0001 В шум распределяет 10 000 измерений как 90% значений 3000 и 10% значений 3001, давая среднее 3000.1.",
+      "article_span": "Представьте прибор с шагом округления одна тысячная вольта и постоянное напряжение 3.0001 вольта: это ровно на одну десятую шага выше уровня 3000 на пути к 3001. Без шума десять тысяч измерений выдадут одинаковые числа 3000. Подмешайте слабый шум, и отсчёты запрыгают между уровнями: около 90% дадут 3000, около 10% подскочат к 3001. Среднее сойдётся к 3000.1, возвращая пропавшую точность[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "imagine that the input signal is a constant analog voltage of 3.0001 volts, making it one-tenth of the way between the digital levels 3000 and 3001. Without dithering, taking 10,000 samples of this signal would produce 10,000 identical numbers, all having the value of 3000.",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        },
+        {
+          "source_id": 5,
+          "quote": "The 10,000 values will now oscillate between two (or more) levels, with about 90% having a value of 3000, and 10% having a value of 3001. Taking the average of all 10,000 values results in something close to 3000.1.",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.0001",
+          "unit": "V",
+          "context": "constant analog voltage"
+        },
+        {
+          "value": "3000",
+          "unit": "level",
+          "context": "lower digital level"
+        },
+        {
+          "value": "3001",
+          "unit": "level",
+          "context": "upper digital level"
+        },
+        {
+          "value": "90",
+          "unit": "%",
+          "context": "share of samples at 3000"
+        },
+        {
+          "value": "10",
+          "unit": "%",
+          "context": "share of samples at 3001"
+        },
+        {
+          "value": "3000.1",
+          "unit": "level",
+          "context": "average recovered value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "a0b5d153e6c8298c1e8d6389262e50c507234cac5f5b259c7ed2111ce95a41eb",
+        "evidence": "c852cc49613159de26d315c7b3d61a2f4486df04c495a21d6514c872ebacfa94",
+        "sources": {
+          "5": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Механические вычислители бомбардировщиков точнее работали в полёте из-за вибрации, а термин dither происходит от среднеанглийского didderen («дрожать»).",
+      "article_span": "Во время Второй мировой войны механические вычислители бомбардировщиков считали точнее в полёте, чем на земле. Вибрация самолёта мешала шестерёнкам залипать и заставляла их двигаться плавнее. Позже в приборы встроили крошечные моторчики и назвали дрожь словом dither, от среднеанглийского глагола didderen, «дрожать»[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Airplane bombers used mechanical computers to perform navigation and bomb trajectory calculations. Curiously, these computers (boxes filled with hundreds of gears and cogs) performed more accurately when flying on board the aircraft, and less well on ground. Engineers realized that the vibration from the aircraft reduced the error from sticky moving parts. Instead of moving in short jerks, they moved more continuously. Small vibrating motors were built into the computers, and their vibration was called dither from the Middle English verb \"didderen,\" meaning \"to tremble.\"",
+          "locator": "Notes / nb 1 (quoting Ken Pohlmann)",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d",
+          "locator": "Etymology",
+          "quote": "in use at least as early as 1915"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "cebe7569e0aeca0e79096e33886cc6b80af1ddb16adf17e06b5fe5e8eb5d6366",
+        "evidence": "aaff05625a8c09aecdf7d5111df38d1ca73d11343a0b02f86b0666bc600d81c7",
+        "sources": {
+          "6": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Добавление случайного числа между 0.0 и 0.9 к 4.8 даёт 4 в 20% случаев и 5 в 80%, сохраняя среднее 4.8 и устраняя регулярную ошибку.",
+      "article_span": "Возьмём число 4.8. Чередовать 4 и 5 либо четыре раза из пяти округлять вверх бесполезно: ошибка остаётся регулярной, и ухо ловит искажение. Добавим перед усечением случайную десятую долю из десяти равных вариантов (в диапазоне 0.0-0.9). В 20% случаев сумма останется ниже пяти и упадёт к 4, в 80% перешагнёт порог и даст 5, среднее сойдётся ровно к 4.8, а ошибка рассыплется в шум[6].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Another plausible solution would be to take 4.8 and round it so that the first four times out of five it is rounded up to 5, and the fifth time it is rounded to 4. This would average out to exactly 4.8 over the long term. Unfortunately, however, it still results in repeatable and determinable errors, and those errors still manifest themselves as distortion to the ear.",
+          "locator": "Digital audio / Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "quote": "If a series of random numbers between 0.0 and 0.9 (ex: 0.6, 0.1, 0.3, 0.6, 0.9, etc.) is generated and added to the 4.8, two times out of ten the result will truncate back to 4 (if 0.0 or 0.1 are added to 4.8) and eight times out of ten it will truncate to 5. Each given situation has a random 20% chance of rounding to 4 or 80% chance of rounding to 5. Over the long haul, these results will average to 4.8 and their quantization error will be random noise.",
+          "locator": "Digital audio / Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.8",
+          "unit": "value",
+          "context": "example value before rounding"
+        },
+        {
+          "value": "4",
+          "unit": "value",
+          "context": "lower rounded integer"
+        },
+        {
+          "value": "5",
+          "unit": "value",
+          "context": "upper rounded integer"
+        },
+        {
+          "value": "0.0",
+          "unit": "value",
+          "context": "minimum random offset"
+        },
+        {
+          "value": "0.9",
+          "unit": "value",
+          "context": "maximum random offset"
+        },
+        {
+          "value": "20",
+          "unit": "%",
+          "context": "chance of truncating to 4"
+        },
+        {
+          "value": "80",
+          "unit": "%",
+          "context": "chance of truncating to 5"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "75a0709f40ad27d886b5a36289bcca4cf9d135819a7bfc0c18babdfd93660085",
+        "evidence": "20026b0aa678624014ccb5ff924c4c55dc7f796d76e17e7f36a1f7b9f51b2bd8",
+        "sources": {
+          "6": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "RPDF имеет равномерное распределение, а сумма двух независимых RPDF-источников образует треугольный дизеринг TPDF.",
+      "article_span": "Равномерный называют прямоугольным (RPDF): каждое значение внутри его интервала выпадает с равной вероятностью. Сумма двух независимых прямоугольных источников даёт треугольный дизеринг (TPDF), где значения в середине встречаются чаще крайних[6].",
+      "kind": "definition",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Rectangular probability density function (RPDF) dither noise has a uniform distribution ; any value in the specified range has the same probability of occurring.",
+          "locator": "Digital audio / Noise distributions",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "quote": "Triangular probability density function (TPDF) dither noise has a triangular distribution ; values in the center of the range have a higher probability of occurring. Triangular distribution can be achieved by adding two independent RPDF sources.",
+          "locator": "Digital audio / Noise distributions",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "323735ab9fbc035c1c276f1098d9dc83d8d630698d453721991ea6e2fe7b029f",
+        "evidence": "b8fc9c9d31429ef0fea20b67ce10d973da9d099239b4ffcd8c3743eaa11c6af5",
+        "sources": {
+          "6": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "По Липшицу и Вандеркою гауссов шум требует большего уровня, а TPDF размахом в два шага (-1..+1 или 0..2) устраняет гармоники и модуляцию шума.",
+      "article_span": "Стэнли Липшиц и Джон Вандеркой показали, что гауссов шум, характерный для микрофонных предусилителей, требует большей мощности, чтобы полностью убрать искажения. Треугольный дизеринг размахом в два шага квантования, между -1 и +1 либо между 0 и 2, убирает гармоники при минимальной мощности и гасит модуляцию шума, когда громкость фона плавает за тихой музыкой[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Gaussian noise requires a higher level of added noise for full elimination of audible distortion than noise with rectangular or triangular distribution . Triangular distributed noise also minimizes noise modulation – audible changes in the volume level of residual noise behind quiet music that draw attention to the noise.",
+          "locator": "Digital audio / Usage",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "quote": "typical of dither generated by analog sources such as microphone preamplifiers.",
+          "locator": "Digital audio / Noise distributions",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        },
+        {
+          "source_id": 6,
+          "quote": "If the signal being dithered is to undergo further processing, then it should be processed with a triangular-type dither that has an amplitude of two quantization steps so that the dither values computed range from, for example, −1 to +1, or 0 to 2.",
+          "locator": "Digital audio / Which noise distribution to use",
+          "snapshot": "sources/source-06.html",
+          "sha256": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "LSB",
+          "context": "TPDF symmetric bound (-1 and +1)"
+        },
+        {
+          "value": "0",
+          "unit": "LSB",
+          "context": "TPDF lower bound"
+        },
+        {
+          "value": "2",
+          "unit": "LSB",
+          "context": "TPDF upper bound"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "c90bdf29f574ad20f30497e2e729824848e1d2edb9c903754ca2b3f16cc54d01",
+        "evidence": "35eb417e234ba1943ef8194082bfffc223128d6b11f214b8b2bc39577ee6b470",
+        "sources": {
+          "6": "0bc4431479a9e9b389294e002782b0ff5172f083f36db00b0f1535e48091261d"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Вычитаемый дизеринг подаёт случайные числа до оцифровки и вычитает их в арифметике с плавающей точкой после.",
+      "article_span": "Сложные системы применяют вычитаемый дизеринг: случайные числа подают перед оцифровкой, а потом вычитают обратно с плавающей точкой[5].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "After digitization, the computer can subtract the random numbers from the digital signal using floating point arithmetic. This elegant technique is called subtractive dither , but is only used in the most elaborate systems.",
+          "locator": "Chapter 3 / Quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "b43f0c937f4bc7b2c258c3fa3e3bed976e99dce44cff2a313f2a5c4011ad2993",
+        "evidence": "ef413fbb77187593d2ec0d554635aca56d0252a01d0714dad8e29ced8c2bccc5",
+        "sources": {
+          "5": "eabef1100bab2f1ae623aa2b6d3fc54e0e97563fa16c8279d9d16ec3d0d490d8"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В препринте 2025 года Эллисон Мюррей с соавторами сравнили стандартный и модифицированный TPDF с RPDF по метрикам VISQOL и STOI.",
+      "article_span": "В препринте 2025 года на arXiv Эллисон Мюррей с соавторами сравнили стандартные и изменённые треугольные шумы по автоматическим оценкам воспринимаемого качества и разборчивости VISQOL и STOI. Варианты TPDF стабильно обошли RPDF, хотя эффект зависел от высоты, громкости, ритма и инструментовки[3].",
+      "kind": "study",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "[Submitted on 4 Jan 2025",
+          "locator": "Submission header",
+          "snapshot": "sources/source-03.html",
+          "sha256": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        },
+        {
+          "source_id": 3,
+          "quote": "examining the application of standard and modified TPDFs, combined with noise shaping and entropy-controlled parameters, across various audio contexts, including pitch, loudness, rhythm, and instrumentation variations. Perceptual quality metrics such as VISQOL and STOI were used to evaluate performance. The results demonstrate that TPDF-based dithering consistently outperforms RPDF, particularly under optimal alpha conditions, while highlighting performance variability based on signal characteristics.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "year",
+          "context": "arXiv preprint submission year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "d9425d5bde5fe7e7461c8c8872b6a594ee708c0c5a38c580d8c3ba8fc875250f",
+        "evidence": "d95c23f01d36fe6717a75a4b545c14a69a0775f62e494ca6eb5a481c12af17d8",
+        "sources": {
+          "3": "24b7110d8eb300faeee62088f80e2ff46816cc24c3d5d52af985eb7678c40498"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "В шейпинге шума ошибка квантования измеряется и прибавляется к следующему отсчёту перед округлением.",
+      "article_span": "Ошибку квантования текущего отсчёта измеряют и через петлю обратной связи добавляют к следующему отсчёту перед новым округлением[7].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "In this model, when any sample's bit depth is reduced, the quantization error is measured and, on the next cycle, added to the next sample prior to quantization.",
+          "locator": "Operation / Low-pass boxcar filter example",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "d05ec2efb58efa4b2b39bbfd3492f7168a16341d1ac37a3abfbdff559266ef5f",
+        "evidence": "912beb926af86d0c45170b1e45f2346a8b70000be04743033246e7c4eb38c099",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Без дизеринга шейпинг лишь переносит искажения между полосами; вместе с дизерингом он формирует спектр случайного шума.",
+      "article_span": "Без дизеринга она лишь двигает искажения в другие полосы, оставляя их искажениями. Вместе с дизерингом она перекраивает спектр уже случайного шума[7].",
+      "kind": "mechanism",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "If dither is not used, then noise shaping effectively functions merely as distortion shaping — pushing the distortion energy around to different frequency bands, but it is still distortion.",
+          "locator": "Operation / Dithering",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "then the quantization error truly becomes noise, and the process indeed yields noise shaping.",
+          "locator": "Operation / Dithering",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "091d8836269605c59836cbe94ca08b41870dfde9d88b4aa5d7967eabcd76348b",
+        "evidence": "d944a188210e8e856c9eb324638eb26beaf2b0a87c01b6bad49a962df1cdbf0a",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "На синусоиде 750 Гц (48 кГц, 4 бита) без дизеринга гармоники доходят до -40 дБ (период 64), с TPDF потолок -60 дБ, а с шейпингом у 4 кГц уровень падает до -80 дБ.",
+      "article_span": "Вес фильтра обычно задают обратно абсолютному порогу слышимости: меньше шума там, где ухо чувствительнее. Возьмём синусоиду 750 Гц при 48 кГц, урезанную до 4 бит. Без дизеринга и шейпинга ошибка повторяется каждые 64 отсчёта и даёт гармоники до -40 дБ. С треугольным дизерингом ни одна частота не поднимается выше -60 дБ, пусть общая энергия шума и подрастает. Шейпинг опускает шум около 4 кГц до -80 дБ[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "In the case of digital audio, typically the weighting function used is one divided by the absolute threshold of hearing curve, i.e.",
+          "locator": "Operation / Impulse response filters in general",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "750 Hz sinusoidal tone sampled at 48 kHz and quantized to 4 bits with no dithering and no noise shaping. This process introduces periodic rounding error with period 64 samples, seen in the frequency domain as harmonics which reach as high as − 40 dB with respect to the reference tone.",
+          "locator": "In digital audio (figure 1 caption)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "The same pure tone with triangular dither but no noise shaping. Note that the overall noise power has increased, but no frequencies reach higher than − 60 dB.",
+          "locator": "In digital audio (figure 2 caption)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "The same pure tone with triangular dither and noise shaping. Note that the noise is lowest ( − 80 dB) around 4 kHz, where the ear is the most sensitive.",
+          "locator": "In digital audio (figure 3 caption)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "750",
+          "unit": "Hz",
+          "context": "test sine tone frequency"
+        },
+        {
+          "value": "48",
+          "unit": "kHz",
+          "context": "sampling rate"
+        },
+        {
+          "value": "4",
+          "unit": "bits/kHz",
+          "context": "4-bit quantization and ~4 kHz ear peak"
+        },
+        {
+          "value": "64",
+          "unit": "samples",
+          "context": "periodic rounding error period"
+        },
+        {
+          "value": "40",
+          "unit": "dB",
+          "context": "harmonics peak without dither (−40 dB)"
+        },
+        {
+          "value": "60",
+          "unit": "dB",
+          "context": "noise ceiling with TPDF (−60 dB)"
+        },
+        {
+          "value": "80",
+          "unit": "dB",
+          "context": "shaped noise floor around 4 kHz (−80 dB)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "324f09147487f371e7a5b89875b6c644c514a178baebaf93efa2deeafed826da",
+        "evidence": "b30b9ee3d0f61d72ee3d93438fc39e1f5cee4157f5e619e770f9b13df5ec35a3",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Шейпинг шума может дать воспринимаемое снижение шума примерно на 4 бита по сравнению с обычным дизерингом.",
+      "article_span": "Воспринимаемый шум падает примерно на 4 бита по сравнению с плоским дизерингом[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "This can give a perceived noise reduction of 4 bits compared to straight dither.",
+          "locator": "In digital audio",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "bits",
+          "context": "perceived noise reduction vs flat dither"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "d76b4c5b7207759b03260ad427ba1e24482dfe88952ef89ce16ac1182a0ee4ae",
+        "evidence": "bc81c91a0a8d4cf9ff0864fff2d2a7e8ff52c84b66282c9e4e796634504a1c6c",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Из-за узкополосности волосковых клеток и шейпинга эффективный диапазон 16 бит достигает 120 дБ (больше разницы между комаром в комнате и отбойным молотком в футе).",
+      "article_span": "На 16-битной записи волосковые клетки улитки ловят лишь узкую полосу частот, так что воспринимаемый порог шума намного ниже широкополосного порога -96 дБ[1]. В паре с шейпингом эффективный динамический диапазон 16 бит достигает 120 дБ. Это шире разрыва между комаром в той же комнате и отбойным молотком на расстоянии вытянутой руки[1].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "(6*bits)dB gives us the RMS noise of the entire broadband signal, but each hair cell in the ear is sensitive to only a narrow fraction of the total bandwidth. As each hair cell hears only a fraction of the total noise floor energy, the noise floor at that hair cell will be much lower than the broadband figure of -96dB.",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "With use of shaped dither, which moves quantization noise energy into frequencies where it's harder to hear, the effective dynamic range of 16 bit audio reaches 120dB in practice",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "120dB is greater than the difference between a mosquito somewhere in the same room and a jackhammer a foot away",
+          "locator": "16 bit vs 24 bit / The dynamic range of 16 bits",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "bit",
+          "context": "audio bit depth"
+        },
+        {
+          "value": "96",
+          "unit": "dB",
+          "context": "broadband noise floor (-96 dB)"
+        },
+        {
+          "value": "120",
+          "unit": "dB",
+          "context": "effective dynamic range with shaped dither"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "a7d666bd4831d2c22d1ef0e53d871a7b6993c06498bb170b5cf048f17cee277e",
+        "evidence": "97f83b076959f9e871d460e43d45ee6712f4feba296c9d9daab82b68d980e5f9",
+        "sources": {
+          "1": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "В 1952 году Ф. де Ягер, в 1954 году Ч. Чапин Катлер и в 1969 году Д. Дж. Гудман заложили основу передискретизации с обратной связью и децимации в PCM.",
+      "article_span": "В 1952 году Ф. де Ягер из Philips Research Laboratories объединил оба приёма, в 1954 году Ч. Чапин Катлер из Bell Labs описал принцип в патенте, а в 1969 году Д. Дж. Гудман из Bell Labs предложил прореживать такой поток в обычный PCM (стандартную импульсно-кодовую запись без сжатия)[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "paper combining feedback with oversampling to achieve delta modulation was by F. de Jager of Philips Research Laboratories in 1952.",
+          "locator": "History and variations",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        },
+        {
+          "source_id": 2,
+          "quote": "first described in a 1954-filed patent by C. Chapin Cutler of Bell Labs .",
+          "locator": "History and variations",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        },
+        {
+          "source_id": 2,
+          "quote": "The proposal to decimate oversampled delta–sigma data using digital filtering before converting it into PCM audio was made by D. J. Goodman at Bell Labs in 1969,",
+          "locator": "History and variations / Subsequent decimation",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1952",
+          "unit": "year",
+          "context": "F. de Jager paper"
+        },
+        {
+          "value": "1954",
+          "unit": "year",
+          "context": "C. Chapin Cutler patent"
+        },
+        {
+          "value": "1969",
+          "unit": "year",
+          "context": "D. J. Goodman decimation proposal"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "95e11c40e27618df6247530da8e5bea0c5e2103d37eaab55956993fbe0886bf7",
+        "evidence": "64571cde1f78bdc666a5b6bc5142825bbfa0ad9698298990cb547aca0fa77bb4",
+        "sources": {
+          "2": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "С 1989 года однобитные дельта-сигма преобразователи (база Sony DSD) на 2.8224 МГц имеют 6.02 дБ за бит, 7.78 дБ по всему спектру и свыше 100 дБ в полосе 20 Гц–20 кГц.",
+      "article_span": "Примерно с 1989 года однобитные дельта-сигма преобразователи применяют в АЦП (аналого-цифровых преобразователях), и эта же схема легла в основу формата Sony DSD. При одном бите базовый шаг квантования даёт диапазон 6.02 дБ (плюс поправка на форму полной синусоиды), поэтому на частоте 2.8224 миллиона отсчётов в секунду с пределом Найквиста (верхней рабочей частотой) 1.4112 МГц общий широкополосный диапазон составляет лишь 7.78 дБ. Но шейпинг выталкивает шум выше слухового порога и поднимает диапазон между 20 Гц и 20 кГц выше 100 дБ[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Since around 1989, 1-bit delta-sigma modulators have been used in analog-to-digital converters . This involves sampling the audio at a very high rate (2.8224 million samples per second , for example) but only using a single bit. Because only 1 bit is used, this converter only has 6.02 dB of dynamic range .",
+          "locator": "In digital audio / Noise shaping and 1-bit converters",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "below the Nyquist frequency of 1.4112 MHz. Noise shaping is used to lower the noise present in the audible range (20 Hz to 20 kHz) and increase the noise above the audible range. This results in a broadband dynamic range of only 7.78 dB, but it is not consistent among frequency bands, and in the lowest frequencies (the audible range) the dynamic range is much greater — over 100 dB.",
+          "locator": "In digital audio / Noise shaping and 1-bit converters",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        },
+        {
+          "source_id": 7,
+          "quote": "The 1-bit converter is the basis of the DSD format by Sony.",
+          "locator": "In digital audio / Noise shaping and 1-bit converters",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1989",
+          "unit": "year",
+          "context": "adoption of 1-bit delta-sigma ADCs"
+        },
+        {
+          "value": "6.02",
+          "unit": "dB",
+          "context": "base 1-bit dynamic range"
+        },
+        {
+          "value": "2.8224",
+          "unit": "MS/s",
+          "context": "oversampling rate"
+        },
+        {
+          "value": "1.4112",
+          "unit": "MHz",
+          "context": "Nyquist frequency"
+        },
+        {
+          "value": "7.78",
+          "unit": "dB",
+          "context": "broadband dynamic range"
+        },
+        {
+          "value": "20",
+          "unit": "Hz/kHz",
+          "context": "audible band limits (20 Hz and 20 kHz)"
+        },
+        {
+          "value": "100",
+          "unit": "dB",
+          "context": "audible band dynamic range (>100 dB)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "0c610086333766ef0bd5c1cfdf7c2cf7eebc2faad22bd83c80e156c6aa276e2c",
+        "evidence": "23a6e86e35d9f1d35f59034aa5a2a9b18310ee049132b820884f2f19094c4402",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "В однобитной петле невозможно добавить достаточно дизеринга, из-за чего возможны слышимые искажения.",
+      "article_span": "Однобитную схему часто критикуют за предел: внутрь петли трудно подмешать достаточно дизеринга, и при некоторых сигналах возможны искажения[2].",
+      "kind": "mechanism",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "One criticism of 1-bit quantization is that adequate amounts of dither cannot be used in the feedback loop, so distortion can be heard under some conditions",
+          "locator": "History and variations / Multi-bit quantizer",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "a8cc04d0bf0e53a49e939ef7ab69b358cc89c6610d780429663cac684b8d3522",
+        "evidence": "757cc9a0f7931b34abccd81513b115e5c76e5f468502644f11316b37a4019767",
+        "sources": {
+          "2": "f1309cfbf5a573ad1b65f2506862258ca8b4aeaa4153d01f37cb0bd173f833a4"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "Большинство АЦП после 2000 года используют многобитные или многоуровневые модуляторы с децимацией до 44.1 кГц.",
+      "article_span": "Поэтому большинство АЦП после 2000 года перешли на многобитные или многоуровневые модуляторы с прореживанием до 44.1 кГц или другой нужной частоты дискретизации[7].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Most A/D converters made since 2000 use multi-bit or multi-level delta-sigma modulators that yield more than 1 bit output so that proper dither can be added in the feedback loop. For traditional PCM sampling, the signal is then decimated to 44.1 kHz or other appropriate sample rates.",
+          "locator": "In digital audio / Noise shaping and 1-bit converters",
+          "snapshot": "sources/source-07.html",
+          "sha256": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2000",
+          "unit": "year",
+          "context": "shift to multi-bit ADCs"
+        },
+        {
+          "value": "44.1",
+          "unit": "kHz",
+          "context": "target PCM sampling rate"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "5d60e083b8189a475846867baa848fbe4f3419943f4303c549e3beefdc9be6e4",
+        "evidence": "ba7b5d854c9a0bc8af6688d8a09854366039e1b5e72a3113cd2c409fc36889a4",
+        "sources": {
+          "7": "8b13324b5ed1c9bd165f565b02eca291520c7e56b8c6e28fac859b9ad8f25523"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "В слепом ABX-тесте Бостонского аудиообщества (554 попытки) правильные ответы составили 49.8% даже без дизеринга в 16-битном тракте.",
+      "article_span": "В слепом тесте ABX (где нужно угадать, какая из двух записей скрыта за третьей) Бостонского аудиообщества по пересказу опыта Мейера и Морана 2007 года слушатели отличали запись высокого разрешения от CD-качества лишь в 49.8% из 554 попыток, как при случайном угадывании, причём 16-битный тракт шёл без дизеринга[1].",
+      "kind": "study",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 554 trials, listeners chose correctly 49.8% of the time. In other words, they were guessing. Not one listener throughout the entire test was able to identify which was 16/44.1 and which was high rate",
+          "locator": "Listening tests",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "and the 16-bit signal wasn't even dithered!",
+          "locator": "Listening tests",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "quote": "done by local folks here at the Boston Audio Society",
+          "locator": "Listening tests",
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.html",
+          "sha256": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08",
+          "locator": "ABX test",
+          "quote": "Meyer\n\t\tand Moran 2007 test could have produced a null result."
+        }
+      ],
+      "numbers": [
+        {
+          "value": "49.8",
+          "unit": "%",
+          "context": "correct identification rate"
+        },
+        {
+          "value": "554",
+          "unit": "trials",
+          "context": "total ABX trials"
+        },
+        {
+          "value": "16",
+          "unit": "bit",
+          "context": "undithered CD-rate loop"
+        },
+        {
+          "value": "2007",
+          "unit": "год",
+          "meaning": "год теста Мейера и Морана"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:32:20Z",
+      "hashes": {
+        "article": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76",
+        "claim": "1e52e8ce0f0d5cb3c55221f480d9ca6b140116908a68e0467b19bea91159e055",
+        "evidence": "b721af9fcc5378b90b76115b81630f1ad6aaf79898c114d7875af0c5bb95b92f",
+        "sources": {
+          "1": "40a49e6dd1716bff6c374beac3edec774c6e0cff94eed3abb5ce27546cdd1e08"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.5,
+      "share": 4.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T14:52:12Z",
+      "revision": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "revision": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T14:33:31Z",
+      "revision": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "207dc272d2b62f18cc4134cd9fdde4d0ca1d97e9f9ef5aeb55baa046a2a3eb76"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "meta": {
+    "article": "src/content/blog/science/tech/how-noise-and-dithering-make-digital-audio-cleaner.md",
+    "slug": "how-noise-and-dithering-make-digital-audio-cleaner",
+    "section": "science/tech",
+    "title": "Как добавленный шум делает цифровой звук чище",
+    "date": "2026-12-27T11:00:00Z",
+    "audience": "Любопытный читатель без подготовки",
+    "question": "Как добавление слабого шума перед округлением делает цифровую запись чище и позволяет слышать сигналы ниже теоретического порога 16 бит?",
+    "answer": "На тихих сигналах ошибка округления перестаёт быть случайной и превращается в слышимые искажения; треугольный дизеринг (TPDF) заменяет эту регулярную ошибку ровным независимым шумом, а шейпинг шума через обратную связь уводит энергию шипения из самой чувствительной для слуха области около 4 кГц и поднимает воспринимаемый диапазон 16 бит до 120 дБ.",
+    "form": "Объяснение механизма через парадокс и историю приёма",
+    "opening": "Парадокс 16-битного тона 1 кГц на уровне -105 дБ с амплитудой в треть бита",
+    "ending": "Разворот Кристофера Монтгомери о подмене ошибки шумом и открытый компромисс между энтропией сжатия и слухом из препринта 2025 года",
+    "estimated_words": 985,
+    "chip_first_seen_order": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "total_claims": 32,
+    "cover_metaphor": "Две сложенные бумажные ленты: на верхней зубчатая терракотовая ступенчатая волна квантования рассыпается через облако плоских охристых точек (TPDF-дизеринг) в плавную бирюзовую синусоиду; через пару треугольных символов распределение передаётся на нижнюю ленту с шалфейной чашей шейпинга шума, где точки отодвинуты к краям, а по центру идёт ровная бирюзовая волна.",
+    "svg_summary": "55 primitives (excluding background rect), 22 path elements, 4 accent families (turquoise, terracotta, ochre, sage) + ink #2B3542, bounding box x in [252,708], y in [96,453], no text/gradients/filters.",
+    "notes": "1) source-02 in brief.json points to Delta-sigma modulation (Wikipedia), though its legacy why/year fields still reference an earlier thesis — safe to update why/year without altering snapshot/sha256. 2) source-03 snapshot does not mention Rutgers University, so the article omits it and writes 'препринт 2025 года на arXiv Эллисон Мюррей с соавторами'. 3) Wikipedia spacing quirks preserved verbatim inside evidence quotes ('− 40 dB', '− 60 dB', '( − 80 dB)', 'million samples per second , for example)'). 4) Paraphrase of C. Montgomery in final paragraph draws on source-06 footnote [11] ('Dither doesn't drown out or mask quantization noise, it replaces it with noise characteristics of our choosing that aren't influenced by the input.'). 5) All claims use status='pending_review' and empty hashes ready for parent script hashing and independent review."
+  }
+}
