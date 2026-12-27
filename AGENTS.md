@@ -50,7 +50,7 @@ because journals and news sites answer scripts that way.
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/blog/` | 289 published articles across 8 series and folders, plus `about-<folder>.md` intros. |
+| `src/content/blog/` | 389 published articles across 8 series and folders, plus `about-<folder>.md` intros. |
 | `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
 | `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
@@ -72,7 +72,9 @@ because journals and news sites answer scripts that way.
 | `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
 | `public/covers/`, `src/utils/covers.ts` | Convention-based `960×540` editorial covers (`.svg` primary, legacy `.webp` fallback) discovered automatically by slug without editing article Markdown or `flow.json` hashes. |
 | `docs/visual-identity.md`, `scripts/pack-cover.py` | Standardized editorial SVG prompt template, SVG structural/Chrome validator, legacy WebP packer, audit tool, and Chrome contact-sheet builder. |
-| `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline. `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
+| `src/pages/book/index.astro`, `src/scripts/book-builder.ts`, `src/utils/book-markdown.ts` | The `/book/` offline book center: instant full-blog downloads (`PDF`, `Markdown`, `EPUB`, `FB2.zip`) and the client-side custom book builder. |
+| `scripts/build-books.py`, `scripts/test_build_books.py`, `scripts/book-requirements.txt` | Build-time book generator (WeasyPrint parallel chunks + PyMuPDF merge, EPUB 3, FB2.zip, Markdown, and builder JSON) and artifact validator; cached in `.cache/books/`. |
+| `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline (bypasses `/book/*.{pdf,epub,fb2,zip,md,json}`). `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
 | `scripts/` | The internal and external link checkers, read-depth report and article-flow state machine. |
 | `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
 | `docs/article-flow.md` | The full article production protocol and CI contract. |

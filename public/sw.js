@@ -1,6 +1,6 @@
 // Офлайн-чтение: открытые страницы остаются в кэше. HTML берём из сети, чтобы правки статей доходили сразу,
 // файлы из /_astro/ лежат под хешем в имени, поэтому им кэш первый.
-const CACHE = 'blog-v4';
+const CACHE = 'blog-v5';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -35,8 +35,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Случайная статья отвечает редиректом скриптом: в кэше от неё толку нет
+  // Случайная статья отвечает редиректом скриптом: в кэше от неё толку нет.
+  // Крупные офлайн-книги (/book/*.pdf, .epub, .zip, .md, .json) браузер сохраняет в загрузки,
+  // а не в кэш service worker, чтобы не раздувать хранилище.
   if (url.pathname.startsWith('/random/')) return;
+  if (url.pathname.startsWith('/book/') && /\.(pdf|epub|fb2|zip|md|json)$/i.test(url.pathname)) return;
 
   event.respondWith(
     fetch(request)
