@@ -1,0 +1,1557 @@
+{
+  "article": "src/content/blog/ai/why-neural-networks-learn-shortcuts-instead-of-concepts.md",
+  "revision": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему нейросети цепляются за случайные подсказки?",
+  "answer": "При обучении алгоритм оптимизации выбирает самое простое правило, которое без лишних усилий разделяет примеры в обучающей выборке, даже если оно опирается на водяной знак, фон, маркер больницы или совпадение слов.",
+  "form": "postmortem",
+  "opening": "сбой в опыте",
+  "ending": "практический вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Сбой в опыте с лошадью и Ferrari, прямой ответ и определение обучения по короткому пути",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "target_words": 200,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Первая гипотеза и проверка на глубоких сетях: волки/хаски и фотоловушки",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "target_words": 250,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Медицинские рентгены: больничные маркеры и падение на внешней клинике",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ],
+      "target_words": 200,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Короткий путь в текстуре (кот/слон) и грамматике (HANS/BERT)",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16"
+      ],
+      "target_words": 180,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Попытки исправить подсказки (SIN, HANS), оставшиеся риски и практический вывод",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 140,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Lapuschkin et al. (2019): Unmasking Clever Hans predictors and assessing what machines really learn (Nature Communications, arXiv:1902.10178)",
+      "url": "https://arxiv.org/pdf/1902.10178",
+      "locator": "Results, horse class watermark analysis and SpRAy",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "a6ba49f66b8e3743a515dee2b93b8a5cba636680e612f2e6d77f5cb808b7b239",
+      "downloaded_at": "2026-12-27T09:15:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 2,
+      "title": "Geirhos et al. (2020): Shortcut Learning in Deep Neural Networks (Nature Machine Intelligence, arXiv:2004.07780v3)",
+      "url": "https://arxiv.org/pdf/2004.07780v3",
+      "locator": "Abstract, Section 1, and Section 8 (o.o.d. recommendations)",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "c9d596f477fa9716d28a5713e80aa605e26403803cbd3572e77daaeb113adc0e",
+      "downloaded_at": "2026-12-27T09:26:31+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 3,
+      "title": "Ribeiro, Singh, Guestrin (2016): Why Should I Trust You? Explaining the Predictions of Any Classifier (KDD 2016, arXiv:1602.04938)",
+      "url": "https://arxiv.org/pdf/1602.04938",
+      "locator": "Section 5.4, husky vs. wolf experiment",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "c77b35bcd76f3bc45efcb34ffb9a025c071dbf40f8106611e07fcebbf5b70e1c",
+      "downloaded_at": "2026-12-27T09:15:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 4,
+      "title": "Beery, Van Horn, Perona (2018): Recognition in Terra Incognita (ECCV 2018, arXiv:1807.04975)",
+      "url": "https://arxiv.org/pdf/1807.04975",
+      "locator": "Abstract, Figure 1, and generalization results",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "e8f278e5d97b3ff3d03c0fbf9e7441422011a02552a7b3c8667c8bf1376ab421",
+      "downloaded_at": "2026-12-27T09:15:14+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 5,
+      "title": "Zech et al. (2018): Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs (PLOS Medicine)",
+      "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002683",
+      "locator": "Abstract, Results, and Discussion",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "6521c5844fd6f94c1a87daf92d8e82c0987c7e61dc9ef737de307e4dd45b55b6",
+      "downloaded_at": "2026-12-27T09:15:14+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 6,
+      "title": "Geirhos et al. (2019): ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness (ICLR 2019, arXiv:1811.12231)",
+      "url": "https://arxiv.org/pdf/1811.12231",
+      "locator": "Abstract, cue-conflict experiment, Stylized-ImageNet",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "cbd47ff8f10514b30c9df83abe6a9218dc326aaf6aee2be8de10f3fa0bd38cda",
+      "downloaded_at": "2026-12-27T09:15:14+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    },
+    {
+      "id": 7,
+      "title": "McCoy, Pavlick, Linzen (2019): Right for the Wrong Reasons: Diagnosing Syntactic Heuristics in Natural Language Inference (ACL 2019)",
+      "url": "https://aclanthology.org/P19-1334.pdf",
+      "locator": "Abstract, HANS heuristics, and BERT results",
+      "snapshot": "sources/source-07.pdf",
+      "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6",
+      "text_snapshot": "sources/source-07.pdf.txt",
+      "text_sha256": "792b72ccebbdee14d1bb0b7c3ebd9c5b9316199213a2b68aa45ce8ae37bd9055",
+      "downloaded_at": "2026-12-27T09:15:15+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Удаление метки источника из левого нижнего угла фото лошади в PASCAL VOC 2007 ослабляет решение классификатора, а вставка этой метки на фото Ferrari меняет ответ на лошадь.",
+      "article_span": "Отрежьте узкую полоску в левом нижнем углу снимка лошади из набора PASCAL VOC 2007, и классификатор (здесь это классический алгоритм на векторах Фишера) резко теряет уверенность. Вставьте ту же метку источника на фото Ferrari, и машина превращается в лошадь[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "trained on the PASCAL VOC 2007 image dataset",
+          "locator": "Section 2, PASCAL VOC 2007",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "FV’s heatmap is most focused onto the lower left corner of the image, which contains a source tag.",
+          "locator": "Section 2, horse class",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "artificially cutting the source tag from horse images significantly weakens the FV model’s decision",
+          "locator": "Section 2, horse class",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "correctly classified image of a Ferrari and then add to it a source tag, we observe that the FV’s prediction swiftly changes from ‘car’ to ‘horse’",
+          "locator": "Section 2, Figure 2a",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2007",
+          "unit": "год датасета"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "496c67ef0b097ec24164e26e63f00d2cd9dabfa58a26821e9c6b481f97653645",
+        "evidence": "fba6215c6d4fefaf4995b2f2a29f2d5cc8173c301613bf149694db4dc8e825ac",
+        "sources": {
+          "1": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В обзоре Гайрхоса с коллегами 2020 года обучение по короткому пути (shortcut learning) определено как правила решений, работающие на стандартных тестах и ломающиеся при изменении условий.",
+      "article_span": "В обзоре 2020 года Роберт Гайрхос с коллегами назвали это обучением по короткому пути (shortcut learning): такие правила хорошо работают на обычном тесте и рассыпаются, когда условия меняются[2].",
+      "kind": "definition",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "arXiv:2004.07780v3 [cs.CV] 20 May 2020",
+          "locator": "Title page header",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        },
+        {
+          "source_id": 2,
+          "quote": "Shortcuts are decision rules that perform well on standard benchmarks but fail to transfer to more challenging testing conditions, such as real-world scenarios.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2020",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "93c58c80e2e9ebe55e9f0ed906d35853fdb6d03f5c9c088cf30a598dab57980f",
+        "evidence": "9c6f1f0324fdfe40bf3d9fa0ebc5320e6a55cbd52a2677b455e895545b267fd1",
+        "sources": {
+          "2": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В 2019 году Лапушкин и соавторы описали сбой PASCAL VOC 2007 (9963 снимка, метка примерно на пятой части фото лошадей) как эффект Умного Ганса.",
+      "article_span": "Так в 2019 году Себастьян Лапушкин с соавторами и назвали сбой в наборе PASCAL VOC 2007 (9963 снимка): метка источника стояла примерно на пятой части фотографий лошадей[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "arXiv:1902.10178v1 [cs.AI] 26 Feb 2019",
+          "locator": "Title page header",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "PASCAL VOC 2007 image dataset",
+          "locator": "Section 2",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "A closer inspection of the data set (of 9963 samples [33])",
+          "locator": "Section 2, horse class",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "a source tag present in about one fifth of the horse figures.",
+          "locator": "Figure 2a caption",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 1,
+          "quote": "a clear case of ‘Clever Hans’ behavior.",
+          "locator": "Section 2, horse class",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "год"
+        },
+        {
+          "value": "2007",
+          "unit": "год датасета"
+        },
+        {
+          "value": "9963",
+          "unit": "число изображений"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "8eae57e13ae8aac5a8d85c00986bd7f162c8cf06037762d70db21207c1def5f7",
+        "evidence": "4994fda40be9994f61abe568fead00b5159a62a99c635a739b0d7cedd96c69e3",
+        "sources": {
+          "1": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "На метку источника попался классификатор на векторах Фишера, тогда как дообученная глубокая нейросеть в том же сравнении опиралась на лошадь и всадника.",
+      "article_span": "Тепловые карты показали важную оговорку: на метку источника попался классический классификатор на векторах Фишера, тогда как дообученная глубокая нейросеть в том же сравнении смотрела на лошадь и всадника[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Clearly, the DNN’s heatmap points at the horse and rider as the most relevant features (see Figure 14). In contrast, FV’s heatmap is most focused onto the lower left corner of the image, which contains a source tag.",
+          "locator": "Section 2, horse class",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "9b36536e2b6c240ca922bd540e301524b40a23fe5a9fd9f562014ebb9bda0c58",
+        "evidence": "5fcb29dbfe3fe7cd3aff72d89acdbb6e46c25ecedfad66922cf65d70656662e7",
+        "sources": {
+          "1": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В 2016 году Рибейро, Сингх и Гестрин намеренно обучили классификатор волков и хаски на признаках Inception по 20 фото, где все волки стояли на снегу, а хаски были без снега.",
+      "article_span": "Ещё в 2016 году Марко Тулио Рибейро, Самир Сингх и Карлос Гестрин показали, как легко спрятать подмену признака. Авторы намеренно обучили «плохой» классификатор волков и хаски поверх признаков сети Inception: взяли 20 фото, где все волки стояли на снегу, а все хаски сняты без снега[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "arXiv:1602.04938v3 [cs.LG] 9 Aug 2016",
+          "locator": "Title page header",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "photos of Wolves and Eskimo Dogs (huskies).",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "logistic regression classifier on a training set of 20 images,",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "all pictures of wolves had snow in",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "while pictures of huskies did not.",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "Google’s pre-trained Inception neural network",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "We trained this bad classifier intentionally",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2016",
+          "unit": "год"
+        },
+        {
+          "value": "20",
+          "unit": "изображений в обучении"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "232116634c0acd4539b919630d07189fcc308e498735f4846fcbaa0e01c3040c",
+        "evidence": "85eaa91a321b580549075e95ddc0663a1771cf6a5ac20f77071c6744c6c38f17",
+        "sources": {
+          "3": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На 10 тестовых фото модель угадала 8, а после показа LIME доверие среди 27 аспирантов упало с 10 до 3 и распознавание снега как признака выросло с 12 до 25.",
+      "article_span": "На 10 проверочных снимках модель угадала 8, перепутав лишь волка без снега и хаски на снегу. До показа объяснений LIME (метода, подсвечивающего важные для ответа области снимка) ей верили 10 из 27 аспирантов, а снег заподозрили 12 из 27. Когда показали выделенные области, доверие упало до 3 из 27, а снег заметили 25 из 27[3].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "balanced set of 10 test predictions (without explanations),",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "other 8 examples are classified correctly.",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "Trusted the bad model 10 out of 27 3 out of 27",
+          "locator": "Table 2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        },
+        {
+          "source_id": 3,
+          "quote": "Snow as a potential feature 12 out of 27 25 out of 27",
+          "locator": "Table 2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "снимков/число человек"
+        },
+        {
+          "value": "8",
+          "unit": "верных ответов"
+        },
+        {
+          "value": "27",
+          "unit": "участников"
+        },
+        {
+          "value": "12",
+          "unit": "участников"
+        },
+        {
+          "value": "3",
+          "unit": "участника"
+        },
+        {
+          "value": "25",
+          "unit": "участников"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "b9582602a3c0c885a564f5a3a647783b73930e9fc6eaaa985d9726e543fedb1c",
+        "evidence": "ada3b8edbe3373ad7edd1d5f4fc7248d6725d705bca5d5b3cb563133e7341616",
+        "sources": {
+          "3": "365079753571d7d14180e9796cf5d8ae53c5ef157f0a585ef8030b2a126eeccb"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В 2018 году Бири, Ван Хорн и Перона показали, что ClarifAI.com уверенно опознаёт корову на пастбище и пропускает корову на пляже.",
+      "article_span": "В 2018 году Сара Бири, Грант Ван Хорн и Пьетро Перона проверили коммерческий сервис ClarifAI.com. Корову на альпийском лугу система уверенно узнала (Cow: 0.99, Pasture: 0.99, Grass: 0.99). Корову на пляже рядом с волнами и лодкой она пропустила, увидев лишь воду и берег (No Person: 0.99, Water: 0.98, Beach: 0.97)[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "arXiv:1807.04975v2 [cs.CV] 25 Jul 2018",
+          "locator": "Title page header",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        },
+        {
+          "source_id": 4,
+          "quote": "(A) Cow: 0.99, Pasture: (B) No Person: 0.99, Water: (C) No Person: 0.97, 0.99, Grass: 0.99, No Person: 0.98, Beach: 0.97, Outdoors: Mammal: 0.96, Water: 0.94, 0.98, Mammal: 0.98 0.97, Seashore: 0.97 Beach: 0.94, Two: 0.94 Fig. 1. Recognition algorithms generalize poorly to new environments. Cows in ‘common’ contexts (e.g. Alpine pastures) are detected and classified correctly (A), while cows in uncommon contexts (beach, waves and boat) are not detected (B) or classified poorly (C). Top five labels and confidence produced by ClarifAI.com shown.",
+          "locator": "Figure 1 caption",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2018",
+          "unit": "год"
+        },
+        {
+          "value": "0.99",
+          "unit": "уверенность"
+        },
+        {
+          "value": "0.98",
+          "unit": "уверенность"
+        },
+        {
+          "value": "0.97",
+          "unit": "уверенность"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "4caf5cd4dfce375caf67f15ae61b02957ba792a15d9d21d66784a017a5c00587",
+        "evidence": "7504be0702378e0f497bd7d3f86272af398f546c05f40063d494ac15caf05ca3",
+        "sources": {
+          "4": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В Caltech Camera Traps (243 187 кадров со 140 камер, 20 для бенчмарка) ошибка Inception-v3 выросла с 19.06% до 41.04% (+115%) на полных кадрах и с 8.14% до 19.56% (+140%) в рамках.",
+      "article_span": "Тогда же они собрали базу фотоловушек Caltech Camera Traps: 243 187 кадров со 140 точек (20 оставили, чтобы проверить перенос). Камеры стоят неподвижно, поэтому фон почти не меняется. У сети Inception-v3 ошибка первого выбора на полных снимках выросла с 19.06% на знакомых камерах до 41.04% на новых (относительный рост на 115%). Когда зверя вырезали в плотную рамку, ошибка всё равно выросла с 8.14% до 19.56% (относительный рост на 140%)[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The Caltech Camera Traps (CCT) dataset contains 243,187 images from 140 camera locations",
+          "locator": "Section 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        },
+        {
+          "source_id": 4,
+          "quote": "randomly selected 20 camera locations",
+          "locator": "Section 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        },
+        {
+          "source_id": 4,
+          "quote": "None 19.06 8.14 41.04 19.56 115% 140%",
+          "locator": "Table 1, row None",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "243",
+          "unit": "тысячи кадров (часть 243 187)"
+        },
+        {
+          "value": "187",
+          "unit": "часть 243 187 кадров"
+        },
+        {
+          "value": "140",
+          "unit": "локаций / % прироста ошибки"
+        },
+        {
+          "value": "20",
+          "unit": "локаций"
+        },
+        {
+          "value": "3",
+          "unit": "версия Inception-v3"
+        },
+        {
+          "value": "19.06",
+          "unit": "%"
+        },
+        {
+          "value": "41.04",
+          "unit": "%"
+        },
+        {
+          "value": "115",
+          "unit": "%"
+        },
+        {
+          "value": "8.14",
+          "unit": "%"
+        },
+        {
+          "value": "19.56",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "903c8c5449c7d19eedd81668291d33bec86977a405f21190a868a3bbb8616773",
+        "evidence": "0de74603980fa5d92afdb008e8aeafe848b188a8b55ce4d93d8b9fc84d4ca9ec",
+        "sources": {
+          "4": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "При росте числа кадров с тех же 10 обучающих локаций точность на новых камерах изменилась с 80.6% до 83.0% и 83.4%.",
+      "article_span": "Даже когда кадров с тех же 10 обучающих точек стало вчетверо больше, точность на новых камерах почти замерла: 80.6% на четверти данных, 83.0% на половине и 83.4% на всём наборе[4].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "used 10 training locations",
+          "locator": "Section 7.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        },
+        {
+          "source_id": 4,
+          "quote": "with a quarter, half, and all of the images available per training location, and saw trans test accuracies of 80.6%, 83.0%, and 83.4% respectively.",
+          "locator": "Section 7.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "локаций"
+        },
+        {
+          "value": "80.6",
+          "unit": "%"
+        },
+        {
+          "value": "83.0",
+          "unit": "%"
+        },
+        {
+          "value": "83.4",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "67a6703c63858de680caef70f785c3ef01922cd2c47f328d9c994b21dae5df82",
+        "evidence": "aff17be11b7f46910f1e3876374384a2184cf8b6ad233c4c4656c95dd343772f",
+        "sources": {
+          "4": "d50f831533f1e997d5ba1dbee6cccfb55cb62c4572e3dc5287b3f8e848b6be96"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В 2018 году Зек с коллегами обучили свёрточные сети искать пневмонию на 158 323 рентгенах из NIH (112 120), MSH (42 396) и IU (3 807).",
+      "article_span": "В 2018 году Джон Зек с коллегами научили свёрточные сети искать пневмонию на 158 323 снимках из трёх клиник: NIH (112 120), Mount Sinai Hospital (MSH, 42 396) и Indiana University (IU, 3 807)[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Published: November 6, 2018",
+          "locator": "Article header",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        },
+        {
+          "source_id": 5,
+          "quote": "A total of 158,323 chest radiographs were drawn from three institutions: National Institutes of Health Clinical Center (NIH; 112,120 from 30,805 patients), Mount Sinai Hospital (MSH; 42,396 from 12,904 patients), and Indiana University Network for Patient Care (IU; 3,807 from 3,683 patients).",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2018",
+          "unit": "год"
+        },
+        {
+          "value": "158",
+          "unit": "часть 158 323"
+        },
+        {
+          "value": "323",
+          "unit": "часть 158 323"
+        },
+        {
+          "value": "112",
+          "unit": "часть 112 120"
+        },
+        {
+          "value": "120",
+          "unit": "часть 112 120"
+        },
+        {
+          "value": "42",
+          "unit": "часть 42 396"
+        },
+        {
+          "value": "396",
+          "unit": "часть 42 396"
+        },
+        {
+          "value": "3",
+          "unit": "часть 3 807"
+        },
+        {
+          "value": "807",
+          "unit": "часть 3 807"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "3825205d79f3f28f5451289c91404e95dbdea0c641709154739e5e73bf30acb7",
+        "evidence": "6506af7f1f2e3516ab25ec8eae1d882b79ff4851606aa835b6906fbaeb4d62a8",
+        "sources": {
+          "5": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Распространённость пневмонии различалась (34.2% в MSH, 1.2% в NIH, 1.0% в IU), сортировка по клинике давала AUC 0.861, а сети узнавали клинику на 99.95% NIH и 99.98% MSH.",
+      "article_span": "Пневмония встречалась в MSH в 34.2% случаев, тогда как в NIH лишь в 1.2%, а в IU в 1.0%. Хватало просто рассортировать снимки по клинике, чтобы набрать AUC 0.861 (где половина равна угадыванию) на смеси MSH и NIH. Сети напрямую угадывали больницу на 99.95% проверочных кадров NIH и 99.98% проверочных кадров MSH[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The prevalence of pneumonia was high enough at MSH (34.2%) relative to NIH and IU (1.2% and 1.0%) that merely sorting by hospital system achieved an AUC of 0.861 (95% CI 0.855–0.866) on the joint MSH–NIH dataset.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        },
+        {
+          "source_id": 5,
+          "quote": "CNNs were able to directly detect hospital system of a radiograph for 99.95% NIH (22,050/22,062) and 99.98% MSH (8,386/8,388) radiographs.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "34.2",
+          "unit": "%"
+        },
+        {
+          "value": "1.2",
+          "unit": "%"
+        },
+        {
+          "value": "1.0",
+          "unit": "%"
+        },
+        {
+          "value": "0.861",
+          "unit": "AUC"
+        },
+        {
+          "value": "99.95",
+          "unit": "%"
+        },
+        {
+          "value": "99.98",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "9f9889837e55c40b94dc50c26c828d7f45ec03e0657b77e1ac70933e182958ff",
+        "evidence": "3251e40f67e6b44791722331f464857cdaffbd76130a82c416e2225cf5c2322e",
+        "sources": {
+          "5": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Внутри MSH сеть со 100% точностью различала переносные снимки стационара (5 805 из 5 805, 41.1%) и приёмного отделения (449 из 449, 32.8%).",
+      "article_span": "Внутри MSH модель безошибочно (100%) отделяла переносные снимки из стационара (5 805 из 5 805, болели 41.1%) от приёмного отделения (449 из 449, болели 32.8%)[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "accurately identified 5,805 / 5,805 (100%, 95% CI 0.9993–1.0000) of inpatient radiographs and 449 / 449 (100%, 95% CI 0.9918–1.0000) of emergency department radiographs. Patients who received portable radiographs on an inpatient floor had a higher prevalence of pneumonia than those in the emergency department (41.1% versus 32.8%, respectively, P < 0.001).",
+          "locator": "Results",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "%"
+        },
+        {
+          "value": "5",
+          "unit": "часть 5 805"
+        },
+        {
+          "value": "805",
+          "unit": "часть 5 805"
+        },
+        {
+          "value": "41.1",
+          "unit": "%"
+        },
+        {
+          "value": "449",
+          "unit": "число снимков"
+        },
+        {
+          "value": "32.8",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "36857bf110fdfde332878a327b2baa1ad602ddcc6b2193b29b8b028693030c8a",
+        "evidence": "1417e1b27be9f05a49e4e35c06f867182422f4169939bf0f863d60460ccb230d",
+        "sources": {
+          "5": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Тепловые карты выявили металлический маркер лаборанта; объединённая модель просела с AUC 0.931 до 0.815 на IU; внутренний тест победил в 3 из 5 естественных сравнений.",
+      "article_span": "Тепловые карты подсветили металлический маркер, который лаборанты кладут на пациента в угол кадра, когда снимают. Модель обучалась на MSH и NIH, набрала AUC 0.931 дома, а во внешней клинике IU скатилась до 0.815. Внутренний тест обошёл внешний в 3 из 5 естественных сравнений. Авторы честно оговорились: по открытым архивам нельзя перечислить всё, чем различаются больницы[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "the CNN has learned to detect a metal token that radiology technicians place on the patient in the corner of the image field of view at the time they capture the image.",
+          "locator": "Figure 2 caption",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        },
+        {
+          "source_id": 5,
+          "quote": "combining training and test data from MSH and NIH (AUC 0.931, 95% CI 0.927–0.936), but this model demonstrated significantly lower external performance at IU (AUC 0.815, 95% CI 0.745–0.885, P = 0.001).",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        },
+        {
+          "source_id": 5,
+          "quote": "Pneumonia-screening CNNs achieved better internal than external performance in 3 out of 5 natural comparisons.",
+          "locator": "Abstract, Conclusion",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        },
+        {
+          "source_id": 5,
+          "quote": "cannot fully assess what other factors might be contributing to hospital system–specific biases.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.931",
+          "unit": "AUC"
+        },
+        {
+          "value": "0.815",
+          "unit": "AUC"
+        },
+        {
+          "value": "3",
+          "unit": "сравнений"
+        },
+        {
+          "value": "5",
+          "unit": "сравнений"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "12d9b206b2372270505fa084c4cee3d2adce74ba4e3d05b459b21f6f872e2e75",
+        "evidence": "73173efa73d69bd1049ea52c791b02a523f34babd9813f451b4dadbbb2312331",
+        "sources": {
+          "5": "c0e7ff76bb26440fa8e6de7818d134e5f003667379ca4189d44a414c13be4624"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В 2019 году команда Гайрхоса (48 560 проб, 97 испытуемых) наложила кожу слона на силуэт кота: ResNet-50 дала коту 71.1%, коже 81.4% слона, гибриду 63.9% индийского слона.",
+      "article_span": "В 2019 году команда Гайрхоса столкнула форму и текстуру (48 560 проб у 97 человек). На силуэт кота натянули кожу слона: обычного кота сеть ResNet-50 назвала полосатым котом (71.1%), кусок кожи индийским слоном (81.4%), а гибридный снимок снова отнесла к индийскому слону (63.9%)[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Published as a conference paper at ICLR 2019",
+          "locator": "Title page header",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "48,560 psychophysical trials across 97 observers",
+          "locator": "Abstract",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "Classification of a standard ResNet-50",
+          "locator": "Figure 1 caption",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "81.4% Indian elephant 71.1% tabby cat 63.9% Indian elephant",
+          "locator": "Figure 1 caption",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "год"
+        },
+        {
+          "value": "48",
+          "unit": "часть 48 560"
+        },
+        {
+          "value": "560",
+          "unit": "часть 48 560"
+        },
+        {
+          "value": "97",
+          "unit": "испытуемых"
+        },
+        {
+          "value": "50",
+          "unit": "версия ResNet-50"
+        },
+        {
+          "value": "71.1",
+          "unit": "%"
+        },
+        {
+          "value": "81.4",
+          "unit": "%"
+        },
+        {
+          "value": "63.9",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "92c3baa0f69a6874bcefa14eb582ca4b5b0fc824393fe9dc6e5f6ef73df3501b",
+        "evidence": "ab855bd87e56e27f24d6b034cfa3a1a6b85481d260e33ce98f4f1361fb6d201e",
+        "sources": {
+          "6": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Люди выбирали форму в 95.9% верных решений, тогда как сети на ImageNet опирались на текстуру (ResNet-50: 77.9% к 22.1%, VGG-16: 82.8% к 17.2%, GoogLeNet: 68.8% к 31.2%, AlexNet: 57.1% к 42.9%).",
+      "article_span": "Люди выбирали форму в 95.9% верных ответов. У сетей с ImageNet побеждала текстура: ResNet-50 ставила на неё 77.9% против 22.1%, VGG-16 держалась пропорции 82.8% к 17.2%, GoogLeNet 68.8% к 31.2%, а AlexNet 57.1% к 42.9%[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Human observers show a striking bias towards responding with the shape category (95.9% of correct decisions).3 This pattern is reversed for CNNs, which show a clear bias towards responding with the texture category (VGG-16: 17.2% shape vs. 82.8% texture; GoogLeNet: 31.2% vs. 68.8%; AlexNet: 42.9% vs. 57.1%; ResNet-50: 22.1% vs. 77.9%).",
+          "locator": "Section 3.1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95.9",
+          "unit": "%"
+        },
+        {
+          "value": "50",
+          "unit": "версия"
+        },
+        {
+          "value": "77.9",
+          "unit": "%"
+        },
+        {
+          "value": "22.1",
+          "unit": "%"
+        },
+        {
+          "value": "16",
+          "unit": "версия"
+        },
+        {
+          "value": "82.8",
+          "unit": "%"
+        },
+        {
+          "value": "17.2",
+          "unit": "%"
+        },
+        {
+          "value": "68.8",
+          "unit": "%"
+        },
+        {
+          "value": "31.2",
+          "unit": "%"
+        },
+        {
+          "value": "57.1",
+          "unit": "%"
+        },
+        {
+          "value": "42.9",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "5d40924f5e1d60109ee7d0edea6b01500e14b5427dedd8a897a40c460db28aac",
+        "evidence": "c1590b16d3c21f1e668111ea8af90e0350f2c1c2fd365f054d7a8a597bb5a212",
+        "sources": {
+          "6": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В тесте HANS (2019, 30 000 пар) BERT набирала 84.1% на MNLI, но на ошибках эвристик модели падали ниже 10% (при угадывании 50%), а на перестановке ролей BERT выдала 0.00.",
+      "article_span": "В 2019 году Томас Маккой, Элли Павлик и Тал Линцен собрали тест HANS (30 000 пар предложений) и проверили три простые эвристики вроде совпадения слов. Фраза «The senators mentioned the artist» (сенаторы упомянули художника) состоит из тех же слов, что «The artist mentioned the senators» (художник упомянул сенаторов), но смысл перевернулся. На обычном MNLI модель BERT набирала 84.1%. Когда простая эвристика ошибалась, все проверенные модели чаще всего падали ниже 10%, хотя наугад выпадает 50%. Поменяй роли местами, и BERT выдаёт 0.00[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics, pages 3428–3448 Florence, Italy, July 28 - August 2, 2019.",
+          "locator": "Footer",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "30,000 examples, roughly 8% of the size",
+          "locator": "Section 7 (augmentation of same size as HANS)",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "The senators mentioned the artist.",
+          "locator": "Table 4 / Appendix",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "The artist mentioned the senators.",
+          "locator": "Table 4 / Appendix",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "84.4% vs. 84.1%",
+          "locator": "Section 7",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "formed poorly—with accuracies less than 10% in SPINN: The Stack-augmented Parser- most cases, when chance is 50%",
+          "locator": "Section 5",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "Subject-object swap 0.00 0.00 0.03 0.00",
+          "locator": "Table 8, Appendix C",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        },
+        {
+          "source_id": 7,
+          "quote": "for a total of 10,000 examples per heuristic.",
+          "locator": "Section 4 (HANS dataset size: 3 heuristics × 10,000)",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "год"
+        },
+        {
+          "value": "30",
+          "unit": "тысяч (часть 30 000)"
+        },
+        {
+          "value": "000",
+          "unit": "часть 30 000"
+        },
+        {
+          "value": "84.1",
+          "unit": "%"
+        },
+        {
+          "value": "10",
+          "unit": "%"
+        },
+        {
+          "value": "50",
+          "unit": "%"
+        },
+        {
+          "value": "0.00",
+          "unit": "точность"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "2c5d8eb43ae8b2b44071c3dbd30ebfd4ffa32be17e6d241bb6feb1770c740ba8",
+        "evidence": "406f836a684d453f4aa742aa4e9240ba8a024c3ea3b5bcfc29d23806f3b63998",
+        "sources": {
+          "7": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "На Stylized-ImageNet признаки ImageNet падали до 16.4% top-5, тогда как признаки SIN без доводки давали 82.6% top-5 на ImageNet.",
+      "article_span": "Чтобы отучить модель от текстуры, авторы 2019 года перекрасили ImageNet в случайные стили живописи и назвали базу Stylized-ImageNet (SIN). Обычная сеть упала на SIN до 16.4% top-5 (доли верных ответов среди пяти первых предположений), зато обученная на SIN без доводки выдала 82.6% top-5 на стандартном ImageNet[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Published as a conference paper at ICLR 2019",
+          "locator": "Title page header",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "replaced the object-related local texture information with the uninformative style of randomly selected artistic paintings.",
+          "locator": "Section 3.2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "ImageNet features generalise poorly to SIN (only 16.4% top-5 accuracy); yet features learned on SIN generalise very well to ImageNet (82.6% top-5 accuracy without any fine-tuning).",
+          "locator": "Section 3.2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "год"
+        },
+        {
+          "value": "16.4",
+          "unit": "%"
+        },
+        {
+          "value": "5",
+          "unit": "top-5"
+        },
+        {
+          "value": "82.6",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "e4437eb7ab4fd5d7e30691a1653af90ceecbca1d5efa9575c76bae0791b2e1b1",
+        "evidence": "df1561c742ec594ee12a873617fe86c52df597a36af1daf2ea8ebe23488ae82f",
+        "sources": {
+          "6": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Shape-ResNet подняла top-1 на ImageNet с 76.13% до 76.72% и mAP50 на PASCAL VOC 2007 с 70.7% до 75.1%.",
+      "article_span": "Смешанная модель Shape-ResNet подняла точность top-1 (с первой попытки) на ImageNet с 76.13% до 76.72%, а на PASCAL VOC 2007 (mAP50) нашла объекты с приростом от 70.7% до 75.1%[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "vanilla ResNet IN - 76.13 92.86 70.7 52.3",
+          "locator": "Table 2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "Shape-ResNet SIN+IN IN 76.72 93.28 75.1 55.2",
+          "locator": "Table 2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        },
+        {
+          "source_id": 6,
+          "quote": "object detec- tion performance (mAP50) on PASCAL VOC 2007",
+          "locator": "Table 2 caption",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "top-1"
+        },
+        {
+          "value": "76.13",
+          "unit": "%"
+        },
+        {
+          "value": "76.72",
+          "unit": "%"
+        },
+        {
+          "value": "2007",
+          "unit": "год датасета"
+        },
+        {
+          "value": "50",
+          "unit": "IoU=50 в mAP50"
+        },
+        {
+          "value": "70.7",
+          "unit": "%"
+        },
+        {
+          "value": "75.1",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "5f1c0a222a374530df16bd2d455497936ae5108ad7047b479e26dab74f490c3a",
+        "evidence": "15c9424921c262c2f2b579c8fc7437c1b812f5a7c9c6089623f5518a9d3ecc50",
+        "sources": {
+          "6": "758c0fa11cbba89947e69e3ba4963961e1483a5013916b0b6afbe6f6ff2b56b8"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Добавление похожих на HANS примеров чуть подняло BERT на MNLI (84.4% против 84.1%), но снизило DA (с 72.4% до 66.0%) и SPINN (с 67.0% до 63.9%).",
+      "article_span": "Когда к обучающим текстам добавили похожие на HANS примеры, BERT чуть подросла на MNLI (84.4% против 84.1%), но простые модели DA и SPINN просели: с 72.4% до 66.0% и с 67.0% до 63.9%[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "the augmentation with HANS-like examples improved MNLI test set performance for BERT (84.4% vs. 84.1%) and ESIM (77.6% vs 77.3%) but hurt performance for DA (66.0% vs. Transfer to an external dataset: Finally, we 72.4%) and SPINN (63.9% vs. 67.0%).",
+          "locator": "Section 7",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "84.4",
+          "unit": "%"
+        },
+        {
+          "value": "84.1",
+          "unit": "%"
+        },
+        {
+          "value": "72.4",
+          "unit": "%"
+        },
+        {
+          "value": "66.0",
+          "unit": "%"
+        },
+        {
+          "value": "67.0",
+          "unit": "%"
+        },
+        {
+          "value": "63.9",
+          "unit": "%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "ad901acccd0a86ddfb28001be3ae7aeb275cfdfab2fcac8b95c23684601863a5",
+        "evidence": "f380949fcf42d4d01239dd8bfde00e2254cdf72b2def41c6e073594d6f539f15",
+        "sources": {
+          "7": "c9c106161f40b6dc76ae5b6e50e0df6f4a8428498285e9ca9e88a960ffc2d0a6"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Метод SpRAy группирует тепловые карты на больших выборках, а обзор 2020 года указывает, что стандартных тестов из того же распределения недостаточно для выявления коротких путей.",
+      "article_span": "Авторы метода SpRAy (он группирует тепловые карты на больших выборках) и обзора 2020 года советуют одно и то же[1][2].",
+      "kind": "synthesis",
+      "risk": "low",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SpRAy, on the basis of heatmaps, identifies in a semi-automated manner a wide spectrum of learned decision behaviors and thus helps to detect the unexpected or undesirable ones. This allows one to systematically investigate the clas- sifier behavior on whole large-scale datasets",
+          "locator": "Section 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3"
+        },
+        {
+          "source_id": 2,
+          "quote": "arXiv:2004.07780v3 [cs.CV] 20 May 2020",
+          "locator": "Title page header",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        },
+        {
+          "source_id": 2,
+          "quote": "Assessing model performance on i.i.d. test data (as the majority of current benchmarks do) is insufficient to distinguish between intended and unintended (shortcut) solutions.",
+          "locator": "Section 8",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2020",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T09:37:34Z",
+      "hashes": {
+        "article": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512",
+        "claim": "ea104642562a1e091b0d9707292eb184f6da2b6ca60e4233115204bba26b2287",
+        "evidence": "f98ee9a13dac4fff657710fc89ccf59f066bda1df0ee317fead475f931463d5d",
+        "sources": {
+          "1": "5c8a590e6f344202ea4914b3a80ae17257c884a3fc4f1f19617d0cb1dc0243f3",
+          "2": "3bd653c1f69f787bb3e83207fa9e4fe82556d58a83c2a9d09dc0da12c01dee74"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.83,
+      "share": 6.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T09:52:16Z",
+      "revision": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "revision": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T09:37:34Z",
+      "revision": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "9d9b7385d17998a118b1d92e150b70805d91498652163eee9462ec789203d512"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
