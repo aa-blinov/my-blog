@@ -1,0 +1,1035 @@
+{
+  "article": "src/content/blog/dev/why-a-missing-hyphen-destroyed-a-venus-rocket.md",
+  "revision": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+  "audience": "Любопытный читатель и разработчик без глубокой подготовки в космонавтике",
+  "question": "Правда ли, что ракета с зондом Mariner 1 взорвалась из-за одного пропущенного дефиса в коде на Fortran?",
+  "answer": "Нет. Сошлись две причины: сбилась антенна наведения ракеты Atlas, а в рукописных уравнениях потерялась надстрочная черта сглаживания над буквой R с точкой, из-за чего компьютер начал дёргать рули на ложных скачках скорости; байка же про цикл DO в Fortran пришла из проверок проекта Mercury в 1963 году.",
+  "form": "postmortem",
+  "opening": "Цифра",
+  "ending": "Обрыв на действии",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп с цифрой, быстрый ответ и масштаб аварии",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "target_words": 115,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Ранний релиз NASA и механика двух радаров с пропущенной чертой",
+      "claim_ids": [
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "target_words": 145,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Спящий дефект на прежних пусках Ranger и подрыв ровной ракеты",
+      "claim_ids": [
+        "C10",
+        "C11"
+      ],
+      "target_words": 80,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Происхождение мифов о дефисе Кларка и опечатке DO в Fortran",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "target_words": 150,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Стартовое окно через 19 месяцев и пролёт Mariner 2 мимо Венеры",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18"
+      ],
+      "target_words": 85,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "NASA Science: Mariner 1",
+      "url": "https://science.nasa.gov/mission/mariner-1/",
+      "locator": "Mission overview and launch failure summary",
+      "snapshot": "sources/source-01.html",
+      "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "437eabe91b62a14f6ce49f9016cf8fa12c1ffa5daa16e3567168bc892e089ad4",
+      "downloaded_at": "2026-12-27T01:02:09+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    {
+      "id": 2,
+      "title": "NASA Science: Mariner 2",
+      "url": "https://science.nasa.gov/mission/mariner-2/",
+      "locator": "Mission overview and Venus flyby summary",
+      "snapshot": "sources/source-02.html",
+      "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "b3e5125655455fc6879de110a02efc8ef36cd9d62d1ad60b2f111639236b2c1e",
+      "downloaded_at": "2026-12-27T01:02:10+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    {
+      "id": 3,
+      "title": "NASA JPL: Mariner 1",
+      "url": "https://www.jpl.nasa.gov/missions/mariner-1/",
+      "locator": "Mission page",
+      "snapshot": "sources/source-03.html",
+      "sha256": "051a8e3bbc04b559528baefa205cba5aa7ce3abe3f3962571f7d151d0082ce05",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "e5b6c33c61cebd2fcb1268866e60d5012c14b49e0fdab7490224ff38ee73f0f3",
+      "downloaded_at": "2026-12-27T01:02:10+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    {
+      "id": 4,
+      "title": "NASA Technical Reports Server: Mariner Spacecraft News Release (19630002483)",
+      "url": "https://ntrs.nasa.gov/api/citations/19630002483/downloads/19630002483.pdf",
+      "locator": "PDF report",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "c46b80111d23bc403068e8eaf67f0d5e631db81489bda976cc2cf84bb5355335",
+      "downloaded_at": "2026-12-27T01:02:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    {
+      "id": 5,
+      "title": "The RISKS Digest, Vol. 8, Issue 75 (Mariner I — No Holds Barred)",
+      "url": "https://catless.ncl.ac.uk/Risks/8.75.html",
+      "locator": "Mariner I entry / Paul Ceruzzi excerpt",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "1e534a580c9c1e958668a63150b99559c429c931c576d870f9be5c27f58f838d",
+      "downloaded_at": "2026-12-27T01:02:13+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    {
+      "id": 6,
+      "title": "The RISKS Digest, Vol. 9, Issue 54 (Fred Webb on DO 10 I = 1.10)",
+      "url": "https://catless.ncl.ac.uk/Risks/9.54.html",
+      "locator": "Fred Webb account of Project Mercury Fortran typo",
+      "snapshot": "sources/source-06.html",
+      "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "0e7047084bcaad9db1e18e8c0291a7b39389bc0a1c132927d8162e22b31bde36",
+      "downloaded_at": "2026-12-27T01:02:14+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": null,
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Зонд Mariner 1 включал 54 тысячи компонентов и продержался в полёте меньше пяти минут.",
+      "article_span": "Зонд собрали из 54 тысяч деталей, а летел он меньше пяти минут[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The spacecraft included 54,000 components",
+          "locator": "Results",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        },
+        {
+          "source_id": 1,
+          "quote": "Mariner 1 lifted off on July 22, 1962, but its rocket veered off course and the Range Safety Officer had to send a destruct command to the vehicle at T+294.5 seconds.",
+          "locator": "Results",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "54",
+          "unit": "тыс. деталей (54,000)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "5acb0cb0bf4ff306f6b8b5fe53b73a16f88d1785e1c8411bc1a6c7b2cecbf4ba",
+        "evidence": "969f5c6501897e38dcaab6efbe6781c6d648e657a8ffc7d4c3fbbcf5f0efad95",
+        "sources": {
+          "1": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "22 июля 1962 года Mariner 1 стартовал с мыса Канаверал, ракета отклонилась от курса, и офицер безопасности полигона послал команду на подрыв.",
+      "article_span": "Утром 22 июля 1962 года ракета подняла с мыса Канаверал аппарат Mariner 1, сошла с курса, и офицер безопасности полигона её подорвал[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Launch Date July 22, 1962 / 09:21:23 UT Launch Site Cape Canaveral Fla. / Launch Complex 12",
+          "locator": "Mission profile table",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        },
+        {
+          "source_id": 1,
+          "quote": "Mariner 1 lifted off on July 22, 1962, but its rocket veered off course and the Range Safety Officer had to send a destruct command to the vehicle at T+294.5 seconds.",
+          "locator": "Results",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "22",
+          "unit": "число месяца"
+        },
+        {
+          "value": "1962",
+          "unit": "год"
+        },
+        {
+          "value": "1",
+          "unit": "номер аппарата"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "ac1159b7e6bd9f184642d3302bbd18b1fcf67b8cff7439c751feb3fc8d0ba5c2",
+        "evidence": "e6cb44503dc4d55a36e0783207ec997ba18d118ef7eb5c98cf8143faf8edafd5",
+        "sources": {
+          "1": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "NASA указывает две причины: антенна наведения ракеты Atlas и пропуск надстрочной черты над символом R в уравнении, а не дефис.",
+      "article_span": "Официальная справка NASA называет две причины: подвела антенна наведения ракеты Atlas, а в уравнении потерялась черта над буквой R[1]. В справке особо поясняют: пропала именно черта сверху, а путать её с дефисом ошибочно[1].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The failure was traced to a guidance antenna on the Atlas. Also, a software error, the omission of an overbar for the symbol R for radius (R instead of R̅) in an equation, caused the program to not respond as planned. It should be noted the omission was not a hyphen, as is sometimes erroneously reported.",
+          "locator": "Results",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "faf8fa27e1103744c2f328ec0c4402d257f84023162f2c8f7779be9614337f74",
+        "evidence": "228dd4ae1128a65e814a46bbb3338bc3abf516ca481157783ce9a11949c141d0",
+        "sources": {
+          "1": "a97b042fe417ca60219d96295f42904257dc73a3c66938aa4ed0203193002455"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Mariner 2 стартовал через 36 дней после потери Mariner 1 и стал первой успешной научной миссией к другой планете.",
+      "article_span": "Через 36 дней к Венере ушёл близнец Mariner 2 и первым в истории успешно изучил другую планету[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Launched 36 days after the loss of Mariner 1",
+          "locator": "Results",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        },
+        {
+          "source_id": 2,
+          "quote": "NASA's Mariner 2 was humanity's first successful planetary science mission.",
+          "locator": "What was Mariner 2?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "36",
+          "unit": "дней"
+        },
+        {
+          "value": "2",
+          "unit": "номер аппарата"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "0222e726ed92a2a24b3159fd5ddcd46340479a8a04dd48c6e2c77c9866414e48",
+        "evidence": "177eea179cc155669e4206ba7d198a32b81d53c97f46a6eca60c66335b1319aa",
+        "sources": {
+          "2": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "JPL оценивает длительность полёта Mariner 1 до подрыва примерно в 290 секунд.",
+      "article_span": "В Лаборатории реактивного движения NASA насчитали: первый зонд продержался около 290 секунд[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The first attempt by the United States to send a spacecraft to Venus, Mariner 1 was destroyed by the range safety officer about 290 seconds after launch when it veered off course.",
+          "locator": "About the mission",
+          "snapshot": "sources/source-03.html",
+          "sha256": "051a8e3bbc04b559528baefa205cba5aa7ce3abe3f3962571f7d151d0082ce05"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "290",
+          "unit": "секунд"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "38b6f9e09ccb3023da47a80d960845074de247c9aea37bddb984ec46c9400658",
+        "evidence": "314db1f0020031caf6609c50d8e8acc422d24d51e4a2355eeea13d6a15ee5fe0",
+        "sources": {
+          "3": "051a8e3bbc04b559528baefa205cba5aa7ce3abe3f3962571f7d151d0082ce05"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "NASA News Release 62-182 описал подрыв Mariner 1 примерно на 290 секунде и назвал две меры: более строгую проверку радиомаяка Atlas и пересмотр уравнения редактирования данных наземного наведения.",
+      "article_span": "Перед тем как запустить второй зонд, NASA выпустило релиз 62-182 и кратко отметило: первый аппарат подорвали примерно через 290 секунд[4]. В документе назвали две принятые меры: строже проверять радиомаяк Atlas и переработать формулу, которая отсеивает бракованные данные, чтобы наземные приборы их не принимали[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "RELEASE NO. 62-182",
+          "locator": "Page 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        },
+        {
+          "source_id": 4,
+          "quote": "was destroyed by t h e Range Safety Officer after about 290 seconds of flight because of a deviation from the planned flight path.",
+          "locator": "Page 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        },
+        {
+          "source_id": 4,
+          "quote": "These measures include a more rigorous checkout of the Atlas rate beacon and revision of the data editing equation. The data editing equation I s designed as a guard against acceptance of faulty databy the ground guidance equipment.",
+          "locator": "Page 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "62",
+          "unit": "год в номере релиза"
+        },
+        {
+          "value": "182",
+          "unit": "номер релиза"
+        },
+        {
+          "value": "290",
+          "unit": "секунд"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "8644e95510f63e00860af747f12800672403f4a8e497bf06cc07ee287d8544ec",
+        "evidence": "548fd0a0e8697e3bef934e7ccd4816a14e6136308b9d45e875335b39039b699b",
+        "sources": {
+          "4": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В мае 1989 года Питер Нойман в RISKS Digest процитировал книгу Пола Черуцци о двух наземных радарах ступени Atlas: один измерял скорость, второй дальность и угол.",
+      "article_span": "Как всё случилось, восстановил историк Пол Черуцци в книге 1989 года, а Питер Нойман перепечатал этот отрывок в RISKS Digest[5]. Ступень Atlas вели два наземных радара. Один мерил скорость, второй следил, как далеко и под каким углом она летит[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Sat, 27 May 1989 15:34:33 PDT Paul Ceruzzi has written a truly outstanding book",
+          "locator": "Mariner I — no holds BARred",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        },
+        {
+          "source_id": 5,
+          "quote": "During the launch the Atlas booster rocket was guided with the help of two radar systems. One, the Rate System, measured the velocity of the rocket as it ascended through the atmosphere. The other, the Track Ssytem, measured its distance and angle from a tracking antenna near the launch site.",
+          "locator": "Mariner I — no holds BARred, Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1989",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "84e1236652f9f5073643b2c346726931c15332cc7d878ebce86243a79a0b4821",
+        "evidence": "c2754630a24f7fcb8742208b1fe8db4ff5a00e87900f413201a12d6181d84d4b",
+        "sources": {
+          "5": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Два радара расходились по времени на 43 миллисекунды; для сведения требовались сглаженные данные, обозначавшиеся чертой над R с точкой, но черту опустили в рукописных уравнениях.",
+      "article_span": "Два радара расходились на сорок три миллисекунды, и наземный компьютер сводил их к одному времени[5]. Считать следовало по заранее сглаженным и усреднённым значениям[5]. Их помечали чертой над буквой R с точкой, однако, когда уравнения писали от руки, эту черту пропустили[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Timing for the two radar systems was separated by a difference of forty-three milliseconds.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        },
+        {
+          "source_id": 5,
+          "quote": "This action, which set both systems to the same sampling time base, required smoothed, or averaged, track data, obtained by an earlier computation, not the raw velocity data relayed directly from the track radar.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        },
+        {
+          "source_id": 5,
+          "quote": "where R stands for the radius, the dot for the first derivative (i.e., the velocity), the bar for smoothed data, and n for the increment.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        },
+        {
+          "source_id": 5,
+          "quote": "The bar was left out of the hand-written guidance equations.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "9cbde3f8656b806ba560c92a143956f0c4cd0ee32ea346e21adb907b695b5b02",
+        "evidence": "dd02bafc7e08d94f89f73e3c6aed04f86340e7d595f41d5048ea98f8c221ae3d",
+        "sources": {
+          "5": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "После отказа бортовой системы скорости компьютер неверно обработал данные второго радара и получил ложные колебания скорости.",
+      "article_span": "Когда бортовой передатчик скорости отказал, компьютер стал считать по второму радару и решил, что скорость скачет как попало[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Then during launch the on-board Rate System hardware failed. That in itself should not have jeopardized the mission, as the Track System radar was working and could have handled the ascent. But because of the missing bar in the guidance equations, the computer was processing the track data incorrectly.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        },
+        {
+          "source_id": 5,
+          "quote": "The result was erroneous information that velocity was fluctuating in an erratic and unpredictable manner",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "64a3a3fd647c9b6cbe9a4e7f5b377f3aec048238b88b255aea3b52e6c1922678",
+        "evidence": "075d35e614a7f555fcb9840d245736346808a645d6639a035832ffc4905d05e7",
+        "sources": {
+          "5": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Та же дефектная программа использовалась на нескольких более ранних запусках Ranger без последствий; Mariner 1 погиб от сочетания аппаратного сбоя и программной ошибки.",
+      "article_span": "Черуцци пишет: ту же дефектную программу уже ставили на несколько стартов Ranger, и тогда всё обошлось[5]. Ракету погубили сразу две причины: отказало железо, и в формуле не хватало черты[5].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The Mariner I failure was thus a {\\it combination} of a hardware failure and the software bug. The same flawed program had been used in several earlier Ranger launches with no ill effects.",
+          "locator": "Ceruzzi EndNote quoted in RISKS 8.75",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "f7da1bfe369cd01704cfc22d8cda7dcb74a3770678b2fb0aec3288e0146b1ea8",
+        "evidence": "d6d9dbbabe971db2b4a02c3d4a2803d4aa6b7e926f44b2a69032763f511a8273",
+        "sources": {
+          "5": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Ракета поднималась ровно, но компьютер начал отправлять реальные корректирующие команды, после чего офицер безопасности подорвал носитель, и исправный Mariner I упал в Атлантику.",
+      "article_span": "Компьютер увидел мнимые рывки и начал дёргать её уже по-настоящему[5]. Офицер безопасности подорвал носитель. Исправный зонд рухнул в Атлантику[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In fact the rocket was ascending smoothly and needed no such correction. The result was {\\it genuine} instead of phantom erratic behavior, which led the range safety officer to destroy the missile, and with it the Mariner spacecraft. Mariner I, its systems functioning normally, plunged into the Atlantic.",
+          "locator": "Ceruzzi excerpt",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "d30ca5a0926a767f2b792a5d66a485ac6377216094065395abfae5eb3e43b319",
+        "evidence": "3becce687b5e19a271e018a1964b5e5334755a15aca85eab5e34600c88b6edea",
+        "sources": {
+          "5": "c5eed80c278f738540a448de36f30e70bb3a612e2cf3a9751bceb10c4d6673db"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В декабре 1989 года Марк Брейдер в RISKS Digest привёл слова Артура Кларка о самом дорогом дефисе в истории и стоимость аппарата с носителем в 18,5 млн долларов.",
+      "article_span": "В декабре 1989 года Марк Брейдер напомнил в RISKS Digest, как Артур Кларк назвал это «самым дорогим дефисом в истории»[6]. Там же он указал, во сколько обошлась ракета с зондом: восемнадцать с половиной миллионов долларов[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Tuesday, 12th December 1989",
+          "locator": "Header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "Mark Brader",
+          "locator": "Mariner I [once more]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "Arthur C. Clarke: \"The most expensive hyphen in history.\" The vehicle cost $18,500,000.",
+          "locator": "Mariner I [once more]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1989",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "ad1bf769067c70577e4b8c64c034d1c9b43c63e37a06e2d814b29d3be247fbcc",
+        "evidence": "a4cec7ce5ef4fd9bdabfab0a8a525d03f3908e2cb6bd1e6c12b4ff440fb935c3",
+        "sources": {
+          "6": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Версия о замене запятой на точку в операторе DO языка Fortran не подтверждается никакими свидетельствами эпохи Mariner 1.",
+      "article_span": "Будто бы в цикле DO на Fortran кто-то поставил точку, где ждали запятую, и цикл превратился в присваивание[6]. Брейдер уточняет: свидетельств того времени для Mariner 1 никто не приводил[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "discussion of the Mariner 1 space probe failure in 1962",
+          "locator": "Mariner I [once more]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "a \".\" was substituted for a \",\" in a FORTRAN DO statement, converting it to an assignment. But no contemporary evidence was ever cited to support that story.",
+          "locator": "Mariner I [once more]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "номер аппарата"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "e9ec1563ce8992a9415da24daf94ea79a9eb40edc270d2df4a5382e94b4d1bac",
+        "evidence": "311a2d4dffcf5736b16a40ad7b1bcecef9444f5c44371898d7b15586f0d7fbf5",
+        "sources": {
+          "6": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В RISKS Digest 9.54 (1989) приведено письмо Фреда Уэбба о том, как летом 1963 года в NASA его коллега проверял программу расчёта орбит, использовавшуюся в полётах Mercury, и получал неточные ответы.",
+      "article_span": "В том же выпуске 1989 года привели заметку Фреда Уэбба[6]. Летом 1963 года он работал в NASA, а его сосед по кабинету тестировал программу, которая считала орбиты для суборбитальных полётов Mercury, и получал недостаточно точные ответы[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Tuesday, 12th December 1989",
+          "locator": "Header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "Fred Webb (fwebb@bbm.com) writes in alt.folklore.computers",
+          "locator": "Mariner I [once more]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "I worked at Nasa during the summer of 1963.",
+          "locator": "Fred Webb letter",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "My office mate had the job of testing out an orbit computation program which had been used during the Mercury flights. Running some test data with known answers through it, he was getting answers that were close, but not accurate enough.",
+          "locator": "Fred Webb letter",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1989",
+          "unit": "год"
+        },
+        {
+          "value": "1963",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "e469117b60fcd95d6d81bcc30b75a694389efbb0d52834a1ef9cffa197cb7679",
+        "evidence": "f905226798b5260b74348ab4008f1dcc379f71c3a04a2b649499836f5f0c3123",
+        "sources": {
+          "6": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "После пары недель поисков коллега Уэбба нашёл точку в операторе DO, заменил её на запятую и получил верные результаты; для суборбитальных полётов прежней точности хватало, и реальные аварии на эту ошибку не списывали.",
+      "article_span": "Потом нашёл точку в операторе DO, заменил её на запятую, и расчёт сошёлся[6]. Суборбитальным полётам прежнего приближения хватало. Насколько знал Уэбб, на эту опечатку реальные аварии не списывали[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "After a couple of weeks with no results, he came across a DO state- ment, in exactly the form ... indicated above. After changing the . to a , the program results were correct to the desired accuracy.",
+          "locator": "Fred Webb letter",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "Apparently, the program's answers had been \"good enough\" for the sub-orbital Mercury flights",
+          "locator": "Fred Webb letter",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        },
+        {
+          "source_id": 6,
+          "quote": "As far as I know, this particular bug was never blamed for any actual failure of a space flight",
+          "locator": "Fred Webb letter",
+          "snapshot": "sources/source-06.html",
+          "sha256": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "7ac9a2ad2beab1857b6137708e3e96246fba083ed5aaea2b773adae3f2ca50b9",
+        "evidence": "348d44926fcf109ba22214dc6d2fae07520cefb7b587e82d1a2c112f6a90a44b",
+        "sources": {
+          "6": "44d097b2ba0298358c326f63f27fbb3b24000550141434b9aecde6d0fa6bc6f5"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Следующее окно для запуска к Венере наступило бы через 19 месяцев, в 1964 году, поэтому NASA выделило два пуска Mariner в 1962 году.",
+      "article_span": "Следующее окно к Венере открывалось только через 19 месяцев, в 1964 году, поэтому NASA сразу готовило два одинаковых зонда[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The Mariner 2 spacecraft and its mission are identical to the first Mariner.",
+          "locator": "Page 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        },
+        {
+          "source_id": 4,
+          "quote": "NASA assigned two launches f o r Mariner i n 1962",
+          "locator": "Page 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        },
+        {
+          "source_id": 4,
+          "quote": "The next launch opportunkty f o r Venus w i l l n o t occur f o r 19 months, i n 1964,",
+          "locator": "Page 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19",
+          "unit": "месяцев"
+        },
+        {
+          "value": "1964",
+          "unit": "год"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "a715debeeb044dd75d0e144fb9aad0511badc86fc890c7a625299cd4f3f64492",
+        "evidence": "003a24352bac88d5d07618d7d5b8d8035d904c46705adbf6b996040885e66ca2",
+        "sources": {
+          "4": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "27 августа 1962 года, спустя 36 дней после потери Mariner 1, стартовал Mariner 2 после более строгой проверки радиомаяка Atlas и пересмотра уравнения редактирования данных.",
+      "article_span": "27 августа 1962 года, через 36 дней после того как потеряли первый зонд, с мыса Канаверал стартовал Mariner 2[2]. Радиомаяк Atlas проверили строже, а формулу отсева переписали[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Launch Date Aug. 27, 1962 / 06:53:14 UT Launch Site Cape Canaveral Fla. / Launch Complex 12",
+          "locator": "Mission profile table",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        },
+        {
+          "source_id": 2,
+          "quote": "Launched 36 days after the loss of Mariner 1",
+          "locator": "Results",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        },
+        {
+          "source_id": 2,
+          "quote": "NASA's Mariner 2 was humanity's first successful planetary science mission.",
+          "locator": "What was Mariner 2?",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        },
+        {
+          "source_id": 4,
+          "quote": "These measures include a more rigorous checkout of the Atlas rate beacon and revision of the data editing equation.",
+          "locator": "Page 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "27",
+          "unit": "число месяца"
+        },
+        {
+          "value": "1962",
+          "unit": "год"
+        },
+        {
+          "value": "36",
+          "unit": "дней"
+        },
+        {
+          "value": "2",
+          "unit": "номер аппарата"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "5957c55a72f2b0f06ac457342672c86cd55f71861d3d9af77967fc7957d39644",
+        "evidence": "7dee3a71ec634f0640c8f5a6c168857b0ce773f3d6993682de17a36277ee3407",
+        "sources": {
+          "2": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf",
+          "4": "743920ddd3963f5530f3fd272b3532eb64b1f7bc741e569026cd0012070feebf"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "14 декабря 1962 года Mariner 2 пролетел мимо Венеры и 42 минуты сканировал её атмосферу и поверхность.",
+      "article_span": "Четырнадцатого декабря зонд пролетел мимо Венеры. Включились радиометры, и аппарат 42 минуты сканировал её атмосферу и поверхность[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "the spacecraft flew by Venus at a range of 21,660 miles (34,854 kilometers) at 19:59:28 UT Dec. 14, 1962.",
+          "locator": "Results",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        },
+        {
+          "source_id": 2,
+          "quote": "During a 42 minute scan of the planet, Mariner 2 gathered significant data on the Venusian atmosphere and the surface before continuing on to heliocentric orbit.",
+          "locator": "Results",
+          "snapshot": "sources/source-02.html",
+          "sha256": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "42",
+          "unit": "минуты"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-27T01:14:24+00:00",
+      "hashes": {
+        "article": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+        "claim": "1b6437cda02ef26e989769a8411136424bcd62c9bd3c149f0ace1ada6b10f42f",
+        "evidence": "88eb009113f52d5949734ffdda356964f35a544230d181d4115ad7b7ab6eaca1",
+        "sources": {
+          "2": "d2f2f16531e605f7a613df79031b1ec8d6c9b6fe8a5b70c9ead123d09b9c46bf"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 7.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T02:49:49Z",
+      "revision": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 92,
+      "revision": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    "review": {
+      "status": "pass",
+      "revision": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+      "checked_at": "2026-12-27T01:14:24+00:00",
+      "reviewer": "независимый проход: агент-проверяющий, не автор"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "50b1e0e834248ae76a5d45fe762060a8c0dc63030192df9f6623ca8e1aea9837",
+      "checked_at": "2026-12-27T01:14:24+00:00"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "reviewer": "независимый проход: агент-проверяющий, не автор"
+}
