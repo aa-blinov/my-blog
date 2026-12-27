@@ -1,0 +1,1343 @@
+{
+  "article": "src/content/blog/dev/how-git-stores-history-without-copying-everything.md",
+  "revision": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+  "audience": "Любопытный читатель и разработчик без глубокого знания внутренностей Git",
+  "question": "Как Git хранит всю историю проекта, не копируя всё заново?",
+  "answer": "Git хранит снимки содержимого в базе `.git/objects` под адресами-хешами, сжатыми zlib, поэтому одинаковые файлы и неизменившиеся папки не дублируются; позже `git gc` упаковывает похожие объекты в packfile с дельта-сжатием, оставляя свежие версии целыми, а старые записывая дельтами назад.",
+  "form": "under-the-hood",
+  "opening": "Заглянем в скрытую папку `.git/objects`",
+  "ending": "Практический вывод или неожиданная цифра про packfile (без морали)",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп через папку .git/objects и происхождение Git в 2005 году",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 130,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Адресация по содержимому, заголовок объекта, zlib, blob, tree и commit",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "target_words": 220,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Packfile, бинарный формат .pack, дельты и скользящее окно",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "target_words": 245,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Коллизия SHA-1 (SHAttered 2017) и переход Git на SHA-256",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ],
+      "target_words": 185,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Реальные цифры сжатия packfile на примере repo.rb",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24"
+      ],
+      "target_words": 95,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Pro Git: A Short History of Git (Ch. 1.2)",
+      "url": "https://git-scm.com/book/en/v2/Getting-Started-A-Short-History-of-Git",
+      "locator": "Chapter 1.2",
+      "snapshot": "sources/source-01.html",
+      "sha256": "a25c8404084b2b7dc5762906e301d2902988e28f2d775faed009884aca366b15",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "c8621e55a45a105f5e0e9751600c269fcf5541f52cb9812c25d7bd2d0c9f6d46",
+      "downloaded_at": "2026-12-27T10:43:55Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 2,
+      "title": "Pro Git: Git Internals — Git Objects (Ch. 10.2)",
+      "url": "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
+      "locator": "Chapter 10.2",
+      "snapshot": "sources/source-02.html",
+      "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "95c16ae0803e5132d30d0cba7cbecbfb739993806c6fad3fdf4cb98925d0c369",
+      "downloaded_at": "2026-12-27T10:43:55Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 3,
+      "title": "Pro Git: Git Internals — Packfiles (Ch. 10.4)",
+      "url": "https://git-scm.com/book/en/v2/Git-Internals-Packfiles",
+      "locator": "Chapter 10.4",
+      "snapshot": "sources/source-03.html",
+      "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "76c4e4851c1b5d37a55116f6342e6545412dfddc2cc811f51190ac92f5b49508",
+      "downloaded_at": "2026-12-27T10:43:56Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 4,
+      "title": "Git Documentation: gitformat-pack(5)",
+      "url": "https://git-scm.com/docs/gitformat-pack",
+      "locator": "pack format",
+      "snapshot": "sources/source-04.html",
+      "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "f6531ebe379b03244666139b7a3af1220da93258c375c48c7f508929bf0639ee",
+      "downloaded_at": "2026-12-27T10:43:56Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 5,
+      "title": "Git Documentation: git-pack-objects(1)",
+      "url": "https://git-scm.com/docs/git-pack-objects",
+      "locator": "OPTIONS --window and --depth",
+      "snapshot": "sources/source-05.html",
+      "sha256": "8d1a2af3763073b03b8b516193ef0aa09022d29aa596c6129cdffaf7b422adcc",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "8762d4bd1d1bfe2f39de17d0ad658767039e5b5ea164ccbef7a0b209872d3352",
+      "downloaded_at": "2026-12-27T10:43:56Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 6,
+      "title": "Git Documentation: Hash function transition",
+      "url": "https://git-scm.com/docs/hash-function-transition",
+      "locator": "Overview",
+      "snapshot": "sources/source-06.html",
+      "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "a9758049c8721cae5e250fd49fd7de1877cd3080c4282b5f1a2e1d97d551bbdc",
+      "downloaded_at": "2026-12-27T10:43:56Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    },
+    {
+      "id": 7,
+      "title": "Google Online Security Blog: Announcing the first SHA1 collision (2017)",
+      "url": "https://security.googleblog.com/2017/02/announcing-first-sha1-collision.html",
+      "locator": "Announcement post, Feb 23, 2017",
+      "snapshot": "sources/source-07.html",
+      "sha256": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "7f5bdb65e393a4fbce433a5dfcd5bb44ee9ceaef03110b29b4be5af4f978b544",
+      "downloaded_at": "2026-12-27T10:43:56Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "independent-reviewer-072a79aa",
+      "checked_at": "2026-12-27T11:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В 1991-2002 годах изменения ядра Linux передавались патчами и архивами, в 2002 году проект перешёл на BitKeeper, а в 2005 году бесплатный доступ отозвали.",
+      "article_span": "С 1991 по 2002 год разработчики ядра Linux пересылали правки патчами и архивами, в 2002 году перешли на проприетарную систему BitKeeper, а в 2005 году отношения с компанией-разработчиком разладились и бесплатный статус инструмента отозвали[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "During the early years of the Linux kernel maintenance (1991–2002), changes to the software were passed around as patches and archived files. In 2002, the Linux kernel project began using a proprietary DVCS called BitKeeper. In 2005, the relationship between the community that developed the Linux kernel and the commercial company that developed BitKeeper broke down, and the tool’s free-of-charge status was revoked.",
+          "locator": "Ch. 1.2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a25c8404084b2b7dc5762906e301d2902988e28f2d775faed009884aca366b15"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1991",
+          "unit": "год",
+          "context": "начало"
+        },
+        {
+          "value": "2002",
+          "unit": "год",
+          "context": "BitKeeper"
+        },
+        {
+          "value": "2005",
+          "unit": "год",
+          "context": "отзыв"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "4679cba63fa6df0ecb04a793926bf5251213bb225e5d2d0941771138dcb81adc",
+        "evidence": "83b85d2abac4a959f7d5dbabcc61dca0966b21b040c910f7c3a9343787607e10",
+        "sources": {
+          "1": "a25c8404084b2b7dc5762906e301d2902988e28f2d775faed009884aca366b15"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Цели Git: скорость, простой дизайн, распределённость, поддержка тысяч параллельных веток, работа с крупными проектами.",
+      "article_span": "Новой системе понадобились скорость, простая конструкция, полностью распределённая работа, поддержка тысяч параллельных веток и экономная работа с крупными проектами уровня ядра Linux[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This prompted the Linux development community (and in particular Linus Torvalds, the creator of Linux) to develop their own tool based on some of the lessons they learned while using BitKeeper. Some of the goals of the new system were as follows: Speed Simple design Strong support for non-linear development (thousands of parallel branches) Fully distributed Able to handle large projects like the Linux kernel efficiently (speed and data size)",
+          "locator": "Ch. 1.2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a25c8404084b2b7dc5762906e301d2902988e28f2d775faed009884aca366b15"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "cad672274ca97319cf6f7bd93e5ee0fa55148c8fadff77ae1be367ffe0e2cd43",
+        "evidence": "342fbe90ea6a7590e880ebcc3bb6e3e21bf5a518e496ac8d7af5220b5a7e7f01",
+        "sources": {
+          "1": "a25c8404084b2b7dc5762906e301d2902988e28f2d775faed009884aca366b15"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Git это файловая система с адресацией по содержимому, хранилище ключ-значение.",
+      "article_span": "## Адрес прямо из содержимого\n\nВ основании Git лежит файловая система с адресацией по содержимому: хранилище «ключ и значение», где ключом служит контрольная сумма (хеш) самих данных[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Git is a content-addressable filesystem. Great. What does that mean? It means that at the core of Git is a simple key-value data store.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "3f37748390afb6c348f9dd14d3917d8346fe3a2206f4e65e4de829f578d04501",
+        "evidence": "37b11967b94b581ccd00fe286c5393262e4c50b68508af933954249f7d3eb804",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Перед записью объекта Git добавляет заголовок из типа, пробела, размера в байтах и нулевого байта.",
+      "article_span": "Когда Git записывает свободный (ещё не упакованный) объект, он приписывает в начало заголовок из типа объекта, пробела, размера в байтах и нулевого байта[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Git first constructs a header which starts by identifying the type of object — in this case, a blob. To that first part of the header, Git adds a space followed by the size in bytes of the content, and adding a final null byte:",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        },
+        {
+          "source_id": 2,
+          "quote": "All Git objects are stored the same way, just with different types – instead of the string blob, the header will begin with commit or tree.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "4ac4fba30d74f7574cd2c31ae0262ddad6ac72193040daf4ee34a1856f65df64",
+        "evidence": "5009871b97e6c0a93d302175dd5ab5e5917e7ab7d133d604e272e5ad825df299",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Хеш SHA-1 (40 знаков), сжатие zlib, подкаталог 2 знака и файл 38 знаков.",
+      "article_span": "По этой склейке считается контрольная сумма SHA-1 длиной 40 шестнадцатеричных знаков, данные сжимаются библиотекой zlib (алгоритм сжатия без потерь), первые 2 знака хеша превращаются в имя подкаталога, а оставшиеся 38 знаков становятся именем файла[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The output from the above command is a 40-character checksum hash. This is the SHA-1 hash",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        },
+        {
+          "source_id": 2,
+          "quote": "Git compresses the new content with zlib",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        },
+        {
+          "source_id": 2,
+          "quote": "The subdirectory is named with the first 2 characters of the SHA-1, and the filename is the remaining 38 characters.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "SHA-1"
+        },
+        {
+          "value": "40",
+          "unit": "знаков",
+          "context": "SHA-1"
+        },
+        {
+          "value": "2",
+          "unit": "знака",
+          "context": "подкаталог"
+        },
+        {
+          "value": "38",
+          "unit": "знаков",
+          "context": "имя файла"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "aa5ef7fff9f2c4e0c13cbf7657c5810d30f342857e6107021ab143f20479c03b",
+        "evidence": "8f3eec90e3fd8096f344209c3743cb3f9aae26da3864c7f7988f63750ecf9220",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "blob хранит байты без имени, tree хранит имена и ссылки на blob и поддеревья.",
+      "article_span": "Содержимое каждого файла попадает в `blob` (объект с сырыми байтами без имени и пути), а список имён и вложенных каталогов хранит `tree` (объект дерева, связывающий имена с хешами файлов и поддеревьев)[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "you aren’t storing the filename in your system — just the content. This object type is called a blob .",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        },
+        {
+          "source_id": 2,
+          "quote": "A single tree object contains one or more entries, each of which is the SHA-1 hash of a blob or subtree with its associated mode, type, and filename.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "946cd78562a7947c8b973e30ff4c6cba63c9fa35f964bd41e18e06cbdbc4b398",
+        "evidence": "5053a3a0dfa0f73de83d7a6f99e1ee65fe97c0b1c195266059308aca8cb7a86a",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Три режима файлов в tree: 100644, 100755, 120000.",
+      "article_span": "Права доступа для файлов в дереве тоже сведены к минимуму: `100644` для обычного файла, `100755` для исполняемого и `120000` для символьной ссылки[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In this case, you’re specifying a mode of 100644 , which means it’s a normal file. Other options are 100755 , which means it’s an executable file; and 120000 , which specifies a symbolic link.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100644",
+          "unit": "режим",
+          "context": "обычный"
+        },
+        {
+          "value": "100755",
+          "unit": "режим",
+          "context": "исполняемый"
+        },
+        {
+          "value": "120000",
+          "unit": "режим",
+          "context": "ссылка"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "868c9be3bfab94738aaa4811b401c34d04466899b0cf661312fa349111c74016",
+        "evidence": "813b523a31d0c41f6a15cc47a79061c6dd32eb903c2e2b502282a2978af00c74",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "commit хранит корневое tree, родителей, автора/коммиттера и сообщение; git add и git commit создают blob, tree и commit.",
+      "article_span": "Историю собирает объект `commit`: он указывает на корневое дерево снимка, на родительские коммиты (если они есть), хранит сведения об авторе и коммиттере и текст сообщения[2]. Привычные команды `git add` и `git commit` просто сохраняют изменившиеся файлы в `blob`, записывают новые `tree` и дописывают очередной коммит со ссылкой на предыдущий[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The format for a commit object is simple: it specifies the top-level tree for the snapshot of the project at that point; the parent commits if any (the commit object described above does not have any parents); the author/committer information",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        },
+        {
+          "source_id": 2,
+          "quote": "This is essentially what Git does when you run the git add and git commit commands — it stores blobs for the files that have changed, updates the index, writes out trees, and writes commit objects that reference the top-level trees and the commits that came immediately before them.",
+          "locator": "Ch. 10.2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "e47f1e3c9aa9295e70d45463c6b1636b6ed3c1348bffa33377776810af3cfe3f",
+        "evidence": "61ba4aec3c8b89d78675554ea796a3ecf59f9bdce27731348dea95b6e3a031a9",
+        "sources": {
+          "2": "70aeaf8700f26708f3f0de067d93c63fa8016b8b25f9bea07794e5fea8d78a6f"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Добавление строки в конец 400-строчного файла создаёт новый blob.",
+      "article_span": "Если в файле длиной 400 строк дописать одну строку в конец, Git всё равно сохранит новую версию целиком отдельным объектом `blob`, потому что у неё другой хеш[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The blob is now a different blob, which means that although you added only a single line to the end of a 400-line file, Git stored that new content as a completely new object:",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "400",
+          "unit": "строк",
+          "context": "repo.rb"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "f20d03645c096b836f5f08cb653747ae1d362c553264a0859c113adbc59d93b1",
+        "evidence": "24267dfb3ef1aadb1b9e1812a6c86fae203b1d0cc04c9a800799727cb2514962",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "git gc и отправка на сервер пакуют объекты в .pack и создают индекс .idx со смещениями.",
+      "article_span": "Git запускает упаковку в трёх случаях: когда свободных объектов копится слишком много, при ручном запуске `git gc` или при отправке ветки на удалённый сервер. В результате достижимые объекты попадают в бинарный архив packfile (файл `.pack`), а рядом появляется индекс `.idx` со смещениями для быстрого поиска объекта без полного перебора[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Git does this if you have too many loose objects around, if you run the git gc command manually, or if you push to a remote server.",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "The packfile is a single file containing the contents of all the objects that were removed from your filesystem. The index is a file that contains offsets into that packfile so you can quickly seek to a specific object.",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "8243210752cb5d5d7150c70c3ce25bae8511e2d2ec1492e2e9f1d81de40c845b",
+        "evidence": "75613ba1dca60c630c5b3299c0e8eed849f09c97e513f4964dfd06ea17cd712e",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Потерянные объекты вне коммитов не попадают в packfile.",
+      "article_span": "Потерянные объекты, на которые не ссылается ни один коммит, при обычной упаковке в архив не попадают и остаются лежать отдельно[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Because you never added them to any commits, they’re considered dangling and aren’t packed up in your new packfile.",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "7d7db262abc2321c6dd1e33cc2a705fc2517624f0fd25afab83e4aadae5ec535",
+        "evidence": "54779642bdff14c7a11ad77a259ac7fa6df489d6f0421de5f7c423247688d4ad",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Заголовок .pack: три 4-байтовых поля (PACK, версия 2 или 3 при записи 2, число объектов) и контрольная сумма в хвосте.",
+      "article_span": "Внутри файл `.pack` начинается с трёх полей по 4 байта: сигнатуры `PACK`, номера версии (Git принимает версии 2 и 3, сам пишет версию 2) и числа объектов в архиве, а завершается контрольной суммой[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "4-byte signature: The signature is: {'P', 'A', 'C', 'K'} 4-byte version number (network byte order): Git currently accepts version number 2 or 3 but generates version 2 only. 4-byte number of objects contained in the pack (network byte order)",
+          "locator": "pack header",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        },
+        {
+          "source_id": 4,
+          "quote": "The trailer records a pack checksum of all of the above.",
+          "locator": "pack trailer",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "байта",
+          "context": "поле заголовка"
+        },
+        {
+          "value": "2",
+          "unit": "версия",
+          "context": "версия pack"
+        },
+        {
+          "value": "3",
+          "unit": "версия",
+          "context": "версия pack"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "dbcc4790f48e9747d9300fb298478d54b74edbbde49d0cda7984129ac53f6565",
+        "evidence": "b11748e73f0999354e4b432c659290097f03712d657fd74f140b3ecb72409d7e",
+        "sources": {
+          "4": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "4 типа объектов и 2 дельта-записи OBJ_REF_DELTA/OBJ_OFS_DELTA с инструкциями копирования и вставки.",
+      "article_span": "Объектов в Git ровно четыре типа (`commit`, `tree`, `tag` для меток и `blob`), но внутри packfile к ним добавляются две записи для дельт (наборов инструкций, которые копируют байты из базового объекта и вставляют новые): `OBJ_REF_DELTA` ссылается на базу по её полному хешу, а `OBJ_OFS_DELTA` указывает отрицательным смещением на базу внутри этого же файла[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Conceptually there are only four object types: commit, tree, tag and blob.",
+          "locator": "Deltified",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        },
+        {
+          "source_id": 4,
+          "quote": "base object name if OBJ_REF_DELTA or a negative relative offset from the delta object's position in the pack if this is an OBJ_OFS_DELTA object",
+          "locator": "Deltified",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        },
+        {
+          "source_id": 4,
+          "quote": "There are two supported instructions so far: one for copying a byte range from the source object and one for inserting new data embedded in the instruction itself.",
+          "locator": "Instructions",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "6440e31d66d90911ea044390e8822f4e37e8517a4b91464f5af8e3c1c1e3c154",
+        "evidence": "ab373f561368ebb6dd6606b6a5e627784fcc1302974930e277a9ef79751912a4",
+        "sources": {
+          "4": "bddea3a17b171dfc8038d5f4cbd4b95d05989614079474623a3a998aac49dc5a"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "git pack-objects: сортировка, --window=10, --depth=50, максимум 4095.",
+      "article_span": "Чтобы подбирать похожие версии без сравнения каждого файла со всеми остальными, команда `git pack-objects` опирается на скользящее окно[5]. Сначала объекты сортируются по типу, размеру и при необходимости по имени, затем Git сравнивает объект с соседями внутри окна[5]. По умолчанию параметр `--window` равен 10, а глубина цепочки `--depth` ограничена значением 50 при верхнем пределе 4095, иначе распаковка объектов в глубине цепочки замедлилась бы из-за долгого применения дельт подряд[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The objects are first internally sorted by type, size and optionally names and compared against the other objects within --window to see if using delta compression saves space. --depth limits the maximum delta depth; making it too deep affects the performance on the unpacker side, because delta data needs to be applied that many times to get to the necessary object. The default value for --window is 10 and --depth is 50. The maximum depth is 4095.",
+          "locator": "OPTIONS",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8d1a2af3763073b03b8b516193ef0aa09022d29aa596c6129cdffaf7b422adcc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "объектов",
+          "context": "--window"
+        },
+        {
+          "value": "50",
+          "unit": "шагов",
+          "context": "--depth"
+        },
+        {
+          "value": "4095",
+          "unit": "шагов",
+          "context": "макс --depth"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "46e8bd2d91501011cb757194cafe800959b143a8f2e67664555016a20ac464f2",
+        "evidence": "68be50f71f5cc25e88c5e104d38150cf1cd508e94bc3933806912278105e7d3b",
+        "sources": {
+          "5": "8d1a2af3763073b03b8b516193ef0aa09022d29aa596c6129cdffaf7b422adcc"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Хеш ловит искажение бита; 23 февраля 2017 SHAttered показала коллизию SHA-1.",
+      "article_span": "Хеш по-прежнему легко ловит случайное искажение бита, но 23 февраля 2017 года атака SHAttered показала практическую коллизию (два разных файла с одинаковым отпечатком)[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Integrity checking is easy. Bit flips, for example, are easily detected, as the hash of corrupted content does not match its name.",
+          "locator": "Background",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        },
+        {
+          "source_id": 6,
+          "quote": "On 23 February 2017 the SHAttered attack ( https://web.archive.org/web/20260207211148/https://shattered.io/ ) demonstrated a practical SHA-1 hash collision.",
+          "locator": "Background",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "23",
+          "unit": "день",
+          "context": "SHAttered"
+        },
+        {
+          "value": "2017",
+          "unit": "год",
+          "context": "SHAttered"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "335a30a84fbd54931667db958a20a7b2249e14fae5af485cc801065b049825c6",
+        "evidence": "00ee28eff896fbfa90dc960f950afd8424c3c9c5b11c6b0810604b5d4b903e70",
+        "sources": {
+          "6": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Git 2.13 перешёл на усиленный SHA-1; в конце 2018 выбран SHA-256.",
+      "article_span": "Начиная с версии Git 2.13.0, программа по умолчанию перешла на усиленную версию SHA-1, защищающую от этой атаки, но сам алгоритм остался слабым, поэтому в конце 2018 года разработчики выбрали преемником 256-битный SHA-256[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Git v2.13.0 and later subsequently moved to a hardened SHA-1 implementation by default, which isn’t vulnerable to the SHAttered attack, but SHA-1 is still weak.",
+          "locator": "Background",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        },
+        {
+          "source_id": 6,
+          "quote": "In late 2018 the project picked SHA-256 as its successor hash.",
+          "locator": "Choice of Hash",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.13",
+          "unit": "версия",
+          "context": "версия Git 2.13.0 (мажор/минор)"
+        },
+        {
+          "value": "0",
+          "unit": "версия",
+          "context": "версия Git 2.13.0 (патч)"
+        },
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "SHA-1"
+        },
+        {
+          "value": "2018",
+          "unit": "год",
+          "context": "SHA-256"
+        },
+        {
+          "value": "256",
+          "unit": "бит",
+          "context": "SHA-256"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "22443fd2c80d4a45fbd2e5d2272d6350b093e8202b3edb4e8e895bc21c03df7c",
+        "evidence": "4074d16d5d0dc705b97c7d42e238078fd3c5aac6b1dc0e745b0ead32db82e1ca",
+        "sources": {
+          "6": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "objectFormat=sha256 и compatObjectFormat=sha1, 64- и 40-значные имена, двусторонняя таблица.",
+      "article_span": "В новом формате SHA-256 (с параметрами совместимости с SHA-1 в конфиге репозитория) объекты хранятся под 64-значными именами, а таблица двустороннего соответствия со старыми 40-значными именами помогает общаться с серверами на SHA-1[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "objectFormat = sha256 compatObjectFormat = sha1",
+          "locator": "Repository format",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Objects can be named by their 40 hexadecimal digit SHA-1 name or 64 hexadecimal digit SHA-256 name",
+          "locator": "Object names",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Alongside the packfile, a SHA-256 repository stores a bidirectional mapping between SHA-256 and SHA-1 object names.",
+          "locator": "Overview",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "256",
+          "unit": "бит",
+          "context": "sha256"
+        },
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "sha1/SHA-1"
+        },
+        {
+          "value": "64",
+          "unit": "знака",
+          "context": "SHA-256"
+        },
+        {
+          "value": "40",
+          "unit": "знаков",
+          "context": "SHA-1"
+        },
+        {
+          "value": "1",
+          "unit": "ver",
+          "context": "core.repositoryFormatVersion"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "a109a4bfdfdeda2b60b5268dda8c8e427ede936cfc1d5cd186041d82648dcd9e",
+        "evidence": "b5b87c63e288c355c0102f7efc53e740ad644bcdcffb2dee651978f1a335f435",
+        "sources": {
+          "6": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Контрольный хвост: 20 байт (SHA-1) или 32 байта (SHA-256).",
+      "article_span": "В контрольном хвосте архива лежит один хеш основного алгоритма (20 байт для SHA-1 или 32 байта для SHA-256), а в хвосте индекса идут два таких хеша[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Thus, if the main algorithm is SHA-256, this is a 32-byte SHA-256 hash and for SHA-1, it’s a 20-byte SHA-1 hash.",
+          "locator": "Pack index",
+          "snapshot": "sources/source-06.html",
+          "sha256": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "байт",
+          "context": "SHA-1"
+        },
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "SHA-1"
+        },
+        {
+          "value": "32",
+          "unit": "байта",
+          "context": "SHA-256"
+        },
+        {
+          "value": "256",
+          "unit": "бит",
+          "context": "SHA-256"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "6f1b174be92b0d8c4b2b375d7ea42fc2501b7ccb59673018b706bf608c1cb31d",
+        "evidence": "8758c4365739eb10b9f8792ba1e2aaaf7753e60dc705991738b3531eea9df712",
+        "sources": {
+          "6": "794150819d4ab748015b1e60a8792a3a08bdada5c43331da679bc40136c87de6"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Авторы объявления SHAttered 23 февраля 2017 (CWI и Google).",
+      "article_span": "Атаку SHAttered представили исследователи амстердамского института CWI и Google[7].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "February 23, 2017 Posted by Marc Stevens (CWI Amsterdam), Elie Bursztein (Google), Pierre Karpman (CWI Amsterdam), Ange Albertini (Google), Yarik Markov (Google), Alex Petit Bianco (Google), Clement Baisse (Google)",
+          "locator": "Header",
+          "snapshot": "sources/source-07.html",
+          "sha256": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "fad7a3187cc1f5c46589a4e5983fd6bb9ae071ab3203739d0ae310cbbb6c4de8",
+        "evidence": "071b2e17d5e4e85db007effe16286f1d1943eb97354e2a7a8b6fdb564f862fea",
+        "sources": {
+          "7": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Два PDF с разным содержимым и одинаковым SHA-1.",
+      "article_span": "Они опубликовали два PDF с разным видимым содержимым и одинаковым хешем SHA-1[7].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "As a proof of the attack, we are releasing two PDFs that have identical SHA-1 hashes but different content.",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-07.html",
+          "sha256": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "SHA-1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "e51f15f650511ef3972b2b3e0c8cae7a24751be9fe06bc8a2a7e16b2e6045a7c",
+        "evidence": "d0ca23411c93642e730928f12c9e7405a331d01a2054608ed8a8395068ead162",
+        "sources": {
+          "7": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "9e18 операций, 6500 CPU-лет и 110 GPU-лет, >100000x быстрее перебора.",
+      "article_span": "На расчёт ушли девять квинтиллионов вычислений SHA-1, шесть с половиной тысяч лет процессорного времени на первой фазе и 110 лет работы видеокарт на второй. Даже с таким размахом атака оказалась более чем в сто тысяч раз быстрее полного перебора, который по-прежнему остаётся практически неосуществимым, и авторы рассчитывали, что после этого SHA-1 окончательно перестанут считать безопасным[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Nine quintillion (9,223,372,036,854,775,808) SHA1 computations in total 6,500 years of CPU computation to complete the attack first phase 110 years of GPU computation to complete the second phase While those numbers seem very large, the SHA-1 shattered attack is still more than 100,000 times faster than a brute force attack which remains impractical.",
+          "locator": "Finding the SHA-1 collision",
+          "snapshot": "sources/source-07.html",
+          "sha256": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        },
+        {
+          "source_id": 7,
+          "quote": "We hope our practical attack on SHA-1 will cement that the protocol should no longer be considered secure.",
+          "locator": "Paragraph 3",
+          "snapshot": "sources/source-07.html",
+          "sha256": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "110",
+          "unit": "лет",
+          "context": "GPU"
+        },
+        {
+          "value": "1",
+          "unit": "алгоритм",
+          "context": "SHA-1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "79193c84b1df9d7ed965d9effb424481ce04167b551e9175f831614cd987e32b",
+        "evidence": "9d0e56d7ffcc2fb79a0593d040c06c009cdfd3f0c0c05caeaa46e9f0080cfe3c",
+        "sources": {
+          "7": "7dc56f279626efcd7b4e283b88cd87f317373ceff9de8dbf4f8dd7338777c0af"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "repo.rb: 22044 -> 22054 байт, свободные объекты ~15 КБ.",
+      "article_span": "В примере с packfile из учебника Pro Git файл `repo.rb` вырос на одну строку с 22044 до 22054 байт, и сжатые библиотекой zlib свободные объекты репозитория вместе заняли на диске примерно 15 КБ[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "git cat-file -s 033b4468fa6b2a9547a70d88d1bbe8bf3f9ed0d5 22044",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "git cat-file -s b042a60ef7dff760008df33cee372b945b6e884e 22054",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "What is cool is that although the objects on disk before you ran the gc command were collectively about 15K in size, the new packfile is only 7K.",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "22044",
+          "unit": "байт",
+          "context": "v1"
+        },
+        {
+          "value": "22054",
+          "unit": "байт",
+          "context": "v2"
+        },
+        {
+          "value": "15",
+          "unit": "КБ",
+          "context": "до gc"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "141bb25f643068a36cd73d359306ab4a9b92631e248f6bff8740b8a6aec4e4bc",
+        "evidence": "ec59e9c9dd895869ebdf7a3b8f33452e9c850cd138caef0fc50e3a471f2e7119",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "После git gc архив 7 КБ (вдвое меньше).",
+      "article_span": "После запуска `git gc` появился архив размером около 7 КБ, что вдвое сократило расход места[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "What is cool is that although the objects on disk before you ran the gc command were collectively about 15K in size, the new packfile is only 7K. You’ve cut your disk usage by half by packing your objects.",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "КБ",
+          "context": "после gc"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "044ace5640fa80f2657d02b9d421fbdd5892d823b8b32d089d2437b1422befab",
+        "evidence": "a5b47860cc626889c74259f9eafd0bf9db0f098d45e15de0c13408b97ca85349",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "verify-pack: v2 22054 (5799 в паке) целиком, v1 (22044) дельта 9 байт (20 в паке).",
+      "article_span": "Команда `git verify-pack -v` показывает, откуда берётся эта разница: свежую версию `repo.rb` Git хранит целиком (22054 байта до сжатия, 5799 байт в архиве), а прежнюю копию на 22044 байта сводит к обратной дельте (инструкции, восстанавливающей старую версию из новой) размером 9 байт до сжатия (20 байт в архиве с заголовком)[3].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "b042a60ef7dff760008df33cee372b945b6e884e blob 22054 5799 1463",
+          "locator": "verify-pack",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "033b4468fa6b2a9547a70d88d1bbe8bf3f9ed0d5 blob 9 20 7262 1 \\ b042a60ef7dff760008df33cee372b945b6e884e",
+          "locator": "verify-pack",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "git cat-file -s 033b4468fa6b2a9547a70d88d1bbe8bf3f9ed0d5 22044",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        },
+        {
+          "source_id": 3,
+          "quote": "The third column in the output is the size of the object in the pack, so you can see that b042a takes up 22K of the file, but that 033b4 only takes up 9 bytes. What is also interesting is that the second version of the file is the one that is stored intact, whereas the original version is stored as a delta",
+          "locator": "Ch. 10.4",
+          "snapshot": "sources/source-03.html",
+          "sha256": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "22054",
+          "unit": "байт",
+          "context": "v2 raw"
+        },
+        {
+          "value": "5799",
+          "unit": "байт",
+          "context": "v2 packed"
+        },
+        {
+          "value": "22044",
+          "unit": "байт",
+          "context": "v1 raw"
+        },
+        {
+          "value": "9",
+          "unit": "байт",
+          "context": "delta raw"
+        },
+        {
+          "value": "20",
+          "unit": "байт",
+          "context": "delta packed"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer-072a79aa",
+      "reviewed_at": "2026-12-27T11:00:00Z",
+      "hashes": {
+        "article": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34",
+        "claim": "453f6d9050d41cd9062d5b935487afa9fffac59107ccd2a7f461ee1053cfa246",
+        "evidence": "c056ebd981a09282df484585cb09954de4c162c55ebba97d5397a67924b36019",
+        "sources": {
+          "3": "c6bc683321cbe4a1c75a709d56934e086ac14328be95032917afb383db56d9be"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.33,
+      "share": 5.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T11:14:02Z",
+      "revision": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 91,
+      "revision": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T11:08:44Z",
+      "revision": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "d449a25b8e4733c3cf0452db608beed8af0cf93f369ad8765af8a6861a70ee34"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
