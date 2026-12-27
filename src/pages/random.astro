@@ -1,12 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import RandomPour from '../components/RandomPour.astro';
+import RandomLogo from '../components/RandomLogo.astro';
 import { getCollection } from 'astro:content';
 import { isAbout } from '../utils/series';
 import { BASE } from '../config';
 
 // Один список путей на страницу: скрипт ниже выбирает случайный и уходит,
-// дав сцене наливания секунду доиграть. Пустых путей не бывает: статья одна всегда есть
+// дав анимации логотипа [Б] доиграть. Пустых путей не бывает: статья одна всегда есть
 const articles = await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id));
 const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
 ---
@@ -15,24 +15,30 @@ const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
   <script is:inline define:vars={{ paths }}>
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pick = paths[Math.floor(Math.random() * paths.length)];
-    // Шапка уже налила энергетик на оверлее: второй раз не играем, уходим сразу
-    const played = sessionStorage.getItem('rp-done') === '1';
-    sessionStorage.removeItem('rp-done');
+    // Оверлей уже проиграл анимацию логотипа [Б]: второй раз не запускаем, уходим сразу
+    const played = sessionStorage.getItem('rl-done') === '1';
+    sessionStorage.removeItem('rl-done');
     if (played) document.documentElement.style.visibility = 'hidden';
     if (pick) {
       let gone = false;
+      const onKey = (e) => {
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          go();
+        }
+      };
       const go = () => {
         if (gone) return;
         gone = true;
         window.clearTimeout(timer);
+        document.removeEventListener('click', go);
+        document.removeEventListener('keydown', onKey);
         location.replace(pick);
       };
-      const timer = window.setTimeout(go, reduce || played ? 0 : 3100);
+      const timer = window.setTimeout(go, reduce || played ? 0 : 2200);
       if (!reduce && !played) {
-        document.addEventListener('click', go, { once: true });
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') go();
-        }, { once: true });
+        document.addEventListener('click', go);
+        document.addEventListener('keydown', onKey);
       }
     }
   </script>
@@ -40,7 +46,7 @@ const paths = articles.map((entry) => `${BASE}blog/${entry.id}/`);
     <div class="entry-header">
       <h1>Случайная статья</h1>
     </div>
-    <RandomPour />
+    <RandomLogo />
     <div class="content">
       <p>
         Если ничего не происходит,

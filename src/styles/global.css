@@ -349,10 +349,18 @@ main:focus {
   transform-origin: left center;
 }
 
-/* --- Random pour: банка наклоняется и наливает стакан цветом текущей банки.
-       Плоско, без теней и градиентов: струя и наполнение — сплошной акцент.
-       reduced-motion гасится общим правилом выше, задержка ухода — в скриптах --- */
-.random-pour {
+/* --- Random logo: плитка логотипа [Б] раскрывает скобки, за ней веером раскладываются
+       редакционные карточки, барабан прокручивает символы и фиксируется обратно на «Б».
+       Плоско, без теней и градиентов; длительность сцены ~2.05 с --- */
+.random-logo,
+.random-logo-inline {
+  --rl-burst-ink: #2B3542;
+}
+html[data-theme="dark"] .random-logo,
+html[data-theme="dark"] .random-logo-inline {
+  --rl-burst-ink: #D6CEBC;
+}
+.random-logo {
   position: fixed;
   inset: 0;
   z-index: calc(var(--app-z-navbar) + 2);
@@ -360,353 +368,180 @@ main:focus {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--app-spacing);
-  background-color: var(--pico-background-color);
+  gap: 0.65rem;
+  padding: env(safe-area-inset-top) var(--app-spacing) env(safe-area-inset-bottom);
+  background-color: var(--app-bg);
   cursor: pointer;
 }
-.rp-skip {
+.random-logo[hidden] {
+  display: none;
+}
+.random-logo-inline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: var(--app-spacing-lg);
+}
+.rl-stage {
+  width: 240px;
+  height: 180px;
+  display: grid;
+  place-items: center;
+}
+.rl-svg {
+  display: block;
+  width: 240px;
+  height: 180px;
+  overflow: visible;
+}
+.rl-card,
+.rl-tile,
+.rl-burst {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+.rl-burst {
+  opacity: 0;
+  transform: scale(0.75);
+}
+.rl-tile-flash {
+  stroke: var(--rl-accent, #C96A4A);
+  opacity: 0;
+}
+.rl-track {
+  width: 96px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--pico-muted-border-color);
+  overflow: hidden;
+}
+.rl-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--app-primary);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.rl-caption {
+  margin: 0;
+  color: var(--app-ink);
+  font-family: var(--app-ui-font);
+  font-size: 0.88rem;
+  font-weight: 500;
+  pointer-events: none;
+}
+.rl-skip {
   margin: 0;
   color: var(--pico-muted-color);
   font-family: var(--app-ui-font);
   font-size: var(--app-font-control);
   pointer-events: none;
 }
-.random-pour[hidden] {
-  display: none;
+.is-playing .rl-tile {
+  animation: rl-tile 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-/* Цвета банки сняты с фото настоящих банок: корпус, клешня, надпись и сам напиток.
-   Ключи те же, что у акцентов в шапке; без выбора работает Original */
-.random-pour,
-.random-pour-inline {
-  --rp-body: #0b0c0c;
-  --rp-claw: #95d600;
-  --rp-text: #f0f1f3;
-  --rp-liquid: #b4d630;
+.is-playing .rl-bracket-l {
+  animation: rl-bracket-l 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-html[data-flavor="ultra-white"] .random-pour,
-.random-pour-inline {
-  --rp-body: #e9ecef;
-  --rp-claw: #8e95a0;
-  --rp-text: #2b2f36;
-  --rp-liquid: #e6e3c4;
+.is-playing .rl-bracket-r {
+  animation: rl-bracket-r 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-html[data-flavor="khaos"] .random-pour,
-.random-pour-inline {
-  --rp-body: #f0861f;
-  --rp-claw: #1fb3a8;
-  --rp-text: #ffffff;
-  --rp-liquid: #f5a623;
+.is-playing .rl-reel {
+  animation: rl-reel 2.05s cubic-bezier(0.32, 0.04, 0.25, 1) forwards;
 }
-html[data-flavor="mango"] .random-pour,
-.random-pour-inline {
-  --rp-body: #1fb6f8;
-  --rp-claw: #f2a53a;
-  --rp-text: #ffffff;
-  --rp-liquid: #f2b13a;
+.is-playing .rl-card-1 {
+  animation: rl-card-1 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-html[data-flavor="vr46"] .random-pour,
-.random-pour-inline {
-  --rp-body: #ffd90f;
-  --rp-claw: #101010;
-  --rp-text: #101010;
-  --rp-liquid: #f5c518;
+.is-playing .rl-card-2 {
+  animation: rl-card-2 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-html[data-flavor="ultra-black"] .random-pour,
-.random-pour-inline {
-  --rp-body: #4f33b0;
-  --rp-claw: #dcd0ff;
-  --rp-text: #ffffff;
-  --rp-liquid: #9b2257;
+.is-playing .rl-card-3 {
+  animation: rl-card-3 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.random-pour-inline {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--app-spacing);
-  padding-block: var(--app-spacing-xl);
+.is-playing .rl-card-4 {
+  animation: rl-card-4 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.rp-stage {
-  position: relative;
-  margin-top: 64px;
-  width: 180px;
-  height: 216px;
+.is-playing .rl-burst {
+  animation: rl-burst 2.05s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
 }
-.rp-can {
-  position: absolute;
-  top: 0;
-  left: 6px;
-  width: 62px;
-  height: 108px;
-  background-color: var(--rp-body);
-  border: 1px solid var(--pico-muted-border-color);
-  border-radius: 8px;
-  transform-origin: 82% 12%;
+.is-playing .rl-tile-flash {
+  animation: rl-tile-flash 2.05s ease-out forwards;
 }
-/* Серебристая крышка: светлая плашка с тёмной кромкой и язычком */
-.rp-can-rim {
-  position: absolute;
-  top: -8px;
-  left: 8px;
-  right: 8px;
-  height: 8px;
-  border-radius: 3px 3px 0 0;
-  background-color: #dfe3eb;
-  border-bottom: 2px solid #0b0c0c;
+.is-playing .rl-bar {
+  animation: rl-progress 2s ease-out forwards;
 }
-.rp-can-rim::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 12px;
-  height: 6px;
-  margin-left: -6px;
-  border-radius: 2px;
-  background-color: #7b8495;
+@keyframes rl-tile {
+  0% { transform: scale(0.84); }
+  12% { transform: scale(1.03); }
+  18%, 65% { transform: scale(1); }
+  69% { transform: scale(0.95); }
+  75% { transform: scale(1.05); }
+  82%, 100% { transform: scale(1); }
 }
-/* Клешня: три рваные царапины, средняя короче и ниже, как у монстра */
-.rp-claw {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 5px;
+@keyframes rl-bracket-l {
+  0%, 14% { transform: translateX(0); }
+  26%, 63% { transform: translateX(-4.8px); }
+  71% { transform: translateX(1.1px); }
+  78%, 100% { transform: translateX(0); }
 }
-.rp-claw i {
-  width: 8px;
-  height: 56px;
-  background-color: var(--rp-claw);
-  border-radius: 1px;
-  clip-path: polygon(38% 0, 100% 0, 62% 100%, 0 100%);
+@keyframes rl-bracket-r {
+  0%, 14% { transform: translateX(0); }
+  26%, 63% { transform: translateX(4.8px); }
+  71% { transform: translateX(-1.1px); }
+  78%, 100% { transform: translateX(0); }
 }
-.rp-claw i:nth-child(2) {
-  height: 48px;
-  margin-top: 8px;
+@keyframes rl-reel {
+  0%, 17% { transform: translateY(0); }
+  26% { transform: translateY(-42px); }
+  36% { transform: translateY(-84px); }
+  47% { transform: translateY(-126px); }
+  58% { transform: translateY(-168px); }
+  69% { transform: translateY(-214px); }
+  76%, 100% { transform: translateY(-210px); }
 }
-/* Надпись на банке: белая марка, под ней вкус цветом акцента */
-.rp-brand {
-  position: absolute;
-  bottom: 22px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font-family);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--rp-text);
+@keyframes rl-card-1 {
+  0%, 14% { transform: translate(0, 0) rotate(0) scale(0.84); }
+  28% { transform: translate(-48px, -10px) rotate(-22deg) scale(1); }
+  34% { transform: translate(-48px, -20px) rotate(-22deg) scale(1); }
+  42%, 62% { transform: translate(-48px, -10px) rotate(-22deg) scale(1); }
+  74%, 100% { transform: translate(0, 0) rotate(0) scale(0.84); }
 }
-.rp-sub {
-  position: absolute;
-  bottom: 12px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font-family);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  color: var(--rp-text);
+@keyframes rl-card-2 {
+  0%, 14% { transform: translate(0, 0) rotate(0) scale(0.84); }
+  28%, 35% { transform: translate(-18px, -24px) rotate(-8deg) scale(1); }
+  42% { transform: translate(-18px, -34px) rotate(-8deg) scale(1); }
+  50%, 62% { transform: translate(-18px, -24px) rotate(-8deg) scale(1); }
+  74%, 100% { transform: translate(0, 0) rotate(0) scale(0.84); }
 }
-.rp-can-base {
-  position: absolute;
-  bottom: 0;
-  left: 6px;
-  right: 6px;
-  height: 3px;
-  border-radius: 0 0 6px 6px;
-  background-color: #7b8495;
+@keyframes rl-card-3 {
+  0%, 14% { transform: translate(0, 0) rotate(0) scale(0.84); }
+  28%, 43% { transform: translate(18px, -24px) rotate(8deg) scale(1); }
+  50% { transform: translate(18px, -34px) rotate(8deg) scale(1); }
+  58%, 62% { transform: translate(18px, -24px) rotate(8deg) scale(1); }
+  74%, 100% { transform: translate(0, 0) rotate(0) scale(0.84); }
 }
-.rp-stream {
-  position: absolute;
-  top: 16px;
-  left: 88px;
-  width: 7px;
-  height: 193px;
-  z-index: 1;
-  border-radius: 0 0 4px 4px;
-  background-color: var(--rp-liquid);
-  transform: scaleY(0);
-  transform-origin: top center;
+@keyframes rl-card-4 {
+  0%, 14% { transform: translate(0, 0) rotate(0) scale(0.84); }
+  28%, 51% { transform: translate(48px, -10px) rotate(22deg) scale(1); }
+  58% { transform: translate(48px, -20px) rotate(22deg) scale(1); }
+  63% { transform: translate(48px, -10px) rotate(22deg) scale(1); }
+  74%, 100% { transform: translate(0, 0) rotate(0) scale(0.84); }
 }
-/* Стакан как пинта: сужается книзу и с толстым дном. Рамку рисует фон самого стакана,
-   потому что clip-path срезал бы настоящий border */
-.rp-glass {
-  position: absolute;
-  bottom: 0;
-  left: 40px;
-  width: 102px;
-  height: 100px;
-  background-color: var(--pico-muted-color);
-  clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%);
+@keyframes rl-burst {
+  0%, 67% { opacity: 0; transform: scale(0.75); }
+  76% { opacity: 1; transform: scale(1.06); }
+  92%, 100% { opacity: 0; transform: scale(1.18); }
 }
-.rp-inner {
-  position: absolute;
-  inset: 0 2.5px 7px;
-  background-color: var(--pico-background-color);
-  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
-  overflow: hidden;
+@keyframes rl-tile-flash {
+  0%, 69% { opacity: 0; }
+  71%, 76% { opacity: 1; }
+  88%, 100% { opacity: 0; }
 }
-.rp-fill {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 0;
-  background-color: var(--rp-liquid);
-}
-.rp-fill i {
-  position: absolute;
-  bottom: 8px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: var(--pico-background-color);
-  opacity: 0.75;
-}
-.rp-fill i:nth-child(1) { left: 22%; }
-.rp-fill i:nth-child(2) { left: 48%; }
-.rp-fill i:nth-child(3) { left: 72%; }
-/* Сцена идёт 3 секунды: язычок открывается (до 0,6 с), банка
-   наклоняется (0,6-1,3 с), льётся (1,3-2,7 с), выпрямляется. Время в скриптах: 3000 мс */
-.is-pouring .rp-can {
-  animation: rp-tilt 3s cubic-bezier(0.45, 0, 0.2, 1) forwards;
-}
-.is-pouring .rp-can-rim::after {
-  animation: rp-tab 3s ease-out forwards;
-}
-.is-pouring .rp-stream {
-  animation: rp-stream 3s ease-in-out forwards;
-}
-.is-pouring .rp-fill {
-  animation: rp-fill 3s cubic-bezier(0.3, 0.1, 0.4, 1) forwards;
-}
-.is-pouring /* Лёд лежит на дне пустого стакана и всплывает вместе с уровнем: те же 3 с и та же кривая, что у заливки */
-.rp-ice i {
-  position: absolute;
-  bottom: var(--ice-from);
-  width: 17px;
-  height: 17px;
-  border-radius: 3px;
-  background-color: rgba(220, 240, 255, 0.45);
-  border: 1px solid rgba(235, 247, 255, 0.85);
-  transform: rotate(var(--ice-tilt));
-}
-.is-pouring .rp-ice i {
-  animation: rp-float 3s cubic-bezier(0.3, 0.1, 0.4, 1) forwards;
-}
-@keyframes rp-float {
-  0%, 44% { bottom: var(--ice-from); }
-  90%, 100% { bottom: var(--ice-to); }
-}
-.rp-fill::before {
-  animation: rp-wave 0.5s ease-in-out infinite alternate;
-}
-.is-pouring .rp-fill i {
-  animation: rp-rise 0.9s ease-in infinite;
-}
-.is-pouring .rp-fill i:nth-child(2) { animation-delay: 0.25s; }
-.is-pouring .rp-fill i:nth-child(3) { animation-delay: 0.5s; }
-/* Волна на поверхности: эллипс над заливкой, чтобы уровень не был линейкой */
-.rp-fill::before {
-  content: '';
-  position: absolute;
-  inset-inline: -10%;
-  top: -5px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: var(--rp-liquid);
-}
-.rp-can-rim::after {
-  transform-origin: left center;
-}
-/* Открывание: язычок встаёт, под ним открывается тёмная щель, банка вздрагивает,
-   и из горлышка вырывается газ пузырьками */
-.rp-slot {
-  position: absolute;
-  top: -5px;
-  left: 50%;
-  width: 14px;
-  height: 4px;
-  margin-left: -7px;
-  border-radius: 2px;
-  background-color: #0b0c0c;
-  opacity: 0;
-}
-.rp-puff {
-  position: absolute;
-  top: -10px;
-  left: 0;
-  right: 0;
-  height: 0;
-}
-.rp-puff i {
-  position: absolute;
-  top: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--rp-liquid);
-  opacity: 0;
-}
-.rp-puff i:nth-child(1) { left: 36%; }
-.rp-puff i:nth-child(2) { left: 48%; --rp-dx: 6px; }
-.rp-puff i:nth-child(3) { left: 58%; --rp-dx: -8px; }
-.rp-puff i:nth-child(4) { left: 44%; --rp-dx: 10px; }
-.is-pouring .rp-slot {
-  animation: rp-slot 3s linear forwards;
-}
-.is-pouring .rp-puff i {
-  animation: rp-puff 0.8s ease-out 0.45s both;
-}
-.is-pouring .rp-puff i:nth-child(2) { animation-delay: 0.52s; }
-.is-pouring .rp-puff i:nth-child(3) { animation-delay: 0.58s; }
-.is-pouring .rp-puff i:nth-child(4) { animation-delay: 0.64s; }
-@keyframes rp-slot {
-  0%, 4% { opacity: 0; }
-  5%, 100% { opacity: 1; }
-}
-@keyframes rp-puff {
-  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-  20% { opacity: 0.9; }
-  100% { transform: translate(var(--rp-dx, -4px), -34px) scale(1.5); opacity: 0; }
-}
-@keyframes rp-tab {
-  0%, 3% { transform: rotate(0); }
-  7%, 100% { transform: translateY(-3px) rotate(-50deg); }
-}
-@keyframes rp-tilt {
-  /* Горлышком вниз над стаканом: наклон больше прямого угла */
-  0%, 13% { transform: translate(0, 0) rotate(0); }
-  15% { transform: translate(0, -3px) rotate(-1.5deg); }
-  17% { transform: translate(0, 0) rotate(1deg); }
-  20% { transform: translate(0, 0) rotate(0); }
-  43% { transform: translate(12px, 0) rotate(120deg); }
-  85% { transform: translate(12px, 0) rotate(128deg); }
-  100% { transform: translate(0, 0) rotate(0); }
-}
-@keyframes rp-stream {
-  0%, 41% { transform: scaleY(0) scaleX(1); opacity: 0; }
-  48% { transform: scaleY(1) scaleX(1); opacity: 1; }
-  85% { transform: scaleY(1) scaleX(1); opacity: 1; }
-  92%, 100% { transform: scaleY(1) scaleX(0.2); opacity: 0; }
-}
-@keyframes rp-fill {
-  /* До первой капли заливки нет вовсе: волна над нулевой высотой иначе видна полоской */
-  0%, 44% { height: 0; opacity: 0; }
-  46% { opacity: 1; }
-  90%, 100% { height: 84%; opacity: 1; }
-}
-@keyframes rp-wave {
-  from { transform: translateY(0) scaleX(1); }
-  to { transform: translateY(2px) scaleX(1.06); }
-}
-@keyframes rp-rise {
-  0% { transform: translateY(0); opacity: 0; }
-  30% { opacity: 0.75; }
-  100% { transform: translateY(-46px); opacity: 0; }
+@keyframes rl-progress {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
 }
 
 /* --- Keyboard focus: one green ring for everything interactive (The Flat Rule: outline, not glow) --- */

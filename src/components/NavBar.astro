@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import RandomPour from './RandomPour.astro';
+import RandomLogo from './RandomLogo.astro';
 import { BASE } from '../config';
 
 interface Props {
@@ -91,17 +91,17 @@ const isCurrent = (href: string) => currentPath === href.replace(/\/$/, '');
     </div>
     <span id="font-status" class="sr-only" aria-live="polite"></span>
   </nav>
-  <RandomPour overlay />
+  <RandomLogo overlay />
 </header>
 
 <script>
   window.addEventListener('pageshow', () => {
-    const overlay = document.getElementById('random-pour');
+    const overlay = document.getElementById('random-logo');
     if (overlay && !overlay.hidden) {
       overlay.hidden = true;
-      overlay.classList.remove('is-pouring');
+      overlay.classList.remove('is-playing');
     }
-    sessionStorage.removeItem('rp-done');
+    sessionStorage.removeItem('rl-done');
   });
 
   document.addEventListener('click', (event) => {
@@ -113,12 +113,14 @@ const isCurrent = (href: string) => currentPath === href.replace(/\/$/, '');
     if (!(link instanceof HTMLAnchorElement)) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const overlay = document.getElementById('random-pour');
+    const overlay = document.getElementById('random-logo');
     if (!overlay || !overlay.hasAttribute('hidden')) return;
     event.preventDefault();
     overlay.hidden = false;
-    overlay.classList.add('is-pouring');
-    sessionStorage.setItem('rp-done', '1');
+    overlay.classList.remove('is-playing');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-playing');
+    sessionStorage.setItem('rl-done', '1');
     let done = false;
     const go = () => {
       if (done) return;
@@ -135,7 +137,7 @@ const isCurrent = (href: string) => currentPath === href.replace(/\/$/, '');
         go();
       }
     };
-    const timer = window.setTimeout(go, 3000);
+    const timer = window.setTimeout(go, 2100);
     overlay.addEventListener('click', skip);
     document.addEventListener('keydown', onKey);
   });

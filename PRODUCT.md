@@ -117,7 +117,7 @@ Present now, confirmed by the code:
   sizes, and mobile archive/notes links. «Случайная» lives in the shared footer
   and opens `/random/`, which picks a published article and replaces the
   address so the back button returns to the previous page; clicking it plays a
-  three-second animated pour transition (no sound) before navigating. Without
+  two-second animated `[Б]` logo shuffle transition (no sound) before navigating. Without
   JavaScript `/random/` offers the archive, and it is excluded from the sitemap.
   The notes link, like the notes line in the footer and the notes feed in the
   head, appears only once a note is published: an empty feed in the menu reads
@@ -163,8 +163,8 @@ Present now, confirmed by the code:
   stored in `theme-v2`, defaulting to `prefers-color-scheme`), the five font
   sizes (`font-size-v2`), and on mobile the archive and notes links.
   «Случайная» lives in the shared site footer alongside `Архив` (giving every
-  page one-tap access to the archive on mobile) and keeps its animated pour
-  transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
+  page one-tap access to the archive on mobile) and keeps its animated `[Б]` logo
+  shuffle transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
   theme and font choice is applied inline before the first paint.
 - The home page opens with a concise one-line byline naming the author and role
   («Александр Блинов, CTO в EORA…»), followed by a featured
