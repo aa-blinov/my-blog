@@ -1,0 +1,1791 @@
+{
+  "article": "src/content/blog/dev/how-bloom-filters-say-no-with-almost-zero-memory.md",
+  "revision": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как фильтр Блума почти без памяти безошибочно говорит «нет»?",
+  "answer": "Фильтр хранит битовый массив вместо ключей и проверяет k хеш-позиций: хотя бы один ноль гарантирует отсутствие элемента, а все единицы означают возможное совпадение с настраиваемой долей ложных срабатываний.",
+  "form": "техническое объяснение от задачи к компромиссу",
+  "opening": "исторический пример со словарём переносов Блума 1970 года",
+  "ending": "сравнение инженерных границ между фильтром Блума, кукушкиным, xor и Ribbon",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп 1970 года и асимметричный ответ фильтра",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "target_words": 95,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Устройство битового массива, бытовое сравнение, математика и сжатие",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "target_words": 250,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Практика в Akamai, Squid, RocksDB, LevelDB и Redis",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "target_words": 240,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Ограничения классического фильтра и цена счётных ячеек",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18"
+      ],
+      "target_words": 95,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Кукушкин, xor и Ribbon-фильтры и выбор под задачу",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ],
+      "target_words": 320,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Bloom filter — Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bloom_filter",
+      "kind": "encyclopedia",
+      "status": "verified",
+      "snapshot": "sources/source-01.html",
+      "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "8326b6dd6090e3d8ae44b2f9e8aca197b99d28be5caff422e22e4f2404f0b4b1",
+      "downloaded_at": "2026-12-27T11:58:18Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:18Z"
+    },
+    {
+      "id": 2,
+      "title": "Network Applications of Bloom Filters: A Survey — Broder & Mitzenmacher (Internet Mathematics, 2004)",
+      "url": "https://www.eecs.harvard.edu/~michaelm/postscripts/im2005b.pdf",
+      "kind": "paper",
+      "status": "verified",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "348e8686bb261b1e10d9ef0cd3c670cfa464022c4d673131dfe24a2080a0b110",
+      "downloaded_at": "2026-12-27T11:58:19Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:19Z"
+    },
+    {
+      "id": 3,
+      "title": "RocksDB Bloom Filter — Official RocksDB Wiki",
+      "url": "https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter",
+      "kind": "docs",
+      "status": "verified",
+      "snapshot": "sources/source-03.html",
+      "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "1e6fe1b743bc80ad729b22d4e6426c2b6328e4e66156385ddd77a6fce565fe16",
+      "downloaded_at": "2026-12-27T11:58:19Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:19Z"
+    },
+    {
+      "id": 4,
+      "title": "LevelDB Documentation (doc/index.md) — Google LevelDB",
+      "url": "https://github.com/google/leveldb/blob/main/doc/index.md",
+      "kind": "docs",
+      "status": "verified",
+      "snapshot": "sources/source-04.html",
+      "sha256": "de54fd428e6a2bf2610b84bfddbcd0e864af9bf550cfe32a843234312ed261eb",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "b39e1ab607521cd17d92f2cbca66586ed31cb12126aaf9600ebc3e5a9031b9bf",
+      "downloaded_at": "2026-12-27T11:58:20Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:20Z"
+    },
+    {
+      "id": 5,
+      "title": "Bloom filter — Redis Official Documentation",
+      "url": "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/",
+      "kind": "docs",
+      "status": "verified",
+      "snapshot": "sources/source-05.html",
+      "sha256": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "43e0f0c821faf5db777ef5c171e454438f19ed7d8629f4a6adf9564483e148ff",
+      "downloaded_at": "2026-12-27T11:58:20Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:20Z"
+    },
+    {
+      "id": 6,
+      "title": "Cuckoo Filter: Practically Better Than Bloom — Fan, Andersen, Kaminsky & Mitzenmacher (CoNEXT 2014)",
+      "url": "https://www.cs.cmu.edu/~dga/papers/cuckoo-conext2014.pdf",
+      "kind": "paper",
+      "status": "verified",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "ed540cb19e77ffd73896d0cadec503f09f829f8117e151806dab5d4c84f98fa2",
+      "downloaded_at": "2026-12-27T11:58:22Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:22Z"
+    },
+    {
+      "id": 7,
+      "title": "Xor Filters: Faster and Smaller Than Bloom and Cuckoo Filters — Graf & Lemire (arXiv:1912.08258)",
+      "url": "https://arxiv.org/abs/1912.08258",
+      "kind": "paper",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "68cf88091ed80c7c31ce277ae7accb6332105eb595cf1664148a253873629b30",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "126eff6b111cf670adc7eb9e6c37bd86870d786c2cba5b87da59638d217c8f57",
+      "downloaded_at": "2026-12-27T11:58:22Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T11:58:22Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В 1970 году Бертон Ховард Блум применил фильтр для задачи переноса слов в словаре на 500 тысяч записей.",
+      "article_span": "В 1970 году Бертон Ховард Блум решал задачу переноса слов в словаре на 500 тысяч записей[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "conceived by Burton Howard Bloom in 1970, that is used to test whether an element is a member of a set",
+          "locator": "Lead section, paragraph 1",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "for a dictionary of 500,000 words, out of which 90% follow simple hyphenation rules, but the remaining 10% require expensive disk accesses to retrieve specific hyphenation patterns.",
+          "locator": "Lead section, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1970",
+          "unit": "год",
+          "context": "год появления фильтра Блума"
+        },
+        {
+          "value": "500",
+          "unit": "тысяч слов",
+          "context": "размер словаря переносов (500,000)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "5250f0b4e49b2f8e7ec47ac6b68f4f8f515799012a235ddc78b901fc259279d8",
+        "evidence": "d2d71b1da01df7da716992b07f590b8855b912fb67ea98ace84913c42860a7b7",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В словаре Блума 90% слов шли по простым правилам, 10% требовали диска; область в 18% от точного хеша убирала 87% обращений к диску.",
+      "article_span": "Для 90% слов хватало простых правил, а оставшиеся 10% требовали медленного чтения с диска[1]. Точный индекс съедал много памяти, поэтому Блум собрал вероятностную структуру данных, которая заняла лишь 18% нужного объёма и убрала 87% лишних обращений к диску[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "for a dictionary of 500,000 words, out of which 90% follow simple hyphenation rules, but the remaining 10% require expensive disk accesses to retrieve specific hyphenation patterns.",
+          "locator": "Lead section, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "For example, a hash area only 18% of the size needed by an ideal error-free hash still eliminates 87% of the disk accesses.",
+          "locator": "Lead section, paragraph 2",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "%",
+          "context": "слова с простыми правилами переноса"
+        },
+        {
+          "value": "10",
+          "unit": "%",
+          "context": "слова, требующие обращения к диску"
+        },
+        {
+          "value": "18",
+          "unit": "%",
+          "context": "размер фильтра относительно безошибочного хеша"
+        },
+        {
+          "value": "87",
+          "unit": "%",
+          "context": "доля убранных обращений к диску"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "272a29300150d912d2450e92732165a1d6d8fe2dc1816f0b5b2d15d2ff3df663",
+        "evidence": "cf95cc2fe76f166b6a178d17b63569c4cf444a403ad433987f83993130c8406f",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Фильтр Блума допускает ложноположительные ответы и исключает ложноотрицательные.",
+      "article_span": "На проверку, лежит ли ключ в множестве, он говорит либо «точно нет», либо «возможно, есть»[1]. Пропустить добавленный элемент (ложноотрицательный ответ) структура не может, зато с небольшой вероятностью ложно срабатывает на отсутствующем ключе[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "False positive matches are possible, but false negatives are not – in other words, a query returns either \"possibly in set\" or \"definitely not in set\".",
+          "locator": "Lead section, paragraph 1",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "9393a89bd2f8cf51ab267e566c13285419ca8f7aa9df771e9830206de18d483f",
+        "evidence": "de0079b056cb21949a6456b18acd94e5a3c72a76649b03d84342f05c68464f51",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Пустой фильтр Блума состоит из битового массива длиной m с нулями и k хеш-функций.",
+      "article_span": "Пустой фильтр устроен как битовый массив: длинная строка из m ячеек, заполненных нулями[1]. Рядом работают k независимых хеш-функций, каждая из которых переводит ключ в одну из m позиций массива[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "An empty Bloom filter is a bit array of m bits, all set to 0.",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "It is equipped with k different hash functions",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "which map set elements to one of the m possible array positions.",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "bf1791d62c32d34ca18bfac30dc335252961f457c3e5325ab922fc9a7e29047b",
+        "evidence": "136430d7773dba46b10c2ca2ce1c4f26001aa9efb13fc82a3745ed5186446f60",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Вставка выставляет единицы в k позициях; хотя бы один ноль при проверке гарантирует отсутствие элемента.",
+      "article_span": "При вставке элемент прогоняют через все k хеш-функций и выставляют единицу в каждой найденной ячейке[1]. При поиске считают те же позиции: хотя бы один ноль означает, что ключа точно нет, иначе его запись уже закрасила бы этот бит[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "To add an element, feed it to each of the k hash functions to get k array positions. Set the bits at all these positions to 1.",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "If any of the bits at these positions is 0, the element is definitely not in the set; if it were, then all the bits would have been set to 1 when it was inserted.",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "9a9f4df39d1450c5fde2ab21046a900f90db41044e56033cf31ff28105063aee",
+        "evidence": "2ded7a1c5a7b4e99c5b3d11bbccf1e1d08a3d614338edf3d2f55cf52e0145eb6",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В обзоре Бродера и Митценмахера (2004) минимум ошибки достигается при доле нулей 1/2, а при 8 битах на элемент ошибка чуть выше 0.02.",
+      "article_span": "В обзоре 2004 года Андрей Бродер и Майкл Митценмахер напоминают, что ошибка минимальна, когда при оптимальном числе хеш-функций k заполнена в среднем ровно половина битов и доля нулей равна 1/2[2]. При 8 битах на элемент и оптимальном k вероятность ложного срабатывания держится чуть выше 0.02[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Received April 13, 2004; accepted May 10, 2004.",
+          "locator": "p. 509",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        },
+        {
+          "source_id": 2,
+          "quote": "The pleasant result that p equals 1/2 when the probability of a false positive is minimized does not depend on the asymptotic approximation.",
+          "locator": "Section 2.1, p. 489",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        },
+        {
+          "source_id": 2,
+          "quote": "For example, when m = 8n, the false positive probability is just over 0.02.",
+          "locator": "Section 2.3, p. 491",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2004",
+          "unit": "год",
+          "context": "год принятия обзора Broder и Mitzenmacher"
+        },
+        {
+          "value": "1",
+          "unit": "числитель",
+          "context": "числитель доли нулей 1/2"
+        },
+        {
+          "value": "2",
+          "unit": "знаменатель",
+          "context": "знаменатель доли нулей 1/2"
+        },
+        {
+          "value": "8",
+          "unit": "бит/элемент",
+          "context": "размер фильтра m = 8n"
+        },
+        {
+          "value": "0.02",
+          "unit": "вероятность",
+          "context": "ошибка при m = 8n"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "aefdfa1d4f7b3bb5e89c5f5ce843299acf6a1ce53f732c6eb2989c91b45ad491",
+        "evidence": "5e032dfb3d162a921dab37c0b3380e841bfdb5660681ac0ab25c4e9c65100a96",
+        "sources": {
+          "2": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Для 1% ошибки требуется около 9.6 бита на элемент, +4.8 бита снижают её вдесятеро, операции занимают O(k).",
+      "article_span": "При оптимальном k для ошибки в 1% хватает примерно 9.6 бита на элемент независимо от длины ключей, а добавление ещё 4.8 бита снижает ошибку в десять раз[1]. Время записи и проверки остаётся постоянным и равно O(k) шагов[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "requires only about 9.6 bits per element, regardless of the size of the elements.",
+          "locator": "Space and time advantages",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "The 1% false-positive rate can be reduced by a factor of ten by adding only about 4.8 bits per element.",
+          "locator": "Space and time advantages",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "the time needed either to add items or to check whether an item is in the set is a fixed constant, O( k )",
+          "locator": "Space and time advantages",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "%",
+          "context": "целевая вероятность ложного срабатывания"
+        },
+        {
+          "value": "9.6",
+          "unit": "бит/элемент",
+          "context": "память для ошибки 1%"
+        },
+        {
+          "value": "4.8",
+          "unit": "бит/элемент",
+          "context": "прибавка для снижения ошибки в 10 раз"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "0faf1d1958099a4e0834f423d6e2f0dc0ee0127d2d55a1492bdebfb13ee09254",
+        "evidence": "0c077c16a41ef873a75f65f55b1c8c3f5227b53a430a060db7e9d8065552aaa0",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Разреженный фильтр на 48 битов с 3 хеш-функциями сжимается меньше чем до 16 битов и примерно вдвое снижает ошибку.",
+      "article_span": "разреженный фильтр на 48 битов на элемент с 3 хеш-функциями с высокой вероятностью сжимается меньше чем до 16 битов и примерно вдвое снижает долю ошибок по сравнению с несжатым оптимальным фильтром на 16 битов на элемент (0.000222 против 0.000459)[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "By making a sparse Bloom filter using 48 bits per element but only 3 hash functions, one can compress the result down to less than 16 bits per item (with high probability) and decrease the false positive probability by roughly a factor of 2.",
+          "locator": "Section 2.6, p. 495",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        },
+        {
+          "source_id": 2,
+          "quote": "0.000459      0.000314   0.000222",
+          "locator": "Section 2.6, Table 1",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "48",
+          "unit": "бит/элемент",
+          "context": "несжатый разреженный фильтр"
+        },
+        {
+          "value": "3",
+          "unit": "хеш-функции",
+          "context": "число хеш-функций разреженного фильтра"
+        },
+        {
+          "value": "16",
+          "unit": "бит/элемент",
+          "context": "предел размера после сжатия"
+        },
+        {
+          "value": "0.000222",
+          "unit": "probability",
+          "context": "ошибка сжатого фильтра"
+        },
+        {
+          "value": "0.000459",
+          "unit": "probability",
+          "context": "ошибка несжатого оптимального фильтра на 16 битов"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "098920318672890409597158731ed732f58866a9ec1888e867093f2f3ac979c6",
+        "evidence": "f458eeaeedb5917be9b4b5d950376ac04361d1a5b2936cd2ab2e14be3ffd377b",
+        "sources": {
+          "2": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Akamai использует фильтр для отсева одноразовых запросов (около трёх четвертей URL), снижая запись на диск почти вдвое.",
+      "article_span": "В сети доставки контента Akamai почти три четверти запрашиваемых адресов оказываются «одноразовыми хитами», к которым больше никто не обращается[1]. Фильтр пропускает объект в дисковый кеш лишь на втором запросе, снижая темп записи на диск почти наполовину[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "One-hit-wonders are web objects requested by users just once, something that Akamai found applied to nearly three-quarters of their caching infrastructure.",
+          "locator": "Examples",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "Using a Bloom filter to prevent one-hit-wonders from being stored in a web cache decreased the rate of disk writes by nearly one half",
+          "locator": "Extensions and applications — Cache filtering",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "0fd27fe3cd942672d8cfd36147a205cead269f2952849f72d4b36619f3579e8f",
+        "evidence": "e61f1229ac1b730229e3f0226f35b090c4293602aab0eb7e2a64044a726c9b64",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Прокси Squid использует фильтры Блума как Cache Digests для обмена содержимым кеша.",
+      "article_span": "Веб-прокси Squid использует ту же идею под именем Cache Digests, пересылая соседям компактный фильтр содержимого кеша[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "This technique is used in the open source Web proxy cache Squid, where the Bloom filters are referred to as Cache Digests [Rousskov and Wessels 98].",
+          "locator": "Section 4, p. 497",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "49a405faed0e1a4991f2d041dd4002c6f0833db0d85c32d2dbc4b27da6f23897",
+        "evidence": "8ecb03836282227a8e9f3a61f9e5019ac4e6eba54897b1a6f3d938ec383a3dac",
+        "sources": {
+          "2": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "RocksDB встраивает фильтр Блума в каждый новый SST-файл, обычно около 10 битов на ключ.",
+      "article_span": "В хранилище RocksDB фильтр встраивают в каждый новый файл SST (неизменяемую таблицу отсортированных ключей на диске), обычно выделяя 10 битов на ключ[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In RocksDB, when the filter policy is set, every newly created SST file will contain a Bloom filter, which is used to determine if the file may contain the key we're looking for.",
+          "locator": "What is a Bloom Filter?",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "This generates filters using about 10 bits of space per key, which works well for many workloads",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "бит/ключ",
+          "context": "стандартная настройка фильтра в RocksDB"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "0158f2e7fc28f722227e6401a6498744d3b5d9363260e50cdd78d508fe894177",
+        "evidence": "b6aa7cad0c01bbbf8d8ffed79f2d3c56df63985a19a3668dfd62e4811e774334",
+        "sources": {
+          "3": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В RocksDB шкала убывающей отдачи идёт от 1.5 бита (50% ошибок) до 15.5 бита (0.1% ошибок).",
+      "article_span": "Таблица из документации хорошо показывает убывающую отдачу: 1.5 бита дают 50% ошибок, 2.9 бита дают 25%, 4.9 бита дают 10%, 9.9 бита доводят долю до 1%, а 15.5 бита снижают её до 0.1%[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "1.5 bits per key (50% false positive rate) is 50% as effective as 100 bits per key",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "2.9 bits per key (25% false positive rate) is 75% as effective as 100 bits per key",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "4.9 bits per key (10% false positive rate) is 90% as effective as 100 bits per key",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "9.9 bits per key (1% false positive rate) is 99% as effective as 100 bits per key",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "15.5 bits per key (0.1% false positive rate) is 99.9% as effective as 100 bits per key",
+          "locator": "Configuration basics",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.5",
+          "unit": "бит/ключ",
+          "context": "50% ошибок"
+        },
+        {
+          "value": "50",
+          "unit": "%",
+          "context": "ошибка при 1.5 бита/ключ"
+        },
+        {
+          "value": "2.9",
+          "unit": "бит/ключ",
+          "context": "25% ошибок"
+        },
+        {
+          "value": "25",
+          "unit": "%",
+          "context": "ошибка при 2.9 бита/ключ"
+        },
+        {
+          "value": "4.9",
+          "unit": "бит/ключ",
+          "context": "10% ошибок"
+        },
+        {
+          "value": "10",
+          "unit": "%",
+          "context": "ошибка при 4.9 бита/ключ"
+        },
+        {
+          "value": "9.9",
+          "unit": "бит/ключ",
+          "context": "1% ошибок"
+        },
+        {
+          "value": "1",
+          "unit": "%",
+          "context": "ошибка при 9.9 бита/ключ"
+        },
+        {
+          "value": "15.5",
+          "unit": "бит/ключ",
+          "context": "0.1% ошибок"
+        },
+        {
+          "value": "0.1",
+          "unit": "%",
+          "context": "ошибка при 15.5 бита/ключ"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "1a799c657da4579afbd5e8eb33a86b9826e00e123c99dc0f62e4c29832c5eb60",
+        "evidence": "47650f1d381aed774699d8d1a69e222739f6331355eb1c9048732bb1c7b62843",
+        "sources": {
+          "3": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Полный фильтр RocksDB держит проверки в одной кеш-линии процессора, повышая ошибку с 0.84% до 0.95% (в 1.13 раза).",
+      "article_span": "Поэтому новый полный фильтр RocksDB укладывает все биты одного ключа в одну кеш-линию процессора (блок памяти, читаемый за одно обращение)[3]. По приближённому расчёту из документации для стандартной конфигурации (10 битов на ключ, k=6, блок 512 битов), это поднимает долю ошибок с 0.84% до 0.95%, то есть в 1.13 раза, ради заметного выигрыша в скорости[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Full filter limits the probe bits for a key to be all within the same CPU cache line. This ensures fast lookups and maximizes CPU cache effectiveness by limiting the CPU cache misses to one per key (per filter).",
+          "locator": "Full Filters (new format)",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "yielding 0.43% and 1.48%, which averages to 0.95% for the CPU cache local Bloom filter. The same Bloom filter without cache locality has false positive rate 0.84%.",
+          "locator": "The math",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "This modest increase in false positive rate, here a factor of 1.13 higher, is considered quite acceptable for the speed boost",
+          "locator": "The math",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "m/s = 512",
+          "locator": "The math",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "k=6",
+          "locator": "The math",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "m/s = 512\nand\nm/n = 10\n, so\nn/s = 51.2\nand\nsqrt",
+          "locator": "snapshot",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.84",
+          "unit": "%",
+          "context": "до"
+        },
+        {
+          "value": "0.95",
+          "unit": "%",
+          "context": "после"
+        },
+        {
+          "value": "1.13",
+          "unit": "x",
+          "context": "во сколько"
+        },
+        {
+          "value": "512",
+          "unit": "bits",
+          "context": "блок"
+        },
+        {
+          "value": "6",
+          "unit": "k",
+          "context": "хеши"
+        },
+        {
+          "value": "10",
+          "unit": "bits/key",
+          "context": "m/n"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "11211bd4fc51ab5698b97d99f890d136ce981e92f0290e905f9cdccf4d7e637b",
+        "evidence": "6f21319efc4ada555eb034162a2d07c711815e1f5dad3b3d47848a8babb7135f",
+        "sources": {
+          "3": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В LevelDB (Дин и Гемават) 10 битов на ключ в NewBloomFilterPolicy сокращают лишние чтения с диска при Get() примерно в 100 раз.",
+      "article_span": "В библиотеке LevelDB Джефф Дин и Санджей Гемават применили ту же механику: 10 битов на ключ в `NewBloomFilterPolicy` сокращают лишние чтения с диска при вызовах `Get()` примерно в 100 раз[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Jeff Dean, Sanjay Ghemawat",
+          "locator": "Header",
+          "snapshot": "sources/source-04.html",
+          "sha256": "de54fd428e6a2bf2610b84bfddbcd0e864af9bf550cfe32a843234312ed261eb"
+        },
+        {
+          "source_id": 4,
+          "quote": "Bloom filter based filtering relies on keeping some number of bits of data in memory per key (in this case 10 bits per key since that is the argument we passed to NewBloomFilterPolicy ). This filter will reduce the number of unnecessary disk reads needed for Get() calls by a factor of approximately a 100.",
+          "locator": "Filters",
+          "snapshot": "sources/source-04.html",
+          "sha256": "de54fd428e6a2bf2610b84bfddbcd0e864af9bf550cfe32a843234312ed261eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "бит/ключ",
+          "context": "аргумент NewBloomFilterPolicy"
+        },
+        {
+          "value": "100",
+          "unit": "раз",
+          "context": "сокращение лишних чтений с диска"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "bf4a9df25a9daf03259207da4d05b90b9634433ffdf5ad46906e6f97000dddec",
+        "evidence": "35c67d78caf1f1f5ac374b516240cf7f4b5737fc7e6d454fabca129adf8193d6",
+        "sources": {
+          "4": "de54fd428e6a2bf2610b84bfddbcd0e864af9bf550cfe32a843234312ed261eb"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В Redis BF.RESERVE bikes:models 0.001 1000000 создаёт фильтр фиксированной памяти на миллион записей с ошибкой 0.1% для типовых проверок.",
+      "article_span": "В Redis команда `BF.RESERVE bikes:models 0.001 1000000` создаёт фильтр на миллион записей с ошибкой 0.1% (по умолчанию при переполнении он расширяется, если не передать флаг `NONSCALING`), а в целом такие фильтры применяют для проверки занятых логинов, украденных карт и уже показанной рекламы[5].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "using a very small memory space of a fixed size.",
+          "locator": "Overview",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6"
+        },
+        {
+          "source_id": 5,
+          "quote": "In the example that follows, you'll create a filter with space for a million entries and with a 0.1% error rate.",
+          "locator": "Example",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6"
+        },
+        {
+          "source_id": 5,
+          "quote": "> BF.RESERVE bikes:models 0.001 1000000 OK",
+          "locator": "Example (Redis CLI)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6"
+        },
+        {
+          "source_id": 5,
+          "quote": "checking if a username has been taken, if a credit card has been reported as stolen, if a user has already seen an ad and much more.",
+          "locator": "Overview",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.001",
+          "unit": "доля",
+          "context": "вероятность ошибки в BF.RESERVE"
+        },
+        {
+          "value": "1000000",
+          "unit": "записей",
+          "context": "ёмкость фильтра в BF.RESERVE"
+        },
+        {
+          "value": "0.1",
+          "unit": "%",
+          "context": "ошибка в процентах"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "b3df8a73d706f1ba04961ee6a8414325b52d01e8d8a208879cfa71cfb3378de1",
+        "evidence": "28853fdbaa37c7d816860fa948d8273591d9dbae5c0c31036f8add60865923f8",
+        "sources": {
+          "5": "8cfd2e3295a71e9fee63b027ff81a8486a524db1321a1964ee2ac953941d31b6"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Классический фильтр не поддерживает удаление без риска ложноотрицательных ответов, а при переполнении все биты становятся единицами.",
+      "article_span": "Из простого фильтра Блума невозможно удалить ключ: его бит мог быть выставлен другим элементом, и сброс в ноль породил бы запрещённый ложноотрицательный ответ[1]. Вдобавок вставка никогда не отказывает, но по мере роста числа записей биты забиваются единицами и ошибка непрерывно растёт, пока на каждый запрос не пойдёт ответ «возможно, есть»[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Removing an element from this simple Bloom filter is impossible because there is no way to tell which of the",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "clearing any of the bits would introduce the possibility of false negatives.",
+          "locator": "Algorithm description",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "adding an element never fails due to the data structure \"filling up\".",
+          "locator": "Properties",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        },
+        {
+          "source_id": 1,
+          "quote": "However, the false positive rate increases steadily as elements are added until all bits in the filter are set to 1, at which point all queries yield a positive result.",
+          "locator": "Properties",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "88d4a21561e982bebd317927ff72961a6b2b828ef6abc4dae404e924d81439f5",
+        "evidence": "de7b6c4685a13623b267c435560f02e6ca2705bd4c1c21c26e95425111db6581",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Счётный фильтр Блума хранит счётчики в ячейках; при 4 битах переполнение возникает только при достижении 16.",
+      "article_span": "Для поддержки удалений придумали счётный фильтр Блума, где в каждой ячейке лежит маленький счётчик[2]. При 4 битах на ячейку счётчик хранит целые значения до пятнадцати и переполняется, только если какой-то счётчик достигнет 16[2]",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In a counting Bloom filter, each entry in the Bloom filter is not a single bit but rather a small counter.",
+          "locator": "Section 2.5, p. 493",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        },
+        {
+          "source_id": 2,
+          "quote": "If we allow 4 bits per counter, the counter will overflow if and only if some counter reaches the value 16.",
+          "locator": "Section 2.5, p. 494",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        },
+        {
+          "source_id": 2,
+          "quote": "counter reaches the value 16",
+          "locator": "Section 2.3",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "бит/счётчик",
+          "context": "ширина счётчика"
+        },
+        {
+          "value": "16",
+          "unit": "значение",
+          "context": "порог переполнения 4-битного счётчика"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "12d7780f3c40f9e814842e6e293a3abf47798f77766b40bb656417659458e40c",
+        "evidence": "8ae0adfd2e6ced52a42f2e10d0844a703afade0d945fe5813d3cf60052806bb6",
+        "sources": {
+          "2": "e0475901ab547af465a7e66d1ad466c83238c1e9daf364c642ffa7920a2b8ee2"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Счётные фильтры Блума обычно занимают в 3-4 раза больше памяти, чем классический оптимизированный фильтр.",
+      "article_span": "такие фильтры обычно занимают в 3-4 раза больше памяти, чем классический вариант[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "applications [24, 25, 9], but they generally use 3–4× space",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "раза",
+          "context": "нижняя граница расхода памяти счётного фильтра"
+        },
+        {
+          "value": "4",
+          "unit": "раза",
+          "context": "верхняя граница расхода памяти счётного фильтра"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "27afb2ae5b5eff0e92ea545a745b653a80cf0cb3b1656389f17f50572a0d71e1",
+        "evidence": "ebafdf5f5aa87db0ed77b174fdb7eb0bb932838ee25f5fa8ccfbd74181d456fa",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Классический фильтр Блума требует 1.44 log2(1/ε) битов на элемент, на 44% выше теоретического минимума.",
+      "article_span": "Даже без удалений классический фильтр тратит на 44% больше теоретического минимума log2(1/ε) битов на ключ, где ε обозначает допустимую долю ложных срабатываний, упираясь в коэффициент 1.44[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "per item, so a space-optimized Bloom filter imposes a 44%",
+          "locator": "Section 2.1, p. 2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "can store each item using 1.44 log2 (1/\u000f) bits",
+          "locator": "Section 2.1, p. 2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "44",
+          "unit": "%",
+          "context": "избыток памяти сверх нижней границы"
+        },
+        {
+          "value": "2",
+          "unit": "основание",
+          "context": "двоичный логарифм log2(1/ε)"
+        },
+        {
+          "value": "1",
+          "unit": "числитель",
+          "context": "аргумент 1/ε"
+        },
+        {
+          "value": "1.44",
+          "unit": "множитель",
+          "context": "коэффициент классического фильтра Блума"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "af7873b93777b1adaf6ec0ed4625ebcd856a52ff684746df6b52c24f7558218c",
+        "evidence": "8ed1e32ba038a5c9d7060b98bb66392433ae773809816a0fb77cff0615d91d35",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В 2014 году Fan, Andersen, Kaminsky и Mitzenmacher представили кукушкин фильтр с отпечатками в двух корзинах и пересчётом запасного адреса через XOR.",
+      "article_span": "В 2014 году Бин Фан, Дэвид Андерсен, Майкл Каминский и Майкл Митценмахер предложили кукушкин фильтр (cuckoo filter)[6]. Он хранит в компактной хеш-таблице короткие отпечатки ключей (fingerprints, сжатые хеши), даёт каждому ключу две корзины и вытесняет соседа на запасной адрес, вычисляемый прямо по индексу и отпечатку без исходного ключа[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Bin Fan, David G. Andersen, Michael Kaminsky† , Michael D. Mitzenmacher‡",
+          "locator": "Header, p. 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "CoNEXT’14, Dec 02-05 2014, Sydney, Australia",
+          "locator": "Copyright footer, p. 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "table [21] that stores only fingerprints—a bit string derived",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "the indexes of the two candidate buckets as follows:",
+          "locator": "Section 2.2, p. 3",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "j = i ⊕ hash(fingerprint).",
+          "locator": "Section 3.1, Eq. 2, p. 4",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "год",
+          "context": "публикация CoNEXT 2014"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "2e597822a98dab547eb619a751f8bd5f7f153f3afdb12399854030f4f56d48be",
+        "evidence": "e7034038fc94c5c41fea8d558d7c6fec922245c58786ff9645c98f460538967f",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Кукушкин фильтр поддерживает удаление, читает максимум 2 кеш-линии, компактнее Блума при ошибке < 3% и заполняется до 95% (b=4) или 98% (b=8).",
+      "article_span": "Кукушкин фильтр поддерживает удаление, делает максимум два обращения к кеш-линиям и в варианте с полусортировкой при ошибке ниже 3% экономит память по сравнению с Блумом[6]. При достаточно длинных отпечатках корзины на 4 слота заполняются до 95%, а на 8 слотов до 98%[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "1. It supports adding and removing items dynamically;",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "reads a fixed number of buckets, resulting in (at most) two",
+          "locator": "Section 6, p. 8",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "a non-deletable, space-optimized Bloom filter when \u000f < 3%.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "ters with b = 4 could be filled to 95% occupancy, and with",
+          "locator": "Section 4, p. 6",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "b = 8 could be filled to 98%, with sufficiently long",
+          "locator": "Section 4, p. 6",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "%",
+          "context": "порог ошибки, ниже которого кукушкин фильтр компактнее Блума"
+        },
+        {
+          "value": "4",
+          "unit": "слота",
+          "context": "размер корзины b=4"
+        },
+        {
+          "value": "95",
+          "unit": "%",
+          "context": "заполнение при b=4"
+        },
+        {
+          "value": "8",
+          "unit": "слотов",
+          "context": "размер корзины b=8"
+        },
+        {
+          "value": "98",
+          "unit": "%",
+          "context": "заполнение при b=8"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "423aa6c993f6e1f85525d8c9190a21ea22ae90e7d3963494cd6833b32e96b986",
+        "evidence": "24a54f846b87f794414548ec5343999800f74e515b363053a4640d9483894795",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В тесте 192 МБ кукушкин фильтр с полусортировкой вместил 128.04 млн записей (12.58 бита, 0.09% ошибок) против 123.89 млн (13.00 бита, 0.19%) у Блума.",
+      "article_span": "На тесте 192 МБ вариант с полусортировкой вместил 128.04 млн записей по 12.58 бита при ошибке 0.09%, против 123.89 млн по 13.00 бита и 0.19% у Блума[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "All filters are 192MB.",
+          "locator": "Table 3 caption, p. 9",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "# of items (million) 127.78 128.04 123.89 123.89 120.80 103.82",
+          "locator": "Table 3, p. 9",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "bits per item 12.60 12.58 13.00 13.00 13.33 15.51",
+          "locator": "Table 3, p. 9",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "false positive rate 0.19% 0.09% 0.19% 0.43% 0.18% 0.76%",
+          "locator": "Table 3, p. 9",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "192",
+          "unit": "МБ",
+          "context": "объём каждого фильтра в тесте"
+        },
+        {
+          "value": "128.04",
+          "unit": "млн",
+          "context": "ёмкость ss-CF"
+        },
+        {
+          "value": "12.58",
+          "unit": "бит/элемент",
+          "context": "память ss-CF"
+        },
+        {
+          "value": "0.09",
+          "unit": "%",
+          "context": "ошибка ss-CF"
+        },
+        {
+          "value": "123.89",
+          "unit": "млн",
+          "context": "ёмкость Bloom"
+        },
+        {
+          "value": "13.00",
+          "unit": "бит/элемент",
+          "context": "память Bloom"
+        },
+        {
+          "value": "0.19",
+          "unit": "%",
+          "context": "ошибка Bloom"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "5adf5f9f2326015ebbf55d04da6a6988ba5b5a858e62823546d9d7b850137af8",
+        "evidence": "400f5a8597f8ce73a93939d791283b2d6c666f242a88f33cd78c4108c7b559e3",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Ограничения кукушкина фильтра: порог заполнения с отказом вставок, переполнение при дублях с удалением и риск удалить чужой ключ при удалении невставленного.",
+      "article_span": "Приходится следить за порогом заполнения: перегруженная таблица начинает отказывать при вставке[6]. При включённом удалении многократные вставки одного ключа тоже упираются в переполнение корзин, а удалять безопасно только ранее добавленный ключ, иначе можно задеть чужой элемент с тем же отпечатком[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Maximum Capacity: Cuckoo filters have a load threshold.",
+          "locator": "Section 6, p. 8",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "are non-trivially and increasingly likely to fail, so the hash",
+          "locator": "Section 6, p. 8",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "same item kb + 1 times will cause the insertion to fail.",
+          "locator": "Section 6, p. 8",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "Note that, to delete an item x safely, it must have been",
+          "locator": "Section 3.3, p. 5",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        },
+        {
+          "source_id": 6,
+          "quote": "might unintentionally remove a real, different item",
+          "locator": "Section 3.3, p. 5",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "de01c3b9e51b63b5d3a78b1729ee260b3c87a9af91eaaeee6bb76809e59d39a3",
+        "evidence": "ffe60622ec2588473ebef3532f4d4f41e7b537b4c9b582525212c3c016fc73bf",
+        "sources": {
+          "6": "5e01990d1cd4312da795a3b79057f772ea3a22f4e164727a671745d1c8cc01a2"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В работе 2019-2020 годов Graf и Lemire показали, что xor-фильтр быстрее и компактнее фильтров Блума и кукушкина, а xor+ конкурирует с последовательностями Голомба.",
+      "article_span": "Для неизменяемых наборов в 2019-2020 годах Томас Мюллер Граф и Даниэль Лемир исследовали xor-фильтр (вариант фильтра Блумье)[7]. Он в опытах может работать быстрее и занимать меньше памяти, чем фильтр Блума и кукушкин фильтр, а сжатая версия `xor+` по расходу памяти догоняет даже последовательности Голомба (один из самых плотных способов хранить статичные множества)[7].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "[Submitted on 17 Dec 2019 ( v1 ), last revised 27 Jan 2020 (this version, v3)]",
+          "locator": "arXiv submission metadata",
+          "snapshot": "sources/source-07.html",
+          "sha256": "68cf88091ed80c7c31ce277ae7accb6332105eb595cf1664148a253873629b30"
+        },
+        {
+          "source_id": 7,
+          "quote": "Chazelle et al. proposed a generalization of the Bloom filter called the Bloomier filter. Dietzfelbinger and Pagh described a variation on the Bloomier filter that can be used effectively for approximate membership queries. It has never been tested empirically, to our knowledge. We review an efficient implementation of their approach, which we call the xor filter.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.html",
+          "sha256": "68cf88091ed80c7c31ce277ae7accb6332105eb595cf1664148a253873629b30"
+        },
+        {
+          "source_id": 7,
+          "quote": "We find that xor filters can be faster than Bloom and cuckoo filters while using less memory. We further show that a more compact version of xor filters (xor+) can use even less space than highly compact alternatives (e.g., Golomb-compressed sequences) while providing speeds competitive with Bloom filters.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.html",
+          "sha256": "68cf88091ed80c7c31ce277ae7accb6332105eb595cf1664148a253873629b30"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "год",
+          "context": "год первой версии препринта arXiv"
+        },
+        {
+          "value": "2020",
+          "unit": "год",
+          "context": "год пересмотра и публикации"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "fb0ddcb38ed62448c298fe07de603279d086fef29fd4e12ae640739b85780c0a",
+        "evidence": "207bf612d4dbea5e73b2a53b2486a6a903ac623700e8a150e752ba2f590d213b",
+        "sources": {
+          "7": "68cf88091ed80c7c31ce277ae7accb6332105eb595cf1664148a253873629b30"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Xor-фильтр занимает 1.23 log2(1/ε) битов на ключ, выполняет три параллельных чтения памяти и не допускает правок после сборки.",
+      "article_span": "Такой фильтр занимает 1.23 от log2(1/ε) битов на ключ и требует ровно трёх параллельных чтений памяти, но не допускает изменений после сборки[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "more memory efficient ( 1.23 log 2 ( 1 / ε ) bits per key) and faster than Bloom or cuckoo filters. (The time saving comes from the fact that a lookup requires exactly three memory accesses, which can all execute in parallel.) However, filter creation is more complex than Bloom and cuckoo filters, and it is not possible to modify the set after creation.",
+          "locator": "Alternatives",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.23",
+          "unit": "множитель",
+          "context": "коэффициент xor-фильтра"
+        },
+        {
+          "value": "2",
+          "unit": "основание",
+          "context": "двоичный логарифм log2(1/ε)"
+        },
+        {
+          "value": "1",
+          "unit": "числитель",
+          "context": "аргумент 1/ε"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "72b9928011df68dc953b78bc9da6ff8ea6252c358fc018f8fd12969e193ccbb5",
+        "evidence": "b5ec4101a3b68f77da6383dd7abc9463c0811aa9469577d2a5d654360d1ccfdd",
+        "sources": {
+          "1": "ac898e496938b48ff392c9285ea1b9146da74f798c10af56c73d35b4f5ad070d"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Ribbon-фильтр в RocksDB (с версии 6.15) экономит около 30% памяти (7 битов вместо 9.9 при 1%), тратя в 3-4 раза больше CPU и 231 против 74 битов временной памяти.",
+      "article_span": "Похожий сдвиг произошёл в RocksDB начиная с версии 6.15, где появился Ribbon-фильтр[3]. Он экономит около 30% памяти (при ошибке 1% хватает примерно 7 битов на ключ против 9.9 у Блума), но тратит в 3-4 раза больше времени процессора на фоновую сборку и 231 бит временной памяти на ключ против 74[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "A new Bloom filter alternative is available as a drop-in replacement (since version 6.15.0), saving about 30% of Bloom filter space (most importantly, memory) but using about 3-4x as much CPU on filters.",
+          "locator": "Ribbon filter",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "rocksdb::NewRibbonFilterPolicy(9.9) has the same 1% FP rate as Bloom but only uses around 7 bits per key.",
+          "locator": "Ribbon filter",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        },
+        {
+          "source_id": 3,
+          "quote": "There is higher temporary (untracked) memory use during construction of each Ribbon filter compared to Bloom filters (~231 bits per key vs. ~74 bits per key)",
+          "locator": "Ribbon filter",
+          "snapshot": "sources/source-03.html",
+          "sha256": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6.15",
+          "unit": "версия",
+          "context": "версия RocksDB с Ribbon-фильтром (6.15.0)"
+        },
+        {
+          "value": "30",
+          "unit": "%",
+          "context": "экономия памяти"
+        },
+        {
+          "value": "1",
+          "unit": "%",
+          "context": "целевая ошибка"
+        },
+        {
+          "value": "7",
+          "unit": "бит/ключ",
+          "context": "память Ribbon при 1% ошибке"
+        },
+        {
+          "value": "9.9",
+          "unit": "бит/ключ",
+          "context": "память Bloom при 1% ошибке"
+        },
+        {
+          "value": "3",
+          "unit": "раза",
+          "context": "нижняя граница доп. CPU"
+        },
+        {
+          "value": "4",
+          "unit": "раза",
+          "context": "верхняя граница доп. CPU"
+        },
+        {
+          "value": "231",
+          "unit": "бит/ключ",
+          "context": "временная память Ribbon"
+        },
+        {
+          "value": "74",
+          "unit": "бит/ключ",
+          "context": "временная память Bloom"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T13:08:20Z",
+      "hashes": {
+        "article": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986",
+        "claim": "d1bb60b1ad8e82b09045b305ee73a4633ae4f8172b2237fdada8ede223dc3ae6",
+        "evidence": "0ed9f85580e4e2e06db3036e51484dfceee5856ae35fcfcb052300f635076f8d",
+        "sources": {
+          "3": "852483d2500c6088fc8c4b30735d9e8a40e4bd208777e9f451fa9d0a4e0f91f6"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.5,
+      "share": 5.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T13:49:02Z",
+      "revision": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "revision": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T13:16:47Z",
+      "revision": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "4c75ebc3dd915c3aef501fab70e57280bb93d3209c5012a1b23608ebf398d986"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "meta": {
+    "audience": "Разработчики и любопытные читатели, знакомые с основами программирования",
+    "question": "Как фильтр Блума почти без памяти безошибочно говорит «нет»?",
+    "answer": "Фильтр хранит битовый массив вместо ключей и проверяет k хеш-позиций: хотя бы один ноль гарантирует отсутствие элемента, а все единицы означают возможное совпадение с настраиваемой долей ложных срабатываний.",
+    "form": "техническое объяснение от задачи к компромиссу",
+    "opening": "исторический пример со словарём переносов Блума 1970 года",
+    "ending": "сравнение инженерных границ между фильтром Блума, кукушкиным, xor и Ribbon"
+  }
+}
