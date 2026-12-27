@@ -210,14 +210,13 @@ Present now, confirmed by the code:
   via the «Код» button (preventing accidental swaps while scrolling on touch),
   a sitemap. On touch screens, tapping a `[N]` source chip opens an interactive
   tooltip linking straight to the source without overlapping neighboring chips.
-- The shared footer links to `/book/` («Книга (PDF)»), an offline book center
-  that offers pre-built full-blog editions in PDF (editorial cover matching the
-  site's visual identity, article covers, clickable nested TOC with page numbers
-  and bookmarks, clean reading text without distracting inline links or source
-  lists, Literata/Onest/JetBrains Mono typography), Markdown, EPUB 3, and
-  FB2.zip, plus a client-side custom book builder to pick sections, series, or
-  myths (with optional source citations) and export Markdown, EPUB, FB2.zip,
-  HTML, or a print-ready PDF view.
+- The shared footer links to `/book/` («Скачать книгой»), an offline book
+  center that offers pre-built full-blog editions in PDF (editorial cover
+  matching the site's visual identity, article covers, clickable nested TOC and
+  section mini-TOCs with page numbers, PDF bookmarks, Russian hyphenation and
+  non-breaking spaces, clean reading text without distracting inline links or
+  source lists, balanced title verso, and a closing author colophon), Markdown,
+  EPUB 3, and FB2.zip.
 - The shared footer links to `/txt`, a plain-text index for `curl` and terminal
   readers. Every published article exposes its plain-text version at
   `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the

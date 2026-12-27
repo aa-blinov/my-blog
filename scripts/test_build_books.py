@@ -178,10 +178,12 @@ def check_markdown(md_path: Path, expected_count: int) -> None:
 
 def check_json(book_dir: Path) -> int:
     manifest = json.loads((book_dir / "book-manifest.json").read_text(encoding="utf-8"))
-    corpus = json.loads((book_dir / "book-corpus.json").read_text(encoding="utf-8"))
     count = manifest["articlesCount"]
-    assert corpus["articlesCount"] == count == len(corpus["articles"]), "corpus/manifest count mismatch"
     assert count >= 389, f"expected >= 389 published articles, got {count}"
+    assert manifest["pdfPages"] >= 500, f"unexpectedly few pdfPages: {manifest['pdfPages']}"
+    for fmt in ("pdf", "md", "epub", "fb2"):
+        assert fmt in manifest["files"], f"manifest missing {fmt}"
+    assert not (book_dir / "book-corpus.json").exists(), "unexpected book-corpus.json in dist/book"
     print(f"JSON: ok ({count} articles, {manifest['seriesCount']} series, {manifest['mythsCount']} myths)")
     return count
 

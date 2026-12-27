@@ -1,144 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
-import { BASE, sectionTitle } from '../../config';
+import { BASE } from '../../config';
 import { plural, readingMinutes } from '../../utils/date';
 import { getAllSeries, isAbout } from '../../utils/series';
 
 const allEntries = await getCollection('blog', (e) => !e.data.draft && !isAbout(e.id));
 const allSeries = await getAllSeries();
-const seriesByFolder = new Map(allSeries.map((s) => [s.folder, s]));
-
-const PART_ORDER = ['science', 'ai', 'dev', 'projects', 'life', 'ideas', 'knowledge', 'mgmt'];
-const SCIENCE_ORDER: Array<{ kind: 'folder' | 'series'; key: string }> = [
-  { kind: 'folder', key: 'science/physics' },
-  { kind: 'folder', key: 'science/human-body' },
-  { kind: 'series', key: 'science/human-body/joint-hypermobility' },
-  { kind: 'folder', key: 'science/environment' },
-  { kind: 'series', key: 'science/body-and-environment' },
-  { kind: 'folder', key: 'science/animals' },
-  { kind: 'folder', key: 'science/tech' },
-  { kind: 'folder', key: 'science/mind' },
-  { kind: 'folder', key: 'science/mental-health' },
-  { kind: 'series', key: 'science/mental-health/antidepressants' },
-  { kind: 'series', key: 'science/mental-health/self-diagnosis' },
-  { kind: 'folder', key: 'science/culture' },
-  { kind: 'series', key: 'science/culture/thailand' },
-];
-
-const minutesById = new Map(allEntries.map((e) => [e.id, readingMinutes(e.body ?? '')]));
-const mythsEntries = allEntries.filter((e) => e.data.myth);
-const mythsMinutes = mythsEntries.reduce((acc, e) => acc + (minutesById.get(e.id) ?? 1), 0);
-
-interface ChapterUI {
-  key: string;
-  kind: 'folder' | 'series' | 'course';
-  title: string;
-  count: number;
-  minutes: number;
-}
-interface PartUI {
-  key: string;
-  title: string;
-  chapters: ChapterUI[];
-  count: number;
-}
-
-const seriesFolderSet = new Set(allSeries.map((s) => s.folder));
-
-const makeFolderChapter = (folder: string): ChapterUI | null => {
-  const list = allEntries.filter((e) => {
-    const parent = e.id.includes('/') ? e.id.slice(0, e.id.lastIndexOf('/')) : e.id;
-    return parent === folder && !seriesFolderSet.has(parent);
-  });
-  if (!list.length) return null;
-  return {
-    key: folder,
-    kind: 'folder',
-    title: sectionTitle(folder.split('/').at(-1) ?? folder),
-    count: list.length,
-    minutes: list.reduce((acc, e) => acc + (minutesById.get(e.id) ?? 1), 0),
-  };
-};
-
-const makeSeriesChapter = (folder: string): ChapterUI | null => {
-  const s = seriesByFolder.get(folder);
-  if (!s) return null;
-  // Include unnumbered companion pages inside the same series folder so no duplicate chapter appears
-  const list = allEntries.filter((e) => {
-    const parent = e.id.includes('/') ? e.id.slice(0, e.id.lastIndexOf('/')) : e.id;
-    return parent === folder;
-  });
-  return {
-    key: folder,
-    kind: s.kind,
-    title: s.title,
-    count: list.length,
-    minutes: list.reduce((acc, e) => acc + (minutesById.get(e.id) ?? 1), 0),
-  };
-};
-
-const presentTops = [...new Set(allEntries.map((e) => e.id.split('/')[0]))].sort();
-const orderedTops = [
-  ...PART_ORDER.filter((t) => presentTops.includes(t)),
-  ...presentTops.filter((t) => !PART_ORDER.includes(t)),
-];
-
-const partsUI: PartUI[] = [];
-for (const top of orderedTops) {
-  const chapters: ChapterUI[] = [];
-  const usedKeys = new Set<string>();
-  if (top === 'science') {
-    for (const item of SCIENCE_ORDER) {
-      const ch = item.kind === 'series' ? makeSeriesChapter(item.key) : makeFolderChapter(item.key);
-      if (ch) {
-        chapters.push(ch);
-        usedKeys.add(ch.key);
-      }
-    }
-    const extraFolders = [...new Set(allEntries
-      .filter((e) => e.id.startsWith('science/') && e.data.part === undefined)
-      .map((e) => e.id.slice(0, e.id.lastIndexOf('/'))))]
-      .filter((k) => !usedKeys.has(k))
-      .sort();
-    for (const ef of extraFolders) {
-      const ch = makeFolderChapter(ef);
-      if (ch) chapters.push(ch);
-    }
-    for (const s of allSeries) {
-      if (s.folder.startsWith('science/') && !usedKeys.has(s.folder)) {
-        const ch = makeSeriesChapter(s.folder);
-        if (ch) chapters.push(ch);
-      }
-    }
-  } else {
-    const direct = makeFolderChapter(top);
-    if (direct) chapters.push(direct);
-    const childSeries = allSeries
-      .filter((s) => s.folder.startsWith(`${top}/`))
-      .sort((a, b) => (a.kind === 'course' ? 1 : 0) - (b.kind === 'course' ? 1 : 0) || a.title.localeCompare(b.title, 'ru'));
-    for (const s of childSeries) {
-      const ch = makeSeriesChapter(s.folder);
-      if (ch) chapters.push(ch);
-    }
-  }
-  if (chapters.length) {
-    partsUI.push({
-      key: top,
-      title: sectionTitle(top),
-      chapters,
-      count: chapters.reduce((acc, c) => acc + c.count, 0),
-    });
-  }
-}
 
 const totalCount = allEntries.length;
 const seriesCount = allSeries.length;
-const totalMinutes = allEntries.reduce((acc, e) => acc + (minutesById.get(e.id) ?? 1), 0);
+const totalMinutes = allEntries.reduce((acc, e) => acc + readingMinutes(e.body ?? ''), 0);
 const totalHours = Math.floor(totalMinutes / 60);
 const remMinutes = totalMinutes % 60;
 const statsLine = `${totalCount} ${plural(totalCount, 'статья', 'статьи', 'статей')} - ${seriesCount} ${plural(seriesCount, 'серия', 'серии', 'серий')} - ${totalHours} ч ${remMinutes} мин чтения`;
-const desc = `Офлайн-книга блога Александра Блинова: ${totalCount} статей с обложками, оглавлением и источниками в PDF, Markdown, EPUB и FB2.`;
+const desc = `Офлайн-книга блога Александра Блинова: ${totalCount} статей с обложками и оглавлением в PDF, Markdown, EPUB и FB2.`;
 ---
 
 <Layout title="Книга блога — скачать в PDF, Markdown, EPUB и FB2" description={desc}>
@@ -152,7 +28,7 @@ const desc = `Офлайн-книга блога Александра Блино
     </div>
 
     <section class="book-section" aria-labelledby="download-all-h">
-      <h2 id="download-all-h">Скачать весь блог сразу</h2>
+      <h2 id="download-all-h">Форматы</h2>
       <div class="book-cards">
         <a class="book-card book-card--primary" href={`${BASE}book/blinov-blog.pdf`} download="blinov-blog.pdf">
           <span class="book-card-head">
@@ -199,134 +75,22 @@ const desc = `Офлайн-книга блога Александра Блино
         </a>
       </div>
     </section>
-
-    <section
-      id="book-builder"
-      class="book-section book-builder needs-js"
-      aria-labelledby="custom-book-h"
-      data-total-articles={totalCount}
-      data-myths-count={mythsEntries.length}
-      data-myths-minutes={mythsMinutes}
-    >
-      <h2 id="custom-book-h">Собрать свою книгу</h2>
-      <p class="book-builder-intro">
-        Отметь нужные темы, серии или мифы — файл соберётся прямо в браузере, без отправки данных на сервер.
-      </p>
-
-      <div class="book-presets" role="group" aria-label="Быстрые подборки">
-        <button type="button" data-preset="all">Все статьи</button>
-        <button type="button" data-preset="science">Научпоп</button>
-        <button type="button" data-preset="tech">ИИ и разработка</button>
-        <button type="button" data-preset="series">Только серии</button>
-        <button type="button" data-preset="myths">Мифы ({mythsEntries.length})</button>
-        <button type="button" data-preset="none">Сбросить</button>
-      </div>
-
-      <div class="book-tree">
-        {partsUI.map((part) => (
-          <details class="book-part" open={part.key === 'science' || part.key === 'ai'}>
-            <summary class="book-part-summary">
-              <label class="book-check">
-                <input type="checkbox" data-part-toggle={part.key} checked />
-                <span class="book-part-name">{part.title}</span>
-              </label>
-              <span class="book-count">{part.count}</span>
-            </summary>
-            <div class="book-chapters">
-              {part.chapters.map((ch) => (
-                <label class="book-check book-chapter-item">
-                  <input
-                    type="checkbox"
-                    data-chapter-key={ch.key}
-                    data-part-key={part.key}
-                    data-kind={ch.kind}
-                    data-count={ch.count}
-                    data-minutes={ch.minutes}
-                    checked
-                  />
-                  <span class="book-ch-title">
-                    {ch.title}
-                    {ch.kind === 'course' && <span class="book-kind-tag">курс</span>}
-                    {ch.kind === 'series' && <span class="book-kind-tag">серия</span>}
-                  </span>
-                  <span class="book-count">{ch.count}</span>
-                </label>
-              ))}
-            </div>
-          </details>
-        ))}
-
-        <div class="book-myth-row">
-          <label class="book-check">
-            <input type="checkbox" name="only-myths" />
-            <span class="book-part-name">Только разборы мифов</span>
-          </label>
-          <span class="book-count">{mythsEntries.length}</span>
-        </div>
-      </div>
-
-      <div class="book-options">
-        <div class="book-formats" role="radiogroup" aria-label="Формат файла">
-          <label class="book-format-pill">
-            <input type="radio" name="book-format" value="md" checked />
-            <span>Markdown</span>
-          </label>
-          <label class="book-format-pill">
-            <input type="radio" name="book-format" value="pdf" />
-            <span>PDF</span>
-          </label>
-          <label class="book-format-pill">
-            <input type="radio" name="book-format" value="epub" />
-            <span>EPUB</span>
-          </label>
-          <label class="book-format-pill">
-            <input type="radio" name="book-format" value="fb2" />
-            <span>FB2</span>
-          </label>
-          <label class="book-format-pill">
-            <input type="radio" name="book-format" value="html" />
-            <span>HTML</span>
-          </label>
-        </div>
-
-        <div class="book-toggles">
-          <label class="book-check">
-            <input type="checkbox" name="opt-covers" checked />
-            <span>Обложки статей</span>
-          </label>
-          <label class="book-check">
-            <input type="checkbox" name="opt-sources" />
-            <span>Включить сноски и ссылки на источники</span>
-          </label>
-          <label class="book-order-label">
-            <span>Порядок</span>
-            <select name="opt-order">
-              <option value="topic">По темам и сериям</option>
-              <option value="newest">Сначала новые</option>
-              <option value="oldest">Сначала старые</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <div class="book-action-row">
-        <p class="book-summary" data-book-summary></p>
-        <button type="button" class="book-build-btn" data-book-build>Собрать и скачать</button>
-      </div>
-      <p class="book-status" data-book-status aria-live="polite"></p>
-      <p class="book-hint">
-        Для полной книги с настройками по умолчанию PDF скачивается сразу. Для частичной подборки откроется печатная вёрстка с кнопкой «Сохранить как PDF».
-      </p>
-    </section>
-
-    <noscript>
-      <p class="book-noscript">
-        Конструктор подборки работает на JavaScript, но готовые полные книги выше скачиваются и без него.
-      </p>
-    </noscript>
   </article>
 </Layout>
 
 <script>
-  import '../../scripts/book-builder';
+  fetch('/book/book-manifest.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => {
+      if (!m || !m.files) return;
+      const setTxt = (id: string, txt: string) => {
+        const el = document.querySelector(`[data-book-meta="${id}"]`);
+        if (el) el.textContent = txt;
+      };
+      setTxt('pdf', `${m.files.pdf.sizeLabel} - ${m.pdfPages} стр.`);
+      setTxt('md', `${m.files.md.sizeLabel} - все статьи`);
+      setTxt('epub', `${m.files.epub.sizeLabel} - EPUB 3`);
+      setTxt('fb2', `${m.files.fb2.sizeLabel} - ZIP архив`);
+    })
+    .catch(() => {});
 </script>

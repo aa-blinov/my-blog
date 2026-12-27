@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build offline book editions of blinov.monster (PDF, Markdown, EPUB, FB2.zip) and builder JSON."""
+"""Build offline book editions of blinov.monster (PDF, Markdown, EPUB, FB2.zip) and manifest JSON."""
 from __future__ import annotations
 
 import argparse
@@ -2597,69 +2597,6 @@ def render_pdf_book(
     return out_path.stat().st_size, total_pages
 
 
-# ---------------------------------------------------------------------------
-# Output 5: Client-side Builder Corpus & Manifest JSON
-# ---------------------------------------------------------------------------
-def build_corpus_json(
-    parts: list[BookPart],
-    series_count: int,
-    out_path: Path,
-    edition_date: str,
-) -> int:
-    articles_payload: list[dict[str, Any]] = []
-    tree_payload: list[dict[str, Any]] = []
-    for p_idx, part in enumerate(parts, 1):
-        ch_items: list[dict[str, Any]] = []
-        for ch in part.chapters:
-            a_ids = [a.id for a in ch.articles]
-            ch_items.append({
-                "key": ch.key,
-                "kind": ch.kind,
-                "title": ch.title,
-                "cover": ch.cover_web,
-                "count": len(a_ids),
-                "articleIds": a_ids,
-            })
-            for a in ch.articles:
-                articles_payload.append({
-                    "id": a.id,
-                    "title": a.title,
-                    "date": a.date.strftime("%Y-%m-%d"),
-                    "dateStr": a.date_str,
-                    "minutes": a.minutes,
-                    "topSection": a.top_section,
-                    "sectionKey": a.section_key,
-                    "sectionTitle": a.section_title,
-                    "seriesFolder": a.series_folder,
-                    "seriesTitle": a.series_title,
-                    "seriesPart": a.series_part,
-                    "seriesTotal": a.series_total,
-                    "partGroup": a.part_group,
-                    "myth": a.myth,
-                    "cover": a.cover_web,
-                    "md": a.body_md,
-                    "sources": [{"num": s.num, "url": s.url, "tip": s.tip} for s in a.sources],
-                    "interactiveNote": a.interactive_note,
-                })
-        tree_payload.append({
-            "key": part.key,
-            "order": p_idx,
-            "title": part.title,
-            "chapters": ch_items,
-        })
-    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
-    payload = {
-        "editionDate": edition_date,
-        "editionDateRu": edition_date_ru,
-        "articlesCount": len(articles_payload),
-        "seriesCount": series_count,
-        "tree": tree_payload,
-        "articles": articles_payload,
-    }
-    out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    return out_path.stat().st_size
-
-
 def compute_input_digest(parts: list[BookPart], cover_paths: set[str]) -> str:
     h = hashlib.sha256()
     h.update(Path(__file__).read_bytes())
@@ -2711,7 +2648,6 @@ def main() -> int:
         "blinov-blog.epub",
         "blinov-blog.fb2.zip",
         "blinov-blog.pdf",
-        "book-corpus.json",
         "book-manifest.json",
     )
 
@@ -2737,8 +2673,6 @@ def main() -> int:
         cache_dir, out_cache / "blinov-blog.pdf", edition_date, args.workers,
     )
     print(f"  PDF:      {format_bytes_ru(pdf_bytes)}, {pdf_pages} pages")
-    corpus_bytes = build_corpus_json(parts, len(series_list), out_cache / "book-corpus.json", edition_date)
-    print(f"  Corpus:   {format_bytes_ru(corpus_bytes)}")
 
     edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     manifest = {
@@ -2754,7 +2688,6 @@ def main() -> int:
             "md": {"url": "/book/blinov-blog.md", "bytes": md_bytes, "sizeLabel": format_bytes_ru(md_bytes)},
             "epub": {"url": "/book/blinov-blog.epub", "bytes": epub_bytes, "sizeLabel": format_bytes_ru(epub_bytes)},
             "fb2": {"url": "/book/blinov-blog.fb2.zip", "bytes": fb2_bytes, "sizeLabel": format_bytes_ru(fb2_bytes)},
-            "corpus": {"url": "/book/book-corpus.json", "bytes": corpus_bytes, "sizeLabel": format_bytes_ru(corpus_bytes)},
         },
     }
     (out_cache / "book-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
