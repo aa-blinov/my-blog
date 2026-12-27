@@ -35,7 +35,16 @@ PUBLIC_DIR = ROOT / "public"
 SITE_URL = "https://blinov.monster"
 BOOK_TITLE = "Блог Александра Блинова"
 BOOK_AUTHOR = "Александр Блинов"
-BOOK_SUBTITLE = "ИИ, наука, тело и код с источником у каждого утверждения"
+BOOK_TAGLINE = "Наука, ИИ, тело и код"
+BOOK_SUBTITLE = BOOK_TAGLINE
+BOOK_AUTHOR_BIO = (
+    "Александр Блинов — технический директор EORA. Руководит разработкой платформ для "
+    "ИИ-агентов и поиска по внутренним документам компаний, а в НГТУ делает серверную "
+    "часть университетской системы и приложения YourNETI.",
+    "В блоге разбирает, как устроены технологии, тело, психика и наука вокруг: опирается "
+    "на исследования и старается объяснять ход мысли так, чтобы читать можно было без "
+    "специальной подготовки.",
+)
 
 # Matches src/config.ts fallback section names
 SECTION_TITLES: dict[str, str] = {
@@ -101,9 +110,9 @@ LINK_MD_RE = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
 PDF_TRIM_W_MM = 170
 PDF_TRIM_H_MM = 240
-PDF_MARGIN_TOP_MM = 16
-PDF_MARGIN_BOTTOM_MM = 16
-PDF_MARGIN_SIDE_MM = 14
+PDF_MARGIN_TOP_MM = 18
+PDF_MARGIN_BOTTOM_MM = 20
+PDF_MARGIN_SIDE_MM = 15
 
 COVER_JPG_W = 720
 COVER_JPG_H = 405
@@ -204,6 +213,60 @@ def plural_ru(n: int, one: str, few: str, many: str) -> str:
     return many
 
 
+_RU_PREP_RE = re.compile(
+    r"(?<=[\s«„\"(\[>])(а|в|во|до|за|и|из|к|ко|на|не|ни|но|о|об|от|по|с|со|у|я)[ \t]+(?=[\w«„\"(\[])",
+    re.I,
+)
+_RU_PREP_START_RE = re.compile(
+    r"^(а|в|во|до|за|и|из|к|ко|на|не|ни|но|о|об|от|по|с|со|у|я)[ \t]+(?=[\w«„\"(\[])",
+    re.I,
+)
+_RU_PARTICLE_RE = re.compile(
+    r"(?<=\w)[ \t]+(ли|бы|же|ль)(?=[\s.,!?;:»”)\]<]|$)",
+    re.I,
+)
+_RU_DASH_RE = re.compile(r"[ \t]+([\u2014\u2013]) ")
+_RU_NUM_UNIT_RE = re.compile(
+    r"(?<=\d)[ \t]+(%|°C|°F|°|мм|см|км|м|кг|мг|мкг|г|т|мл|л|сек|мин|мс|мкс|с|ч|"
+    r"гг\.|г\.|вв\.|в\.|лет|года|году|год|раз|раза|тыс\.|млн|млрд|"
+    r"КБ|МБ|ГБ|ТБ|кГц|МГц|ГГц|Гц|кВт|Вт|Па|бар|атм|ккал|кал|нм|мкм|"
+    r"px|pt|mm|ms|Hz|KB|MB|GB|TB|UTC|GMT)(?=[\s.,!?;:»”)\]<]|$)"
+)
+_RU_SIGN_RE = re.compile(r"([№§])[ \t]*(?=\d)")
+_RU_INIT2_RE = re.compile(r"\b([А-ЯЁ]\.)[ \t]*([А-ЯЁ]\.)[ \t]+([А-ЯЁ][а-яё]+)")
+_RU_INIT1_RE = re.compile(r"\b([А-ЯЁ]\.)[ \t]+([А-ЯЁ][а-яё]+)")
+_TYPO_SKIP_RE = re.compile(r"(<pre[\s\S]*?</pre>|<code[\s\S]*?</code>|<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>)")
+
+
+_NBSP = "\u00a0"
+
+
+def _apply_ru_typo_plain(s: str) -> str:
+    s = _RU_INIT2_RE.sub(f"\\1{_NBSP}\\2{_NBSP}\\3", s)
+    s = _RU_INIT1_RE.sub(f"\\1{_NBSP}\\2", s)
+    s = _RU_SIGN_RE.sub(f"\\1{_NBSP}", s)
+    s = _RU_NUM_UNIT_RE.sub(f"{_NBSP}\\1", s)
+    s = _RU_PARTICLE_RE.sub(f"{_NBSP}\\1", s)
+    # Run twice so chained prepositions like "и в доме" both stay bound
+    for _ in range(2):
+        s = _RU_PREP_START_RE.sub(f"\\1{_NBSP}", s)
+        s = _RU_PREP_RE.sub(f"\\1{_NBSP}", s)
+    s = _RU_DASH_RE.sub(f"{_NBSP}\\1 ", s)
+    return s
+
+
+def apply_ru_typography(text: str, is_html: bool = True) -> str:
+    """Bind Russian short prepositions, particles, dashes, units, and initials with NBSP."""
+    if not text:
+        return text
+    if not is_html:
+        return _apply_ru_typo_plain(text)
+    parts = _TYPO_SKIP_RE.split(text)
+    for i in range(0, len(parts), 2):
+        parts[i] = _apply_ru_typo_plain(parts[i])
+    return "".join(parts)
+
+
 def format_ru_date(dt: datetime) -> str:
     return f"{dt.day} {RU_MONTHS_GEN[dt.month]} {dt.year}"
 
@@ -277,9 +340,7 @@ def strip_ref_chips(body: str) -> tuple[str, list[SourceRef]]:
 
 
 def clean_book_prose(body_md: str, sources: list[SourceRef]) -> str:
-    """Strip inline [N] citation markers cleanly for distraction-free offline reading."""
-    if not sources:
-        return body_md
+    """Strip inline [N] citation markers and dangling level-sources link lines for clean offline reading."""
     valid = {s.num for s in sources}
     fence: str | None = None
     out: list[str] = []
@@ -294,6 +355,11 @@ def clean_book_prose(body_md: str, sources: list[SourceRef]) -> str:
             out.append(line)
             continue
         if fence:
+            out.append(line)
+            continue
+        if re.match(r"^\s*\[Источники уровня\]\([^)]+\)\.?\s*$", line):
+            continue
+        if not valid:
             out.append(line)
             continue
 
@@ -1001,11 +1067,18 @@ def build_markdown_book(
         f"# {BOOK_TITLE}",
         f"{BOOK_SUBTITLE}.",
         f"Автор: {BOOK_AUTHOR} - {SITE_URL}",
-        f"Редакция: {edition_date} - {total_arts} {plural_ru(total_arts, 'статья', 'статьи', 'статей')} - "
+        f"Редакция: {format_ru_date(datetime.strptime(edition_date, '%Y-%m-%d'))} - {total_arts} {plural_ru(total_arts, 'статья', 'статьи', 'статей')} - "
         f"{series_count} {plural_ru(series_count, 'серия', 'серии', 'серий')} - {format_total_time_ru(total_min)} чтения",
         "В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников к каждой статье доступен на blinov.monster.",
     ]
-    full_md = "\n\n".join(header + ["\n".join(toc_lines)] + body_blocks) + "\n"
+    closing = [
+        "---",
+        "## Об авторе и издании",
+        BOOK_AUTHOR_BIO[0],
+        BOOK_AUTHOR_BIO[1],
+        f"Сайт: {SITE_URL} - Лицензия MIT - {BOOK_AUTHOR}, {edition_date[:4]}",
+    ]
+    full_md = "\n\n".join(header + ["\n".join(toc_lines)] + body_blocks + closing) + "\n"
     out_path.write_text(full_md, encoding="utf-8")
     return out_path.stat().st_size
 
@@ -1051,6 +1124,7 @@ def md_to_html(
                 return f'<a class="ref" href="#src-{art_id}-{n}">[{n}]</a>'
             parts[i] = re.sub(r"\[(\d+)\]", link_chip, parts[i])
         rendered = "".join(parts)
+    rendered = apply_ru_typography(rendered, is_html=True)
     if for_epub:
         # Remove any named HTML entities except XML core ones
         rendered = rendered.replace("&nbsp;", "&#160;").replace("&mdash;", "&#8212;").replace("&ndash;", "&#8211;")
@@ -1066,30 +1140,31 @@ def md_to_html(
 # ---------------------------------------------------------------------------
 EPUB_CSS = """
 body { font-family: Georgia, serif; line-height: 1.58; margin: 0; padding: 0 2%; }
-h1, h2, h3, h4 { font-family: sans-serif; line-height: 1.25; margin-top: 1.2em; margin-bottom: 0.45em; }
+h1, h2, h3, h4 { font-family: sans-serif; line-height: 1.25; margin-top: 1.2em; margin-bottom: 0.45em; text-align: left; hyphens: none; }
 h1 { font-size: 1.55em; }
 h2 { font-size: 1.25em; }
 h3 { font-size: 1.08em; }
-p { margin: 0.55em 0; }
-.eyebrow { font-family: sans-serif; font-size: 0.78em; font-weight: bold; letter-spacing: 0.03em; opacity: 0.8; margin-bottom: 0.25em; }
-.meta { font-family: sans-serif; font-size: 0.82em; opacity: 0.75; margin-top: 0; margin-bottom: 1em; }
+p, li { margin: 0.55em 0; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.eyebrow { font-family: sans-serif; font-size: 0.78em; font-weight: bold; letter-spacing: 0.03em; opacity: 0.8; margin-bottom: 0.25em; text-align: left; hyphens: none; }
+.meta { font-family: sans-serif; font-size: 0.82em; opacity: 0.75; margin-top: 0; margin-bottom: 1em; text-align: left; hyphens: none; }
 .cover-fig { margin: 0.8em 0 1.2em; text-align: center; }
 .cover-fig img { max-width: 100%; height: auto; border-radius: 6px; }
-.note-box { border-left: 3px solid #c96a4a; padding: 0.5em 0.8em; margin: 1em 0; font-family: sans-serif; font-size: 0.88em; }
+.note-box { border-left: 3px solid #c96a4a; padding: 0.5em 0.8em; margin: 1em 0; font-family: sans-serif; font-size: 0.88em; text-align: left; hyphens: none; }
 .ref { font-family: monospace; font-size: 0.74em; vertical-align: super; text-decoration: none; margin-left: 1px; }
-pre { font-family: monospace; font-size: 0.82em; white-space: pre-wrap; word-wrap: break-word; padding: 0.6em; border: 1px solid #888; border-radius: 4px; }
-code { font-family: monospace; font-size: 0.88em; }
-table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 0.86em; }
-th, td { border: 1px solid #999; padding: 0.35em 0.5em; text-align: left; }
-blockquote { border-left: 3px solid #888; margin: 0.8em 0; padding-left: 0.8em; opacity: 0.9; }
+pre { font-family: monospace; font-size: 0.82em; white-space: pre-wrap; word-wrap: break-word; padding: 0.6em; border: 1px solid #888; border-radius: 4px; text-align: left; hyphens: none; }
+code { font-family: monospace; font-size: 0.86em; padding: 0 2px; border-radius: 3px; }
+hr { border: 0; border-top: 1px solid #c9c2b2; width: 32%; margin: 1.4em auto; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 0.86em; text-align: left; hyphens: none; }
+th, td { border: 1px solid #999; padding: 0.35em 0.5em; text-align: left; hyphens: none; }
+blockquote { border-left: 3px solid #c96a4a; margin: 0.9em 0; padding: 0.4em 0.85em; opacity: 0.92; }
 .sources { margin-top: 1.6em; padding-top: 0.8em; border-top: 1px solid #999; font-size: 0.84em; }
 .sources ol { padding-left: 1.4em; margin: 0.4em 0; }
-.sources li { margin: 0.25em 0; word-wrap: break-word; }
+.sources li { margin: 0.25em 0; word-wrap: break-word; text-align: left; hyphens: none; }
 .toc-list { list-style: none; padding-left: 0; }
 .toc-list ol { list-style: none; padding-left: 1.2em; margin: 0.2em 0 0.5em; }
-.toc-list li { margin: 0.25em 0; }
+.toc-list li { margin: 0.25em 0; text-align: left; hyphens: none; }
 .part-page { margin-top: 22%; }
-.part-kicker { font-family: sans-serif; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; }
+.part-kicker { font-family: sans-serif; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; text-align: left; }
 .cover-page { text-align: center; margin: 0; padding: 0; }
 .cover-page img { max-width: 100%; max-height: 98%; height: auto; }
 """.strip()
@@ -1165,16 +1240,16 @@ def build_epub_book(
         xhtml_wrap(BOOK_TITLE, f'<div class="cover-page"><img src="{cov_href}" alt="{html.escape(BOOK_TITLE)}" /></div>').encode("utf-8"),
     ))
 
-    # Colophon
+    # Colophon (title verso)
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     col_html = (
         f'<h1>{html.escape(BOOK_TITLE)}</h1>'
-        f'<p>{html.escape(BOOK_SUBTITLE)}.</p>'
+        f'<p>{html.escape(BOOK_TAGLINE)}.</p>'
         f'<p class="meta">Автор: {html.escape(BOOK_AUTHOR)} - blinov.monster</p>'
-        f'<p class="meta">Редакция: {html.escape(edition_date)} - '
+        f'<p class="meta">Редакция: {html.escape(edition_date_ru)} - '
         f'{total_arts} {plural_ru(total_arts, "статья", "статьи", "статей")} - '
         f'{series_count} {plural_ru(series_count, "серия", "серии", "серий")} - {format_total_time_ru(total_min)} чтения</p>'
-        '<p>В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. '
-        'Полный список первоисточников, интерактивные карты и свежие правки доступны на blinov.monster.</p>'
+        f'<p>{apply_ru_typography("В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников, интерактивные карты и свежие правки доступны на blinov.monster.", is_html=False)}</p>'
     )
     manifest_items.append(("colophon", "colophon.xhtml", "application/xhtml+xml", ""))
     spine_ids.append("colophon")
@@ -1316,6 +1391,25 @@ def build_epub_book(
             f'<content src="myths.xhtml"/></navPoint>'
         )
 
+    # Closing page: About the author & edition
+    about_html = (
+        '<p class="eyebrow">Об издании</p>'
+        '<h1>Об авторе и книге</h1>'
+        + "".join(f"<p>{html.escape(apply_ru_typography(para, is_html=False))}</p>" for para in BOOK_AUTHOR_BIO)
+        + '<hr />'
+        + f'<p class="meta">blinov.monster - Редакция: {html.escape(edition_date_ru)} - Лицензия MIT - {html.escape(BOOK_AUTHOR)}, {edition_date[:4]}</p>'
+    )
+    manifest_items.append(("about", "about.xhtml", "application/xhtml+xml", ""))
+    spine_ids.append("about")
+    files_to_write.append(("OEBPS/about.xhtml", xhtml_wrap("Об авторе и книге", about_html).encode("utf-8")))
+    nav_ol.append('<li><a href="about.xhtml">Об авторе и книге</a></li>')
+    po_about = next_po()
+    ncx_points.append(
+        f'<navPoint id="np-{po_about}" playOrder="{po_about}">'
+        '<navLabel><text>Об авторе и книге</text></navLabel>'
+        '<content src="about.xhtml"/></navPoint>'
+    )
+
     # nav.xhtml (EPUB 3) + inline HTML TOC
     nav_xhtml = xhtml_wrap(
         "Оглавление",
@@ -1431,7 +1525,7 @@ def fb2_inline_from_html(frag: str, art_anchor: str, valid_nums: set[int]) -> st
         if i % 2 == 1:
             out.append(part)
         else:
-            txt = xml_esc(html.unescape(part))
+            txt = xml_esc(apply_ru_typography(html.unescape(part), is_html=False))
             if valid_nums:
                 txt = re.sub(
                     r"\[(\d+)\]",
@@ -1628,12 +1722,21 @@ def build_fb2_zip(
         )
         body_sections.append(f'<section id="index-myths"><title><p>Указатель разборов мифов</p></title>{myth_ps}</section>')
 
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
+    about_ps = "".join(f"<p>{xml_esc(apply_ru_typography(para, is_html=False))}</p>" for para in BOOK_AUTHOR_BIO)
+    body_sections.append(
+        '<section id="about-edition"><title><p>Об авторе и книге</p></title>'
+        f'{about_ps}'
+        f'<p>blinov.monster - Редакция: {xml_esc(edition_date_ru)} - Лицензия MIT - {xml_esc(BOOK_AUTHOR)}, {edition_date[:4]}</p>'
+        '</section>'
+    )
+
     bin_xml = "\n".join(
         f'<binary id="{bid}" content-type="{mime}">{base64.b64encode(data).decode("ascii")}</binary>'
         for bid, (mime, data) in binaries.items()
     )
     annotation = (
-        f"{BOOK_SUBTITLE}. Редакция: {edition_date}. "
+        f"{BOOK_TAGLINE}. Редакция: {edition_date_ru}. "
         f"{total_arts} {plural_ru(total_arts, 'статья', 'статьи', 'статей')}, "
         f"{series_count} {plural_ru(series_count, 'серия', 'серии', 'серий')}, "
         f"{format_total_time_ru(total_min)} чтения. {SITE_URL}"
@@ -1715,28 +1818,65 @@ a {{ color: inherit; text-decoration: none; }}
 }}
 .part-opener:first-child {{ break-before: auto; }}
 .part-kicker {{ font: 700 9.5pt {FONT_MONO}; color: #c96a4a; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 6mm; }}
-.part-title {{ font: 700 28pt/1.12 {FONT_SERIF}; color: #2b3542; margin: 0 0 6mm; }}
-.part-intro {{ font: 400 10.5pt/1.52 {FONT_SANS}; color: #55524b; margin: 0; max-width: 122mm; }}
-.part-list {{ border-top: 0.7pt solid #d6cebc; padding-top: 6mm; font: 400 8.8pt/1.55 {FONT_SANS}; color: #4d4942; }}
-.part-list div {{ margin: 1.2mm 0; }}
+.part-title {{ font: 700 28pt/1.12 {FONT_SERIF}; color: #2b3542; margin: 0 0 6mm; text-align: left; hyphens: none; }}
+.part-intro {{ font: 400 10.5pt/1.54 {FONT_SANS}; color: #55524b; margin: 0; max-width: 122mm; text-align: left; hyphens: none; }}
+.part-list {{ border-top: 0.7pt solid #d6cebc; padding-top: 5.5mm; font: 400 8.8pt/1.48 {FONT_SANS}; color: #4d4942; text-align: left; hyphens: none; }}
+.part-toc-row {{ margin: 1.2mm 0; }}
+.part-toc-row a {{ display: flex; align-items: baseline; gap: 3pt; color: #2b3542; text-decoration: none; }}
+.part-toc-row .t-num {{ flex: 0 0 auto; min-width: 9mm; text-align: right; font: 400 7.8pt {FONT_MONO}; color: #6b6860; }}
+.part-toc-row .t-lbl {{ flex: 0 1 auto; }}
+.part-toc-row .t-dots {{ flex: 1 1 8mm; border-bottom: 0.5pt dotted #cbc3b2; margin: 0 1.5pt; transform: translateY(-1.5pt); }}
+.part-toc-count {{ color: #6b6860; font-size: 7.9pt; }}
 .part-bar {{ position: absolute; left: 0; right: 0; bottom: 0; height: 4mm; background: #c96a4a; }}
 .ch-opener {{
-  break-before: page;
-  padding-top: 8mm;
-  margin-bottom: 6mm;
+  padding-top: 6mm;
+  margin-bottom: 5mm;
   border-bottom: 0.8pt solid #e7e3da;
-  padding-bottom: 5mm;
+  padding-bottom: 4.5mm;
 }}
-.ch-kicker {{ font: 600 7.8pt {FONT_SANS}; color: #6b6860; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 2mm; }}
-.ch-title {{ font: 700 18pt/1.2 {FONT_SERIF}; color: #141413; margin: 0 0 3mm; }}
+.ch-kicker {{ font: 600 7.6pt {FONT_SANS}; color: #6b6860; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 2mm; text-align: left; hyphens: none; }}
+.ch-title {{ font: 700 18pt/1.2 {FONT_SERIF}; color: #141413; margin: 0 0 3mm; text-align: left; hyphens: none; }}
 .ch-cover {{ margin: 4mm 0; }}
 .ch-cover img {{ display: block; width: 100%; max-height: 68mm; object-fit: contain; border-radius: 5pt; border: 0.6pt solid #e7e3da; background: #f7f4ec; }}
-.ch-intro {{ font: 400 9.4pt/1.5 {FONT_SANS}; color: #55524b; margin: 2mm 0 0; }}
-.part-group-h {{ font: 600 10pt {FONT_SANS}; color: #2d6a4f; margin: 6mm 0 2mm; break-after: avoid; }}
+.ch-intro {{ font: 400 9.4pt/1.52 {FONT_SANS}; color: #55524b; margin: 2mm 0 0; text-align: left; hyphens: none; }}
+.ch-list {{ text-align: left; hyphens: none; }}
+.ch-toc-row {{ margin: 0.75mm 0; }}
+.ch-toc-row a {{ display: flex; align-items: baseline; gap: 3pt; font: 400 8.1pt/1.38 {FONT_SANS}; color: #242320; text-decoration: none; }}
+.ch-toc-row .t-lbl {{ flex: 0 1 auto; }}
+.ch-toc-row .t-dots {{ flex: 1 1 8mm; border-bottom: 0.5pt dotted #d2cbbe; margin: 0 1.5pt; transform: translateY(-1.5pt); }}
+.ch-toc-row .t-num {{ flex: 0 0 auto; min-width: 9mm; text-align: right; font: 400 7.2pt {FONT_MONO}; color: #6b6860; }}
+.part-group-h {{ font: 600 9.4pt {FONT_SANS}; color: #2d6a4f; margin: 5mm 0 1.8mm; break-after: avoid; text-align: left; hyphens: none; }}
+.back-colophon {{
+  page: opener;
+  position: relative;
+  width: {PDF_TRIM_W_MM}mm;
+  height: {PDF_TRIM_H_MM}mm;
+  background: #f7f4ec;
+  padding: 16mm;
+  display: flex;
+  flex-direction: column;
+}}
+.back-frame {{
+  flex: 1 1 auto;
+  border: 0.75pt solid #d6cebc;
+  border-radius: 3mm;
+  padding: 14mm 14mm 12mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}}
+.back-top {{ display: flex; align-items: center; gap: 4.5mm; }}
+.back-brand {{ font: 700 9.5pt {FONT_MONO}; color: #2b3542; letter-spacing: 0.03em; }}
+.back-body {{ margin: auto 0; max-width: 118mm; }}
+.back-body .back-kicker {{ font: 700 8pt {FONT_MONO}; color: #c96a4a; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 4mm; text-align: left; }}
+.back-title {{ font: 700 20pt/1.18 {FONT_SERIF}; color: #2b3542; margin: 0 0 6mm; text-align: left; hyphens: none; }}
+.back-body p {{ font: 400 9.6pt/1.58 {FONT_SANS}; color: #4d4942; margin: 0 0 4mm; text-align: left; hyphens: none; }}
+.back-meta {{ border-top: 0.7pt solid #d6cebc; padding-top: 5mm; font: 400 8.1pt/1.62 {FONT_MONO}; color: #6b6860; text-align: left; }}
+.back-meta strong {{ color: #2b3542; font-weight: 700; }}
 article.entry {{
   break-before: page;
 }}
-.entry-eyebrow {{ margin: 0 0 2.5mm; font: 600 7.4pt {FONT_SANS}; }}
+.entry-eyebrow {{ margin: 0 0 2.5mm; font: 600 7.4pt {FONT_SANS}; text-align: left; hyphens: none; }}
 .pill {{
   display: inline-block;
   padding: 1pt 6pt;
@@ -1749,6 +1889,8 @@ h1.entry-title {{
   color: #141413;
   margin: 0 0 2.5mm;
   break-after: avoid;
+  text-align: left;
+  hyphens: none;
 }}
 .entry-meta {{
   font: 400 8pt {FONT_SANS};
@@ -1756,6 +1898,8 @@ h1.entry-title {{
   margin: 0 0 4.5mm;
   padding-bottom: 3mm;
   border-bottom: 0.6pt solid #e7e3da;
+  text-align: left;
+  hyphens: none;
 }}
 figure.entry-cover {{
   margin: 0 0 5mm;
@@ -1780,20 +1924,48 @@ figure.entry-cover img {{
   font: 400 8.2pt/1.45 {FONT_SANS};
   color: #4d4942;
   break-inside: avoid;
+  text-align: left;
+  hyphens: none;
 }}
-.prose p {{ margin: 0 0 2.8mm; orphans: 3; widows: 3; }}
-.prose h2 {{ font: 700 11.8pt/1.28 {FONT_SERIF}; color: #141413; margin: 5.5mm 0 2.2mm; break-after: avoid; }}
-.prose h3 {{ font: 700 10.3pt/1.3 {FONT_SERIF}; color: #141413; margin: 4.5mm 0 1.8mm; break-after: avoid; }}
-.prose h4 {{ font: 600 9.6pt/1.3 {FONT_SANS}; color: #242320; margin: 4mm 0 1.6mm; break-after: avoid; }}
+.prose p {{
+  margin: 0 0 2.8mm;
+  orphans: 3;
+  widows: 3;
+  text-align: justify;
+  hyphens: auto;
+  hyphenate-character: "-";
+  hyphenate-limit-chars: 6 3 3;
+  hyphenate-limit-lines: 2;
+}}
+.prose h2 {{ font: 700 11.8pt/1.28 {FONT_SERIF}; color: #141413; margin: 5.5mm 0 2.2mm; break-after: avoid; text-align: left; hyphens: none; }}
+.prose h3 {{ font: 700 10.3pt/1.3 {FONT_SERIF}; color: #141413; margin: 4.5mm 0 1.8mm; break-after: avoid; text-align: left; hyphens: none; }}
+.prose h4 {{ font: 600 9.6pt/1.3 {FONT_SANS}; color: #242320; margin: 4mm 0 1.6mm; break-after: avoid; text-align: left; hyphens: none; }}
 .prose ul, .prose ol {{ margin: 0 0 3mm; padding-left: 5.5mm; }}
-.prose li {{ margin-bottom: 1.2mm; }}
+.prose li {{
+  margin-bottom: 1.2mm;
+  text-align: justify;
+  hyphens: auto;
+  hyphenate-character: "-";
+  hyphenate-limit-chars: 6 3 3;
+  hyphenate-limit-lines: 2;
+}}
+.prose hr {{
+  border: 0;
+  border-top: 0.75pt solid #d6cebc;
+  width: 34mm;
+  margin: 5.5mm auto;
+}}
 .prose blockquote {{
   margin: 3.5mm 0;
-  padding: 1mm 0 1mm 3.5mm;
-  border-left: 2pt solid #d6cebc;
-  color: #4d4942;
+  padding: 2.2mm 3.5mm;
+  border-left: 2pt solid #c96a4a;
+  background: #f8f5ee;
+  border-radius: 0 3pt 3pt 0;
+  color: #3d3a34;
   break-inside: avoid;
 }}
+.prose blockquote p {{ margin: 0 0 1.6mm; }}
+.prose blockquote p:last-child {{ margin-bottom: 0; }}
 .prose pre {{
   background: #24292e;
   color: #e1e4e8;
@@ -1804,27 +1976,34 @@ figure.entry-cover img {{
   overflow-wrap: anywhere;
   margin: 3.2mm 0;
   break-inside: avoid;
+  text-align: left;
+  hyphens: none;
 }}
 .prose code {{
   font-family: {FONT_MONO};
-  font-size: 0.84em;
+  font-size: 0.83em;
   background: #f4f1ea;
-  padding: 0.5pt 2.5pt;
-  border-radius: 2.5pt;
+  border: 0.35pt solid #e5dfd1;
+  padding: 0.35pt 1.6pt;
+  border-radius: 2pt;
+  hyphens: none;
 }}
-.prose pre code {{ background: transparent; padding: 0; font-size: inherit; }}
+.prose pre code {{ background: transparent; border: 0; padding: 0; font-size: inherit; }}
 .prose table {{
   width: 100%;
   border-collapse: collapse;
   margin: 3.5mm 0;
   font: 400 8pt/1.38 {FONT_SANS};
   break-inside: avoid;
+  text-align: left;
+  hyphens: none;
 }}
 .prose th, .prose td {{
   border: 0.6pt solid #ddd7ca;
   padding: 1.6mm 2.2mm;
   text-align: left;
   vertical-align: top;
+  hyphens: none;
 }}
 .prose th {{ background: #f4f1ea; font-weight: 600; color: #141413; }}
 .prose img {{ max-width: 100%; height: auto; border-radius: 4pt; margin: 2mm 0; }}
@@ -1888,6 +2067,23 @@ def _render_pdf_chunk_worker(payload: dict[str, Any]) -> dict[str, Any]:
     return {"pdf_path": str(cache_file), **meta}
 
 
+def _render_opener_worker(payload: dict[str, Any]) -> dict[str, Any]:
+    import weasyprint
+
+    doc = weasyprint.HTML(string=payload["html"]).render()
+    anchors: dict[str, int] = {}
+    for p_idx, page in enumerate(doc.pages):
+        for name in page.anchors:
+            anchors.setdefault(name, p_idx)
+    pdf_bytes = doc.write_pdf(optimize_images=True)
+    return {
+        "key": payload["key"],
+        "pdf_bytes": pdf_bytes,
+        "pages": len(doc.pages),
+        "anchors": anchors,
+    }
+
+
 def render_pdf_book(
     parts: list[BookPart],
     by_id: dict[str, Article],
@@ -1902,13 +2098,11 @@ def render_pdf_book(
 ) -> tuple[int, int]:
     import weasyprint
 
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     css = pdf_base_css()
     css_hash = hashlib.sha256(css.encode("utf-8")).hexdigest()[:12]
     chunks_dir = cache_dir / "pdf_chunks"
     chunks_dir.mkdir(parents=True, exist_ok=True)
-
-    payloads: list[dict[str, Any]] = []
-    chunk_meta_order: list[tuple[str, str, BookPart, Chapter | None]] = []
 
     def pdf_img_resolver(src: str) -> str:
         if src.startswith("/"):
@@ -1917,72 +2111,20 @@ def render_pdf_book(
                 return local.resolve().as_uri()
         return src
 
+    # 1. Render heavy article batches first (cached independently of opener page numbers)
+    art_payloads: list[dict[str, Any]] = []
+    # Ordered assembly slots: ("part", p_idx, part), ("ch", p_idx, part, ch), ("arts", slot_idx, part, ch), ("back", ...)
+    slots: list[tuple[str, Any]] = []
+    art_slot_idx = 0
+    MAX_CHUNK_ARTS = 14
+
     for p_idx, part in enumerate(parts, 1):
-        # Part opener + first chapter in separate small chunk so opener gets clean `page: opener`
-        ch_list_html = "".join(
-            f"<div>{html.escape(ch.title)} ({len(ch.articles)})</div>"
-            for ch in part.chapters
-        )
-        opener_html = (
-            f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>'
-            f'<section class="part-opener" id="{part.anchor_id}">'
-            f'<div><p class="part-kicker">Часть {p_idx}</p>'
-            f'<h1 class="part-title">{html.escape(part.title)}</h1>'
-            f'{f"<p class=\"part-intro\">{html.escape(strip_md_inline(part.intro_md)[:420])}</p>" if part.intro_md else ""}'
-            f'</div>'
-            f'<div class="part-list">{ch_list_html}</div>'
-            f'<div class="part-bar"></div>'
-            f'</section></body></html>'
-        )
-        ohash = hashlib.sha256((css_hash + opener_html).encode("utf-8")).hexdigest()[:16]
-        payloads.append({
-            "cache_file": str(chunks_dir / f"part-{p_idx}-{ohash}.pdf"),
-            "html": opener_html,
-            "opener_anchors": [part.anchor_id],
-            "chapter_title": part.title,
-            "part_title": f"Часть {p_idx}. {part.title}",
-        })
-        chunk_meta_order.append(("part", part.anchor_id, part, None))
-
+        slots.append(("part", (p_idx, part)))
         for ch in part.chapters:
-            ch_badge = "Курс" if ch.kind == "course" else ("Серия" if ch.kind == "series" else "Раздел")
-            ch_cov_html = ""
-            if ch.cover_path:
-                # Keep vector SVG for sharp PDF rendering; use JPEG for WebP
-                cov_file = ch.cover_path if ch.cover_path.endswith(".svg") else cover_jpg_map[ch.cover_path]
-                ch_cov_html = f'<div class="ch-cover"><img src="{Path(cov_file).resolve().as_uri()}" alt="" /></div>'
-            ch_intro_html = ""
-            if ch.intro_md:
-                ch_intro_html = f'<div class="ch-intro">{md_to_html(rewrite_links_in_md(ch.intro_md, by_id, 2, "pdf", strip_external_links=True), [], ch.anchor_id, img_resolver=pdf_img_resolver)}</div>'
-
-            opener_parts: list[str] = [
-                f'<section class="ch-opener" id="{ch.anchor_id}">'
-                f'<p class="ch-kicker">{ch_badge} - {len(ch.articles)} {plural_ru(len(ch.articles), "статья", "статьи", "статей")}</p>'
-                f'<h1 class="ch-title">{html.escape(ch.title)}</h1>'
-                f'{ch_cov_html}{ch_intro_html}'
-                f'</section>'
-            ]
-            # Put article list on chapter opener for fast clickable browsing
-            if len(ch.articles) > 1:
-                items_li: list[str] = []
-                prev_pg: str | None = None
-                for a in ch.articles:
-                    if ch.use_part_groups and a.part_group and a.part_group != prev_pg:
-                        prev_pg = a.part_group
-                        items_li.append(f'<div class="part-group-h">{html.escape(a.part_group)}</div>')
-                    num_pref = f"{a.series_part}. " if a.series_part is not None else ""
-                    items_li.append(
-                        f'<div style="font:400 8.6pt/1.48 {FONT_SANS};margin:0.8mm 0;">'
-                        f'<a style="color:#242320;" href="http://toc.local/art/{a.id}">{html.escape(num_pref + a.title)}</a>'
-                        f' <span style="color:#6b6860;font-size:7.5pt;">- {a.date_str}</span></div>'
-                    )
-                opener_parts.append("".join(items_li))
-
-            # Split large chapters into sub-chunks of at most 14 articles for fast parallel rendering
-            MAX_CHUNK_ARTS = 14
+            slots.append(("ch", (p_idx, part, ch)))
             batches = [ch.articles[i:i + MAX_CHUNK_ARTS] for i in range(0, len(ch.articles), MAX_CHUNK_ARTS)]
             for b_idx, batch in enumerate(batches):
-                arts_html: list[str] = opener_parts if b_idx == 0 else []
+                arts_html: list[str] = []
                 for art in batch:
                     tone = topic_tone(art.top_section, art.myth)
                     pbg, pink = CHIP_STYLES[tone]
@@ -2003,13 +2145,14 @@ def render_pdf_book(
                         cov_tag = f'<figure class="entry-cover"><img src="{Path(cov_file).resolve().as_uri()}" alt="" /></figure>'
 
                     note_tag = (
-                        f'<div class="note-box">{html.escape(art.interactive_note)} (blinov.monster).</div>'
+                        f'<div class="note-box">{html.escape(apply_ru_typography(art.interactive_note, is_html=False))} (blinov.monster).</div>'
                         if art.interactive_note
                         else ""
                     )
                     clean_md = clean_book_prose(art.body_md, art.sources)
                     md_rw = rewrite_links_in_md(clean_md, by_id, 1, "pdf", strip_external_links=True)
                     body_html = md_to_html(md_rw, [], art.anchor_id, img_resolver=pdf_img_resolver)
+                    title_typo = apply_ru_typography(num_pref + art.title, is_html=False)
 
                     arts_html.append(
                         f'<article class="entry" id="{art.anchor_id}">'
@@ -2017,7 +2160,7 @@ def render_pdf_book(
                         f'<span class="pill" style="background:{pbg};color:{pink};">{html.escape(pill_txt)}</span>'
                         f'{f"<span class=\"eyebrow-path\">{html.escape(path_tail)}</span>" if path_tail else ""}'
                         f'</div>'
-                        f'<h1 class="entry-title">{html.escape(num_pref + art.title)}</h1>'
+                        f'<h1 class="entry-title">{html.escape(title_typo)}</h1>'
                         f'<p class="entry-meta">{" - ".join(html.escape(b) for b in meta_bits)}</p>'
                         f'{cov_tag}{note_tag}'
                         f'<div class="prose">{body_html}</div>'
@@ -2026,47 +2169,128 @@ def render_pdf_book(
 
                 ch_html = f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>{"".join(arts_html)}</body></html>'
                 ch_hash = hashlib.sha256((css_hash + ch_html).encode("utf-8")).hexdigest()[:16]
-                payloads.append({
-                    "cache_file": str(chunks_dir / f"{ch.anchor_id}-{b_idx}-{ch_hash}.pdf"),
+                art_payloads.append({
+                    "cache_file": str(chunks_dir / f"art-{ch.anchor_id}-{b_idx}-{ch_hash}.pdf"),
                     "html": ch_html,
                     "opener_anchors": [],
                     "chapter_title": ch.title,
                     "part_title": f"Часть {p_idx}. {part.title}",
                 })
-                chunk_meta_order.append(("chapter", f"{ch.anchor_id}-{b_idx}", part, ch))
+                slots.append(("arts", (art_slot_idx, part, ch)))
+                art_slot_idx += 1
 
-    print(f"Rendering {len(payloads)} PDF chunks across {workers} workers...")
-    with ProcessPoolExecutor(max_workers=max(1, min(workers, len(payloads)))) as pool:
-        chunk_results = list(pool.map(_render_pdf_chunk_worker, payloads))
-
-    # Build anchor -> chunk-relative offset table (before adding front matter page count)
-    rel_pages: dict[str, int] = {}
-    running = 0
-    for res in chunk_results:
-        for anch, local_p in res["anchors"].items():
-            rel_pages[anch] = running + local_p
-        running += res["pages"]
+    print(f"Rendering {len(art_payloads)} PDF article chunks across {workers} workers...")
+    with ProcessPoolExecutor(max_workers=max(1, min(workers, len(art_payloads)))) as pool:
+        art_results = list(pool.map(_render_pdf_chunk_worker, art_payloads))
 
     total_arts = len(by_id)
     total_min = sum(a.minutes for a in by_id.values())
 
-    def render_front_matter(fm_offset: int) -> bytes:
+    def render_part_opener_html(p_idx: int, part: BookPart, page_fn: Any) -> str:
+        ch_rows: list[str] = []
+        for ch in part.chapters:
+            cn = page_fn(ch.anchor_id)
+            cnt = len(ch.articles)
+            ch_rows.append(
+                f'<div class="part-toc-row"><a href="http://toc.local/p/{cn}">'
+                f'<span class="t-lbl">{html.escape(apply_ru_typography(ch.title, is_html=False))} '
+                f'<span class="part-toc-count">({cnt})</span></span>'
+                f'<span class="t-dots"></span>'
+                f'<span class="t-num">{cn}</span></a></div>'
+            )
+        intro_txt = apply_ru_typography(strip_md_inline(part.intro_md)[:420], is_html=False) if part.intro_md else ""
+        return (
+            f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>'
+            f'<section class="part-opener" id="{part.anchor_id}">'
+            f'<div><p class="part-kicker">Часть {p_idx}</p>'
+            f'<h1 class="part-title">{html.escape(apply_ru_typography(part.title, is_html=False))}</h1>'
+            f'{f"<p class=\"part-intro\">{html.escape(intro_txt)}</p>" if intro_txt else ""}'
+            f'</div>'
+            f'<div class="part-list">{"".join(ch_rows)}</div>'
+            f'<div class="part-bar"></div>'
+            f'</section></body></html>'
+        )
+
+    def render_chapter_opener_html(ch: Chapter, page_fn: Any) -> str:
+        ch_badge = "Курс" if ch.kind == "course" else ("Серия" if ch.kind == "series" else "Раздел")
+        ch_cov_html = ""
+        if ch.cover_path:
+            cov_file = ch.cover_path if ch.cover_path.endswith(".svg") else cover_jpg_map[ch.cover_path]
+            ch_cov_html = f'<div class="ch-cover"><img src="{Path(cov_file).resolve().as_uri()}" alt="" /></div>'
+        ch_intro_html = ""
+        if ch.intro_md:
+            ch_intro_html = (
+                f'<div class="ch-intro">'
+                f'{md_to_html(rewrite_links_in_md(ch.intro_md, by_id, 2, "pdf", strip_external_links=True), [], ch.anchor_id, img_resolver=pdf_img_resolver)}'
+                f'</div>'
+            )
+        items_html = ""
+        if len(ch.articles) > 1:
+            items_li: list[str] = []
+            prev_pg: str | None = None
+            for a in ch.articles:
+                if ch.use_part_groups and a.part_group and a.part_group != prev_pg:
+                    prev_pg = a.part_group
+                    items_li.append(f'<div class="part-group-h">{html.escape(apply_ru_typography(a.part_group, is_html=False))}</div>')
+                num_pref = f"{a.series_part}. " if a.series_part is not None else ""
+                an = page_fn(a.anchor_id)
+                title_typo = apply_ru_typography(num_pref + a.title, is_html=False)
+                items_li.append(
+                    f'<div class="ch-toc-row"><a href="http://toc.local/art/{a.id}">'
+                    f'<span class="t-lbl">{html.escape(title_typo)}</span>'
+                    f'<span class="t-dots"></span>'
+                    f'<span class="t-num">{an}</span></a></div>'
+                )
+            items_html = f'<div class="ch-list">{"".join(items_li)}</div>'
+
+        return (
+            f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>'
+            f'<section class="ch-opener" id="{ch.anchor_id}">'
+            f'<p class="ch-kicker">{ch_badge} - {len(ch.articles)} {plural_ru(len(ch.articles), "статья", "статьи", "статей")}</p>'
+            f'<h1 class="ch-title">{html.escape(apply_ru_typography(ch.title, is_html=False))}</h1>'
+            f'{ch_cov_html}{ch_intro_html}'
+            f'</section>{items_html}</body></html>'
+        )
+
+    def render_back_colophon_html() -> str:
+        bio_ps = "".join(f"<p>{html.escape(apply_ru_typography(para, is_html=False))}</p>" for para in BOOK_AUTHOR_BIO)
+        return (
+            f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>'
+            f'<section class="back-colophon" id="back-colophon">'
+            f'<div class="back-frame">'
+            f'<div class="back-top">{book_monogram_svg(44)}<span class="back-brand">blinov.monster</span></div>'
+            f'<div class="back-body">'
+            f'<p class="back-kicker">Об авторе и издании</p>'
+            f'<h1 class="back-title">{html.escape(BOOK_AUTHOR)}</h1>'
+            f'{bio_ps}'
+            f'</div>'
+            f'<div class="back-meta">'
+            f'<strong>{html.escape(BOOK_TITLE)}</strong> - {html.escape(BOOK_TAGLINE)}<br/>'
+            f'Редакция: {html.escape(edition_date_ru)} - {total_arts} {plural_ru(total_arts, "статья", "статьи", "статей")} - {series_count} {plural_ru(series_count, "серия", "серии", "серий")}<br/>'
+            f'Лицензия MIT - {html.escape(BOOK_AUTHOR)}, {edition_date[:4]} - blinov.monster'
+            f'</div>'
+            f'</div>'
+            f'<div class="part-bar"></div>'
+            f'</section></body></html>'
+        )
+
+    def render_front_matter(fm_offset: int, page_map: dict[str, int]) -> bytes:
         def pno(anchor: str) -> int:
-            return fm_offset + rel_pages.get(anchor, 0) + 1
+            return page_map.get(anchor, fm_offset) + 1
 
         toc_rows: list[str] = []
         for p_idx, part in enumerate(parts, 1):
             pn = pno(part.anchor_id)
             toc_rows.append(
                 f'<div class="toc-part"><a href="http://toc.local/p/{pn}">'
-                f'<span class="t-lbl">Часть {p_idx}. {html.escape(part.title)}</span>'
+                f'<span class="t-lbl">Часть {p_idx}. {html.escape(apply_ru_typography(part.title, is_html=False))}</span>'
                 f'<span class="t-dots"></span><span class="t-num">{pn}</span></a></div>'
             )
             for ch in part.chapters:
                 cn = pno(ch.anchor_id)
                 toc_rows.append(
                     f'<div class="toc-ch"><a href="http://toc.local/p/{cn}">'
-                    f'<span class="t-lbl">{html.escape(ch.title)} ({len(ch.articles)})</span>'
+                    f'<span class="t-lbl">{html.escape(apply_ru_typography(ch.title, is_html=False))} ({len(ch.articles)})</span>'
                     f'<span class="t-dots"></span><span class="t-num">{cn}</span></a></div>'
                 )
                 for a in ch.articles:
@@ -2074,7 +2298,7 @@ def render_pdf_book(
                     num_pref = f"{a.series_part}. " if a.series_part is not None else ""
                     toc_rows.append(
                         f'<div class="toc-art"><a href="http://toc.local/p/{an}">'
-                        f'<span class="t-lbl">{html.escape(num_pref + a.title)}</span>'
+                        f'<span class="t-lbl">{html.escape(apply_ru_typography(num_pref + a.title, is_html=False))}</span>'
                         f'<span class="t-dots"></span><span class="t-num">{an}</span></a></div>'
                     )
 
@@ -2085,23 +2309,36 @@ def render_pdf_book(
                 mn = pno(m.anchor_id)
                 m_items.append(
                     f'<div class="toc-art"><a href="http://toc.local/p/{mn}">'
-                    f'<span class="t-lbl">{html.escape(m.title)}</span>'
+                    f'<span class="t-lbl">{html.escape(apply_ru_typography(m.title, is_html=False))}</span>'
                     f'<span class="t-dots"></span><span class="t-num">{mn}</span></a></div>'
                 )
             myth_rows = f'<h2 class="myth-h" id="index-myths">Указатель разборов мифов ({len(myths)})</h2>{"".join(m_items)}'
 
+        verso_note_1 = apply_ru_typography(
+            "Все статьи, серии и обложки собраны в одну офлайн-книгу с кликабельным оглавлением, закладками PDF и началом каждой статьи с новой страницы.",
+            is_html=False,
+        )
+        verso_note_2 = apply_ru_typography(
+            "В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников к каждой статье есть на blinov.monster.",
+            is_html=False,
+        )
+
         fm_html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
         {font_css_block()}
-        @page {{ size: {PDF_TRIM_W_MM}mm {PDF_TRIM_H_MM}mm; margin: 15mm 14mm; background: #fcfbfa; }}
+        @page {{ size: {PDF_TRIM_W_MM}mm {PDF_TRIM_H_MM}mm; margin: 18mm 15mm 20mm; background: #fcfbfa; }}
         @page cover {{ size: {PDF_TRIM_W_MM}mm {PDF_TRIM_H_MM}mm; margin: 0; background: {BOOK_COVER_BG}; }}
         * {{ box-sizing: border-box; }}
         body {{ margin: 0; font-family: {FONT_SANS}; color: #242320; }}
         .cover-wrap {{ page: cover; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; overflow: hidden; }}
         .cover-wrap img {{ display: block; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; object-fit: cover; }}
-        .colophon {{ break-before: page; padding-top: 32mm; max-width: 128mm; }}
-        .colophon h1 {{ font: 700 22pt/1.15 {FONT_SERIF}; color: #141413; margin: 0 0 5mm; }}
-        .colophon p {{ font: 400 9.6pt/1.58 {FONT_SANS}; color: #4d4942; margin: 0 0 3.5mm; }}
-        .colophon .stats {{ margin-top: 8mm; padding-top: 5mm; border-top: 0.7pt solid #d6cebc; font: 400 8.8pt/1.65 {FONT_MONO}; color: #6b6860; }}
+        .colophon {{ break-before: page; min-height: 198mm; display: flex; flex-direction: column; justify-content: space-between; padding-top: 12mm; }}
+        .colophon-top {{ max-width: 124mm; }}
+        .colophon-brand {{ display: flex; align-items: center; gap: 4.5mm; margin-bottom: 18mm; }}
+        .colophon-domain {{ font: 700 9.5pt {FONT_MONO}; color: #2b3542; letter-spacing: 0.03em; }}
+        .colophon h1 {{ font: 700 23pt/1.15 {FONT_SERIF}; color: #141413; margin: 0 0 3.5mm; }}
+        .colophon .tagline {{ font: 400 11pt/1.45 {FONT_SANS}; color: #6b6860; margin: 0 0 9mm; }}
+        .colophon p {{ font: 400 9.4pt/1.6 {FONT_SANS}; color: #4d4942; margin: 0 0 3.5mm; }}
+        .colophon .stats {{ max-width: 124mm; padding-top: 5.5mm; border-top: 0.7pt solid #d6cebc; font: 400 8.4pt/1.72 {FONT_MONO}; color: #6b6860; }}
         .toc-wrap {{ break-before: page; }}
         .toc-h {{ font: 700 18pt {FONT_SERIF}; color: #141413; margin: 0 0 5mm; padding-bottom: 3mm; border-bottom: 0.8pt solid #d6cebc; }}
         .myth-h {{ break-before: page; font: 700 15pt {FONT_SERIF}; color: #9a3b1f; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 0.8pt solid #e7e3da; }}
@@ -2120,21 +2357,26 @@ def render_pdf_book(
         .toc-art a {{ font: 400 7.1pt/1.28 {FONT_SANS}; color: #4d4942; }}
         .t-lbl {{ flex: 0 1 auto; }}
         .t-dots {{ flex: 1 1 8mm; border-bottom: 0.5pt dotted #cbc3b2; margin: 0 1.5pt; transform: translateY(-1.5pt); }}
-        .t-num {{ flex: 0 0 auto; font: 400 6.9pt {FONT_MONO}; color: #6b6860; }}
+        .t-num {{ flex: 0 0 auto; min-width: 8mm; text-align: right; font: 400 6.9pt {FONT_MONO}; color: #6b6860; }}
         </style></head><body>
         <div class="cover-wrap"><img src="{book_cover_jpg.resolve().as_uri()}" alt="{html.escape(BOOK_TITLE)}" /></div>
         <section class="colophon">
-          <h1>{html.escape(BOOK_TITLE)}</h1>
-          <p>{html.escape(BOOK_SUBTITLE)}.</p>
-          <p>Все статьи, серии и обложки собраны в одну офлайн-книгу с кликабельным оглавлением, закладками PDF и началом каждой статьи с новой страницы.</p>
-          <p>В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников к каждой статье есть на blinov.monster.</p>
+          <div class="colophon-top">
+            <div class="colophon-brand">{book_monogram_svg(44)}<span class="colophon-domain">blinov.monster</span></div>
+            <h1>{html.escape(BOOK_TITLE)}</h1>
+            <p class="tagline">{html.escape(BOOK_TAGLINE)}</p>
+            <p>{html.escape(verso_note_1)}</p>
+            <p>{html.escape(verso_note_2)}</p>
+          </div>
           <div class="stats">
             Автор: {html.escape(BOOK_AUTHOR)}<br/>
-            Редакция: {html.escape(edition_date)}<br/>
+            Редакция: {html.escape(edition_date_ru)}<br/>
             Статей: {total_arts}<br/>
             Серий и курсов: {series_count}<br/>
             Время чтения: {format_total_time_ru(total_min)}<br/>
-            Формат: 170 x 240 мм
+            Формат: 170 × 240 мм<br/>
+            Лицензия: MIT<br/>
+            Сайт: blinov.monster
           </div>
         </section>
         <section class="toc-wrap">
@@ -2145,45 +2387,125 @@ def render_pdf_book(
         </body></html>"""
         return weasyprint.HTML(string=fm_html).write_pdf(optimize_images=True)
 
-    # Two-pass TOC: pass 1 gets exact front matter page count; pass 2 stamps exact global page numbers
-    fm_pass1 = render_front_matter(0)
+    def render_openers(page_fn: Any) -> dict[str, dict[str, Any]]:
+        reqs: list[dict[str, Any]] = []
+        for skind, sdata in slots:
+            if skind == "part":
+                p_idx, part = sdata
+                reqs.append({"key": f"part:{part.anchor_id}", "html": render_part_opener_html(p_idx, part, page_fn)})
+            elif skind == "ch":
+                _, _, ch = sdata
+                reqs.append({"key": f"ch:{ch.anchor_id}", "html": render_chapter_opener_html(ch, page_fn)})
+        with ProcessPoolExecutor(max_workers=max(1, min(workers, len(reqs)))) as pool:
+            return {r["key"]: r for r in pool.map(_render_opener_worker, reqs)}
+
+    def compute_global_pages(fm_count: int, openers: dict[str, dict[str, Any]]) -> dict[str, int]:
+        gmap: dict[str, int] = {}
+        cur = fm_count
+        for skind, sdata in slots:
+            if skind == "part":
+                _, part = sdata
+                res = openers[f"part:{part.anchor_id}"]
+                gmap[part.anchor_id] = cur
+                cur += res["pages"]
+            elif skind == "ch":
+                _, _, ch = sdata
+                res = openers[f"ch:{ch.anchor_id}"]
+                gmap[ch.anchor_id] = cur
+                cur += res["pages"]
+            else:
+                a_idx, _, _ = sdata
+                res = art_results[a_idx]
+                for anch, lp in res["anchors"].items():
+                    gmap[anch] = cur + lp
+                cur += res["pages"]
+        return gmap
+
+    # 2. Pass 1: render front matter, all part/chapter openers (placeholder 8888), and back colophon
+    print(f"Rendering front matter, {len(parts)} part openers, chapter openers, and back colophon (pass 1)...")
+    back_res = _render_opener_worker({"key": "back", "html": render_back_colophon_html()})
+    openers_map = render_openers(lambda _: 8888)
+    placeholder_map = compute_global_pages(0, openers_map)
+    fm_pass1 = render_front_matter(0, placeholder_map)
     d1 = pymupdf.open(stream=fm_pass1, filetype="pdf")
     fm_pages = len(d1)
     d1.close()
-    fm_pass2 = render_front_matter(fm_pages)
-    d2 = pymupdf.open(stream=fm_pass2, filetype="pdf")
-    if len(d2) != fm_pages:
-        fm_pages = len(d2)
-        d2.close()
-        fm_pass2 = render_front_matter(fm_pages)
-        d2 = pymupdf.open(stream=fm_pass2, filetype="pdf")
 
+    # 3. Pass 2 (+ recalibration if any count shifts): stamp exact global page numbers everywhere
+    for _attempt in range(3):
+        global_pages = compute_global_pages(fm_pages, openers_map)
+        fm_bytes = render_front_matter(fm_pages, global_pages)
+        d_fm = pymupdf.open(stream=fm_bytes, filetype="pdf")
+        new_fm_pages = len(d_fm)
+        d_fm.close()
+
+        openers_new = render_openers(lambda anch, gm=global_pages: gm.get(anch, 0) + 1)
+        counts_same = (new_fm_pages == fm_pages) and all(
+            openers_new[k]["pages"] == openers_map[k]["pages"] for k in openers_map
+        )
+        fm_pages = new_fm_pages
+        openers_map = openers_new
+        if counts_same:
+            break
+    else:
+        global_pages = compute_global_pages(fm_pages, openers_map)
+        fm_bytes = render_front_matter(fm_pages, global_pages)
+
+    # 4. Assemble final PDF
     merged = pymupdf.open()
-    merged.insert_pdf(d2)
-    d2.close()
+    d_fm = pymupdf.open(stream=fm_bytes, filetype="pdf")
+    merged.insert_pdf(d_fm)
+    d_fm.close()
 
-    # Build global anchor map + page metadata for running headers
-    global_pages: dict[str, int] = {}
-    opener_global_pages: set[int] = {0, 1}  # cover + colophon
-    header_info: dict[int, tuple[str, str]] = {}  # 0-based page -> (part_title, chapter_title)
+    no_header_or_num_pages: set[int] = {0, 1}  # cover + title verso
+    suppress_header_only_pages: set[int] = set(range(fm_pages))  # TOC / myths pages
+    header_info: dict[int, tuple[str, str]] = {}
+    final_global_pages: dict[str, int] = {}
 
     cur = fm_pages
-    for res, (ckind, _, part, ch) in zip(chunk_results, chunk_meta_order):
-        sub = pymupdf.open(res["pdf_path"])
-        merged.insert_pdf(sub)
-        sub.close()
-        for anch, local_p in res["anchors"].items():
-            global_pages[anch] = cur + local_p
-        if ckind == "part":
+    for skind, sdata in slots:
+        if skind == "part":
+            _, part = sdata
+            res = openers_map[f"part:{part.anchor_id}"]
+            sub = pymupdf.open(stream=res["pdf_bytes"], filetype="pdf")
+            merged.insert_pdf(sub)
+            sub.close()
+            final_global_pages[part.anchor_id] = cur
             for lp in range(res["pages"]):
-                opener_global_pages.add(cur + lp)
+                no_header_or_num_pages.add(cur + lp)
+            cur += res["pages"]
+        elif skind == "ch":
+            _, _, ch = sdata
+            res = openers_map[f"ch:{ch.anchor_id}"]
+            sub = pymupdf.open(stream=res["pdf_bytes"], filetype="pdf")
+            merged.insert_pdf(sub)
+            sub.close()
+            final_global_pages[ch.anchor_id] = cur
+            for lp in range(res["pages"]):
+                suppress_header_only_pages.add(cur + lp)
+            cur += res["pages"]
         else:
+            a_idx, _, _ = sdata
+            res = art_results[a_idx]
+            sub = pymupdf.open(res["pdf_path"])
+            merged.insert_pdf(sub)
+            sub.close()
+            for anch, lp in res["anchors"].items():
+                final_global_pages[anch] = cur + lp
             for lp in range(res["pages"]):
                 header_info[cur + lp] = (res["part_title"], res["chapter_title"])
-        cur += res["pages"]
+            cur += res["pages"]
 
-    # Map article id -> global 0-based page
-    art_page_by_id = {aid: global_pages[art.anchor_id] for aid, art in by_id.items() if art.anchor_id in global_pages}
+    back_start = cur
+    d_back = pymupdf.open(stream=back_res["pdf_bytes"], filetype="pdf")
+    merged.insert_pdf(d_back)
+    d_back.close()
+    for lp in range(back_res["pages"]):
+        no_header_or_num_pages.add(back_start + lp)
+
+    # Map article id -> global 0-based page; suppress running header on article start pages
+    art_page_by_id = {aid: final_global_pages[art.anchor_id] for aid, art in by_id.items() if art.anchor_id in final_global_pages}
+    suppress_header_only_pages.update(art_page_by_id.values())
 
     # Convert synthetic internal links into native LINK_GOTO
     total_pages = len(merged)
@@ -2202,12 +2524,13 @@ def render_pdf_book(
                 page.delete_link(lk)
                 page.insert_link({"kind": pymupdf.LINK_GOTO, "from": rect, "page": target})
 
-    # Stamp crisp running headers & page numbers with bundled JetBrains Mono TTF (100% Cyrillic-safe everywhere)
+    # Stamp crisp page numbers & running headers ONLY on article continuation pages
     mono_ttf = ROOT / "node_modules/@expo-google-fonts/jetbrains-mono/400Regular/JetBrainsMono_400Regular.ttf"
     if mono_ttf.exists():
         hdr_font = pymupdf.Font(fontfile=str(mono_ttf))
+        side_pt = PDF_MARGIN_SIDE_MM * 72 / 25.4
         for pno in range(total_pages):
-            if pno in opener_global_pages:
+            if pno in no_header_or_num_pages:
                 continue
             page = merged[pno]
             w = page.rect.width
@@ -2216,29 +2539,35 @@ def render_pdf_book(
             num_str = str(pno + 1)
             tw = hdr_font.text_length(num_str, fontsize=7.5)
             page.insert_text(
-                pymupdf.Point((w - tw) / 2, h - 22),
+                pymupdf.Point((w - tw) / 2, h - 26),
                 num_str,
                 fontname="jbmono",
                 fontfile=str(mono_ttf),
                 fontsize=7.5,
                 color=(0.42, 0.41, 0.38),
             )
-            # Subtle top running header on article pages
-            if pno in header_info:
+            # Subtle top running header + warm hairline on article continuation pages only
+            if pno in header_info and pno not in suppress_header_only_pages:
                 _, ch_t = header_info[pno]
                 is_even = ((pno + 1) % 2 == 0)
                 label = BOOK_TITLE if is_even else ch_t
                 if len(label) > 48:
                     label = label[:47] + "…"
                 lw = hdr_font.text_length(label, fontsize=6.5)
-                x = 40 if is_even else (w - 40 - lw)
+                x = side_pt if is_even else (w - side_pt - lw)
                 page.insert_text(
-                    pymupdf.Point(x, 26),
+                    pymupdf.Point(x, 28),
                     label,
                     fontname="jbmono",
                     fontfile=str(mono_ttf),
                     fontsize=6.5,
                     color=(0.56, 0.54, 0.50),
+                )
+                page.draw_line(
+                    pymupdf.Point(side_pt, 33.5),
+                    pymupdf.Point(w - side_pt, 33.5),
+                    color=(0.906, 0.890, 0.855),
+                    width=0.4,
                 )
 
     # 3-level native PDF Bookmarks / Outlines
@@ -2247,17 +2576,18 @@ def render_pdf_book(
         [1, "Оглавление", 3],
     ]
     for p_idx, part in enumerate(parts, 1):
-        outline.append([1, f"Часть {p_idx}. {part.title}", global_pages.get(part.anchor_id, 0) + 1])
+        outline.append([1, f"Часть {p_idx}. {part.title}", final_global_pages.get(part.anchor_id, 0) + 1])
         for ch in part.chapters:
-            outline.append([2, ch.title, global_pages.get(ch.anchor_id, 0) + 1])
+            outline.append([2, ch.title, final_global_pages.get(ch.anchor_id, 0) + 1])
             for a in ch.articles:
                 num_pref = f"{a.series_part}. " if a.series_part is not None else ""
-                outline.append([3, f"{num_pref}{a.title}", global_pages.get(a.anchor_id, 0) + 1])
+                outline.append([3, f"{num_pref}{a.title}", final_global_pages.get(a.anchor_id, 0) + 1])
+    outline.append([1, "Об авторе и издании", back_start + 1])
     merged.set_toc(outline)
     merged.set_metadata({
         "title": BOOK_TITLE,
         "author": BOOK_AUTHOR,
-        "subject": BOOK_SUBTITLE,
+        "subject": BOOK_TAGLINE,
         "creator": "blinov.monster build-books.py",
     })
     tmp = out_path.with_suffix(".tmp.pdf")
@@ -2317,8 +2647,10 @@ def build_corpus_json(
             "title": part.title,
             "chapters": ch_items,
         })
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     payload = {
         "editionDate": edition_date,
+        "editionDateRu": edition_date_ru,
         "articlesCount": len(articles_payload),
         "seriesCount": series_count,
         "tree": tree_payload,
@@ -2408,8 +2740,10 @@ def main() -> int:
     corpus_bytes = build_corpus_json(parts, len(series_list), out_cache / "book-corpus.json", edition_date)
     print(f"  Corpus:   {format_bytes_ru(corpus_bytes)}")
 
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     manifest = {
         "generatedAt": edition_date,
+        "editionDateRu": edition_date_ru,
         "articlesCount": len(by_id),
         "seriesCount": len(series_list),
         "mythsCount": len(myths),

@@ -1,4 +1,5 @@
 import {
+  applyRuTypography,
   buildZip,
   escXml,
   formatTotalTime,
@@ -16,7 +17,21 @@ import {
 const SITE_URL = 'https://blinov.monster';
 const BOOK_TITLE = 'Блог Александра Блинова';
 const BOOK_AUTHOR = 'Александр Блинов';
-const BOOK_SUBTITLE = 'ИИ, наука, тело и код с источником у каждого утверждения';
+const BOOK_SUBTITLE = 'Наука, ИИ, тело и код';
+const BOOK_AUTHOR_BIO = [
+  'Александр Блинов — технический директор EORA. Руководит разработкой платформ для ИИ-агентов и поиска по внутренним документам компаний, а в НГТУ делает серверную часть университетской системы и приложения YourNETI.',
+  'В блоге разбирает, как устроены технологии, тело, психика и наука вокруг: опирается на исследования и старается объяснять ход мысли так, чтобы читать можно было без специальной подготовки.',
+];
+
+function formatEditionDate(corpus: BookCorpus): string {
+  if (corpus.editionDateRu) return corpus.editionDateRu;
+  const parts = corpus.editionDate.split('-').map(Number);
+  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+    const months = ['', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    return `${parts[2]} ${months[parts[1]] ?? ''} ${parts[0]}`.trim();
+  }
+  return corpus.editionDate;
+}
 
 type FormatId = 'md' | 'pdf' | 'epub' | 'fb2' | 'html';
 type OrderId = 'topic' | 'newest' | 'oldest';
@@ -218,7 +233,37 @@ async function makeCoverJpeg(count: number, totalMin: number, editionDate: strin
 
   ctx.fillStyle = '#6b6860';
   ctx.font = '400 28px "Onest Variable", sans-serif';
-  ctx.fillText('Наука, ИИ, тело и код', W / 2, 888);
+  ctx.fillText(BOOK_SUBTITLE, W / 2, 888);
+
+  // Pastel dot-free topic pills matching the PDF cover
+  const coverPills = [
+    { label: 'Научпоп', bg: '#e3f2f6', ink: '#1b6b7f' },
+    { label: 'ИИ', bg: '#e6f2e4', ink: '#2b6a2e' },
+    { label: 'Разработка', bg: '#fbf0dc', ink: '#8a5610' },
+    { label: 'Мифы', bg: '#f9e6df', ink: '#9a3b1f' },
+  ];
+  ctx.font = '600 20px "Onest Variable", sans-serif';
+  const pillPadX = 20;
+  const pillH = 40;
+  const pillGap = 14;
+  const pillWidths = coverPills.map((p) => Math.ceil(ctx.measureText(p.label).width) + pillPadX * 2);
+  const totalPillW = pillWidths.reduce((a, b) => a + b, 0) + pillGap * (coverPills.length - 1);
+  let px = (W - totalPillW) / 2;
+  const py = 932;
+  for (let i = 0; i < coverPills.length; i++) {
+    const p = coverPills[i];
+    const pw = pillWidths[i];
+    ctx.fillStyle = p.bg;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, pillH, pillH / 2);
+    ctx.fill();
+    ctx.fillStyle = p.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.label, px + pw / 2, py + pillH / 2 + 1);
+    px += pw + pillGap;
+  }
+  ctx.textBaseline = 'alphabetic';
 
   ctx.strokeStyle = '#d6cebc';
   ctx.lineWidth = 2;
@@ -250,21 +295,24 @@ async function makeCoverJpeg(count: number, totalMin: number, editionDate: strin
 
 const EPUB_CSS = `
 body { font-family: Georgia, serif; line-height: 1.58; margin: 0; padding: 0 2%; }
-h1, h2, h3, h4 { font-family: sans-serif; line-height: 1.25; margin-top: 1.2em; margin-bottom: 0.45em; }
-p { margin: 0.55em 0; }
-.eyebrow { font-family: sans-serif; font-size: 0.78em; font-weight: bold; opacity: 0.8; margin-bottom: 0.25em; }
-.meta { font-family: sans-serif; font-size: 0.82em; opacity: 0.75; margin-top: 0; margin-bottom: 1em; }
+h1, h2, h3, h4 { font-family: sans-serif; line-height: 1.25; margin-top: 1.2em; margin-bottom: 0.45em; text-align: left; hyphens: none; }
+p, li { margin: 0.55em 0; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.eyebrow { font-family: sans-serif; font-size: 0.78em; font-weight: bold; opacity: 0.8; margin-bottom: 0.25em; text-align: left; hyphens: none; }
+.meta { font-family: sans-serif; font-size: 0.82em; opacity: 0.75; margin-top: 0; margin-bottom: 1em; text-align: left; hyphens: none; }
 .cover-fig { margin: 0.8em 0 1.2em; text-align: center; }
 .cover-fig img { max-width: 100%; height: auto; border-radius: 6px; }
-.note-box { border-left: 3px solid #c96a4a; padding: 0.5em 0.8em; margin: 1em 0; font-family: sans-serif; font-size: 0.88em; }
+.note-box { border-left: 3px solid #c96a4a; padding: 0.5em 0.8em; margin: 1em 0; font-family: sans-serif; font-size: 0.88em; text-align: left; hyphens: none; }
 .ref { font-family: monospace; font-size: 0.74em; vertical-align: super; text-decoration: none; margin-left: 1px; }
-pre { font-family: monospace; font-size: 0.82em; white-space: pre-wrap; word-wrap: break-word; padding: 0.6em; border: 1px solid #888; border-radius: 4px; }
-code { font-family: monospace; font-size: 0.88em; }
-table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 0.86em; }
-th, td { border: 1px solid #999; padding: 0.35em 0.5em; text-align: left; }
+pre { font-family: monospace; font-size: 0.82em; white-space: pre-wrap; word-wrap: break-word; padding: 0.6em; border: 1px solid #888; border-radius: 4px; text-align: left; hyphens: none; }
+code { font-family: monospace; font-size: 0.86em; padding: 0 2px; border-radius: 3px; }
+hr { border: 0; border-top: 1px solid #c9c2b2; width: 32%; margin: 1.4em auto; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 0.86em; text-align: left; hyphens: none; }
+th, td { border: 1px solid #999; padding: 0.35em 0.5em; text-align: left; hyphens: none; }
+blockquote { border-left: 3px solid #c96a4a; margin: 0.9em 0; padding: 0.4em 0.85em; opacity: 0.92; }
 .sources { margin-top: 1.6em; padding-top: 0.8em; border-top: 1px solid #999; font-size: 0.84em; }
 .toc-list { list-style: none; padding-left: 0; }
 .toc-list ol { list-style: none; padding-left: 1.2em; }
+.toc-list li { text-align: left; hyphens: none; }
 .cover-page { text-align: center; }
 .cover-page img { max-width: 100%; height: auto; }
 `.trim();
@@ -349,13 +397,19 @@ function buildCustomMarkdown(
     }
   });
 
+  const dateRu = formatEditionDate(corpus);
   const md = [
     `# ${BOOK_TITLE} (подборка)`,
     `${BOOK_SUBTITLE}.`,
     `Автор: ${BOOK_AUTHOR} - ${SITE_URL}`,
-    `Редакция: ${corpus.editionDate} - ${selected.length} ${pluralRu(selected.length, 'статья', 'статьи', 'статей')} - ${formatTotalTime(totalMin)} чтения`,
+    `Редакция: ${dateRu} - ${selected.length} ${pluralRu(selected.length, 'статья', 'статьи', 'статей')} - ${formatTotalTime(totalMin)} чтения`,
     toc.join('\n'),
     ...body,
+    '---',
+    '## Об авторе и издании',
+    BOOK_AUTHOR_BIO[0],
+    BOOK_AUTHOR_BIO[1],
+    `Сайт: ${SITE_URL} - Лицензия MIT - ${BOOK_AUTHOR}, ${corpus.editionDate.slice(0, 4)}`,
   ].join('\n\n') + '\n';
   return new Blob([md], { type: 'text/markdown;charset=utf-8' });
 }
@@ -475,6 +529,20 @@ async function buildCustomEpub(
     }
   }
 
+  const dateRu = formatEditionDate(corpus);
+  const aboutHtml =
+    '<p class="eyebrow">Об издании</p>'
+    + '<h1>Об авторе и книге</h1>'
+    + BOOK_AUTHOR_BIO.map((p) => `<p>${escXml(applyRuTypography(p, false))}</p>`).join('')
+    + '<hr />'
+    + `<p class="meta">blinov.monster - Редакция: ${escXml(dateRu)} - Лицензия MIT - ${escXml(BOOK_AUTHOR)}, ${corpus.editionDate.slice(0, 4)}</p>`;
+  entries.push({ name: 'OEBPS/about.xhtml', data: enc.encode(xhtmlDoc('Об авторе и книге', aboutHtml)) });
+  manifest.push('<item id="about" href="about.xhtml" media-type="application/xhtml+xml" />');
+  spine.push('<itemref idref="about" />');
+  navLis.push('<li><a href="about.xhtml">Об авторе и книге</a></li>');
+  po++;
+  ncxPts.push(`<navPoint id="np-${po}" playOrder="${po}"><navLabel><text>Об авторе и книге</text></navLabel><content src="about.xhtml"/></navPoint>`);
+
   entries.push({
     name: 'OEBPS/nav.xhtml',
     data: enc.encode(xhtmlDoc('Оглавление', `<nav epub:type="toc" id="toc"><h1>Оглавление</h1><ol class="toc-list">${navLis.join('')}</ol></nav>`)),
@@ -577,17 +645,24 @@ async function buildCustomFb2Zip(
     }
   }
 
+  const dateRu = formatEditionDate(corpus);
+  const aboutFb2 =
+    '<section id="about-edition"><title><p>Об авторе и книге</p></title>'
+    + BOOK_AUTHOR_BIO.map((p) => `<p>${escXml(applyRuTypography(p, false))}</p>`).join('')
+    + `<p>blinov.monster - Редакция: ${escXml(dateRu)} - Лицензия MIT - ${escXml(BOOK_AUTHOR)}, ${corpus.editionDate.slice(0, 4)}</p>`
+    + '</section>';
+
   const fb2 =
     '<?xml version="1.0" encoding="utf-8"?>\n'
     + '<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">'
     + '<description><title-info><genre>science</genre>'
     + '<author><first-name>Александр</first-name><last-name>Блинов</last-name></author>'
     + `<book-title>${escXml(BOOK_TITLE)} (подборка)</book-title>`
-    + `<date value="${corpus.editionDate}">${corpus.editionDate}</date>`
+    + `<date value="${corpus.editionDate}">${escXml(dateRu)}</date>`
     + '<coverpage><image l:href="#book-cover.jpg"/></coverpage><lang>ru</lang>'
     + `</title-info><document-info><author><first-name>Александр</first-name><last-name>Блинов</last-name></author>`
     + `<date value="${corpus.editionDate}">${corpus.editionDate}</date><id>${crypto.randomUUID()}</id><version>1.0</version></document-info></description>`
-    + `<body><title><p>${escXml(BOOK_TITLE)}</p></title>${bodySecs.join('')}</body>`
+    + `<body><title><p>${escXml(BOOK_TITLE)}</p></title>${bodySecs.join('')}${aboutFb2}</body>`
     + (notesSecs.length ? `<body name="notes"><title><p>Источники</p></title>${notesSecs.join('')}</body>` : '')
     + binaries.join('')
     + '</FictionBook>\n';
@@ -721,21 +796,31 @@ body { margin:0; font:16px/1.62 ${fontProse}; background:var(--bg); color:var(--
 .toolbar { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 18px; background:var(--paper); border-bottom:1px solid var(--line); font:500 14px ${fontUi}; }
 .toolbar button { margin:0; width:auto; padding:8px 16px; border-radius:999px; border:1px solid var(--accent); background:var(--accent); color:var(--bg); font:600 14px ${fontUi}; cursor:pointer; }
 .wrap { max-width:46em; margin:0 auto; padding:24px 20px 64px; }
-.title-page { position:relative; background:var(--paper); color:#2b3542; border:1px solid var(--border); border-radius:14px; padding:36px 28px 34px; overflow:hidden; margin-bottom:28px; }
+.title-page { position:relative; background:var(--paper); color:#2b3542; border:1px solid var(--border); border-radius:14px; padding:36px 28px 34px; overflow:hidden; margin-bottom:28px; text-align:center; }
 html[data-theme="dark"] .title-page { color:var(--ink); }
-.title-brand { display:flex; align-items:center; gap:14px; margin-bottom:22px; font:600 0.92rem ${fontMono}; color:var(--muted); }
+.title-brand { display:flex; align-items:center; gap:14px; margin-bottom:22px; font:600 0.92rem ${fontMono}; color:var(--muted); text-align:left; }
 .title-art { margin:8px 0 16px; text-align:center; }
 .title-art svg { width:100%; max-width:520px; height:auto; display:inline-block; }
 .title-page h1 { font:700 2.3rem/1.12 ${fontProse}; color:var(--heading); margin:0 0 12px; }
-.title-page .title-sub { font:400 1rem/1.5 ${fontUi}; color:var(--muted); margin:0 0 22px; max-width:34em; }
+.title-page .title-sub { font:400 1rem/1.5 ${fontUi}; color:var(--muted); margin:0 auto 14px; max-width:34em; }
+.title-pills { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 22px; }
 .title-meta { border-top:1px solid var(--border); padding-top:12px; font:500 0.8rem ${fontMono}; color:var(--muted); margin:0; }
 .title-bar { position:absolute; left:0; right:0; bottom:0; height:8px; background:var(--bar); }
 .toc { margin:0 0 28px; padding-bottom:24px; border-bottom:1px solid var(--line); font:400 0.94rem/1.55 ${fontUi}; }
 .toc h2 { font:700 1.35rem ${fontProse}; color:var(--heading); margin:0 0 12px; }
-.toc ol { padding-left:20px; }
+.toc ol { list-style:none; padding-left:0; margin:0; }
+.toc ol ol { padding-left:18px; margin:4px 0 8px; }
+.toc li { margin:3px 0; }
 .toc a { color:var(--ink); text-decoration:none; }
 .toc a:hover { color:var(--accent); text-decoration:underline; }
-article { padding-top:28px; margin-top:28px; border-top:1px solid var(--line); break-before:page; }
+article { padding-top:28px; margin-top:28px; border-top:1px solid var(--line); break-before:page; scroll-margin-top:64px; }
+article p, article li { text-align:justify; hyphens:auto; -webkit-hyphens:auto; }
+article h1, article h2, article h3, article h4, article .meta, article .eyebrow, article .note-box { text-align:left; hyphens:none; }
+article hr { border:0; border-top:1px solid var(--border); width:120px; margin:24px auto; }
+article blockquote { margin:16px 0; padding:10px 16px; border-left:3px solid var(--bar); background:var(--paper); border-radius:0 6px 6px 0; }
+.about-page { padding-top:32px; margin-top:36px; border-top:1px solid var(--line); break-before:page; font:400 0.95rem/1.6 ${fontUi}; color:var(--muted); }
+.about-page h2 { font:700 1.45rem ${fontProse}; color:var(--heading); margin:0 0 14px; }
+.about-page p { text-align:left; hyphens:none; margin:0 0 12px; }
 .eyebrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; font:600 0.75rem ${fontUi}; }
 .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:600; }
 .pill--science { background:#e3f2f6; color:#1b6b7f; }
@@ -756,26 +841,27 @@ article h1 { font:700 1.65rem/1.22 ${fontProse}; color:var(--heading); margin:0 
 .cover { margin:0 0 18px; break-inside:avoid; }
 .cover img { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; border:1px solid var(--line); background:var(--paper); }
 .note-box { background:var(--paper); border-left:3px solid var(--bar); padding:10px 14px; font:400 0.9rem ${fontUi}; }
-pre { background:#24292e; color:#e1e4e8; padding:12px 14px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; font:0.84rem/1.45 ${fontMono}; }
-code { font:0.88em ${fontMono}; background:var(--paper); padding:1px 4px; border-radius:4px; }
-pre code { background:transparent; padding:0; }
-table { width:100%; border-collapse:collapse; margin:16px 0; font:0.9rem ${fontUi}; }
-th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; }
+pre { background:#24292e; color:#e1e4e8; padding:12px 14px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; font:0.84rem/1.45 ${fontMono}; text-align:left; hyphens:none; }
+code { font:0.86em ${fontMono}; background:var(--paper); border:1px solid var(--line); padding:0 3px; border-radius:3px; hyphens:none; }
+pre code { background:transparent; border:0; padding:0; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font:0.9rem ${fontUi}; text-align:left; hyphens:none; }
+th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; hyphens:none; }
 .ref { font:0.72em ${fontMono}; vertical-align:super; text-decoration:none; color:var(--muted); background:var(--paper); border:1px solid var(--line); border-radius:3px; padding:0 3px; }
 .sources { margin-top:24px; padding-top:12px; border-top:1px solid var(--line); font:0.84rem/1.45 ${fontUi}; color:var(--muted); }
 .sources a { color:var(--accent); }
-@page { size: 170mm 240mm; margin: 16mm 14mm; }
+@page { size: 170mm 240mm; margin: 18mm 15mm 20mm; }
 @media print {
   .no-print { display:none !important; }
-  body { background:#fcfbfa !important; color:#242320 !important; font-size:9.6pt; }
+  body { background:#fcfbfa !important; color:#242320 !important; font-size:9.4pt; }
   .wrap { max-width:none !important; padding:0 !important; margin:0 !important; }
-  .title-page { border:none !important; border-radius:0 !important; background:#f7f4ec !important; min-height:208mm; display:flex; flex-direction:column; justify-content:space-between; }
-  article { border-top:none !important; margin-top:0 !important; padding-top:0 !important; }
+  .title-page { border:none !important; border-radius:0 !important; background:#f7f4ec !important; min-height:202mm; display:flex; flex-direction:column; justify-content:space-between; text-align:center; }
+  article, .about-page { border-top:none !important; margin-top:0 !important; padding-top:0 !important; }
 }
 </style></head><body>${toolbar}<div class="wrap">
-<section class="title-page"><div><div class="title-brand">${MONOGRAM_SVG}<span>blinov.monster</span></div><div class="title-art">${COVER_ART_SVG}</div><h1>${escXml(BOOK_TITLE)}</h1><p class="title-sub">Наука, ИИ, тело и код</p></div><p class="title-meta">${escXml(BOOK_AUTHOR)} - ${selected.length} ${pluralRu(selected.length, 'статья', 'статьи', 'статей')} - ${formatTotalTime(totalMin)} чтения - ${corpus.editionDate}</p><div class="title-bar"></div></section>
+<section class="title-page"><div><div class="title-brand">${MONOGRAM_SVG}<span>blinov.monster</span></div><div class="title-art">${COVER_ART_SVG}</div><h1>${escXml(BOOK_TITLE)}</h1><p class="title-sub">${escXml(BOOK_SUBTITLE)}</p><div class="title-pills"><span class="pill pill--science">Научпоп</span><span class="pill pill--ai">ИИ</span><span class="pill pill--dev">Разработка</span><span class="pill pill--myths">Мифы</span></div></div><p class="title-meta">${escXml(BOOK_AUTHOR)} - ${selected.length} ${pluralRu(selected.length, 'статья', 'статьи', 'статей')} - ${formatTotalTime(totalMin)} чтения - ${escXml(formatEditionDate(corpus))}</p><div class="title-bar"></div></section>
 <nav class="toc"><h2>Оглавление</h2><ol>${tocItems.join('')}</ol></nav>
 ${artBlocks.join('\n')}
+<section class="about-page"><h2>Об авторе и книге</h2>${BOOK_AUTHOR_BIO.map((p) => `<p>${escXml(applyRuTypography(p, false))}</p>`).join('')}<p class="meta">blinov.monster - Редакция: ${escXml(formatEditionDate(corpus))} - Лицензия MIT - ${escXml(BOOK_AUTHOR)}, ${corpus.editionDate.slice(0, 4)}</p></section>
 </div>${script}</body></html>`;
 }
 

@@ -37,35 +37,89 @@ def check_pdf(pdf_path: Path, render_dir: Path | None) -> None:
     assert not dups, f"duplicate PDF level-2 chapters: {dups}"
 
     # Verify Cyrillic + Latin + digits + punctuation extracted cleanly from representative pages
+    verso_txt = doc[1].get_text()
+    for must in ("Наука, ИИ, тело и код", "170 × 240 мм", "MIT", "blinov.monster"):
+        assert must in verso_txt, f"Title verso missing {must!r}: {verso_txt[:300]!r}"
+    assert not re.search(r"Редакция:\s*\d{4}-\d{2}-\d{2}", verso_txt), f"Title verso still uses ISO date: {verso_txt[:300]!r}"
+
     toc_txt = doc[2].get_text()
     for must in ("Оглавление", "Часть 1", "Физика вокруг"):
         assert must in toc_txt, f"TOC missing expected text {must!r}: {toc_txt[:300]!r}"
+
+    part_p = next((p - 1 for lvl, t, p in toc if lvl == 1 and t.startswith("Часть 1")), None)
+    assert part_p is not None, "could not find Часть 1 in PDF outline"
+    part_links = [lk for lk in doc[part_p].get_links() if lk.get("kind") == pymupdf.LINK_GOTO]
+    assert len(part_links) >= 10, f"expected >= 10 GOTO links on Part 1 opener, got {len(part_links)}"
+
+    phys_ch_p = next((p - 1 for lvl, t, p in toc if lvl == 2 and t == "Физика вокруг"), None)
+    assert phys_ch_p is not None, "could not find Физика вокруг chapter opener in PDF outline"
+    phys_ch_txt = doc[phys_ch_p].get_text()
+    phys_ch_links = [lk for lk in doc[phys_ch_p].get_links() if lk.get("kind") == pymupdf.LINK_GOTO]
+    assert len(phys_ch_links) >= 29, f"expected >= 29 GOTO links on Физика вокруг opener, got {len(phys_ch_links)}"
+    assert "декабря 2026" not in phys_ch_txt and "декабря\xa02026" not in phys_ch_txt, "unexpected date noise on chapter opener"
+    phys_hdr = [w for w in doc[phys_ch_p].get_text("words") if w[1] < 36]
+    assert not phys_hdr, f"unexpected top running header on chapter opener: {phys_hdr[:5]}"
+
     y2038_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and "2038" in t), None)
     assert y2038_p is not None, "could not find 2038 article in PDF outline"
     y2038_txt = doc[y2038_p].get_text()
     for must in ("2038", "1901", "UNIX", "POSIX.1", "time()", "32"):
         assert must in y2038_txt, f"2038 PDF page missing {must!r}: {y2038_txt[:400]!r}"
+
     eng_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and "английское письмо" in t.lower()), None)
     assert eng_p is not None, "could not find english spelling article in PDF outline"
     eng_txt = doc[eng_p].get_text()
     for must in ("through", "cough", "dough", "1490", "?"):
         assert must in eng_txt, f"english spelling PDF page missing {must!r}: {eng_txt[:400]!r}"
-    # Verify clean link-free mode (no inline [1] citation chips)
+
+    webp_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and ("пхукет" in t.lower() or "олово" in t.lower())), None)
+    assert webp_p is not None, "could not find Phuket article in PDF outline"
+
+    # Verify running headers are suppressed on article start pages and present on continuation pages
+    for label, pno in (("eng", eng_p), ("webp", webp_p), ("y2038", y2038_p)):
+        hdr_words = [w for w in doc[pno].get_text("words") if w[1] < 36]
+        assert not hdr_words, f"unexpected top running header on article start page {label} (p.{pno+1}): {hdr_words[:5]}"
+    cont_p = eng_p + 1
+    cont_hdr_words = [w for w in doc[cont_p].get_text("words") if w[1] < 36]
+    assert cont_hdr_words, f"expected top running header on continuation page p.{cont_p+1}"
+
+    # Verify clean link-free mode (no inline [1] citation chips) and Russian NBSP typography
     assert "[1]" not in eng_txt and "[1]" not in y2038_txt, "unexpected [1] citation chip in clean PDF prose"
-    print("  PDF glyph integrity & clean-prose checks passed")
+    nbsp_count = sum(doc[p].get_text().count("\xa0") for p in (eng_p, eng_p + 1, webp_p, y2038_p, y2038_p + 1))
+    assert nbsp_count >= 50, f"expected >= 50 NBSP characters in sampled PDF articles, got {nbsp_count}"
+
+    # Verify back colophon page & bookmark
+    assert toc[-1][0] == 1 and "Об авторе" in toc[-1][1], f"expected back colophon outline entry, got {toc[-1]}"
+    back_p = pages - 1
+    back_txt = doc[back_p].get_text()
+    back_low = back_txt.lower()
+    for must in ("об авторе", "александр блинов", "blinov.monster", "mit"):
+        assert must in back_low, f"back colophon missing {must!r}: {back_txt[:300]!r}"
+    back_footer_words = [w for w in doc[back_p].get_text("words") if w[3] > doc[back_p].rect.height - 40]
+    assert not back_footer_words, f"unexpected page number on back colophon: {back_footer_words}"
+    print(f"  PDF typography, headers, mini-TOCs & colophon checks passed (NBSP sample={nbsp_count})")
 
     if render_dir:
         render_dir.mkdir(parents=True, exist_ok=True)
-        # Pick 6 representative pages: cover, TOC page 1, a Part opener, SVG article, WebP article, code/table article
-        picks: list[tuple[str, int]] = [("01-cover.png", 0), ("02-toc.png", 2)]
-        part_p = next((p - 1 for lvl, t, p in toc if lvl == 1 and t.startswith("Часть 1")), 10)
-        picks.append(("03-part-opener.png", part_p))
-        svg_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and "английское письмо" in t.lower()), part_p + 2)
-        picks.append(("04-article-svg.png", svg_p))
-        webp_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and ("пхукет" in t.lower() or "олово" in t.lower())), svg_p + 5)
-        picks.append(("05-article-webp.png", webp_p))
-        code_p = next((p - 1 for lvl, t, p in toc if lvl == 3 and "2038" in t), webp_p + 5)
-        picks.append(("06-article-code.png", code_p))
+        # Find a table+<hr> continuation page in the LLM course
+        table_hr_p = next(
+            (i for i in range(pages) if "Ключевые термины лекции" in doc[i].get_text()),
+            y2038_p + 1,
+        )
+        assert "Источники уровня." not in doc[table_hr_p].get_text(), f"dangling 'Источники уровня.' on page {table_hr_p + 1}"
+        picks: list[tuple[str, int]] = [
+            ("01-cover.png", 0),
+            ("02-colophon.png", 1),
+            ("03-toc.png", 2),
+            ("04-part-opener.png", part_p),
+            ("05-chapter-opener.png", phys_ch_p),
+            ("06-article-svg.png", eng_p),
+            ("07-article-continuation.png", eng_p + 1),
+            ("08-article-webp.png", webp_p),
+            ("09-article-code.png", y2038_p),
+            ("10-article-table-hr.png", table_hr_p),
+            ("11-back-colophon.png", back_p),
+        ]
         for fname, pno in picks:
             pno = max(0, min(pages - 1, pno))
             pix = doc[pno].get_pixmap(dpi=130)

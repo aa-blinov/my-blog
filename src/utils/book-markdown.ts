@@ -46,10 +46,44 @@ export interface BookPart {
 
 export interface BookCorpus {
   editionDate: string;
+  editionDateRu?: string;
   articlesCount: number;
   seriesCount: number;
   tree: BookPart[];
   articles: BookArticle[];
+}
+
+const RU_PREP_RE = /(?<=[\s«„"(\[>])(а|в|во|до|за|и|из|к|ко|на|не|ни|но|о|об|от|по|с|со|у|я)[ \t]+(?=[\w\u0400-\u04ff«„"(\[])/gi;
+const RU_PREP_START_RE = /^(а|в|во|до|за|и|из|к|ко|на|не|ни|но|о|об|от|по|с|со|у|я)[ \t]+(?=[\w\u0400-\u04ff«„"(\[])/gi;
+const RU_PARTICLE_RE = /(?<=[\w\u0400-\u04ff])[ \t]+(ли|бы|же|ль)(?=[\s.,!?;:»”)\]<]|$)/gi;
+const RU_DASH_RE = /[ \t]+([\u2014\u2013]) /g;
+const RU_NUM_UNIT_RE = /(?<=\d)[ \t]+(%|°C|°F|°|мм|см|км|м|кг|мг|мкг|г|т|мл|л|сек|мин|мс|мкс|с|ч|гг\.|г\.|вв\.|в\.|лет|года|году|год|раз|раза|тыс\.|млн|млрд|КБ|МБ|ГБ|ТБ|кГц|МГц|ГГц|Гц|кВт|Вт|Па|бар|атм|ккал|кал|нм|мкм|px|pt|mm|ms|Hz|KB|MB|GB|TB|UTC|GMT)(?=[\s.,!?;:»”)\]<]|$)/g;
+const RU_SIGN_RE = /([№§])[ \t]*(?=\d)/g;
+const RU_INIT2_RE = /([А-ЯЁ]\.)[ \t]*([А-ЯЁ]\.)[ \t]+([А-ЯЁ][а-яё]+)/g;
+const RU_INIT1_RE = /([А-ЯЁ]\.)[ \t]+([А-ЯЁ][а-яё]+)/g;
+const TYPO_SKIP_RE = /(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>)/g;
+
+function applyRuTypoPlain(s: string): string {
+  let r = s
+    .replace(RU_INIT2_RE, '$1\u00a0$2\u00a0$3')
+    .replace(RU_INIT1_RE, '$1\u00a0$2')
+    .replace(RU_SIGN_RE, '$1\u00a0')
+    .replace(RU_NUM_UNIT_RE, '\u00a0$1')
+    .replace(RU_PARTICLE_RE, '\u00a0$1');
+  for (let i = 0; i < 2; i++) {
+    r = r.replace(RU_PREP_START_RE, '$1\u00a0').replace(RU_PREP_RE, '$1\u00a0');
+  }
+  return r.replace(RU_DASH_RE, '\u00a0$1 ');
+}
+
+export function applyRuTypography(text: string, isHtml = true): string {
+  if (!text) return text;
+  if (!isHtml) return applyRuTypoPlain(text);
+  const parts = text.split(TYPO_SKIP_RE);
+  for (let i = 0; i < parts.length; i += 2) {
+    parts[i] = applyRuTypoPlain(parts[i]);
+  }
+  return parts.join('');
 }
 
 export function escXml(s: string): string {
@@ -111,11 +145,11 @@ function rewriteUrl(
 }
 
 export function stripInlineRefs(md: string, sources: BookSource[]): string {
-  if (!sources.length) return md;
   const valid = new Set(sources.map((s) => s.num));
   let fence: string | null = null;
   return md
     .split('\n')
+    .filter((line) => !/^\s*\[Источники уровня\]\([^)]+\)\.?\s*$/.test(line))
     .map((line) => {
       const fm = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
       if (fm) {
@@ -123,7 +157,7 @@ export function stripInlineRefs(md: string, sources: BookSource[]): string {
         else if (fm[1].startsWith(fence[0]) && fm[1].length >= fence.length && !fm[2].trim()) fence = null;
         return line;
       }
-      if (fence) return line;
+      if (fence || !valid.size) return line;
       const codes: string[] = [];
       let s = line.replace(/`[^`]+`/g, (m) => {
         const idx = codes.push(m) - 1;
@@ -172,7 +206,7 @@ function renderInlineHtml(
     return `\u0000LNK${idx}\u0000`;
   });
 
-  s = escXml(s);
+  s = applyRuTypography(escXml(s), false);
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
   s = s.replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g, '<em>$1</em>');
@@ -320,7 +354,7 @@ export function mdToXhtml(
     out.push(`<p>${inline(pBuf.join(' '))}</p>`);
   }
 
-  return out.join('\n');
+  return applyRuTypography(out.join('\n'), true);
 }
 
 function renderInlineFb2(
@@ -346,7 +380,7 @@ function renderInlineFb2(
     return `\u0000LNK${idx}\u0000`;
   });
 
-  s = escXml(s);
+  s = applyRuTypography(escXml(s), false);
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
   s = s.replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g, '<emphasis>$1</emphasis>');
