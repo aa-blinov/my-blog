@@ -285,9 +285,73 @@ def test_cover_required_for_ready_and_publish():
             assert any("нет обложки статьи" in error for error in errors), errors
 
 
+def test_publish_batch_rollback_and_success():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            f1 = make_ready(root, "batch-one")
+            f2 = make_ready(root, "batch-two")
+            f3 = make_ready(root, "batch-not-ready", with_cover=False)
+            a1, b1 = article_flow.article_path(root, f1), article_flow.brief_path(root, f1)
+            a2, b2 = article_flow.article_path(root, f2), article_flow.brief_path(root, f2)
+            orig_a1, orig_b1 = a1.read_bytes(), b1.read_bytes()
+            orig_a2, orig_b2 = a2.read_bytes(), b2.read_bytes()
+
+            try:
+                article_flow.publish_batch(root, ["batch-one", "batch-not-ready"])
+            except ValueError as exc:
+                assert "batch-not-ready" in str(exc), str(exc)
+            else:
+                raise AssertionError("non-ready slug allowed publish_batch")
+            assert a1.read_bytes() == orig_a1 and b1.read_bytes() == orig_b1
+
+            def failing_build(command, **kwargs):
+                if command[0] == sys.executable and "publish_gate.py" in command[1]:
+                    errors = finalize(command[2], command[3])
+                    if errors:
+                        raise subprocess.CalledProcessError(1, command, "\n".join(errors))
+                    return subprocess.CompletedProcess(command, 0)
+                if command[:2] == ("npm", "run") and command[2] == "build":
+                    raise subprocess.CalledProcessError(1, command)
+                return subprocess.CompletedProcess(command, 0)
+
+            with patch.object(article_flow.subprocess, "run", side_effect=failing_build):
+                try:
+                    article_flow.publish_batch(root, ["batch-one", "batch-two"])
+                except subprocess.CalledProcessError:
+                    pass
+                else:
+                    raise AssertionError("build failure did not abort publish_batch")
+            assert a1.read_bytes() == orig_a1 and b1.read_bytes() == orig_b1
+            assert a2.read_bytes() == orig_a2 and b2.read_bytes() == orig_b2
+            assert article_flow.load_flow(root, "batch-one")["state"] == "ready"
+            assert article_flow.load_flow(root, "batch-two")["state"] == "ready"
+
+            build_calls = []
+
+            def successful_batch(command, **kwargs):
+                if command[0] == sys.executable and "publish_gate.py" in command[1]:
+                    errors = finalize(command[2], command[3])
+                    if errors:
+                        raise subprocess.CalledProcessError(1, command, "\n".join(errors))
+                if command[:2] == ("npm", "run") and command[2] == "build":
+                    build_calls.append(command)
+                return subprocess.CompletedProcess(command, 0)
+
+            with patch.object(article_flow.subprocess, "run", side_effect=successful_batch):
+                article_flow.main(["publish-batch", "batch-one", "batch-two"])
+            assert len(build_calls) == 1, build_calls
+            assert article_flow.draft_state(a1) == "false" and article_flow.draft_state(a2) == "false"
+            assert article_flow.load_flow(root, "batch-one")["state"] == "published"
+            assert article_flow.load_flow(root, "batch-two")["state"] == "published"
+            assert article_flow.check_state(root, article_flow.load_flow(root, "batch-one")) == []
+            assert article_flow.check_state(root, article_flow.load_flow(root, "batch-two")) == []
+
+
 if __name__ == "__main__":
     test_init_and_guards()
     test_publish_rollback_and_success()
     test_feedback_and_new_article_guard()
     test_cover_required_for_ready_and_publish()
+    test_publish_batch_rollback_and_success()
     print("article flow: ok")

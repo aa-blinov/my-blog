@@ -333,6 +333,52 @@ def publish(root, slug):
     return flow
 
 
+def publish_batch(root, slugs):
+    if not slugs:
+        raise ValueError("нужен хотя бы один slug для publish-batch")
+    if len(set(slugs)) != len(slugs):
+        raise ValueError("в publish-batch есть повторяющиеся slug")
+    prepared = []
+    for slug in slugs:
+        flow = load_flow(root, slug)
+        if flow["state"] != "ready":
+            raise ValueError(f"{slug}: публиковать можно только состояние ready (сейчас {flow['state']})")
+        errors = check_state(root, flow, "ready")
+        if errors:
+            raise ValueError(f"{slug}: " + "; ".join(errors))
+        article = article_path(root, flow)
+        brief = brief_path(root, flow)
+        prepared.append((flow, article, brief, article.read_bytes(), brief.read_bytes()))
+
+    def rollback():
+        for _, article, brief, orig_article, orig_brief in prepared:
+            article.write_bytes(orig_article)
+            brief.write_bytes(orig_brief)
+
+    try:
+        for _, article, brief, _, _ in prepared:
+            subprocess.run(
+                [sys.executable, str(SKILL / "scripts" / "publish_gate.py"), str(article), str(brief), "--finalize"],
+                cwd=root,
+                check=True,
+            )
+        for command in (("npm", "run", "check"), ("npm", "run", "build"), ("npm", "run", "check:links")):
+            subprocess.run(command, cwd=root, check=True)
+    except Exception:
+        rollback()
+        raise
+
+    published = []
+    for flow, article, _, _, _ in prepared:
+        flow["history"].append({"at": now(), "from": "ready", "state": "published", "note": "пакетная финализация и сборка прошли"})
+        flow["state"] = "published"
+        flow["published_at"] = now()
+        flow["published_revision"] = hashlib.sha256(article.read_bytes()).hexdigest()
+        save_flow(root, flow)
+        published.append(flow)
+    return published
+
+
 def feedback(root, slug, views, depth_25, depth_50, depth_75, depth_100, notes=""):
     flow = load_flow(root, slug)
     if flow["state"] != "published":
@@ -432,6 +478,9 @@ def main(argv=None):
     publish_parser = sub.add_parser("publish", help="финализировать и собрать сайт; без git push")
     publish_parser.add_argument("slug")
 
+    publish_batch_parser = sub.add_parser("publish-batch", help="финализировать пакет статей и собрать сайт один раз; без git push")
+    publish_batch_parser.add_argument("slugs", nargs="+")
+
     feedback_parser = sub.add_parser("feedback", help="записать агрегированную обратную связь")
     feedback_parser.add_argument("slug")
     feedback_parser.add_argument("--views", type=int, required=True)
@@ -490,6 +539,9 @@ def main(argv=None):
         elif args.command == "publish":
             flow = publish(ROOT, args.slug)
             print(f"{flow['slug']}: {flow['state']}; статья готова, git push делается отдельно")
+        elif args.command == "publish-batch":
+            flows = publish_batch(ROOT, args.slugs)
+            print(f"опубликовано {len(flows)} статей: " + ", ".join(f["slug"] for f in flows) + "; git push делается отдельно")
         elif args.command == "feedback":
             data = feedback(
                 ROOT, args.slug, args.views, args.depth_25, args.depth_50,
