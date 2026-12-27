@@ -1,0 +1,2024 @@
+{
+  "article": "src/content/blog/dev/how-video-compression-throws-away-99-percent-of-pixels.md",
+  "revision": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как видеокодеки выбрасывают почти все данные кадров и всё равно оставляют картинку чёткой?",
+  "answer": "Видеокодеки системно вырезают детали, которые зрение почти не замечает, и хранят инструкцию по сборке похожего кадра: сначала прореживают цветность в схеме 4:2:0, затем заменяют похожие кадры ссылками и векторами движения, отбрасывают высокие частоты через DCT и квантование, пакуют остаток энтропийным кодом, а в AV1 могут даже удалить реальное зерно плёнки и сгенерировать новое при показе.",
+  "form": "Форма из parts/forms",
+  "opening": "Чем открывается",
+  "ending": "Чем заканчивается",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Арифметика сырого потока 1080p и 720p и быстрый ответ",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "target_words": 140,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Зрение, аналогия с акварелью, YCbCr 4:2:0 и артефакты цветных границ",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "target_words": 185,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Временная избыточность: I/P/B-кадры, векторы движения и периодический сброс ошибок",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 150,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Пространственная избыточность: разбиение блоков, эволюция H.261-HEVC, DCT, квантование и артефакты",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ],
+      "target_words": 175,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Энтропийное кодирование (CABAC, ANS), показатели AV1 и трюк с синтетическим зерном плёнки",
+      "claim_ids": [
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32"
+      ],
+      "target_words": 270,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Video_codecs",
+      "title": "Web video codec guide — MDN Web Docs",
+      "type": "docs",
+      "year": 2026,
+      "why": "Uncompressed video vs H.264/HEVC/VP9/AV1.",
+      "status": "verified",
+      "snapshot": "sources/source-04.html",
+      "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "ab6fa34f87b67ac4506ed59aebbb3babd33239706f397a6c9e2a9746619cb730",
+      "downloaded_at": "2026-12-27T13:01:04Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:04Z"
+    },
+    {
+      "id": 2,
+      "url": "https://github.com/leandromoreira/digital_video_introduction",
+      "title": "leandromoreira/digital_video_introduction (GitHub)",
+      "type": "article",
+      "year": 2026,
+      "why": "Raw video math, 4:2:0, I/P/B frames, DCT.",
+      "status": "verified",
+      "snapshot": "sources/source-05.html",
+      "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "3724ee91a30cb7f239298710d6636dbc86278ce7adbf1efe8f1d0ed5c4c96f11",
+      "downloaded_at": "2026-12-27T13:01:05Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:05Z"
+    },
+    {
+      "id": 3,
+      "url": "https://en.wikipedia.org/wiki/Chroma_subsampling",
+      "title": "Chroma subsampling — Wikipedia",
+      "type": "wikipedia",
+      "year": 2026,
+      "why": "YCbCr 4:2:0 grid and human vision limits.",
+      "status": "verified",
+      "snapshot": "sources/source-06.html",
+      "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "acf5426776c982297fa12e2c64e0f8968689be7f9d5a72e4eb08acc04eafde5e",
+      "downloaded_at": "2026-12-27T13:01:05Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:05Z"
+    },
+    {
+      "id": 4,
+      "url": "https://en.wikipedia.org/wiki/Video_compression_picture_types",
+      "title": "Video compression picture types — Wikipedia",
+      "type": "wikipedia",
+      "year": 2026,
+      "why": "I-, P-, B-frames and GOP motion compensation.",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "1d0c621a27f677f60c373ce0579723e0ba10e4f1e982292214df68b19e80f584",
+      "downloaded_at": "2026-12-27T13:01:07Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:07Z"
+    },
+    {
+      "id": 5,
+      "url": "https://www.rfc-editor.org/rfc/rfc7798",
+      "title": "RFC 7798: RTP Payload Format for HEVC",
+      "type": "docs",
+      "year": 2016,
+      "why": "Official IETF spec referencing HEVC architecture.",
+      "status": "verified",
+      "snapshot": "sources/source-03.html",
+      "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "5fc0cba5be070e991ed16c2de0388b6986799135dc8985a6536277f15d7de552",
+      "downloaded_at": "2026-12-27T13:01:04Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:04Z"
+    },
+    {
+      "id": 6,
+      "url": "https://arxiv.org/abs/1311.2540",
+      "title": "Duda (2013). Asymmetric numeral systems. arXiv:1311.2540",
+      "type": "paper",
+      "year": 2013,
+      "why": "Primary ANS/rANS/tANS entropy coding paper.",
+      "status": "verified",
+      "snapshot": "sources/source-02.html",
+      "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "c4c2f2817dc6a660229244a3b59d13f39b903be1d2b8861b321f3a5ef745b3fb",
+      "downloaded_at": "2026-12-27T13:01:03Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:03Z"
+    },
+    {
+      "id": 7,
+      "url": "https://arxiv.org/html/2008.06091v2",
+      "title": "Han et al. (2021). A Technical Overview of AV1. arXiv:2008.06091v2",
+      "type": "paper",
+      "year": 2021,
+      "why": "AV1 partitioning, prediction, DCT/ADST, >30% over VP9.",
+      "status": "verified",
+      "snapshot": "sources/source-01.html",
+      "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "f830d287fbcef81dbac1cf68ae689aaa63cd054917c8648f56024fa81b493e57",
+      "downloaded_at": "2026-12-27T13:01:03Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-27T13:01:03Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Один несжатый кадр 1920x1080 при 4 байтах на пиксель занимает 8 294 400 байт.",
+      "article_span": "Один кадр видео 1920x1080 в полном цвете при 4 байтах на пиксель (с каналом прозрачности) занимает 8 294 400 байт[1].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A single frame of high definition (1920x1080) video in full color (4 bytes per pixel) is 8,294,400 bytes.",
+          "locator": "Вводный раздел, список размеров несжатого 1080p",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1920",
+          "unit": "px",
+          "meaning": "ширина кадра Full HD"
+        },
+        {
+          "value": "1080",
+          "unit": "px",
+          "meaning": "высота кадра Full HD"
+        },
+        {
+          "value": "4",
+          "unit": "байт/пиксель",
+          "meaning": "полноцветное представление пикселя"
+        },
+        {
+          "value": "8",
+          "unit": "группа цифр",
+          "meaning": "часть 8,294,400 байт"
+        },
+        {
+          "value": "294",
+          "unit": "группа цифр",
+          "meaning": "часть 8,294,400 байт"
+        },
+        {
+          "value": "400",
+          "unit": "группа цифр",
+          "meaning": "часть 8,294,400 байт"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "67d9d00b03f575ce4d6a9a2ce2f018010ee661cb034e00e78e30cd71cb2351fe",
+        "evidence": "9be112becd4b1c00bb413ef1ffbde3399e631d0842e5cd9a620222a153248a19",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "При 30 кадрах в секунду поток несжатого 1080p составляет 248 832 000 байт/с (~249 МБ/с).",
+      "article_span": "При 30 кадрах в секунду поток вырастает до 248 832 000 байт в секунду, примерно 249 МБ в десятичных единицах[1].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At a typical 30 frames per second, each second of HD video would occupy 248,832,000 bytes (~249 MB).",
+          "locator": "Вводный раздел, расчёт секунды HD при 30 fps",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "fps",
+          "meaning": "частота кадров"
+        },
+        {
+          "value": "248",
+          "unit": "группа цифр",
+          "meaning": "часть 248,832,000 байт"
+        },
+        {
+          "value": "832",
+          "unit": "группа цифр",
+          "meaning": "часть 248,832,000 байт"
+        },
+        {
+          "value": "000",
+          "unit": "группа цифр",
+          "meaning": "часть 248,832,000 байт"
+        },
+        {
+          "value": "249",
+          "unit": "МБ",
+          "meaning": "приблизительный объём секунды"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "d700aa189dae693d233a8b02cd038933a1b67c5e7c0dbbdf04c7bfd3ae0e156e",
+        "evidence": "8711a226c4f58fc69df1fba03b52e407bb4e6e23feb857a531b6194d0983106e",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Минута несжатого HD требует 14.93 ГБ, 30 минут — 447.9 ГБ, 2 часа — 1.79 ТБ (1790 ГБ).",
+      "article_span": "Минута такого файла забирает 14.93 ГБ, 30-минутный видеозвонок требует 447.9 ГБ, а двухчасовой фильм раздувается почти до 1.79 ТБ (1790 ГБ)[1].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A minute of HD video would need 14.93 GB of storage.",
+          "locator": "Вводный раздел, объём минуты HD",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        },
+        {
+          "source_id": 1,
+          "quote": "A fairly typical 30 minute video conference would need about 447.9 GB of storage, and a 2-hour movie would take almost 1.79 TB (that is, 1790 GB)",
+          "locator": "Вводный раздел, объём 30 минут и 2 часов HD",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14.93",
+          "unit": "ГБ",
+          "meaning": "минута несжатого HD"
+        },
+        {
+          "value": "30",
+          "unit": "мин",
+          "meaning": "длительность видеозвонка"
+        },
+        {
+          "value": "447.9",
+          "unit": "ГБ",
+          "meaning": "30 минут несжатого HD"
+        },
+        {
+          "value": "1.79",
+          "unit": "ТБ",
+          "meaning": "двухчасовой фильм без сжатия"
+        },
+        {
+          "value": "1790",
+          "unit": "ГБ",
+          "meaning": "то же в гигабайтах"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "d17689ccdcca5b79ede4c54630c204ec60b943c34e4af4ee42715c00d749908b",
+        "evidence": "f4d1e7cca69dd088a7d3f5a374cb48753c302e446c290f84e16759d0311cfb11",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Час 720p при 30 fps без сжатия весит 278 ГБ, а при 0.031 бита на пиксель — 367.82 МБ.",
+      "article_span": "В другом учебном расчёте для 720p на 30 кадрах в секунду при 3 байтах на пиксель и двоичных гигабайтах час сырого видео весит 278 ГБ, хотя после сжатия при расходе 0.031 бита на пиксель тот же час укладывается в 367.82 МБ[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "a single one hour video at 720p resolution with 30fps would require 278GB",
+          "locator": "Раздел Redundancy removal",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "0.031 bit per pixel",
+          "locator": "Раздел Review",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "requiring only 367.82MB vs 139GB",
+          "locator": "Раздел Review",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "720",
+          "unit": "p",
+          "meaning": "вертикальное разрешение"
+        },
+        {
+          "value": "30",
+          "unit": "fps",
+          "meaning": "частота кадров"
+        },
+        {
+          "value": "3",
+          "unit": "байт/пиксель",
+          "meaning": "24-битный пиксель"
+        },
+        {
+          "value": "278",
+          "unit": "ГБ",
+          "meaning": "час 720p без сжатия"
+        },
+        {
+          "value": "0.031",
+          "unit": "бит/пиксель",
+          "meaning": "удельный расход после сжатия"
+        },
+        {
+          "value": "367.82",
+          "unit": "МБ",
+          "meaning": "размер того же часа после сжатия"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "4e40738fbabe4afb25af4cbc2d371f8acbbb359c4c940085f9514f8728c9b510",
+        "evidence": "0adcd7a449085b0681291d245f1148c29ec4dbd1107009d1c4847039b7484a7c",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Видеокодеки работают с потерями, поэтому раскодированный кадр не совпадает точно с исходником.",
+      "article_span": "современные видеокодеки работают с потерями, и раскодированный кадр отличается от исходника[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "the decoded video does not precisely match the source.",
+          "locator": "Вводный раздел, абзац о lossy codecs",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "361783b8df9fe014875bc3a67df2f8bed83dd7d9ba612f0c602289c8b45ad486",
+        "evidence": "9fa2b7dae9512c74e34bb9c749b30aad6bc2cef9c5f04cf4b1c0555dc90e63f4",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Несжатый поток 1080p 4:2:0 требует минимум 1.5 Гбит/с, сжатие FFV1 снижает его примерно до 600 Мбит/с и не поддерживается браузерами.",
+      "article_span": "Сжатие без потерь вроде FFV1 опускает поток 1080p с форматом 4:2:0 от минимум 1.5 Гбит/с (MDN не уточняет частоту кадров, порядок ближе к высокому FPS) примерно до 600 Мбит/с, но браузеры его не поддерживают и для сети это всё ещё слишком тяжело[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "uncompressed 1080p video (1920 by 1080 pixels) with 4:2:0 chroma subsampling needs at least 1.5 Gbps. Using lossless compression such as FFV1 (which is not supported by web browsers) could perhaps reduce that to somewhere around 600 Mbps, depending on the content.",
+          "locator": "Раздел Recommendations for archival, editing, or remixing",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "индекс",
+          "meaning": "версия в названии кодека FFV1"
+        },
+        {
+          "value": "1080",
+          "unit": "p",
+          "meaning": "высота кадра Full HD"
+        },
+        {
+          "value": "4",
+          "unit": "схема",
+          "meaning": "субдискретизация 4:2:0"
+        },
+        {
+          "value": "2",
+          "unit": "схема",
+          "meaning": "субдискретизация 4:2:0"
+        },
+        {
+          "value": "0",
+          "unit": "схема",
+          "meaning": "субдискретизация 4:2:0"
+        },
+        {
+          "value": "1.5",
+          "unit": "Гбит/с",
+          "meaning": "минимум для несжатого 1080p 4:2:0"
+        },
+        {
+          "value": "600",
+          "unit": "Мбит/с",
+          "meaning": "ориентировочный поток после FFV1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "0f9f7507f627b347492b1500ff3ae3364d0caf269fbe33f242a85efb2c17b216",
+        "evidence": "8a57f11d93db274a9c6eb30fe90cb759d9f54472aac95009666f7c1d5481d2ca",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В глазу около 120 млн палочек и 6 млн колбочек (упрощённая модель).",
+      "article_span": "в популярных учебниках часто ссылаются на то, что сетчатка содержит около 120 миллионов палочек и примерно 6 миллионов колбочек (при ярком экране главную роль играют всё же колбочки, но и сами нейронные пути кодируют детали яркости куда тоньше)[2].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The eye contains about 120 million rod cells and 6 million cone cells",
+          "locator": "Раздел Colors, Luminance and our eyes",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "120",
+          "unit": "млн",
+          "meaning": "примерное число палочек"
+        },
+        {
+          "value": "6",
+          "unit": "млн",
+          "meaning": "примерное число колбочек"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "68e170a8e359d7919c9953b0780fc43741a8e7f0d45b67792b8748e6bbd48313",
+        "evidence": "b98d9d3f48e6bab09d5d19573269b9a75725f4af39d31d812b6e13bb098c44e5",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Зрительная система обрабатывает цвет примерно с втрое меньшим разрешением, чем яркость.",
+      "article_span": "В результате зрительная система различает цветовой тон примерно втрое грубее по разрешению, чем яркость[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "at about a third of the resolution of luminance",
+          "locator": "Раздел How subsampling works",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "60a77b4f4a587918a4583c2b0e3f7faa42d227a88678fc3fdc6887d6e0f426d7",
+        "evidence": "184c3df48061da0a645b4c66694fb3314742de95bb5e464be2dfe71bab621ca4",
+        "sources": {
+          "3": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В стандарте ITU-R BT.601 яркостный канал вычисляется по формуле Y = 0.299R + 0.587G + 0.114B.",
+      "article_span": "по стандарту ITU-R BT.601 яркость считают как 0.299R + 0.587G + 0.114B[2].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "standard BT.601 that was recommended by the group ITU-R",
+          "locator": "Раздел Converting between YCbCr and RGB",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "Y = 0.299R + 0.587G + 0.114B",
+          "locator": "Раздел Converting between YCbCr and RGB",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "601",
+          "unit": "стандарт",
+          "meaning": "номер рекомендации BT.601"
+        },
+        {
+          "value": "0.299",
+          "unit": "вес",
+          "meaning": "коэффициент красного канала"
+        },
+        {
+          "value": "0.587",
+          "unit": "вес",
+          "meaning": "коэффициент зелёного канала"
+        },
+        {
+          "value": "0.114",
+          "unit": "вес",
+          "meaning": "коэффициент синего канала"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "a574fbd62f87119f54b47aa49ca1f5f88fd306bbc87fe535bff7cce4e1a4b91b",
+        "evidence": "fd36a53b4cbed15de15d3e05dc375cf14ccf9f554501e5590bd0932aad624078",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В 1993 году SMPTE EG 28 разграничил термины luma (гамма-скорректированный сигнал) и luminance (линейная яркость).",
+      "article_span": "Для точности: инженеры отличают нелинейную яркость экрана (luma, прошедшую гамма-коррекцию под восприятие глаза) от физической яркости света (luminance)[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The luma (Y') of video engineering deviates from the luminance (Y) of color science",
+          "locator": "Раздел Terminology",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        },
+        {
+          "source_id": 3,
+          "quote": "In 1993, SMPTE adopted Engineering Guideline EG 28, clarifying the two terms.",
+          "locator": "Раздел Terminology",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "ef8d0795c83cecb4c10cfb1563c44fa0594463300e2d009f1988fdcd23d9b499",
+        "evidence": "44604d5ab590332f63b650e84c2d456c080d5df458cd3c2c93fd8b0e23d6964d",
+        "sources": {
+          "3": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В схеме 4:2:0 каналы Cb и Cr прореживаются вдвое по горизонтали и вдвое по вертикали.",
+      "article_span": "При субдискретизации 4:2:0 оба цветовых канала прореживают вдвое по горизонтали и вдвое по вертикали[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Different variants of 4:2:0 chroma configurations are found in:",
+          "locator": "Раздел 4:2:0",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        },
+        {
+          "source_id": 3,
+          "quote": "Cb and Cr are each subsampled at a factor of 2 both horizontally and vertically.",
+          "locator": "Раздел 4:2:0",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "схема",
+          "meaning": "субдискретизация 4:2:0"
+        },
+        {
+          "value": "2",
+          "unit": "коэффициент",
+          "meaning": "прореживание вдвое по обеим осям"
+        },
+        {
+          "value": "0",
+          "unit": "схема",
+          "meaning": "субдискретизация 4:2:0"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "d3e23c9973ecf1699e7880139618b279dfcc3f8ac9b12459cbec65c746f1d5c3",
+        "evidence": "700f88eb968fb460d417a451a52c14bac143b6bc1c493c60cadb41c4d0b2adcc",
+        "sources": {
+          "3": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Субдискретизация 4:2:0 снижает расход с 24 до 12 бит на пиксель и объём часа 720p с 278 ГБ до 139 ГБ.",
+      "article_span": "Расход на пиксель падает с 24 бит до 12, поэтому часовой ролик 720p уменьшается с 278 ГБ до 139 ГБ ещё до анализа движения[2].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Previously we needed 24 bits, now we only need 12.",
+          "locator": "Раздел Chroma subsampling, примечание",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "a single one hour video at 720p resolution with 30fps would require 278GB",
+          "locator": "Раздел Redundancy removal",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "we can cut this size in half (139 GB)",
+          "locator": "Раздел Chroma subsampling",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24",
+          "unit": "бит/пиксель",
+          "meaning": "полный RGB до прореживания"
+        },
+        {
+          "value": "12",
+          "unit": "бит/пиксель",
+          "meaning": "расход при YCbCr 4:2:0"
+        },
+        {
+          "value": "720",
+          "unit": "p",
+          "meaning": "разрешение тестового видео"
+        },
+        {
+          "value": "278",
+          "unit": "ГБ",
+          "meaning": "объём до 4:2:0"
+        },
+        {
+          "value": "139",
+          "unit": "ГБ",
+          "meaning": "объём после 4:2:0"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "3611329e490541a88d6da5babcfa08540553e2132aaa43d9baffbcd81586a68f",
+        "evidence": "b52366c3d5d1c459422b8473079b5cf9cc53111d79f57a5fae63546825210e64",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В гамма-скорректированном сигнале Y'CbCr ошибки цветности просачиваются в яркость.",
+      "article_span": "в гамма-скорректированном сигнале YCbCr ошибки цвета просачиваются в яркость[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Gamma-corrected signals like Y'CbCr have an issue where chroma errors \"bleed\" into luma.",
+          "locator": "Раздел Gamma luminance error",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "7b427bf12edc75f6822f21ddb72e1c60376d58c8e54ca0dbb1f84767f4656bdb",
+        "evidence": "9bdef765a6196f37fcba3e9f16f240d7f3c38d31dc6a3d79cf3c7fe7bee5be4f",
+        "sources": {
+          "3": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На чередующихся красных и чёрных линиях шириной 1 пиксель субдискретизация даёт отрицательные значения зелёного/синего, которые дисплей обрезает.",
+      "article_span": "На чередующихся красных и чёрных линиях шириной в 1 пиксель цвет с красных пикселей переносится на чёрные и уходит за пределы допустимого охвата, после чего дисплей обрезает отрицательные составляющие[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Suppose the image consisted of alternating 1-pixel red and black lines and the subsampling omitted the chroma for the black pixels. Chroma from the red pixels will be reconstructed onto the black pixels, causing the new pixels to have positive red and negative green and blue values. As displays cannot output negative light (negative light does not exist), these negative values will effectively be clipped",
+          "locator": "Раздел Gamut clipping",
+          "snapshot": "sources/source-06.html",
+          "sha256": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "px",
+          "meaning": "толщина чередующихся линий"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "280a4c0b1956b1e4bf61c415f91a46416f7658adec927f46d2f00daecab15a29",
+        "evidence": "c624d924c4ed015a22cec62aae27d77d49965213f780fe0dd98b86cc39d5876d",
+        "sources": {
+          "3": "cebd408ef1a25495df85b8818e807f6f53e6bad136b7697a1b16adf7cabc8f9f"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Видео делят на GOP из I-, P- и B-кадров; I-кадр хранит полное изображение, декодируется самостоятельно и обычно занимает больше всего бит.",
+      "article_span": "Поток разбивают на группы кадров с тремя ролями: опорные I-кадры, предсказанные P-кадры и двунаправленно предсказанные B-кадры[4]. I-кадр хранит целую картинку и декодируется без соседей, но весит больше остальных[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "I, P, and B frames.",
+          "locator": "Раздел Summary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "The order in which the I, P and B frames are arranged is called the group of pictures",
+          "locator": "Раздел Summary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "I-frames contain an entire image. They are coded without reference to any other frame except (parts of) themselves.",
+          "locator": "Раздел Intra-coded (I) frames/slices (key frames)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "Typically require more bits to encode than other frame types.",
+          "locator": "Раздел Intra-coded (I) frames/slices (key frames)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "7d046aea36cae4d331ae8b246cd9e29c6c3c40dc20f46247e56665d9f6e17ab2",
+        "evidence": "6ab95cd551d714371a3df4a24efd66162c1f988186223b470ad8201b176da0ff",
+        "sources": {
+          "4": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "P-кадр пропускает неизменённые участки и ссылается на прошлый кадр; B-кадр комбинирует два опорных кадра (обычно предыдущий и следующий) и обычно требует меньше всего бит.",
+      "article_span": "P-кадр пропускает неизменённые области и ссылается на прошлый кадр, а B-кадр смешивает куски из двух опорных кадров (обычно предыдущего и следующего) и обычно занимает меньше всего бит[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The encoder does not need to resend regions that have not changed at all relative to a previously decoded frame, thus saving space.",
+          "locator": "Раздел Summary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "They do so by allowing each macroblock to be predicted by combining regions from each of two previously decoded frame that are in the decoded frame buffer, typically one frame that precedes it in display order and one that follows it.",
+          "locator": "Раздел Summary",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "The heightened flexibility of information retrieval means that B-frames typically require fewer bits for encoding than either I or P-frames.",
+          "locator": "Раздел Bi-directional predicted (B) frames/slices (macroblocks)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "387e3c44af73cca46937673474d81823740f51c9c4db6ff8d82b873d4797d681",
+        "evidence": "2459f29d5b94d2db98c19267619e025d6f30a3747725d49ccd03fb121f6a220a",
+        "sources": {
+          "4": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В MPEG-2 B-кадры никогда не использовались как опорные для других кадров, а H.264 разрешил использовать их как опорные по решению кодировщика.",
+      "article_span": "В стандарте MPEG-2 B-кадры никогда не служили опорой для следующих изображений, тогда как H.264 снял это ограничение по усмотрению кодировщика[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In older standards (such as MPEG-2), B-frames are never used as references for the prediction of other pictures.",
+          "locator": "Раздел Bi-directional predicted (B) frames/slices (macroblocks)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "H.264 relaxes this restriction, and allows B-frames to be used as references for the decoding of other frames at the encoder's discretion.",
+          "locator": "Раздел Bi-directional predicted (B) frames/slices (macroblocks)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "стандарт",
+          "meaning": "индекс MPEG-2"
+        },
+        {
+          "value": "264",
+          "unit": "стандарт",
+          "meaning": "номер H.264"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "30bdfa3cbcdb9d3cf30ac4d6e419fade4716c58e0c082f75e50087c9703f18c0",
+        "evidence": "48c552337c719bfec77a921ede5e7f8615904f90ec07400b6db8b3a94a7e3903",
+        "sources": {
+          "4": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В блочной компенсации движения на непересекающиеся блоки делится текущий кадр, а вектор указывает, откуда эти блоки пришли из опорного кадра.",
+      "article_span": "на непересекающиеся блоки делят именно текущий кадр, а вектор движения подсказывает, откуда в опорном кадре этот блок пришёл[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Block motion compensation divides up the current frame into non-overlapping blocks, and the motion compensation vector tells where those blocks come from",
+          "locator": "Раздел Temporal redundancy (inter prediction)",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "095b2ee8eedf9e7d256f4fdd0aaa887b1d1453d9c0832fd721c5346341bd59a7",
+        "evidence": "f87a816af1ae7630315767d32252fc5a8f96189e2812d0f239dbc4826465dc00",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Из-за предсказания от предыдущих кадров возникший артефакт может сохраняться некоторое время.",
+      "article_span": "У такой экономии есть побочный эффект: возникшая ошибка тянется дальше по цепочке кадров[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Once an artifact has appeared, it may linger for a while, because of how video is displayed.",
+          "locator": "Раздел Compression artifacts",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "b29aac674f84261fbe5ea392811c8d58a862ee42b1b80d36e735cea9d870dae5",
+        "evidence": "635bbd1fdb619763ae1100a7ec7800855f2c2a2f30589d2efb90f969d9fe840d",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Периодические I-кадры сбрасывают накопленные ошибки и дают произвольный доступ; в цифровом ТВ и DVD интервал обновления обычно равен половине секунды.",
+      "article_span": "Для ремонта картинки и быстрой перемотки вставляют периодические I-кадры: в цифровом телевидении и на DVD интервал обновления обычно равен половине секунды[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The key frames are full frames, which are used to repair any damage or artifact residue that's currently visible.",
+          "locator": "Раздел Compression artifacts",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        },
+        {
+          "source_id": 4,
+          "quote": "create a random access point",
+          "locator": "Раздел Intra-coded (I) frames/slices (key frames)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        },
+        {
+          "source_id": 4,
+          "quote": "Intra refresh periods of a half-second are common on such applications as digital television broadcast and DVD storage.",
+          "locator": "Раздел Intra-coded (I) frames/slices (key frames)",
+          "snapshot": "sources/source-07.html",
+          "sha256": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "0851c3ac6a8e75df20110e14c02df169e5e472bd8f71b3b43fa200c95e868e87",
+        "evidence": "42f676a7f6742d23a02fec801a2c1946ef50a8d0ce6ca22eed2ea8edfdc5799a",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba",
+          "4": "0cb43221331da1d81e86dbc542f53a28ae34c1789004701dd43eb9cc0f790363"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "H.261 появился в 1990 году (технически в 1988) под скорость 64 кбит/с, а первая версия H.264/AVC была завершена в 2003 году.",
+      "article_span": "Ранний кодек H.261 появился в 1990 году (технически в 1988) под скорость 64 кбит/с, а первая версия H.264/AVC вышла в 2003 году[2].",
+      "kind": "date",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The video codec H.261 was born in 1990 (technically 1988), and it was designed to work with data rates of 64 kbit/s .",
+          "locator": "Раздел History",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "In 2003 the first version of H.264/AVC was completed.",
+          "locator": "Раздел History",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "261",
+          "unit": "стандарт",
+          "meaning": "номер H.261"
+        },
+        {
+          "value": "1990",
+          "unit": "год",
+          "meaning": "год выхода H.261"
+        },
+        {
+          "value": "1988",
+          "unit": "год",
+          "meaning": "техническое рождение H.261"
+        },
+        {
+          "value": "64",
+          "unit": "кбит/с",
+          "meaning": "целевой битрейт H.261"
+        },
+        {
+          "value": "264",
+          "unit": "стандарт",
+          "meaning": "номер H.264/AVC"
+        },
+        {
+          "value": "2003",
+          "unit": "год",
+          "meaning": "год завершения первой версии H.264/AVC"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "6379b9d4bad940dc0d71525071d15266e367dfb151370a931118f66bd26e8fd2",
+        "evidence": "247500abf172d15dbc3dbef911001422485514face49e4e79ac97e6a481a4bdc",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "HEVC (H.265) был утверждён ITU-T в апреле 2013 года и заменил фиксированные макроблоки 16x16 из H.264 на CTU размером до 64x64 с разбиением до 4x4.",
+      "article_span": "Стандарт HEVC (H.265), утверждённый ITU-T в апреле 2013 года, сменил фиксированные макроблоки 16x16 из H.264 на иерархические блоки CTU до 64x64 с разбиением до 4x4[5].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "ITU-T Recommendation H.265 [ HEVC ] and ISO/IEC International Standard 23008-2 [ ISO23008-2 ], was ratified by the ITU-T in April 2013",
+          "locator": "Раздел 1. Introduction",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        },
+        {
+          "source_id": 5,
+          "quote": "Unlike H.264, where the basic coding block is a macroblock of fixed- size 16x16, HEVC defines a Coding Tree Unit (CTU) of a maximum size of 64x64. Each CTU can be divided into smaller units in a hierarchical quad-tree manner and can represent smaller blocks down to size 4x4.",
+          "locator": "Раздел 1.1.1, Quad-tree block and transform structure",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "265",
+          "unit": "стандарт",
+          "meaning": "номер H.265"
+        },
+        {
+          "value": "2013",
+          "unit": "год",
+          "meaning": "год ратификации ITU-T"
+        },
+        {
+          "value": "16",
+          "unit": "px",
+          "meaning": "сторона макроблока H.264"
+        },
+        {
+          "value": "264",
+          "unit": "стандарт",
+          "meaning": "номер H.264"
+        },
+        {
+          "value": "64",
+          "unit": "px",
+          "meaning": "максимальная сторона CTU"
+        },
+        {
+          "value": "4",
+          "unit": "px",
+          "meaning": "минимальная сторона блока"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "387ca44f758dc2828ab00aba32fca75d1bc5e886b85baa881736119d350a6c9e",
+        "evidence": "eff5079267774642abb59e4768216504fe28506138f64f57f00ff090c4991e9a",
+        "sources": {
+          "5": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "В HEVC число угловых направлений внутрикадрового предсказания увеличено с 8 в H.264 до 33, для блоков 4x4 используется DST, а фильтр SAO работает как подавитель звона.",
+      "article_span": "В HEVC число угловых направлений внутрикадрового предсказания выросло с 8 в H.264 до 33, для внутрикадровых блоков 4x4 добавили синусное преобразование DST, а фильтр SAO обычно сглаживает звон у резких границ[5].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Compared to 8 intra prediction modes in H.264, HEVC supports angular intra prediction with 33 directions.",
+          "locator": "Раздел 1.1.1, Intra prediction and intra-coding",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        },
+        {
+          "source_id": 5,
+          "quote": "Discrete Sine Transform (DST) is utilized instead of traditional Discrete Cosine Transform (DCT) for 4x4 intra-transform blocks.",
+          "locator": "Раздел 1.1.1, Intra prediction and intra-coding",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        },
+        {
+          "source_id": 5,
+          "quote": "usually acts as a de-ringing filter.",
+          "locator": "Раздел 1.1.1, In-loop filtering",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "режимы",
+          "meaning": "число направлений в H.264"
+        },
+        {
+          "value": "264",
+          "unit": "стандарт",
+          "meaning": "номер H.264"
+        },
+        {
+          "value": "33",
+          "unit": "направления",
+          "meaning": "угловые режимы HEVC"
+        },
+        {
+          "value": "4",
+          "unit": "px",
+          "meaning": "размер блока 4x4 для DST"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "6307ea0b08fe0e00bb0f7917715fc8c260b662ddd89cda26c7f83aea90af8a6d",
+        "evidence": "90da8e9d189590d38a5c708a8b4628154fd50ae4c2680972ae4e541e1a5a2d9f",
+        "sources": {
+          "5": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "DCT переводит блок пикселей в блок частотных коэффициентов и концентрирует большую часть энергии в низких частотах.",
+      "article_span": "дискретное косинусное преобразование DCT, которое переводит пиксели в матрицу частотных коэффициентов и собирает основную энергию в низких частотах[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "converts blocks of pixels into same-sized blocks of frequency coefficients .",
+          "locator": "Раздел 3rd step - transform",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "most of the energy will be concentrated in the lower frequencies",
+          "locator": "Раздел 3rd step - transform",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "ebf71c8476ab99fac52acae2a07e46d3a4d74831eb2a8b8fbaaacfa421042484",
+        "evidence": "d395de0425bfbcc14354a829735b9909d1b9f1f1fa838d350f1e6420fc1a079b",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "В примере из руководства leandromoreira после удаления 67.1875% коэффициентов (преимущественно в правом нижнем углу) картинка остаётся узнаваемой.",
+      "article_span": "В учебном примере инженера Леандро Морейры для квадратного блока выбросили 67.1875% коэффициентов (примерно две трети) в правом нижнем углу, но изображение осталось узнаваемым[2].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Next, we discard part (67%) of the coefficients, mostly the bottom right part of it.",
+          "locator": "Раздел 3rd step - transform",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "throw away 67.1875% and we still were able to get at least something similar to the original.",
+          "locator": "Раздел 3rd step - transform",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "67.1875",
+          "unit": "%",
+          "meaning": "доля отброшенных коэффициентов DCT"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "1d0cadf82830de55b99c4c8b03811da8d9cbde03350eaa3f8867331bb0637e11",
+        "evidence": "1bedf0844d8ce10941694bd4d801b47530a8e132cf98a878dcb92f8d341ceaa4",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Квантование сильнее режет нижний правый угол (высокие частоты) и служит главным шагом осознанной потери информации.",
+      "article_span": "Следом идёт квантование: матрица делит и округляет коэффициенты, срезая высокие частоты сильнее низких, и именно здесь происходит главная потеря информации[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "This step is where we chose to lose information",
+          "locator": "Раздел 4th step - quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        },
+        {
+          "source_id": 2,
+          "quote": "quantizing most the bottom right and less the upper left",
+          "locator": "Раздел 4th step - quantization",
+          "snapshot": "sources/source-05.html",
+          "sha256": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "4c10325ffb83d8a85f853364567a9300591f3a22736a4afb7387b73402906a3c",
+        "evidence": "371c4a872c7d67f1ef511e4f067fb381fb122ef4268d453ef14694696deca602",
+        "sources": {
+          "2": "40947e436990a17575d7cc9f90f14eed1a3212ebb71c692826b829dae227036c"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Грубое квантование даёт полосатость градиентов (контуринг), цветную бахрому звона и мерцающий москитный шум вокруг резких краёв.",
+      "article_span": "При грубом шаге квантования плавные градиенты распадаются на полосы, а вокруг контрастных объектов появляются цветные ореолы звона и мерцающий «москитный» шум[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This occurs when the video is encoded with too coarse a quantization configuration. As a result, the video's contents show a \"layered\" look, where instead of smooth gradients and transitions, the transitions from color to color are abrupt, causing strips of color to appear.",
+          "locator": "Раздел Contouring",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        },
+        {
+          "source_id": 1,
+          "quote": "an effect where areas outside an object are contaminated with colored pixels generated by the compression algorithm.",
+          "locator": "Раздел Ringing",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        },
+        {
+          "source_id": 1,
+          "quote": "Mosquito noise is a temporal artifact which presents as noise or edge busyness that appears as a flickering haziness or shimmering that roughly follows outside the edges of objects with hard edges",
+          "locator": "Раздел Mosquito noise",
+          "snapshot": "sources/source-04.html",
+          "sha256": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "8416101f42672cee50bb857add7959b67ccc160aa41da4f89bd27abccc7fac69",
+        "evidence": "87ba93deee2db92e66647720ebfff74a1d766fc53f9f8f58ec55257568a9a93d",
+        "sources": {
+          "1": "cc8d4690f4cd029746c7ab10b5bcf2f10a8bf982d5d9201b04be69d22ec9f4ba"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "В HEVC используется единственный энтропийный движок на базе CABAC.",
+      "article_span": "В HEVC для этого служит единый движок контекстно-адаптивного двоичного арифметического кодирования CABAC[5].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "HEVC uses a single entropy-coding engine, which is based on Context Adaptive Binary Arithmetic Coding (CABAC)",
+          "locator": "Раздел 1.1.1, Entropy coding",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "310acedefdd83310cf9500569aa3ba41fea61fec4769bfc607e80f68cee9b4a1",
+        "evidence": "470bad1728050ee033e79ba0a2406410f286b500af52f7825c1b679956d7f4e7",
+        "sources": {
+          "5": "a9c2ef6a1938b3d5c25f6f3b4925c22b1dd0141a6e7a8fcf8226fb19db67602e"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Ярек Дуда (2013) предложил ANS: одно натуральное число в качестве состояния, таблица в несколько КБ для 256 символов и примерно на 50% более быстрое декодирование, чем у кода Хаффмана (приближающего вероятности степенями 2), при сжатии на уровне арифметического кода.",
+      "article_span": "В 2013 году Ярек Дуда описал асимметричные системы счисления ANS, которые обходят старый компромисс: код Хаффмана работает быстро, но приближает вероятности степенями 2, тогда как арифметическое кодирование подбирается к энтропии Шеннона ценой больших вычислений[6]. ANS хранит состояние в одном натуральном числе взамен пары границ интервала, умещает таблицу для алфавита из 256 символов в несколько килобайт и декодируется примерно на 50% быстрее кода Хаффмана при сжатии уровня арифметического кода[6].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Authors: Jarek Duda",
+          "locator": "Заголовок arXiv:1311.2540",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        },
+        {
+          "source_id": 6,
+          "quote": "[Submitted on 11 Nov 2013",
+          "locator": "Дата подачи arXiv:1311.2540",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        },
+        {
+          "source_id": 6,
+          "quote": "The former is much faster, but approximates probabilities with powers of 2, usually leading to relatively low compression rates. The latter uses nearly exact probabilities - easily approaching theoretical compression rate limit (Shannon entropy), but at cost of much larger computational cost.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        },
+        {
+          "source_id": 6,
+          "quote": "using single natural number as the state, instead of two to represent a range.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        },
+        {
+          "source_id": 6,
+          "quote": "The memory cost of such table for 256 size alphabet is a few kilobytes.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        },
+        {
+          "source_id": 6,
+          "quote": "the recent implementation [1] provides about $50\\%$ faster decoding than HC for 256 size alphabet, with compression rate similar to provided by AC.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2013",
+          "unit": "год",
+          "meaning": "год публикации arXiv:1311.2540"
+        },
+        {
+          "value": "2",
+          "unit": "основание",
+          "meaning": "степени двойки в коде Хаффмана"
+        },
+        {
+          "value": "256",
+          "unit": "символов",
+          "meaning": "размер алфавита"
+        },
+        {
+          "value": "50",
+          "unit": "%",
+          "meaning": "ускорение декодирования относительно Хаффмана"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "0daddae84b6ab3eede3db6260e50af1b49e324ad8d8e6d0a57ebc1d67e357374",
+        "evidence": "b1bbb61639fcaf41a90849c4722f7d77110232d630626fea9dda155e50acb4f2",
+        "sources": {
+          "6": "4e6335d06e6318d24c14bbdcebf45a8f35688570dff9d40450ec94a6b7407d16"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "Alliance for Open Media создан в 2015 году, AV1 выпущен в 2018 году; он поддерживает блоки 128x128..4x4, 16 двумерных ядер преобразования, 15 матриц весов квантования и 3 внутрипетлевых фильтра.",
+      "article_span": "Открытый кодек AV1, созданный консорциумом Alliance for Open Media (основан в 2015 году) и выпущенный в 2018 году, развивает весь этот конвейер[7]. В нём блоки кодирования достигают 128x128 с разбиением до 4x4, четыре варианта частотного преобразования складываются в 16 двумерных комбинаций, доступны 15 матриц квантования и 3 фильтра сглаживания швов и шума[7].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "was formed in 2015 as a consortium for the development of open, royalty-free technology for multimedia delivery. Its first video compression format AV1, released in 2018",
+          "locator": "Section I. Introduction",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "AV1 supports a maximum coding block size of 128 × 128 128\\times 128 luma samples.",
+          "locator": "Section V-A. Coding Block Partitioning",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "the minimum coding block size is extended to 4 × 4 4\\times 4 luma samples.",
+          "locator": "Section V-A. Coding Block Partitioning",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "The 2-D separable transform kernels are extended to combinations of four 1-D kernels: DCT, ADST, flipped ADST (FLIPADST), and identity transform (IDTX), resulting in a total of 16 2-D transform kernels.",
+          "locator": "Section V-E2. Transform Kernels",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "AV1 also supports 15 sets of pre-defined quantization weighting matrices",
+          "locator": "Section V-F1. Quantization Step Size",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "AV1 allows 3 optional in-loop filter stages: a deblocking filter, a constrained directional enhancement filter (CDEF), and a loop restoration filter",
+          "locator": "Section VII. Post-Processing Filters",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "версия",
+          "meaning": "индекс кодека AV1"
+        },
+        {
+          "value": "2015",
+          "unit": "год",
+          "meaning": "год создания Alliance for Open Media"
+        },
+        {
+          "value": "2018",
+          "unit": "год",
+          "meaning": "год выпуска AV1"
+        },
+        {
+          "value": "128",
+          "unit": "px",
+          "meaning": "максимальная сторона блока кодирования"
+        },
+        {
+          "value": "4",
+          "unit": "px",
+          "meaning": "минимальная сторона блока кодирования"
+        },
+        {
+          "value": "16",
+          "unit": "ядер",
+          "meaning": "число двумерных преобразований"
+        },
+        {
+          "value": "15",
+          "unit": "наборов",
+          "meaning": "матрицы весов квантования"
+        },
+        {
+          "value": "3",
+          "unit": "фильтра",
+          "meaning": "число внутрипетлевых фильтров"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "42b1456b8b4d95272f551791de198d819d80d6647800c5e3ded9ec8bcbdf68b6",
+        "evidence": "daf173aaf597e040418ac8713c8349ae79f9cd79196580a15cfca29b9f79e557",
+        "sources": {
+          "7": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "В тестах libaom против libvpx VP9 (первые 150 кадров, 480p-1080p) AV1 снижает битрейт на 33.0% и 34.2% по PSNR (34.8% и 36.4% по SSIM) ценой 34.6-39.6x сложности кодирования и 2.9-3.1x декодирования.",
+      "article_span": "В тестах авторов стандарта на первых 150 кадрах клипов от 480p до 1080p при максимальном сжатии AV1 снижает битрейт относительно VP9 на 33.0% (среднее разрешение) и 34.2% (высокое) по числовой ошибке картинки (PSNR) и на 34.8% и 36.4% по структурному сходству (SSIM), однако требует в 34.6-39.6 раза больше инструкций на кодирование и в 2.9-3.1 раза больше на декодирование[7].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "The test sets included video resolutions ranging from 480p to 1080p. All the clips were coded using their first 150 frames.",
+          "locator": "Section IX. Performance Evaluation",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "The average AV1 encoding complexity is roughly 34.6 – 39.6 times of the VP9 encoding complexity, both at their high compression performance.",
+          "locator": "Section IX. Performance Evaluation",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "OVERALL -33.0 -34.8 34.6 2.9",
+          "locator": "Table III (mid resolution)",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "OVERALL -34.2 -36.4 39.6 3.1",
+          "locator": "Table IV (high resolution)",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "150",
+          "unit": "кадров",
+          "meaning": "длина тестовых фрагментов"
+        },
+        {
+          "value": "480",
+          "unit": "p",
+          "meaning": "нижняя граница разрешений"
+        },
+        {
+          "value": "1080",
+          "unit": "p",
+          "meaning": "верхняя граница разрешений"
+        },
+        {
+          "value": "1",
+          "unit": "версия",
+          "meaning": "индекс AV1"
+        },
+        {
+          "value": "9",
+          "unit": "версия",
+          "meaning": "индекс VP9"
+        },
+        {
+          "value": "33.0",
+          "unit": "%",
+          "meaning": "снижение BD-rate PSNR, Table III"
+        },
+        {
+          "value": "34.2",
+          "unit": "%",
+          "meaning": "снижение BD-rate PSNR, Table IV"
+        },
+        {
+          "value": "34.8",
+          "unit": "%",
+          "meaning": "снижение BD-rate SSIM, Table III"
+        },
+        {
+          "value": "36.4",
+          "unit": "%",
+          "meaning": "снижение BD-rate SSIM, Table IV"
+        },
+        {
+          "value": "34.6",
+          "unit": "раз",
+          "meaning": "отношение инструкций кодирования, Table III"
+        },
+        {
+          "value": "39.6",
+          "unit": "раз",
+          "meaning": "отношение инструкций кодирования, Table IV"
+        },
+        {
+          "value": "2.9",
+          "unit": "раз",
+          "meaning": "отношение инструкций декодирования, Table III"
+        },
+        {
+          "value": "3.1",
+          "unit": "раз",
+          "meaning": "отношение инструкций декодирования, Table IV"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "6b8204e2fef5151926d5631c2ce18f647faaec5b599b59516fe0fa80453b4dc1",
+        "evidence": "30beae23a5da7335865211be73a01d35c3d39a00798246c46ce9d862425dcbc9",
+        "sources": {
+          "7": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "Внепетлевой синтез зерна плёнки в AV1 позволяет удалить реальный шум до сжатия, передать параметры авторегрессионной модели в заголовке кадра и перед показом собрать шаблон 64x64, из которого берутся фрагменты 32x32 с учётом яркости.",
+      "article_span": "Самый неожиданный приём AV1 вынесен за пределы цикла предсказания[7]. Случайное плёночное зерно плохо сжимается обычными инструментами, рассчитанными на закономерности сигнала[7]. Поэтому кодек позволяет удалить настоящее зерно ещё до сжатия и записать в заголовок кадра параметры авторегрессионной модели[7]. Перед выводом на экран декодер собирает шаблон 64x64 пикселя, случайно берёт из него фрагменты 32x32 и добавляет свежий синтетический шум с учётом яркости каждого пикселя[7].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Unlike the in-loop filter stages, the results of the film grain synthesis stage do not influence the prediction for subsequent frames. It is hence referred to as out-of-loop filter.",
+          "locator": "Section VII. Post-Processing Filters",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "Due to its random nature, the film grain is very difficult to compress using conventional coding tools that exploit signal correlations. AV1 provides a film grain synthesis option that builds a synthetic grain and adds it to the decoded picture prior to its display. This allows one to remove the film grain from the source video signal prior to compression.",
+          "locator": "Section VII-E. Film Grain Synthesis",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "AV1 adopts an auto-regressive (AR) model to build the grain signal",
+          "locator": "Section VII-E. Film Grain Synthesis",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "The film grain synthesis model parameters are decided on a frame by frame basis and are signaled in the frame header.",
+          "locator": "Section VII-E. Film Grain Synthesis",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "The AR process is used to generate a template of grain samples corresponding to a 64 × 64 64\\times 64 pixel block. Patches whose dimensions correspond to a 32 × 32 32\\times 32 pixel block are drawn at pseudo random positions within this template and are applied to the reconstructed video signal.",
+          "locator": "Section VII-E. Film Grain Synthesis",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        },
+        {
+          "source_id": 7,
+          "quote": "scales the grain sample according to the collocated pixel intensity.",
+          "locator": "Section VII-E. Film Grain Synthesis",
+          "snapshot": "sources/source-01.html",
+          "sha256": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "версия",
+          "meaning": "индекс AV1"
+        },
+        {
+          "value": "64",
+          "unit": "px",
+          "meaning": "сторона шаблона зерна"
+        },
+        {
+          "value": "32",
+          "unit": "px",
+          "meaning": "сторона нарезаемых фрагментов"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-27T14:08:35Z",
+      "hashes": {
+        "article": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146",
+        "claim": "4a9cb2cf4896e714c1264c6e0a7ef18c20484e3e1a02d173a850d8e83f89adaa",
+        "evidence": "c4fb23eafa04ecb407545aacfa4ca50fd1e88aef57e36361875e327e271e5da1",
+        "sources": {
+          "7": "eece113f381fd64020e90a56069c59aaef3fc1e16360386ddb860e10cf180644"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 6.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T14:41:47Z",
+      "revision": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "revision": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-27T14:25:34Z",
+      "revision": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "265ba719531a1f1b64470bc75444215f64880c7d09e70388386aa9296175d146"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "meta": {
+    "question": "Как видеокодеки выбрасывают почти все данные кадров и всё равно оставляют картинку чёткой?",
+    "answer": "Видеокодеки системно вырезают детали, которые зрение почти не замечает, и хранят инструкцию по сборке похожего кадра: сначала прореживают цветность в схеме 4:2:0, затем заменяют похожие кадры ссылками и векторами движения, отбрасывают высокие частоты через DCT и квантование, пакуют остаток энтропийным кодом, а в AV1 могут даже удалить реальное зерно плёнки и сгенерировать новое при показе.",
+    "form": "разбор механизма",
+    "opening": "арифметический расчёт битрейта несжатого видео 1080p и 720p против сжатого потока",
+    "ending": "неожиданный технический поворот: синтез плёночного зерна в AV1 за пределами цикла декодирования"
+  }
+}
