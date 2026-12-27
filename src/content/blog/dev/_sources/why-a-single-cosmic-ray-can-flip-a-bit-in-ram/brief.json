@@ -1,0 +1,1617 @@
+{
+  "article": "src/content/blog/dev/why-a-single-cosmic-ray-can-flip-a-bit-in-ram.md",
+  "revision": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+  "audience": "Разработчики и любопытные читатели, которым интересно, как физика частиц вторгается в работу памяти и серверов",
+  "question": "Могла ли частица из космоса добавить кандидату в Бельгии 4 096 лишних голосов?",
+  "answer": "Космическая частица способна перевернуть бит в памяти, и на федеральных выборах 2003 года в Схарбеке такую версию назвали самой вероятной после исключения прочих причин, но окончательно её не подтвердили; в реальных дата-центрах большинство ошибок рождают физические дефекты чипов, износ и электрические помехи между соседними строками.",
+  "form": "postmortem",
+  "opening": "Начало с конца",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Симптом и честный ответ: скачок на 4 096 голосов в Схарбеке и границы версии",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "target_words": 155,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Физика мягкого сбоя, сравнение с ведром заряда и исторический расчёт 1979 года",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "target_words": 195,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Кейс Sun UltraSPARC II: реальные падения серверов и роль среды",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "target_words": 135,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Крупные полевые замеры и альтернативные причины без космоса (Rowhammer, SDC)",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ],
+      "target_words": 385,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Защита от тихой подмены (Хэмминг, chipkill, NASA TMR) и прямой вывод",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24"
+      ],
+      "target_words": 150,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Ian Johnston, The Independent (2017): Subatomic particles from space can alter elections",
+      "url": "https://www.independent.co.uk/news/science/subatomic-particles-cosmic-rays-computers-change-elections-planes-autopilot-a7584616.html",
+      "locator": "Full article",
+      "snapshot": "sources/source-01.html",
+      "sha256": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "1ef47b2b421c08ea5f16775c06b03eb742d36185ed99b1b42c94498aa314d7cf",
+      "downloaded_at": "2026-12-26T23:24:09+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Becky Ferreira, Vice Motherboard (2017): Space weather, cosmic rays, and the 2003 Schaerbeek election",
+      "url": "https://www.vice.com/en/article/space-weather-cosmic-rays-voting-aaas/",
+      "locator": "Full article and editorial correction",
+      "snapshot": "sources/source-12.html",
+      "sha256": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda",
+      "text_snapshot": "sources/source-12.html.txt",
+      "text_sha256": "4b1fbcf83dac3ee87c8cfcb55d1e63ce769d5acf9d5999d512d37a96747fcc7c",
+      "downloaded_at": "2026-12-26T23:33:07+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Vanderbilt University News (2017): Alien particles from outer space are wreaking low-grade havoc",
+      "url": "https://news.vanderbilt.edu/2017/02/17/alien-particles-from-outer-space-are-wreaking-low-grade-havoc-on-personal-electronic-devices/",
+      "locator": "Full article",
+      "snapshot": "sources/source-02.html",
+      "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "ae0357b4881ada7f4df8bd928396db85e88bf1efcbc33c2f9b85bd1afb1fcff8",
+      "downloaded_at": "2026-12-26T23:24:10+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 4,
+      "title": "J. F. Ziegler, W. A. Lanford (1979), Effect of Cosmic Rays on Computer Memories, Science, PMID 17820742",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=17820742&rettype=abstract&retmode=text",
+      "locator": "PubMed abstract",
+      "snapshot": "sources/source-04.txt",
+      "sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3",
+      "text_snapshot": "sources/source-04.txt.txt",
+      "text_sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3",
+      "downloaded_at": "2026-12-26T23:24:11+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 5,
+      "title": "The Register (2001): Sun suffers UltraSPARC II cache crash headache",
+      "url": "https://www.theregister.com/on-prem/2001/03/07/sun-suffers-ultrasparc-ii-cache-crash-headache/785266",
+      "locator": "Full article",
+      "snapshot": "sources/source-03.html",
+      "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "794e81ae41c7e8541132df66303eb8ba92242f37d0821756d1886c065b57b156",
+      "downloaded_at": "2026-12-26T23:24:10+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 6,
+      "title": "B. Schroeder, E. Pinheiro, W.-D. Weber (2009), DRAM Errors in the Wild, SIGMETRICS 09",
+      "url": "https://www.cs.toronto.edu/~bianca/papers/sigmetrics09.pdf",
+      "locator": "Abstract and Conclusion 1",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "77bd1681d1421e074428e6a578e3968d0b968b80387cfc172e0b03d09f1a61bb",
+      "downloaded_at": "2026-12-26T23:24:11+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 7,
+      "title": "A. A. Hwang, I. A. Stefanovici, B. Schroeder (2012), Cosmic Rays Don't Strike Twice, ASPLOS 12",
+      "url": "https://www.cs.toronto.edu/~bianca/papers/ASPLOS2012.pdf",
+      "locator": "Title, Abstract, Section 2.1, Section 3.2",
+      "snapshot": "sources/source-06.pdf",
+      "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0",
+      "text_snapshot": "sources/source-06.pdf.txt",
+      "text_sha256": "7f6327eda7f36eb1dad34423a9051f1321a3da1d9a6c7dd8ef4a1141c010310e",
+      "downloaded_at": "2026-12-26T23:24:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 8,
+      "title": "I. Boixaderas et al. (2024), DRAM Errors and Cosmic Rays: Space Invaders or Science Fiction?, arXiv:2407.16487",
+      "url": "https://arxiv.org/pdf/2407.16487",
+      "locator": "Abstract, Section I, Section III.A",
+      "snapshot": "sources/source-07.pdf",
+      "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5",
+      "text_snapshot": "sources/source-07.pdf.txt",
+      "text_sha256": "36c7a1cea552bc26328209e0a5368b755bf31caaf1f3cb30be559fd2a64edb06",
+      "downloaded_at": "2026-12-26T23:24:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 9,
+      "title": "Y. Kim et al. (2014), Flipping Bits in Memory Without Accessing Them, ISCA 14",
+      "url": "https://safari.ethz.ch/architecture/fall2020/lib/exe/fetch.php?media=kim-isca14.pdf",
+      "locator": "Page 1, Abstract and Introduction",
+      "snapshot": "sources/source-08.pdf",
+      "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2",
+      "text_snapshot": "sources/source-08.pdf.txt",
+      "text_sha256": "cdf35adac84aecba20b628292cd8b3ebae33179904e0da58979a856f60d4dd45",
+      "downloaded_at": "2026-12-26T23:24:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 10,
+      "title": "H. D. Dixit et al. (2021), Silent Data Corruptions at Scale, arXiv:2102.11245",
+      "url": "https://arxiv.org/pdf/2102.11245",
+      "locator": "Page 1, Abstract and Introduction",
+      "snapshot": "sources/source-11.pdf",
+      "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b",
+      "text_snapshot": "sources/source-11.pdf.txt",
+      "text_sha256": "4e76a3059987f9af6183045c09ed14f0cbe5ac2624ece712dbf36385831871f9",
+      "downloaded_at": "2026-12-26T23:24:19+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 11,
+      "title": "R. W. Hamming (1950), Error Detecting and Error Correcting Codes, Bell System Technical Journal 29(2)",
+      "url": "https://archive.org/download/bstj29-2-147/bstj29-2-147_djvu.txt",
+      "locator": "Section 1, pp. 147-148",
+      "snapshot": "sources/source-09.txt",
+      "sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db",
+      "text_snapshot": "sources/source-09.txt.txt",
+      "text_sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db",
+      "downloaded_at": "2026-12-26T23:24:16+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    {
+      "id": 12,
+      "title": "M. D. Berg et al. (2016), Triple Modular Redundant Synchronous Architectures, NASA NTRS 20160013226",
+      "url": "https://ntrs.nasa.gov/api/citations/20160013226/downloads/20160013226.pdf",
+      "locator": "Page 1, Section I",
+      "snapshot": "sources/source-10.pdf",
+      "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820",
+      "text_snapshot": "sources/source-10.pdf.txt",
+      "text_sha256": "7cc1bbe57ae8356206bddd3023b36d86b0d28178c7156b21e0de360284ad83cb",
+      "downloaded_at": "2026-12-26T23:24:18+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На федеральных выборах 2003 года в Схарбеке (Бельгия) кандидат получил 4 096 лишних голосов; аномалию заметили, потому что итоговое число оказалось выше возможного.",
+      "article_span": "Лишние 4 096 голосов всплыли в протоколе федеральных выборов 2003 года в бельгийском Схарбеке лишь потому, что итоговое число оказалось выше, чем кандидат вообще мог набрать[1][2].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2003 in Schaerbeek, Belgium, an SEU was responsible for giving a candidate in an election an extra 4,096 votes.",
+          "locator": "Body",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c"
+        },
+        {
+          "source_id": 1,
+          "quote": "had more votes than it was possible to get and an investigation ensued.",
+          "locator": "Body",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c"
+        },
+        {
+          "source_id": 2,
+          "quote": "federal election held in the city of Schaerbeek, Belgium in 2003, in which one of the candidates ended up with 4,096 extra votes.",
+          "locator": "Body",
+          "snapshot": "sources/source-12.html",
+          "sha256": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "thousands part of 4 096 extra votes"
+        },
+        {
+          "value": "096",
+          "unit": "units part of 4 096 extra votes"
+        },
+        {
+          "value": "2003",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "e88850512d5b5155c0cb4680e2bcddc8979bdaa74b612d5056052d0318d0c685",
+        "evidence": "97ebfca591e4a9e7cdbc84cb1e4a33d59ff769268677e82e78dcc8e48df6d87b",
+        "sources": {
+          "1": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c",
+          "2": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Давид Глод из группы PourEVA назвал «спонтанную случайную инверсию бита» последним объяснением, когда не удаётся найти баг.",
+      "article_span": "Давид Глод из группы PourEVA сказал прямо: так объясняют сбой в последнюю очередь, когда баг не нашли[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Officially the error was ruled a “spontaneous random bit inversion”",
+          "locator": "Body",
+          "snapshot": "sources/source-12.html",
+          "sha256": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        },
+        {
+          "source_id": 2,
+          "quote": "“is the last explanation when you don’t find a bug.”",
+          "locator": "Body",
+          "snapshot": "sources/source-12.html",
+          "sha256": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        },
+        {
+          "source_id": 2,
+          "quote": "An SEU was also not definitely confirmed to have been the reason for the error, though it is the most likely option after process of elimination.",
+          "locator": "Correction",
+          "snapshot": "sources/source-12.html",
+          "sha256": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "b649522b197f19eba92caa4d518a6dc052de5eda11ae722ca80def98d05cf6c1",
+        "evidence": "214de9e59afea56f127e51f176d2a08c8cfc1d1f44f84d3b2b1aa114cc35ea8a",
+        "sources": {
+          "2": "a4d2f1c3898f1f5b2088fc427f448bb15192a1f7c1df955643b37d6db8814cda"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В 2017 году Бхарат Бхува из Университета Вандербильта на встрече AAAS пояснил, что винить субатомную частицу можно лишь после исключения прочих причин.",
+      "article_span": "Электроинженер Бхарат Бхува из Университета Вандербильта в 2017 году на встрече Американской ассоциации содействия науке добавил то же правило: винить частицу можно лишь после того, как исключены прочие версии[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Friday 17 February 2017",
+          "locator": "Byline date",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c"
+        },
+        {
+          "source_id": 1,
+          "quote": "only possible to say it was caused by a subatomic particle if all the other possible explanations have been ruled out.",
+          "locator": "Body",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "0e9b43adcd19617db152bbcd5e7c31efa8232a3fbd078be11c6da1b1ee2bd398",
+        "evidence": "93d540620af7c3c106b9f9378b027086f277436f31b0173f6839ce637def36fb",
+        "sources": {
+          "1": "e65d46ea7c04e2b122baaf78e25effd1e95f99acccfe82a6453e44c9c4bbdf1c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Космические лучи в атмосфере создают каскады вторичных частиц: энергичных нейтронов, мюонов, пионов и альфа-частиц.",
+      "article_span": "В атмосфере они выбивают ливень вторичных частиц: быстрых нейтронов, мюонов, пионов и альфа-частиц[3].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "When cosmic rays traveling at fractions of the speed of light strike the Earth’s atmosphere they create cascades of secondary particles including energetic neutrons, muons, pions and alpha particles.",
+          "locator": "Body",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "dacce8fb8955360a7aa1678317661af08dae1d466b55d632ad7ef8e81a3331ca",
+        "evidence": "52beb105b503d9dbefd8bae9a9b2327593a6a0d0f5f42bf41da11b105384800d",
+        "sources": {
+          "3": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В статье Science 1979 года Циглер и Лэнфорд оценили поток космических нуклонов и мюонов на уровне моря, учли экранирование стенами и потолками и показали быстрый рост ошибок с высотой.",
+      "article_span": "Классический расчёт опубликовали Джеймс Циглер и Уильям Лэнфорд в журнале Science в 1979 году[4]. Они оценили поток космических нуклонов и мюонов на уровне моря, учли, как гасят его стены и потолки, и показали, что с высотой ошибки учащаются[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "1. Science. 1979 Nov 16;206(4420):776-88.",
+          "locator": "Citation",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3"
+        },
+        {
+          "source_id": 4,
+          "quote": "Cosmic-ray nucleons and muons can cause errors in current memories at a level of marginal significance",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3"
+        },
+        {
+          "source_id": 4,
+          "quote": "The effects of shielding (such as building ceilings and walls), altitude, and solar cycle are estimated.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3"
+        },
+        {
+          "source_id": 4,
+          "quote": "Error rates increase rapidly with altitude",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1979",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "75f977b1cd6128592db45af3393ed19f7292f7d72263dc21288c8e465c96e780",
+        "evidence": "8301bbd63bc9cc5f0c7f60a275745cb36796443c0f57b4d1c5ac8229076e6775",
+        "sources": {
+          "4": "8b96ea4975699c4970c95dffa7809b6fb2b08a96d71929a327cd34105f9811b3"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На техпроцессах 28, 20 и 16 нм требуется меньше заряда на бит, хотя трёхмерная архитектура 16 нм устойчивее плоской, а сбои на уровне устройства растут с числом транзисторов; для защиты от быстрых нейтронов нужно больше трёх метров (10 футов) бетона.",
+      "article_span": "На техпроцессах 28, 20 и 16 нанометров на бит нужно всё меньше заряда, хотя новая трёхмерная архитектура стала устойчивее плоской; на уровне устройства сбои всё равно растут с числом транзисторов[3]. Заливать обычный компьютер бетоном бесполезно: быстрые нейтроны задержит лишь стена толще трёх метров[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "28-nanometer, 20-nanometer and 16-nanometer. As transistor sizes have shrunk, they have required less and less electrical charge to represent a logical bit.",
+          "locator": "Body",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        },
+        {
+          "source_id": 3,
+          "quote": "it would take more than 10 feet of concrete to keep a circuit from being zapped by energetic neutrons.",
+          "locator": "Body",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        },
+        {
+          "source_id": 3,
+          "quote": "More significantly, the current generation of 16-nanometer circuits have a 3D architecture that replaced the previous 2D architecture and has proven to be significantly less susceptible to SEUs.",
+          "locator": "Body",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        },
+        {
+          "source_id": 3,
+          "quote": "the increase in the total number of transistors being used in new electronic systems has meant that the SEU failure rate at the device level has continued to rise.",
+          "locator": "Body",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "28",
+          "unit": "nm"
+        },
+        {
+          "value": "20",
+          "unit": "nm"
+        },
+        {
+          "value": "16",
+          "unit": "nm"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "3adabfd92160c0f052490350ba1ea13ae730ae36dd8bf287531368f2e25f6a75",
+        "evidence": "6e7b8dfa8700deb3aa4e6ab82a8bc18a27cf6b3c31db3d95ea106e58ff14d54b",
+        "sources": {
+          "3": "4d0752e585836174f1109d2ce90ffc727170862225aadc0fd56b1cbf484b01bc"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Модули Sun UltraSPARC II (400 МГц, кэш 4 МБ) ловили случайные ошибки чётности, вызывавшие падения и цикличные перезагрузки.",
+      "article_span": "Машины на процессорах UltraSPARC II с частотой 400 мегагерц и внешним кэшем на 4 мегабайта ловили случайные ошибки чётности и перезагружались, порой бесконечно[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "400MHz, 4MB cache UltraSparc II microprocessor modules",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        },
+        {
+          "source_id": 5,
+          "quote": "The fault results in random parity errors which can force a server to shut down.",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "400",
+          "unit": "MHz"
+        },
+        {
+          "value": "4",
+          "unit": "MB"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "ab29e1583fd5d71d9e81dbd8292ecaa8fdc53091bb4cf2e570f6a7cf4fc37dc5",
+        "evidence": "056f90bb0857102243e6679495b2a629927a00c20a29d0abb2884c1146d6a3ae",
+        "sources": {
+          "5": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Gartner сообщил о 60 пострадавших клиентах, особенно на UE10000 (>36 CPU) и UE6500 (>20 CPU).",
+      "article_span": "Аналитики Gartner насчитали 60 пострадавших компаний. Особенно часто сбоили серверы UE10000, где стояло больше 36 процессоров, и UE6500, где их было больше 20[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Gartner reported that 60 clients have experienced problems with the bug",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        },
+        {
+          "source_id": 5,
+          "quote": "UE10000 with more than 36 CPUs and the UE6500 with more than 20 CPUs",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "clients"
+        },
+        {
+          "value": "10000",
+          "unit": "model UE10000"
+        },
+        {
+          "value": "36",
+          "unit": "CPUs"
+        },
+        {
+          "value": "6500",
+          "unit": "model UE6500"
+        },
+        {
+          "value": "20",
+          "unit": "CPUs"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "1ff817464d3bafbc8fdfdaee7763123e8e5baae436afb17c79f1f0348137594c",
+        "evidence": "891e4813c073454653de94a2bf77371126947750f7864a35ba004326c6fb1f85",
+        "sources": {
+          "5": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Руководство Sun за октябрь 2000 года упоминало естественную ионизирующую радиацию среды; UltraSPARC III получил зеркалируемый кэш.",
+      "article_span": "Дефектная SRAM слишком чутко откликалась на температуру, влажность, слот, запущенные задачи, помехи и естественную радиацию вокруг[5]. В процессорах UltraSPARC III компания поставила зеркалируемый кэш, и к этой ошибке они стали нечувствительны[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "temperature, humidity, slot, process running, noise and ionizing radiation that occurs naturally in the environment.",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        },
+        {
+          "source_id": 5,
+          "quote": "The UltraSparc III processor features a mirrored cache and is immune to the problem",
+          "locator": "Body",
+          "snapshot": "sources/source-03.html",
+          "sha256": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "0359c9d353b5dac1185d8ec3797b4f9f114c6192a875a57776291fca48de65f0",
+        "evidence": "c34af0793ee952263fbdbe9a75ec13df99a918d9c71e855c24fbbd2064d6df7d",
+        "sources": {
+          "5": "0e8ea1c75d32065d22bdc7cea029b2c2df01023aeb1b1123c417e29dec602348"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Команда Google (Шрёдер, Пинейру, Вебер) проанализировала логи памяти за 2,5 года и представила работу на SIGMETRICS в 2009 году.",
+      "article_span": "Это проверила команда Google: Бьянка Шрёдер, Эдуарду Пинейру и Вольф-Дитрих Вебер изучили логи памяти за два с половиной года и доложили о выводах на SIGMETRICS в 2009 году[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "a period of 2.5 years.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 6,
+          "quote": "SIGMETRICS/Performance’09, June 15–19, 2009",
+          "locator": "Page 1 footer",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2009",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "2998cb06e09df463b624112cc6f5f6cbb13151b9d9704cadb1c9aae85f4ee9d8",
+        "evidence": "6e7ecf04af3de16cb92e7a06b5bd5f3328eaacec13ac213b1bd11acda097c111",
+        "sources": {
+          "6": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "За год больше 8% DIMM и около трети машин в парке Google фиксировали хотя бы одну исправляемую ошибку; неисправляемых было около 0,22% на DIMM и 1,3% на машину.",
+      "article_span": "За год исправляемую ошибку ловили больше 8% модулей и около трети серверов, а неисправляемую около двух десятых процента планок и чуть выше одного процента машин[6]. Преобладали жёсткие дефекты памяти. При учёте нагрузки температура почти не влияла.",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "About a third of machines and over 8% of DIMMs in",
+          "locator": "Conclusion 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 6,
+          "quote": "1.3% per machine and 0.22% per DIMM.",
+          "locator": "Conclusion 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 6,
+          "quote": "errors are dominated by hard errors, rather than soft errors",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 6,
+          "quote": "when controlling for other factors, such as utilization.",
+          "locator": "Conclusion 5",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "% of DIMMs"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "e01820331807b45785c1cd02e8624dcd248b43abe8793e3aea7f50e0303a2872",
+        "evidence": "aa53aa3ee91e96af66dfe63687c65c6833cd5e9b1060e5a2023c29b609e81cc6",
+        "sources": {
+          "6": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В работе ASPLOS 2012 Хван, Стефановичи и Шрёдер разобрали почти 300 терабайт-лет данных с Blue Gene/L, Blue Gene/P, SciNet и 20 000 машин Google, где уже случались ошибки памяти.",
+      "article_span": "Следующую статью Энди Хван, Иоан Стефановичи и Бьянка Шрёдер назвали прямо: «Космические лучи не бьют дважды»[7]. На конференции ASPLOS в 2012 году они разобрали почти 300 терабайт-лет логов на суперкомпьютерах Blue Gene/L, Blue Gene/P, кластере SciNet и 20 000 машинах Google с ошибками памяти.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Cosmic Rays Don’t Strike Twice:",
+          "locator": "Title",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "ASPLOS’12, March 3–7, 2012",
+          "locator": "Page 1 footer",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "covering nearly 300 terabyte-years of main memory.",
+          "locator": "Section 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "Google 155 20,000",
+          "locator": "Table 1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "random sample of 20,000 machines that have",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "experienced memory errors.",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2012",
+          "unit": "year"
+        },
+        {
+          "value": "300",
+          "unit": "terabyte-years"
+        },
+        {
+          "value": "20",
+          "unit": "thousands part of 20 000 machines"
+        },
+        {
+          "value": "000",
+          "unit": "units part of 20 000 machines"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "ba190af7e404655df92c438d5d7b78c679a0650a567685877843c215f0e1c1a5",
+        "evidence": "8b46692a5a31deeccd054c75c676e19b5bc7662e101f18c9b2e91340b314d931",
+        "sources": {
+          "7": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В разных системах 65-82% сбоящих банков показывали признаки жёстких ошибок, а 10% адресов с ошибками давали больше 90% ошибок.",
+      "article_span": "Между тем от 65 до 82% банков памяти с ошибками регулярно сбоили в одних и тех же местах, а 10% адресов с ошибками давали больше 90% всех ошибок[7].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "jority (65-82%, depending on the system) of all banks experiences",
+          "locator": "Section 3.2",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        },
+        {
+          "source_id": 7,
+          "quote": "10% of all addresses with errors account for more than 90% of all observed errors.",
+          "locator": "Section 3",
+          "snapshot": "sources/source-06.pdf",
+          "sha256": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "65",
+          "unit": "% lower bound of banks"
+        },
+        {
+          "value": "82",
+          "unit": "% upper bound of banks"
+        },
+        {
+          "value": "10",
+          "unit": "% of addresses"
+        },
+        {
+          "value": "90",
+          "unit": "% of observed errors"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "67af5de02acef22a18d4eb494a173098ae07aada988e84976f08441eda8dc0d6",
+        "evidence": "238d5dbc01368f70f614d607cd05688e30e7bdbf2d9612d360e5720b6a93ce93",
+        "sources": {
+          "7": "4006c31a5d15e671d45bff7c50f1965ddee4439b4d7899d4dc4d58d24295fcf0"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Препринт Бойшадераса и коллег 2024 года анализировал MareNostrum 3 в каменной часовне с черепичной крышей на высоте 100 м.",
+      "article_span": "Исаак Бойшадерас с коллегами из местного суперкомпьютерного центра и Европейского космического агентства разобрали в препринте 2024 года кластер MareNostrum 3, стоявший на высоте 100 метров в каменной часовне с черепичной крышей[8].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "arXiv:2407.16487v3 [cs.DC] 1 Nov 2024",
+          "locator": "Header",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "100 meters above the sea level, in a stone-walls chapel with a ce-",
+          "locator": "Section III.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "ramic tiles roof.",
+          "locator": "Section III.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "unit": "year"
+        },
+        {
+          "value": "3",
+          "unit": "MareNostrum 3"
+        },
+        {
+          "value": "100",
+          "unit": "meters"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "f1a401f3501a3d7c8b713a5c2f4e9393f57293c817e5ae81eabbb6765d89b599",
+        "evidence": "71bffd0329006a8b4585a59e5db46df1df2dbb8cd9cb424cfc6c3d032f57e0fd",
+        "sources": {
+          "8": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "С октября 2014 по ноябрь 2016 года более 25 000 DDR3 DIMM MareNostrum 3 накопили 2000 млрд МБ-часов, 4,5 млн исправленных и 71 неисправленную ошибку.",
+      "article_span": "С октября 2014 по ноябрь 2016 года его модули DDR3, числом больше 25 000, накопили два триллиона мегабайт-часов, четыре с половиной миллиона исправленных ошибок и 71 неисправленную[8].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "two years, from October 2014 to November 2016",
+          "locator": "Section III.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "we detected 4.5 million corrected and 71 uncorrected DRAM",
+          "locator": "Section III.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "25,000 DDR3-1600 DIMMs",
+          "locator": "Section III.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "2000 billion MB-hours of server-class DDR3-1600 DIMMs",
+          "locator": "Section I",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "year start"
+        },
+        {
+          "value": "2016",
+          "unit": "year end"
+        },
+        {
+          "value": "3",
+          "unit": "DDR3"
+        },
+        {
+          "value": "25",
+          "unit": "thousands part of 25 000 DIMMs"
+        },
+        {
+          "value": "000",
+          "unit": "units part of 25 000 DIMMs"
+        },
+        {
+          "value": "71",
+          "unit": "uncorrected errors"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "7ec21e6a6343da93cb0872e1e69006dd37189fb77f3b90574c8fde832e74fe4d",
+        "evidence": "82bd2d56c83413ee32ece68e3da806a9eae88f1675fe4c26c7343ab214dc39da",
+        "sources": {
+          "8": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "На прототипе Mont-Blanc без ECC собрали 25 млн ошибок за 135 млн МБ-часов.",
+      "article_span": "Рядом под бетонной крышей работал прототип Mont-Blanc на мобильной памяти без коррекции: 25 миллионов ошибок за 135 миллионов мегабайт-часов[8].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "collected 25 million errors during the 135 million MB-hours",
+          "locator": "Section I",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "deployed in a brick building with",
+          "locator": "Section IV.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "a concrete roof.",
+          "locator": "Section IV.A",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "million errors"
+        },
+        {
+          "value": "135",
+          "unit": "million MB-hours"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "c92b4a8dd1a1d4212b16869785dc3fbdc13af83f3c12a05fcab3f86c96cdf256",
+        "evidence": "f55580485215da182a9043e6c90f8d3775d46b55127eb1515fe16232cd630757",
+        "sources": {
+          "8": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Авторы не обнаружили признаков влияния космических лучей на ошибки DRAM и призвали повторить анализ на большей высоте.",
+      "article_span": "Ни статистика, ни машинное обучение не увидели, чтобы космические лучи влияли на ошибки DRAM, поэтому авторы предложили перепроверить всё на большей высоте[8].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "We detect no indications that cosmic rays have any influence",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "on the DRAM errors.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        },
+        {
+          "source_id": 8,
+          "quote": "especially the ones located on higher altitudes.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.pdf",
+          "sha256": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "857ab24e27a982dba00d91b85302db8119a025acce1677d54edf4d3c3e001330",
+        "evidence": "372f582750553fae02a5f83bdf1474921a5d15de4b752acadec2d0aedee44c7e",
+        "sources": {
+          "8": "cb4549191394f3e7e50d0dac459d22435aa995e67060be8956bc2207e60c3df5"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В 2014 году группа Юнгу Кима (CMU и Intel Labs) показала электрический механизм переворота битов в соседних строках DRAM.",
+      "article_span": "Пока одни исследователи ловили нейтроны, группа Юнгу Кима из Университета Карнеги-Меллона и Intel Labs показала в 2014 году, как перевернуть бит чистым электричеством[9].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "978-1-4799-4394-4/14/$31.00 c 2014 IEEE",
+          "locator": "Page 1 footer",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        },
+        {
+          "source_id": 9,
+          "quote": "Carnegie Mellon University",
+          "locator": "Page 1 header",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "13c50bafba94496ae6377272fd7eed4496e98f0129defad9d37ed4a8a0d0aa35",
+        "evidence": "3a0174b80c9cc6ae26e0602587ba2d2a48933a9e492caae3d854d4d42390c964",
+        "sources": {
+          "9": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В исследовании Rowhammer уязвимы оказались 110 из 129 модулей (836 из 972 чипов), включая все проверенные модули 2012 и 2013 годов.",
+      "article_span": "Из 129 модулей памяти сбоили 110 планок, или 836 чипов из 972, включая все проверенные модули 2012 и 2013 годов[9].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "Among 129 DRAM modules we analyzed",
+          "locator": "Section 1",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        },
+        {
+          "source_id": 9,
+          "quote": "(comprising 972 DRAM chips), we discovered disturbance",
+          "locator": "Section 1",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        },
+        {
+          "source_id": 9,
+          "quote": "errors in 110 modules (836 chips).",
+          "locator": "Section 1",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        },
+        {
+          "source_id": 9,
+          "quote": "manufactured in the past two years (2012 and 2013) were vul-",
+          "locator": "Section 1",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "129",
+          "unit": "DRAM modules"
+        },
+        {
+          "value": "110",
+          "unit": "vulnerable modules"
+        },
+        {
+          "value": "836",
+          "unit": "vulnerable chips"
+        },
+        {
+          "value": "972",
+          "unit": "total chips"
+        },
+        {
+          "value": "2012",
+          "unit": "year"
+        },
+        {
+          "value": "2013",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "550d73ccbbbbbc205c4b920d78cab4685680317582ec4eb49dc203beb6629a48",
+        "evidence": "0d093c7062fe0d2597b8ddef4c3c03e5ca6c0d72d60802c83981a6f3a418b566",
+        "sources": {
+          "9": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В наиболее чувствительных образцах достаточно около 139 тысяч обращений к строке, чтобы перевернуть соседний бит.",
+      "article_span": "Чтобы перевернуть соседний бит, худшим образцам хватало примерно 139 тысяч обращений к одной строке[9].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        9
+      ],
+      "evidence": [
+        {
+          "source_id": 9,
+          "quote": "that it takes as few as 139K reads to a DRAM address",
+          "locator": "Section 1",
+          "snapshot": "sources/source-08.pdf",
+          "sha256": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "139",
+          "unit": "thousands of reads"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "48a65b118eb03cce037e7d3da39c8c0b512ff13b3f21f34cd467775d5c52b080",
+        "evidence": "f711d6cc8484dfd740985011a61d7a776c57cdb3ff3cd338b11faab5a1ddc285",
+        "sources": {
+          "9": "663d10735139e967164df09d79f5513268e6821e54319f5fa8426b531c13d0a2"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В препринте 2021 года исследователи Facebook сообщили, что более 18 месяцев отслеживали сотни тысяч серверов и нашли сотни CPU с воспроизводимыми тихими ошибками (пример 2x3=5), связанными с особенностями и дефектами кристаллов.",
+      "article_span": "Семь лет спустя Хариш Диксит с коллегами из Facebook описали в препринте похожую проблему уже в процессорах[10]. Больше 18 месяцев они проверяли сотни тысяч серверов и поймали сотни чипов, которые молча считали неверно, словно дважды три равно пяти, не оставляя записей в логах. Ошибки повторялись и шли от особенностей и дефектов кристаллов.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        10
+      ],
+      "evidence": [
+        {
+          "source_id": 10,
+          "quote": "silent error test scenarios across hundreds of thousands of ma-",
+          "locator": "Abstract",
+          "snapshot": "sources/source-11.pdf",
+          "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        },
+        {
+          "source_id": 10,
+          "quote": "chines in our fleet. This has resulted in hundreds of CPUs detected",
+          "locator": "Abstract",
+          "snapshot": "sources/source-11.pdf",
+          "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        },
+        {
+          "source_id": 10,
+          "quote": "18 months.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-11.pdf",
+          "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        },
+        {
+          "source_id": 10,
+          "quote": "when you perform 2x3, the CPU may give",
+          "locator": "Section 1",
+          "snapshot": "sources/source-11.pdf",
+          "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        },
+        {
+          "source_id": 10,
+          "quote": "a result of 5 instead of 6 silently under certain microarchitectural",
+          "locator": "Section 1",
+          "snapshot": "sources/source-11.pdf",
+          "sha256": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "months"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "fa75ca1db0801f27be21ef041c989de5a2d520191136687fa49af2cee3852a24",
+        "evidence": "8666826e5eaf14baa3d49d2071234d91b2c867b264726138562d50005dc9715a",
+        "sources": {
+          "10": "8cdaf6dcb39c0311f24564ab2bd9fc1e370969baa0876fbdec7e6459f132f00b"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Две релейные машины Model 5 (8 900 реле) давали 2-3 поломки в сутки; в 1950 году Ричард Хэмминг описал коды с исправлением одной и обнаружением двух ошибок.",
+      "article_span": "На двух релейных машинах Model 5 в 8 900 реле случалось по две-три поломки в день, и ночные расчёты без оператора вставали[11]. В 1950 году Ричард Хэмминг описал проверочные биты чётности: они на лету чинят одну ошибку и замечают две.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        11
+      ],
+      "evidence": [
+        {
+          "source_id": 11,
+          "quote": "April, 1950",
+          "locator": "Header",
+          "snapshot": "sources/source-09.txt",
+          "sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db"
+        },
+        {
+          "source_id": 11,
+          "quote": "Model 5 Relay Computers built by Bell Telephone Laboratories",
+          "locator": "Section 1",
+          "snapshot": "sources/source-09.txt",
+          "sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db"
+        },
+        {
+          "source_id": 11,
+          "quote": "about two or three relay failures per day in the 8900 relays of the two computers",
+          "locator": "Section 1",
+          "snapshot": "sources/source-09.txt",
+          "sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db"
+        },
+        {
+          "source_id": 11,
+          "quote": "single error correcting plus double error detecting codes.",
+          "locator": "Section 2",
+          "snapshot": "sources/source-09.txt",
+          "sha256": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "Model 5"
+        },
+        {
+          "value": "8",
+          "unit": "thousands part of 8 900 relays"
+        },
+        {
+          "value": "900",
+          "unit": "units part of 8 900 relays"
+        },
+        {
+          "value": "1950",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "d50076fd5edd9494e66ce68fbfb14706aa1036fca74edba2a5b298d3d9ccb4c7",
+        "evidence": "63399a1a23e3835083951b22545bb6e35b755cee8e5dbde31f16482ca51facf7",
+        "sources": {
+          "11": "4c9c16e59deaf2a0ae26defc49ee49cbdac3bbcdb9bb6e7ee3ba17e2cf9342db"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "В парке Google коды chipkill снижали долю неисправляемых ошибок в 4-10 раз относительно SECDED.",
+      "article_span": "В парке Google они сокращали число неисправляемых ошибок в 4-10 раз относительно базовой схемы SECDED[6].",
+      "kind": "fact",
+      "risk": "high",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "ror rates by a factor of 4–10 over the less powerful codes.",
+          "locator": "Conclusion 1",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "lower factor"
+        },
+        {
+          "value": "10",
+          "unit": "upper factor"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "7f4d86137dc2a21698e2dab11b98cd24a2d681017c6bb104240b6b55b6e81a1c",
+        "evidence": "158019ff19139d50cb0c0ccbc395b2a4f6525db5c8664e4b1b928f35138b3d84",
+        "sources": {
+          "6": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "NASA применяет тройное модульное резервирование с мажоритарным голосованием; Берг и коллеги (2016) указали на риск гонок при раздельных тактовых деревьях.",
+      "article_span": "В космосе радиация плотнее, поэтому NASA утраивает критические узлы и отбрасывает расходящийся ответ голосованием[12]. Группа Мелани Берг в 2016 году заметила и тут подвох: три отдельных тактовых дерева от общего генератора иногда расходятся по задержкам и ослабляют защиту.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        12
+      ],
+      "evidence": [
+        {
+          "source_id": 12,
+          "quote": "triplicating circuitry into three redundant",
+          "locator": "Section I",
+          "snapshot": "sources/source-10.pdf",
+          "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        },
+        {
+          "source_id": 12,
+          "quote": "performing a majority vote on the redundant",
+          "locator": "Section I",
+          "snapshot": "sources/source-10.pdf",
+          "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        },
+        {
+          "source_id": 12,
+          "quote": "redundant clock trees will strengthen mitigation. However, we",
+          "locator": "Section I",
+          "snapshot": "sources/source-10.pdf",
+          "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        },
+        {
+          "source_id": 12,
+          "quote": "show that this expectation is not always true.",
+          "locator": "Section I",
+          "snapshot": "sources/source-10.pdf",
+          "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        },
+        {
+          "source_id": 12,
+          "quote": "RADECS) Conference Proceedings, October 2016",
+          "locator": "Footer",
+          "snapshot": "sources/source-10.pdf",
+          "sha256": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2016",
+          "unit": "year"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "reviewed_at": "2026-12-26T23:56:04+00:00",
+      "hashes": {
+        "article": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+        "claim": "47f3bc4439076e17177db8fc546e7825511bbf6a435ea88573234f414e905349",
+        "evidence": "f15ea55695149451e3bd87329d369198b7ee6559c3f0c69f578dcd6e42041f48",
+        "sources": {
+          "12": "da0c11ad6d1b570af65d4bfa8ae0f3dac379b3d21fce043d62b29c6fab21b820"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 7.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-27T00:41:55Z",
+      "revision": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "revision": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d",
+      "checked_at": "2026-12-26T23:56:04+00:00"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "независимый проход: агент-проверяющий, не автор",
+      "checked_at": "2026-12-26T23:56:04+00:00",
+      "revision": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "93935b1c3494b11b24d4ea9415dd62f799c7fd5e5805eea392eee77bff61350d"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
