@@ -48,6 +48,9 @@ npm run flow -- advance <slug> ready
 # Finalize draft:false, run the publish gate, astro check, build and link check.
 npm run flow -- publish <slug>
 
+# Finalize multiple ready articles in one shared astro check, build and link check.
+npm run flow -- publish-batch <slug1> <slug2> ...
+
 # Record aggregate post-publication data.
 npm run flow -- feedback <slug> --views 100 --depth-25 80 --depth-50 60 \
   --depth-75 40 --depth-100 20 --notes "..."
@@ -65,7 +68,8 @@ by Git, so CI checks their metadata and hashes without requiring the local files
 CI also runs `check-new` against the pull-request base or previous push: a newly
 added article without a flow, a flow that has not reached `ready`, or a missing
 or invalid editorial cover under `public/covers/<section>/<slug>.{svg,webp}`
-fails the check.
+fails the check. Finally, CI verifies the generated offline books via
+`python3 scripts/test_build_books.py --dist dist`.
 
 Reader packets are local artifacts and are ignored by Git. The manifest, answers,
 report, feedback and flow history stay with the article so the decision can be

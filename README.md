@@ -1,16 +1,16 @@
 # blinov.monster
 
 The personal site and blog of Alexander Blinov: long articles on software
-engineering, language models, science and life, with a feed of short notes
-between them. It is a static Astro build published on GitHub Pages, and it is
-navigated like a project in an editor, with every article a Markdown file in a
-folder.
+engineering, language models, popular science, culture, and life, with a feed
+of short notes between them. It is a static Astro 7 build published to GitHub
+Pages, with every article stored as a Markdown file inside a folder.
 
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Deploy](https://github.com/aa-blinov/my-blog/actions/workflows/deploy.yml/badge.svg)](https://github.com/aa-blinov/my-blog/actions/workflows/deploy.yml)
 
 The site lives at [https://blinov.monster](https://blinov.monster). The
-articles are in Russian, and the documents in this repository are in English.
+articles and interface are in Russian, and the documents in this repository are
+in English.
 
 ---
 
@@ -21,96 +21,99 @@ npm install
 npm run dev
 ```
 
-The dev server comes up on http://localhost:4321. Node 26.13.0 and npm are what the
-deploy workflow uses; `package.json` requires Node 26.13.0 or newer.
+The dev server comes up on http://localhost:4321. Node 26.13.0 or newer is
+required (`engines.node` in `package.json`) and matches the CI and deploy
+workflows.
 
-To build the site the way CI does:
+To run the same site verification that CI runs:
 
 ```bash
+npm run test:flow
+npm run check:flow
 npm run check
 npm run build
+npm run check:links
+python3 scripts/test_build_books.py --dist dist
 ```
 
-`npm run build` writes static HTML into `dist/`, and `npm run preview` serves
-that directory.
+`npm run build` builds the static site into `dist/` and generates the offline
+books into `dist/book/` (cached in `.cache/books/`). Use `npm run build:site`
+for Astro only, `npm run build:books` for books only, and `npm run preview` to
+serve `dist/`.
 
 ## What it does
 
-- **A file tree instead of a menu.** The sidebar is the content tree: sections
-  are folders, articles are `.md` files, and `main.md`, `about-me.md` and
-  `notes.md` are pinned at the top.
-- **Search that transliterates.** A query in Cyrillic is matched against the
-  Latin file names as well, and the transliteration is compared with the start
-  of each word.
-- **Three orders for the tree.** Newest first by default, oldest first, or by
-  name. The order is remembered in the browser. The search box is not: it
-  belongs to the tab.
-- **Series with their own table of contents.** A folder whose articles carry
-  `part` in the frontmatter becomes a series, with a numbered index, a "part N
-  of M" line under the heading and links to the neighbouring parts. Three are
-  live: `dev/agent/` with nine parts, `science/body-and-environment/` with six
-  and `science/mind/antidepressants/` with eight.
-- **Interactive blocks inside the articles.** The antidepressants series
-  carries a radial map of the drugs, a picker that sorts them by the
-  constraints a reader ticks off, and a checklist of questions to take to a
-  doctor. Every claim in them points at a guideline or a drug label.
-- **Reading aids.** An article with six or more second-level headings gets a
-  table of contents, every code block gets a copy button, and a Mermaid block
-  renders as a diagram with a toggle back to the source.
-- **Two feeds.** `/rss.xml` carries the articles, `/notes.xml` the short
-  notes.
-- **Reader controls.** A light and a dark theme, and five font sizes. Both are
-  kept in the browser.
+- **589 published articles and 8 series** across `ai`, `dev`, `life`,
+  `projects`, and `science` (with `70` myth debunks gathered onto
+  `/blog/science/myths/` and body articles grouped on the virtual hub
+  `/blog/science/body/`).
+- **Quiet single-row navigation.** A dot-free `[Б]` monogram links home;
+  desktop shows `Архив`, `Заметки` (when published), `Обо мне`, search (`/`),
+  and the `Aa` popover. Mobile keeps 4 controls in the header and moves
+  archive/notes links inside `Aa`.
+- **Dual warm themes and reader controls.** Light («Тёплая бумага») and dark
+  («Тёплый вечер») themes default to `prefers-color-scheme`, paired with five
+  font sizes, both applied inline before first paint.
+- **Unified editorial covers.** `597` convention-based `960×540` covers
+  (`535` SVG primary, `62` legacy WebP) live in `public/covers/` and are
+  validated by `scripts/pack-cover.py` (`docs/visual-identity.md`).
+- **Full-text Russian search.** `/search/` matches titles, sections, file names
+  (with Cyrillic-to-Latin transliteration), and full text using suffix stripping
+  and an OpenCorpora lemma table built via `az` (`search-lemmas.json`).
+- **Chronological archive.** `/blog/` displays a monthly activity histogram,
+  topic tree, series links, and year/month chronology with cover thumbnails.
+- **Series and courses.** A folder whose files carry `part` becomes a series
+  with chapter ordering and previous/next links. `seriesKind: course` collapses
+  `ai/llm-for-business/` into one entry in feeds and adds browser quizzes.
+- **Interactive blocks inside articles.** The antidepressants series ships a
+  radial map, constraint picker, doctor-question checklist, monitoring
+  timeline, and combinations table; the joint hypermobility series starts with
+  a 5PQ screen. Every statement links to a primary source.
+- **Offline books (`/book/`).** Pre-built full-blog editions in `PDF` (with
+  editorial cover, clickable nested TOC, section mini-TOCs, bookmarks, and
+  colophon), `Markdown`, `EPUB 3`, and `FB2.zip`.
+- **Plain-text, agent, and feed layers.** `/txt` and `/blog/<path>.txt` expose
+  plain-text versions, `/llms.txt` lists them, `/rss.xml` and `/notes.xml`
+  provide feeds, `/og/*.png` generates per-article preview cards, and
+  `public/sw.js` adds offline PWA reading.
+- **Reading aids.** Reading-progress bar, collapsible TOC on long reads, copy
+  buttons on code blocks, Mermaid diagrams with a «Код» toggle, interactive
+  `[N]` source-chip tooltips, inline data charts (`src/utils/chart.ts`), and
+  `/random/` with a skippable `[Б]` logo transition.
 
 ## How it works
 
 ```
-src/content/**.md -> collections -> pages -> dist/ -> GitHub Pages
+src/content/**.md -> collections -> catch-all & static routes -> dist/
+                                 -> build-books.py -> dist/book/
+                                 -> GitHub Pages
 ```
 
 Three content collections are defined in
-[src/content.config.ts](src/content.config.ts) with the glob loader, and each
-one has a Zod schema: `blog` for the articles, `pages` for the home page and
-the about page, `notes` for the short feed. A schema failure stops the build,
-so a missing `title` or an unparseable `date` is caught before anything is
-published.
+[src/content.config.ts](src/content.config.ts) with the glob loader and Zod
+schemas: `blog` for articles and `about-<folder>.md` intros, `pages` for the
+home page (`main.md`) and about page (`about-me.md`), and `notes` for short
+notes named after the UTC minute.
 
-The routing is one catch-all. The file
-[src/pages/blog/[...path].astro](src/pages/blog/[...path].astro) produces a
-route per article and a route per folder in the tree, so a new article needs
-neither a new page file nor an entry in a router. The same file renders both
-cases, and the branch is the `kind` prop that `getStaticPaths` sets.
+[src/pages/blog/[...path].astro](src/pages/blog/[...path].astro) generates a
+route per article, a route per non-empty folder, and the two virtual hubs
+(`science/body` and `science/myths`), branching on `kind`. Intro files
+(`about-*`) give each folder its Russian title and intro text while staying out
+of article lists, archive counts, search, and `.txt` routes.
 
-The sidebar is built on every page from the same collection, so the tree
-cannot drift from the content. A file called `about-<name>.md` is the intro
-text of its folder rather than an article: it stays out of the tree, out of the
-blog index and out of the article lists, and its text becomes the intro of the
-folder page.
+Editorial covers are discovered by slug in
+[src/utils/covers.ts](src/utils/covers.ts) (`.svg` first, `.webp` fallback)
+without editing article Markdown or `flow.json` hashes.
 
-Three folders are series, because at least one article in them carries
-`part`. The folder page lists the parts of the series, each part links to the
-next, and the parts keep their order in the tree whatever the sort order is.
-
-The interface is three columns. A fixed vertical toolbar holds the home link,
-the theme toggle and the font size buttons, the tree stands next to it, and the
-article is the third. Under 992 pixels the toolbar becomes a top bar and the
-tree becomes an overlay, with the page behind it marked `inert` so that Tab
-does not wander into it.
-
-Two scripts run in the browser.
-[src/scripts/theme.js](src/scripts/theme.js) holds the theme, the font size,
-the copy buttons and the Mermaid rendering, while
-[src/scripts/ref-tip.js](src/scripts/ref-tip.js) shows the source behind a
-reference chip on hover, on focus and on a second tap. The theme and the font
-size are applied by an inline script in the head of the layout, before the
-first paint.
-
-The interactive blocks are data, not pages.
-[src/data/maps](src/data/maps) holds the mind maps,
-[src/data/pickers](src/data/pickers) the pickers and
-[src/data/tools](src/data/tools) the checklists. The layout of a map is
-computed at build time in [src/utils/mindmap.ts](src/utils/mindmap.ts), and the
-controller runs in the browser.
+Browser scripts stay small:
+[src/scripts/theme.js](src/scripts/theme.js) handles themes, font sizes, copy
+buttons, and lazy Mermaid rendering;
+[src/scripts/ref-tip.js](src/scripts/ref-tip.js) drives source-chip and archive
+histogram tooltips;
+[src/scripts/read-progress.js](src/scripts/read-progress.js) fills the reading
+progress bar; and [src/scripts/views.ts](src/scripts/views.ts) calls the
+optional standalone aggregate view counter under `workers/views/` (no visitor
+identifiers).
 
 ## Configuration
 
@@ -118,82 +121,84 @@ Site metadata lives in [src/config.ts](src/config.ts):
 
 | Key | What it does |
 | --- | --- |
-| `SITE.title` | The name of the site, used in the browser title bar and in the feeds. |
-| `SITE.description` | The default meta description. |
-| `SITE.author` | The name in the footer and under every article. |
-| `SITE.github`, `SITE.telegram`, `SITE.linkedin` | The contact links in the footer. |
-| `SITE.url` | The canonical address, used by the sitemap and the feeds. |
-| `SECTION_TITLES` | The heading of a section folder. A folder missing from it shows its own name. |
-| `RECENT_POSTS_LIMIT` | How many articles the home page lists. The default is 7. |
+| `SITE` | Site title, description, author, contact links (`github`, `telegram`, `linkedin`), and canonical `url`. |
+| `SECTION_TITLES` | Fallback Russian names for folders; folders with `about-<name>.md` take their title from that file. |
+| `sectionPagePath()` | Maps the three body folders onto the `/blog/science/body/` hub. |
+| `topicTone()` | Maps section slugs to pastel `.topic-chip--*` tones. |
 
-[Astro configuration](astro.config.mts) sets the output to `static`, the base
-path to `/`, adds the sitemap integration, and holds the redirects for the
-addresses that changed. Ten are there now: the nine old `dev/agent-*` paths
-and the old map of the antidepressants series.
+[astro.config.mts](astro.config.mts) sets static output, sitemap filtering
+(excluding `/random/` and `/search/`), Vite chunk limit for lazy Mermaid
+chunks, and **77 redirects** preserving old paths across section moves and
+post-audit removals.
 
-The frontmatter of an article:
+Article frontmatter (`blog` collection in `src/content.config.ts`):
 
-| Field | Collections | What it does |
-| --- | --- | --- |
-| `title` | `blog`, `pages` | Required. The headline of the article. |
-| `date` | all three | Required. The publication date, in UTC. |
-| `draft` | all three | Optional, `false` by default. A draft is left out of the build. |
-| `summary` | `blog`, `pages` | Optional. One line under the headline. |
-| `section` | `blog` | Optional. Replaces the folder path in the tree. |
-| `part` | `blog` | Optional. The position of the article in a series. |
-| `map` | `blog` | Optional. The key of a map in `src/data/maps`. |
-| `picker` | `blog` | Optional. The key of a picker in `src/data/pickers`. |
-| `tools` | `blog` | Optional. The key of a tools block in `src/data/tools`. |
+| Field | What it does |
+| --- | --- |
+| `title`, `date` | Required headline and UTC publication date. |
+| `draft` | Optional (`false` by default); hides unfinished posts from production builds. |
+| `summary` | Optional short blurb used in lists, meta descriptions, and OG cards. |
+| `section` | Optional override for the folder path. |
+| `part`, `partGroup` | Chapter number (marks folder as a series) and optional group heading. |
+| `seriesKind` | `'course'` on a course intro collapses lessons to one feed entry. |
+| `group` | Optional group heading on ordinary section pages. |
+| `myth` | `true` includes the article on `/blog/science/myths/`. |
+| `map`, `picker`, `tools` | Keys for interactive blocks in `src/data/` and `src/components/`. |
+| `questionnaire`, `questionnairePosition` | Screening questionnaire key and placement (`start` / `end`). |
+| `courseQuiz` | Quiz key for `ai/llm-for-business/` levels. |
+| `quality_score`, `quality_read`, `quality_share`, `quality_status`, `quality_checked_at` | Reader v2 diagnostics synced with `brief.json`. |
 
-The browser keeps a few choices of the reader. `theme`, `font-size-v2` and
-`sidebar-sort-v2` live in local storage, and the text of the search box lives
-in session storage, so the order is per browser and the search is per tab.
+Browser storage keys: `theme-v2` (`light` / `dark`) and `font-size-v2`
+(`xs`..`xl`) in `localStorage`; `sidebar-search` in `sessionStorage` (keeps
+the search query for the current tab).
 
-## Development
-
-```bash
-npm install      # install
-npm run dev      # dev server on http://localhost:4321
-npm run check    # astro check: types and templates
-npm run build    # the static site into dist/
-npm run preview  # serve dist/
-```
-
-The content pipeline has its own state machine and regression tests. A new
-article starts in `drafts/articles/<slug>/flow.json` and moves through research,
-draft, review, reader diagnostics and an explicit author decision before it can
-be published. See [docs/article-flow.md](docs/article-flow.md) for the complete
-protocol.
+## Development & article pipeline
 
 ```bash
-npm run test:flow   # state machine, publish gate and Reader v2 tests
-npm run check:flow  # validate every flow.json
-npm run flow -- status
+npm run dev             # dev server on http://localhost:4321
+npm run check           # astro check: types and templates
+npm run build           # build static site + offline books into dist/
+npm run build:site      # Astro static site only
+npm run build:books     # offline book generator only (scripts/build-books.py)
+npm run check:links     # verify internal links and #anchors in dist/
+npm run check:external  # check external source URLs and write link-report.md
+npm run test:flow       # article state machine, publish gate and Reader v2 tests
+npm run check:flow      # validate every drafts/articles/<slug>/flow.json
+npm run flow -- status  # inspect the article production queue
+python3 scripts/pack-cover.py --audit --strict  # audit editorial covers
+python3 scripts/test_build_books.py --dist dist # validate PDF/EPUB/FB2.zip/MD/JSON
+npm run preview         # serve dist/
 ```
 
-`npm run check` and `npm run build` remain the site verification, and CI runs
-both together with the flow checks.
+New articles go through the state machine in
+[docs/article-flow.md](docs/article-flow.md) and the skill
+[.claude/skills/write-my-article/SKILL.md](.claude/skills/write-my-article/SKILL.md),
+starting with `npm run flow -- init`, passing review, Reader v2, and SVG cover
+validation, and finalizing with `npm run flow -- publish` or `publish-batch`.
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/blog/` | 115 Markdown files: the articles, one per file, and the `about-<section>.md` intro of a section. |
-| `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
-| `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
-| `src/content.config.ts` | The three collections and their schemas. |
-| `src/pages/blog/[...path].astro` | The route for every article and every folder. |
-| `src/components/Sidebar.astro` | The tree, the search and the sort control. |
-| `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro` | The interactive blocks. |
-| `src/data/` | The data behind those blocks. |
-| `src/scripts/` | The theme, the font size, the copy buttons, the Mermaid rendering. |
-| `src/utils/` | Dates, series, breadcrumbs, the layout of a map. |
-| `src/styles/global.css` | The visual system, over Pico CSS. |
-| `src/config.ts` | The site metadata and the section headings. |
-| `DESIGN.md` | The design system, with the tokens and the rules. |
-
-Read the design system before changing the interface.
-[DESIGN.md](DESIGN.md) holds the colours, the type scale and the rules the
-interface is held to, and the comments in the code say which rule each part of
-it serves.
+| `src/content/blog/` | 589 published Markdown articles (70 myths) in 8 series and sections, plus 16 `about-*.md` intros. |
+| `src/content/pages/` | Home (`main.md`) and about (`about-me.md`) pages. |
+| `src/content/notes/` | Short notes named after their UTC minute. |
+| `src/content.config.ts` | Collection glob loaders and Zod schemas. |
+| `src/pages/blog/[...path].astro` | Catch-all route for articles, folders, and virtual hubs. |
+| `src/pages/blog/index.astro` | Archive with activity histogram, topic tree, and chronology. |
+| `src/pages/search.astro`, `search-*.json.ts` | Client-side search, full-text index, and lemma table. |
+| `src/pages/book/index.astro` | `/book/` offline book download page. |
+| `src/pages/random.astro`, `txt.ts`, `llms.txt.ts` | Random redirect, plain-text index, and `llms.txt` map. |
+| `src/pages/og/[...path].png.ts` | Build-time `1200×630` Open Graph preview cards. |
+| `src/components/` | `NavBar`, `Footer`, `ChronologyList`, `PostList`, `RandomLogo`, `MindMap`, `Picker`, `Tools`, `Questionnaire`, `CourseQuiz`, etc. |
+| `src/data/` | Structured data and registries for maps, pickers, tools, questionnaires, and quizzes. |
+| `src/scripts/` | Theme, font size, Mermaid, copy buttons, tooltips, reading progress, view counter. |
+| `src/utils/` | Series, covers, summaries, dates, charts, search matching, JSON-LD, OG images. |
+| `src/styles/global.css` | Visual system over Pico CSS (`@layer pico`). |
+| `public/covers/`, `public/sw.js`, `public/icons/` | Editorial SVG/WebP covers, PWA service worker, and icons. |
+| `scripts/` | Article flow, link checkers, SVG cover validator/packer, book builder and tests, icon generator. |
+| `workers/views/` | Optional standalone aggregate view and scroll-depth counter. |
+| `drafts/articles/` | Per-article flow history, raw inputs, and Reader v2 artifacts. |
+| `docs/` | [architecture.md](docs/architecture.md), [article-flow.md](docs/article-flow.md), [visual-identity.md](docs/visual-identity.md), [README.md](docs/README.md). |
+| `DESIGN.md`, `PRODUCT.md`, `AGENTS.md` | Design tokens/rules, product truth, and agent context. |
 
 ## License
 

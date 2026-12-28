@@ -25,12 +25,16 @@ push or publish. Do not create or publish a new article by hand.
 npm install      # install
 npm run dev      # dev server on http://localhost:4321
 npm run check    # astro check: types and templates
-npm run build    # the static site into dist/
+npm run build    # the static site into dist/ plus generated books in dist/book/
+npm run build:site      # Astro static site only (skips book generation)
+npm run build:books     # generate offline books into dist/book/ (cached in .cache/books/)
+python3 scripts/test_build_books.py --dist dist  # validate generated PDF/EPUB/FB2.zip/MD/JSON
 npm run check:links     # internal links and #anchors of dist/, fails on any miss
 npm run check:external  # external links, writes link-report.md, fails on 404/410/dead domain
 npm run test:flow       # article state machine, publish gate and Reader v2 tests
 npm run check:flow      # validate every drafts/articles/<slug>/flow.json
 npm run flow -- status  # article production queue
+npm run flow -- publish-batch <slug1> <slug2> ...  # finalize multiple ready articles with one build
 python3 -m venv .venv && .venv/bin/pip install -r scripts/humanizer-requirements.txt  # once: deps of the humanizer-ru scanner; run its scan.py with .venv/bin/python
 npm run preview  # serve dist/
 ```
@@ -39,9 +43,10 @@ npm run preview  # serve dist/
 `npm run check` type-checks the templates and `npm run build` is the check that
 matters, because the content is part of the build: a broken frontmatter or a
 missing article shows up there and nowhere else. CI and deploy run the flow
-tests, `npm ci`, `npm run check`, `npm run build` and `npm run check:links` on
-Node 26.13.0, so a broken link between articles or a new article without a completed
-flow stops the deploy. The `links` workflow checks the external links every Monday and keeps
+tests, `validate-all --no-snapshots`, `check-new`, `npm ci`, `npm run check`,
+`npm run build`, `npm run check:links`, and `python3 scripts/test_build_books.py --dist dist`
+on Node 26.13.0, so a broken link between articles, a broken book artifact, or a
+new article without a completed flow stops the deploy. The `links` workflow checks the external links every Monday and keeps
 one issue, «Мёртвые ссылки в статьях», open while any source answers 404, 410
 or has lost its domain; a 403 or a timeout is reported but does not count,
 because journals and news sites answer scripts that way.
@@ -67,7 +72,7 @@ because journals and news sites answer scripts that way.
 | `src/utils/search-matching.ts`, `src/pages/search-lemmas.json.ts` | The word matching of the search: Russian suffix stripping, stop words and the table of word forms built with `az`. |
 | `src/utils/series.ts` | What counts as a series, what counts as an intro file, which folders have an article to show. |
 | `src/utils/date.ts` | Dates, sorting, the reading time, the note anchor. |
-| `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the two body folders onto the body hub. |
+| `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the three body folders onto the body hub. |
 | `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | The link preview image of every article and the shared one, `/og/default.png`, drawn as SVG and rendered to PNG at build time. |
 | `src/utils/json-ld.ts`, `src/pages/llms.txt.ts`, `public/robots.txt` | The SEO and agent layer: schema.org JSON-LD (BlogPosting with the article's sources as `citation`, BreadcrumbList, WebSite and Person), the `llms.txt` map that links every article's `.txt` version, and the crawl rules. |
 | `public/covers/`, `src/utils/covers.ts` | Convention-based `960×540` editorial covers (`.svg` primary, legacy `.webp` fallback) discovered automatically by slug without editing article Markdown or `flow.json` hashes. |
@@ -191,18 +196,19 @@ because journals and news sites answer scripts that way.
   the section line and the search results only through `getSeriesTitles()`
   in `src/utils/series.ts`: a caller of `getArticleSections()` that skips it
   falls back to the list.
-- **The redirects live in `astro.config.mts`.** The nine old `dev/agent-*`
-  addresses, the old map of the antidepressants series, the old place of the
-  article that moved from `ideas` to `life`, the old `whisper-local-windows`
-  address of the Lazy to Text article, the old `stress-you-stop-noticing`
-  article, merged into the one on chronic stress, the purring article, moved
-  from `science/mind` to `science/animals`, the QWERTY and @ articles, moved
-  from `dev` to `science/tech`, the cats article (`science/mind` to
-  `science/animals`), the duty-free article (`science/travel` to
-  `science/mind`), every page listed in `MOVED_TO_MENTAL_HEALTH`: the
-  clinical articles and the two series that left `science/mind` for
-  `science/mental-health`, and every page in `MOVED_TO_ENVIRONMENT`, which left
-  `science/human-body` for `science/environment`.
+- **The redirects live in `astro.config.mts` (77 total).** The nine old
+  `dev/agent-*` addresses, the old map of the antidepressants series, the old
+  place of the article that moved from `ideas` to `life`, the old
+  `whisper-local-windows` address of the Lazy to Text article, the old
+  `stress-you-stop-noticing` article, merged into the one on chronic stress,
+  the purring article, moved from `science/mind` to `science/animals`, the
+  QWERTY and @ articles, moved from `dev` to `science/tech`, the cats article
+  (`science/mind` to `science/animals`), the duty-free article (`science/travel`
+  to `science/mind`), every page listed in `MOVED_TO_MENTAL_HEALTH` (45 paths):
+  the clinical articles and the two series that left `science/mind` for
+  `science/mental-health`, every page in `MOVED_TO_ENVIRONMENT` (7 paths),
+  which left `science/human-body` for `science/environment`, and 7 post-audit
+  hidden-article redirects pointing back to their parent sections.
   A changed path needs a redirect there, because that is where the bookmarks
   of other people point.
 - **A note carries its identity in the file name.** The file name, the `date`

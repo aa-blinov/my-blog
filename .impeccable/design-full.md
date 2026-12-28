@@ -228,9 +228,14 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 
 ### Top Navigation (`src/components/NavBar.astro`)
 - Single clean row aligned to `--app-reading-measure`.
-- Desktop: `Александр Блинов` left; `Архив`, `Заметки` (when published),
+- Brand mark: dot-free `[Б]` citation-bracket monogram (`32px` desktop / `30px`
+  mobile, `#F7F4EC` paper tile, `#D6CEBC` hairline, `#2B3542` ink,
+  `fill-rule="evenodd"`) shared across `public/favicon.svg`, `public/icons/*`,
+  the home link in `NavBar.astro`, and `src/utils/og-image.ts`. The author name
+  and role live in `.home-byline` at the top of `src/pages/index.astro`.
+- Desktop: `[Б]` monogram left; `Архив`, `Заметки` (when published),
   `Обо мне`, search icon (`/`), and `Aa` popover right.
-- Mobile (`<=640px`): only 4 controls (`Александр Блинов`, plain muted
+- Mobile (`<=640px`): only 4 controls (`[Б]` monogram, plain muted
   `Обо мне`, search icon, `Aa` popover), every tap target `>=44×44px`.
 - Inside `Aa`: `Светлая` / `Тёмная` theme buttons (`[data-set-theme]`),
   `− Шрифт +` font-size buttons (centered label), and mobile-only links to
@@ -289,11 +294,22 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   line (`2px`), and related articles.
 
 ### Compact Footer (`src/components/Footer.astro`)
-- One wrapping row (`GitHub`, `Telegram`, `LinkedIn`, `Архив`, `Случайная`,
-  `RSS`, `TXT`), copyright line, and aggregate `SiteViews` counter, with
-  `>=44×44px` touch targets on mobile and coarse pointers.
-- `Случайная` keeps the animated pour overlay on `/random/`, skippable by
-  tapping anywhere or pressing `Escape`, `Enter`, or `Space`.
+- One wrapping row (`GitHub`, `Telegram`, `LinkedIn`, `Архив`,
+  `Скачать книгой` with book icon linking to `/book/`, `Заметки` when
+  published, `Случайная`, `RSS`, `RSS заметок` when published, `TXT`),
+  copyright line, and aggregate `SiteViews` counter, with `>=44×44px` touch
+  targets on mobile and coarse pointers.
+- `Случайная` plays a two-second animated `[Б]` logo shuffle transition
+  (`src/components/RandomLogo.astro`) before navigating to `/random/`, skippable
+  by tapping anywhere or pressing `Escape`, `Enter`, or `Space`.
+
+### Offline Book Page (`src/pages/book/index.astro`)
+- `.book-page` opens with an `h1`, lead paragraph, and `.book-stats` line
+  separating total articles, series, and reading time with short hyphens (`-`).
+- `.book-cards` lays out four `.book-card` download links (`PDF` marked
+  `.book-card--primary`, plus `Markdown`, `EPUB 3`, and `FB2.zip`). Each card
+  badge (`[data-book-meta]`) is hydrated in the browser with live file sizes and
+  PDF page counts from `/book/book-manifest.json`.
 
 ### Touch Interactions (`src/scripts/ref-tip.js`, `src/scripts/theme.js`)
 - On touch devices, tapping a `[N]` source chip opens an interactive `.ref-tip`

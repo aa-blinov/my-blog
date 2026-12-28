@@ -35,8 +35,7 @@ feedback. A product record must not invent them.
 
 ## Product Purpose
 
-The personal blog of Alexander Blinov, CTO of EORA and senior
-Python developer at NSU, in the shape of a digital garden: articles on
+The personal blog of Alexander Blinov, CTO of EORA and lead developer at NSTU (`НГТУ`, `nstu.ru`), in the shape of a digital garden: articles on
 development, language models, popular science and personal thoughts. The job
 of the site is to let a text be read without visual noise, and to let a reader
 find articles through the archive, section pages and search. Success for the
@@ -76,8 +75,11 @@ opinion and the guideline are kept apart.
 
 - Content: Markdown in `src/content/blog/<section>/…`, `src/content/pages/`
   and `src/content/notes/`. The frontmatter is `title` and `date`, then
-  `draft`, `summary`, `section`, `part`, `map`, `picker` and `tools` where
-  they apply. The sections are `ai`, `dev`, `ideas`, `knowledge`, `life`,
+  `draft`, `summary`, `section`, `part`, `partGroup`, `seriesKind`, `group`,
+  `myth`, `map`, `picker`, `tools`, `questionnaire`, `questionnairePosition`,
+  `courseQuiz`, and `quality_*` (`quality_score`, `quality_read`,
+  `quality_share`, `quality_status`, `quality_checked_at`) where they apply.
+  The sections are `ai`, `dev`, `ideas`, `knowledge`, `life`,
   `mgmt`, `projects` and `science`, the last with subfolders. Most of them
   carry an `about-<section>.md`.
 - Stack: Astro 7 with the content layer and the glob loader, Pico CSS, Onest
@@ -100,9 +102,11 @@ opinion and the guideline are kept apart.
   state record. The flow moves through idea, research, draft, review, reader
   diagnostics, ready and published. The author explicitly approves the text;
   automation checks artifacts, revisions, sources, reader reports and the build.
-  `scripts/article_flow.py publish` finalizes the draft and runs the site checks,
+  `scripts/article_flow.py publish` (and `publish-batch` for multiple ready
+  articles) finalizes the draft(s) and runs the site checks,
   but never commits or pushes. CI rejects new articles that lack a flow or have
-  not reached `ready`.
+  not reached `ready`, and validates the generated offline books via
+  `scripts/test_build_books.py --dist dist`.
 - The author writes cycles of related articles, nine of them about how his
   own agent is put together, and journalism about fresh news with the facts
   checked.

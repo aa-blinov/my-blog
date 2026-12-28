@@ -4,208 +4,162 @@ How `my-blog` is put together.
 
 ## The shape
 
-The site is a static Astro build. The content is a folder of Markdown files,
-the pages come out of that folder, and nothing runs on a server. There is one
-command in the repository and one route file that serves the whole blog.
+The site is a static Astro 7 build with build-time offline book generation.
+Content lives as Markdown files in three collections, one catch-all route renders
+articles, folders, and virtual hubs, and GitHub Pages serves `dist/`. The only
+server-side service is an optional standalone aggregate view counter under
+`workers/views/`.
 
 ```
 src/content/**.md
-  -> three collections with a schema each
-  -> one catch-all route: a page per article and a page per folder
-  -> components, the sidebar, the two feeds
+  -> three Zod-validated collections (blog, pages, notes)
+  -> Astro static routes (catch-all blog, archive, search, book, feeds, txt, og)
   -> dist/
+  -> scripts/build-books.py -> dist/book/ (PDF, Markdown, EPUB 3, FB2.zip, manifest)
   -> GitHub Pages
 ```
 
 | Module | What it is responsible for |
 | --- | --- |
-| `src/content/blog/` | The articles: 115 Markdown files in eight sections, one file per article, plus the `about-<section>.md` intro of a section. |
+| `src/content/blog/` | 589 published articles (70 myth debunks) across 5 active top-level sections and 8 series, plus 16 `about-<folder>.md` intros. |
 | `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
-| `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
-| `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
-| `src/pages/blog/[...path].astro` | The route for every article and every folder. Both come out of the same file. |
-| `src/pages/blog/index.astro` | The list of every article. |
-| `src/pages/index.astro` | The home page: the recent articles and the map of the sections. |
-| `src/pages/notes/index.astro` | The feed of the short notes. |
-| `src/pages/rss.xml.ts`, `src/pages/notes.xml.ts` | The two feeds. |
-| `src/pages/404.astro` | The page for an address that no longer exists, with a search field in it. |
-| `src/layouts/Layout.astro` | The shell of every page, the head, the inline script that applies the theme and the font size. |
-| `src/components/` | The parts of a page: the tree, the article, the series navigation, the table of contents, the interactive blocks. |
-| `src/data/` | The content of the interactive blocks: `maps/`, `pickers/` and `tools/`. |
-| `src/utils/` | The rules: what counts as a series, what counts as an intro file, the dates, the breadcrumbs, the layout of a map. |
-| `src/scripts/theme.js` | The theme, the font size, the copy buttons and the Mermaid rendering. |
-| `src/scripts/ref-tip.js` | The tooltip behind a reference chip. |
-| `src/styles/global.css` | The visual system, over Pico CSS. `DESIGN.md` holds the rules behind it. |
-| `src/config.ts` | The metadata of the site, the headings of the sections and the size of the recent list. |
-| `astro.config.mts` | The static output, the sitemap and the redirects. |
-| `.claude/skills/` | Two skills that write an article and a note in the voice of the author. |
+| `src/content/notes/` | Short notes named after the UTC minute (`YYYY-MM-DD-HHMM.md`). |
+| `src/content.config.ts` | The three collections, their glob loaders, and their Zod schemas. |
+| `src/pages/blog/[...path].astro` | Catch-all route for every article, every non-empty folder, and the two virtual hubs (`science/body`, `science/myths`). |
+| `src/pages/blog/index.astro` | The archive: monthly activity histogram, topic/series tree, and year/month chronology. |
+| `src/pages/index.astro` | The home page: author byline, optional featured-series hero card, paginated chronological feed, and up to 3 latest notes. |
+| `src/pages/search.astro`, `search-index.json.ts`, `search-lemmas.json.ts` | Client-side search page, full-text JSON index fetched on focus, and OpenCorpora lemma table built with `az`. |
+| `src/pages/random.astro` | Random-article redirect page (`noindex`, excluded from sitemap). |
+| `src/pages/book/index.astro` | The `/book/` offline book download page hydrated from `/book/book-manifest.json`. |
+| `src/pages/txt.ts`, `src/pages/blog/[...path].md.ts`, `src/pages/[...path].txt.ts`, `src/pages/llms.txt.ts` | Plain-text index, per-article `.txt` / course `.md` exports, and `llms.txt` map. |
+| `src/pages/og/[...path].png.ts`, `src/utils/og-image.ts` | Build-time `1200×630` SVG-to-PNG Open Graph preview cards. |
+| `src/pages/notes/index.astro`, `src/pages/rss.xml.ts`, `src/pages/notes.xml.ts` | Notes feed and the two RSS feeds (articles with full HTML, notes). |
+| `src/pages/404.astro` | Not-found page (`noindex`) with a link to search and archive. |
+| `src/layouts/Layout.astro` | Shared shell, `<head>`, Open Graph / JSON-LD tags, pre-paint theme and font-size script, and PWA service-worker registration. |
+| `src/components/` | `NavBar`, `Footer`, `ChronologyList`, `PostList`, `SeriesNav`, `Toc`, `ArticleFooter`, `SiteViews`, `RandomLogo`, `MindMap`, `Picker`, `Tools`, `Questionnaire`, `CourseQuiz`, `Icon`, `Arrow`. |
+| `src/data/` | Registries and data files for `maps/`, `pickers/`, `tools/`, `questionnaires/`, and course quizzes. |
+| `src/utils/` | Rules for series, covers, summaries, dates, reading time, charts, search matching, breadcrumbs, JSON-LD, and OG cards. |
+| `src/scripts/` | Browser modules: `theme.js` (dual themes, font size, copy buttons, lazy Mermaid), `ref-tip.js` (chip/histogram tooltips), `read-progress.js`, `views.ts`. |
+| `src/styles/global.css` | Visual system over Pico CSS (`@layer pico`). `DESIGN.md` and `.impeccable/design-full.md` hold the rules. |
+| `public/covers/` | Convention-based `960×540` editorial covers (`535` `.svg` primary, `62` legacy `.webp`). |
+| `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | PWA assets and offline caching strategy. |
+| `scripts/` | Article-flow state machine, SVG cover check/packer, link checkers, book builder and validator, icon generator. |
+| `workers/views/` | Optional standalone aggregate view and scroll-depth counter (no visitor identifiers). |
+| `drafts/articles/` | Per-article production flows, raw inputs, Reader v2 manifests/answers/reports, and feedback. |
+| `src/config.ts`, `astro.config.mts` | Site metadata, section titles/mappings, static output, sitemap filter, and 77 redirects. |
 
-## The data flow
+## Data flows
 
-### From a file to a page
-
-```
-a Markdown file in src/content/blog/
-  |
-  |  the glob loader reads the folder, the Zod schema checks the frontmatter
-  v
-an entry of the blog collection: id, data, body
-  |
-  |  getStaticPaths returns one route per entry
-  |  and one route per folder that holds an entry
-  v
-src/pages/blog/[...path].astro
-  |  the kind prop says which of the two it is
-  v
-a folder page or an article page
-  |
-  |  the article page renders the Markdown, collects the headings,
-  |  reads the series, the map, the picker and the tools
-  v
-Layout.astro -> dist/
-```
-
-A schema failure stops the build. A missing `title` or a date that does not
-parse is caught before anything is published, and the file that caused it is
-named in the error.
-
-### The tree of the sidebar
+### From Markdown to pages
 
 ```
-the blog collection
-  |
-  |  liveFolders() drops the about-*.md files and keeps the folders
-  |  that hold something else
-  v
-a tree of folders and files, with the date of each file
-  |
-  |  the stylesheet applies --order-desc or --order-asc
-  v
-the order the reader sees
+Markdown in src/content/blog/
+  -> glob loader + Zod schema (src/content.config.ts)
+  -> getStaticPaths in src/pages/blog/[...path].astro
+     - one route per published article (drafts included in dev)
+     - one route per non-empty folder (empty about-only folders omitted)
+     - virtual hubs: science/body and science/myths
+  -> branches on `kind` (article vs folder/hub)
+  -> renders Markdown, headings, series nav, interactive blocks, covers, JSON-LD
+  -> Layout.astro -> dist/
 ```
 
-The tree is built from the same collection as the pages, on every page, so it
-cannot drift from the content. A file that is added to the folder appears in
-the tree on the next build.
+A schema failure stops the build and names the offending file.
 
-### The search
+### Lemmatized search
 
-```
-the query
-  |
-  |  the query is transliterated, and so is every word of every file name
-  |  the match is made against the start of a word
-  v
-the matching rows of the tree
-```
+`/search/` ships every published article as a hidden `<li>` containing its
+title, section, summary, and slug. Focusing `#site-search-input` lazily fetches
+`/search-index.json` (stripped full text) and `/search-lemmas.json` (every word
+form occurring in the articles mapped to its dictionary form via `az`, dropping
+`PrefixUnknown` guesses). First-pass matches render immediately from the DOM,
+and a second pass re-ranks once the texts arrive.
+[src/utils/search-matching.ts](../src/utils/search-matching.ts) falls back to
+Russian suffix stripping if the lemma table is absent, matches word starts
+(whole words for 3-letter queries), and transliterates Cyrillic queries to match
+Latin file names.
 
-The transliteration table is written twice: once in the inline script of
-`Sidebar.astro`, which runs before the module, and once in the module below
-it. The two have to agree, or the search behaves one way before the module
-arrives and another way after it.
+### Interactive blocks
 
-### The interactive blocks
+Frontmatter keys (`map`, `picker`, `tools`, `questionnaire`, `courseQuiz`) are
+looked up in registries under `src/data/` and rendered by the matching component
+(`MindMap`, `Picker`, `Tools`, `Questionnaire`, `CourseQuiz`). A missing key in
+`maps`, `pickers`, or `questionnaires` renders nothing without warning; `tools`
+is currently wired to `'antidepressants'`.
 
-```
-the frontmatter of an article: map, picker or tools
-  |
-  |  the route looks the key up in the registry
-  v
-src/data/maps/index.ts, src/data/pickers/index.ts
-  |
-  |  the layout of a map is computed at build time
-  v
-MindMap.astro, Picker.astro, Tools.astro
-  |
-  |  the controller runs in the browser
-  v
-the block on the page
-```
+### Convention-based editorial covers
 
-A key with no entry in the registry produces no block, no warning and a
-green build.
+[src/utils/covers.ts](../src/utils/covers.ts) checks `public/covers/` at build
+time (`.svg` first, `.webp` fallback) by article slug or series folder name.
+Because covers are discovered by path rather than frontmatter, adding or
+updating art never invalidates `flow.json` or `brief.json` revision hashes.
+`scripts/pack-cover.py` validates SVG structure, palette, safe zone, and
+headless Chrome renders; `scripts/svg_cover_check.py` enforces pure-stdlib
+checks inside `article_flow.py`.
 
-## Decisions worth knowing about
+### Offline book generation
 
-### One catch-all route serves the files and the folders
+`npm run build` runs `astro build` followed by
+`python3 scripts/build-books.py --dist dist`. The builder generates parallel
+WeasyPrint PDF chunks merged via PyMuPDF (editorial cover, article covers,
+nested clickable TOC, section mini-TOCs, bookmarks, Russian hyphenation, clean
+reading text without inline links, title verso, colophon), plus `EPUB 3`,
+`FB2.zip`, `Markdown`, and `book-manifest.json`, cached in `.cache/books/`.
+`scripts/test_build_books.py --dist dist` validates every output format and TOC
+`GOTO` link.
 
-`getStaticPaths` returns a route per article and a route per folder in the
-tree, and the component branches on the `kind` prop. A new article needs no
-page file and no entry in a router, and a new folder gets a page for free.
-The cost is that the two cases share one file, and the branch has to be
-read before the props are used.
+### Article production flow
 
-### An `about-<name>.md` file carries the intro of its folder
+`scripts/article_flow.py` owns `drafts/articles/<slug>/flow.json` and guards
+transitions from `idea` through `research`, `draft`, `review`, `reader`,
+`ready`, and `published` (see [article-flow.md](article-flow.md)). CI runs
+`validate-all --no-snapshots` and `check-new` against the base commit so added
+articles without a completed flow or valid cover fail before deploy.
 
-`isAbout()` in `src/utils/series.ts` matches on the name prefix. Such a file
-stays out of the tree, out of the blog index and out of the lists of
-articles, and its text becomes the intro of the folder page. It stays in the
-feed, because the feed is a list of what was written.
+## Key decisions
 
-### A series is a folder where at least one file carries `part`
-
-Nothing marks the folder itself. `getSeries()` returns null when no file in
-it has a `part`, and the folder behaves as an ordinary section. Three folders
-are series today: `dev/agent/` with nine parts, `science/body-and-environment/`
-with six and `science/mind/antidepressants/` with eight.
-
-### The order of the tree is the stylesheet, not the document
-
-`Sidebar.astro` computes `--order-desc` and `--order-asc` for every item and
-the stylesheet applies them, so the markup stays alphabetical while the
-visible order changes. The intro of a section is pinned to the top, and a
-part of a series keeps its number under any order.
-
-### The theme and the font size are applied before the first paint
-
-An inline script in the head of `Layout.astro` reads the local storage, and
-`src/scripts/theme.js` reads the same keys a moment later. The font key is
-`font-size-v2`, and when the two read different keys the page is drawn at
-one size and jumps to another. The inline script also sets the `js` class,
-and the search and the sort control are hidden without it.
-
-### The search lives in session storage, the order in local storage
-
-A search survives a reload in the same tab and is gone in the next one. The
-order of the tree is per browser.
-
-### The mobile tree is an overlay, and the page behind it is `inert`
-
-`NavBar.astro` marks the main column, the footer and the skip link as
-`inert` while the tree is open, and `Escape` closes it and puts the focus
-back on the toggle. Anything that stops doing this lets Tab walk behind the
-overlay.
-
-### A note carries its identity in the file name
-
-The name of the file, the `date` in the frontmatter and the anchor on the
-page have to be the same minute in UTC. The anchor comes from
-`noteAnchor()`.
-
-### The redirects live in `astro.config.mts`
-
-Ten of them: the nine old `dev/agent-*` addresses and the old map of the
-antidepressants series. An address that changed needs a redirect there,
-because that is where the bookmarks of other people point.
+- **One catch-all route for articles, folders, and virtual hubs.** A new
+  article needs no route file; a new folder gets a page once it holds at least
+  one published article. `science/body` unites `science/human-body/`,
+  `science/environment/`, and `science/body-and-environment/`, while
+  `science/myths` collects articles with `myth: true`.
+- **Single centered reading column (`45em`).** Navigation moved from an old
+  three-column sidebar into a single-row header (`NavBar.astro`) with a compact
+  `Aa` popover (theme, 5 font sizes, mobile archive/notes links) and a quiet
+  footer (`Footer.astro`).
+- **Pre-paint theme and font scale.** An inline script in `Layout.astro` reads
+  `localStorage['theme-v2']` (falling back to `prefers-color-scheme`) and
+  `localStorage['font-size-v2']`, sets `data-theme`, `data-font`,
+  `#meta-theme-color`, and the `js` class before first paint; `theme.js` reads
+  the same keys afterward. Search stores its tab query in
+  `sessionStorage['sidebar-search']`.
+- **77 redirects in `astro.config.mts`.** Preserves bookmarks across the
+  `dev/agent-*` moves, `MOVED_TO_MENTAL_HEALTH` (45 paths),
+  `MOVED_TO_ENVIRONMENT` (7 paths), cross-section relocations, and 7 post-audit
+  removals.
+- **PWA caching rules in `public/sw.js`.** HTML is network-first with cache
+  fallback; hashed `/_astro/*` assets and `/covers/*` are cache-first;
+  cross-origin requests and `/book/*.{pdf,epub,fb2,zip,md,json}` bypass the
+  worker. Replacing a published cover at the same URL requires bumping `CACHE`.
+- **Intro files and service pages.** `about-<name>.md` supplies folder title
+  and intro, stays out of lists/search/BlogPosting/`.txt` exports, and stays out
+  of RSS when its folder is empty. `/search/`, `/random/`, and `404` pass
+  `noindex`; the sitemap omits `/random/` and `/search/`.
 
 ## Boundaries
 
-- **`src/content.config.ts` owns the contract with the content.** The three
-  schemas decide what a file may carry, and a file that breaks one of them
-  stops the build.
-- **`src/utils/series.ts` owns the rules about the tree.** What counts as a
-  series, what counts as an intro file and which folders have an article to
-  show are decided in one place, and the pages and the sidebar ask it.
-- **`src/components/` owns the rendering.** A component takes an entry or a
-  prop and draws it. None of them reads the collection on its own.
-- **`src/data/` owns the content of the interactive blocks.** A block is a
-  data file and a registry entry, and the route looks the key up before it
-  draws anything.
-- **`src/scripts/` owns the browser.** The theme, the font size, the copy
-  buttons, the Mermaid rendering and the reference tooltip live there. The
-  inline scripts own the two things that have to run before the modules, the
-  theme and the transliteration table.
-- **`src/config.ts` owns the metadata.** The name of the site, the address,
-  the headings of the sections and the size of the recent list.
-- **There is no server.** No API, no account, no comment, no analytics and
-  no form. The build produces files, and the browser reads them.
+- **`src/content.config.ts`** owns the content schemas.
+- **`src/utils/series.ts`** owns series detection, `about-*` filtering, and
+  live-folder rules.
+- **`src/utils/covers.ts`** owns cover discovery.
+- **`src/components/`** owns rendering and receives data via props rather than
+  mutating pipeline state.
+- **`src/data/`** owns interactive block content and registries.
+- **`src/scripts/`** owns browser-side behaviour (theme, font size, Mermaid,
+  tooltips, progress bar, view counter).
+- **`src/config.ts`** owns site metadata, fallback section titles, hub path
+  mapping, and topic tones.
+- **One optional external service.** There are no accounts, comments, forms, or
+  behavioural analytics. Only `workers/views/` runs server-side, storing
+  aggregate counts and four scroll-depth buckets per article without visitor
+  identifiers.
