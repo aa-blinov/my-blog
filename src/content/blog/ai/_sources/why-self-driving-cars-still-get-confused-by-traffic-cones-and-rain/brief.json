@@ -1,0 +1,1459 @@
+{
+  "article": "src/content/blog/ai/why-self-driving-cars-still-get-confused-by-traffic-cones-and-rain.md",
+  "revision": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему беспилотные машины путаются в дожде, тумане и среди дорожных конусов?",
+  "answer": "Погода неравномерно искажает сигналы датчиков: капли воды и дорожный шлейф рассеивают лучи лидара и порождают ложные точки. Одновременно нейросети опираются на закрытый список знакомых классов, поэтому редкие объекты, противоречивые знаки стройки, наклейки или конус выводят машину за пределы обучающего набора.",
+  "form": "explainer-mechanism",
+  "opening": "raindrop/sensor-physics fact (LiDAR light scattering and occlusion in fog, snow, and rain)",
+  "ending": "grounded engineering benchmark (Waymo rider-only intersection crash reduction and 2026 fleet scale vs CODA 12.8% recall ceiling and weather/cone failures)",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп через физику лидара в дожде, прямой ответ и бытовое сравнение",
+      "claim_ids": [
+        "C1"
+      ],
+      "target_words": 125,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Рассеяние в непогоде, асимметричное слияние датчиков и фильтр водяного шлейфа SemanticSpray",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "target_words": 215,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Длинный хвост редких дорожных сцен CODA и физические наклейки RP2 на знаке остановки",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ],
+      "target_words": 195,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Сравнение аварийности Waymo на 56.7 млн миль с реальными ограничениями в дождь, на стройках и оценками страховщиков",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22"
+      ],
+      "target_words": 325,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Акция с конусами и остановка Cruise, масштаб Waymo и инженерная граница надёжности",
+      "claim_ids": [
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28"
+      ],
+      "target_words": 290,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Mariella Dreissig, Dominik Scheuble, Florian Piewak, Joschka Boedecker (2023) — Survey on LiDAR Perception in Adverse Weather Conditions (IEEE Intelligent Vehicles Symposium, arXiv:2304.06312)",
+      "url": "https://arxiv.org/abs/2304.06312",
+      "type": "paper",
+      "year": 2023,
+      "why": "Обзорная работа о деградации восприятия лидара в дожде, снеге и тумане из-за рассеяния света и перекрытия лучей, а также об алгоритмах фильтрации шума и компенсации потерь.",
+      "snapshot": "sources/source-01.html",
+      "sha256": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "731e78f8204cc8eb625ed459651546859bbbfff4fef6fe4eaf05f1851e156f7b",
+      "downloaded_at": "2026-12-28T09:06:32Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:32Z"
+    },
+    {
+      "id": 2,
+      "title": "Mario Bijelic, Tobias Gruber, Fahim Mannan, Florian Kraus, Werner Ritter, Klaus Dietmayer, Felix Heide (2020) — Seeing Through Fog Without Seeing Fog: Deep Multimodal Sensor Fusion in Unseen Adverse Weather (IEEE/CVF Conference on Computer Vision and Pattern Recognition, arXiv:1902.08913)",
+      "url": "https://arxiv.org/abs/1902.08913",
+      "type": "paper",
+      "year": 2020,
+      "why": "Мультимодальное слияние камеры, лидара, радара и стробированной ближней инфракрасной съёмки на датасете свыше 10 000 км дорог Северной Европы и более 100 000 размеченных объектов в сложных погодных условиях.",
+      "snapshot": "sources/source-02.html",
+      "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "40d5334c2ba3dfb7fbd8c420fcf89d148783d2e69336367911f1702dfdb4d3ca",
+      "downloaded_at": "2026-12-28T09:06:32Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:32Z"
+    },
+    {
+      "id": 3,
+      "title": "Aldi Piroli, Vinzenz Dallabetta, Johannes Kopp, Marc Walessa, Daniel Meissner, Klaus Dietmayer (2023) — Energy-based Detection of Adverse Weather Effects in LiDAR Data (arXiv:2305.16129)",
+      "url": "https://arxiv.org/abs/2305.16129",
+      "type": "paper",
+      "year": 2023,
+      "why": "Представляет датасет SemanticSpray с разметкой дорожного водяного шлейфа (road spray) на трассе и энергетический метод выявления ложных погодных отражений в облаках точек лидара.",
+      "snapshot": "sources/source-03.html",
+      "sha256": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "963f9c64351c4302892e88d93eb8e56f6bff69f81c039100995f879e0a588034",
+      "downloaded_at": "2026-12-28T09:06:32Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:32Z"
+    },
+    {
+      "id": 4,
+      "title": "Kaican Li, Kai Chen, Haoyu Wang, Lanqing Hong, Chaoqiang Ye, Jianhua Han, Yukuai Chen, Wei Zhang, Chunjing Xu, Dit-Yan Yeung, Xiaodan Liang, Zhenguo Li, Hang Xu (2022) — CODA: A Real-World Road Corner Case Dataset for Object Detection in Autonomous Driving (European Conference on Computer Vision, arXiv:2203.07724)",
+      "url": "https://arxiv.org/abs/2203.07724",
+      "type": "paper",
+      "year": 2022,
+      "why": "Количественно измеряет проблему длинного хвоста: 1 500 реальных дорожных сцен, 5 937 аномальных объектов-углов, на которых стандартные детекторы падают до mAR не выше 12,8%.",
+      "snapshot": "sources/source-04.html",
+      "sha256": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "2cd50407d8f69ec425b0b30fec10e013ff70a294e7cda44b81ace93f6e4a967d",
+      "downloaded_at": "2026-12-28T09:06:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:33Z"
+    },
+    {
+      "id": 5,
+      "title": "Kevin Eykholt, Ivan Evtimov, Earlence Fernandes, Bo Li, Amir Rahmati, Chaowei Xiao, Atul Prakash, Tadayoshi Kohno, Dawn Song (2018) — Robust Physical-World Attacks on Deep Learning Models (IEEE/CVF Conference on Computer Vision and Pattern Recognition, arXiv:1707.08945)",
+      "url": "https://arxiv.org/abs/1707.08945",
+      "type": "paper",
+      "year": 2018,
+      "why": "Эксперимент RP2 с физическими наклейками на реальном знаке STOP: 100% целевых ошибок классификации в лабораторных снимках и 84,8% ошибок в видео из движущейся машины.",
+      "snapshot": "sources/source-05.html",
+      "sha256": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "e0c3f35c1d50a2a54a6cea537403540ecc57cdd275c5fe610014df31296ad980",
+      "downloaded_at": "2026-12-28T09:06:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:33Z"
+    },
+    {
+      "id": 6,
+      "title": "Kristofer D. Kusano, John M. Scanlon, Yin-Hsiu Chen, Timothy L. McMurry, Tilia Gode, Trent Victor (2025) — Comparison of Waymo Rider-Only Crash Rates by Crash Type to Human Benchmarks at 56.7 Million Miles (arXiv:2505.01515)",
+      "url": "https://arxiv.org/abs/2505.01515",
+      "type": "paper",
+      "year": 2025,
+      "why": "Эмпирическая оценка 56,7 млн беспилотных миль Waymo в Финиксе, Сан-Франциско, Лос-Анджелесе и Остине (до января 2025 года): −79% травм, −81% срабатываний подушек безопасности, −85% тяжёлых травм, −82% аварий с велосипедистами и −96% травм в столкновениях на перекрёстках.",
+      "snapshot": "sources/source-06.html",
+      "sha256": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "7f077aef4394b3141d0457f4e7f24e183e2780070dc34b01138817eaa51fc8d2",
+      "downloaded_at": "2026-12-28T09:06:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:33Z"
+    },
+    {
+      "id": 7,
+      "title": "Waymo (autonomous vehicle fleet, sensors and operational history)",
+      "url": "https://en.wikipedia.org/wiki/Waymo",
+      "type": "wiki",
+      "year": 2026,
+      "why": "История коммерческих беспилотных поездок, сенсорный набор и известные сложные дорожные ситуации.",
+      "snapshot": "sources/source-07.html",
+      "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "d74ee45689cd0c47fd73b6017209a2a750f857d36de16061725a3f37af9e82dd",
+      "downloaded_at": "2026-12-28T09:06:35Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:35Z"
+    },
+    {
+      "id": 8,
+      "title": "Wikipedia — Cruise (autonomous vehicle)",
+      "url": "https://en.wikipedia.org/wiki/Cruise_(autonomous_vehicle)",
+      "type": "wiki",
+      "year": 2026,
+      "why": "Хроника городских инцидентов Cruise в Сан-Франциско 2023 года: протесты Safe Street Rebel («Week of Cone» в июле 2023 года с установкой оранжевого конуса на капот, останавливающего машину с аварийкой) и контекст эксплуатации в городе.",
+      "snapshot": "sources/source-08.html",
+      "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "2026e4c490651bccf0e97dc814b8140145dcac716955ca17c9cad58331aa12b4",
+      "downloaded_at": "2026-12-28T09:06:37Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:06:37Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "beat": "B1",
+      "text": "Активный лидар строит трёхмерную карту дороги, но в дожде, снегу и тумане свет рассеивается и лучи перекрываются.",
+      "article_span": "Активный лидар строит точную 3D-карту дороги за счёт лазерных импульсов, но в дожде, снегу и тумане свет рассеивается, а лучи перекрываются[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The active LiDAR sensor is able to create an accurate 3D representation of a scene, making it a valuable addition for environment perception for autonomous vehicles. Due to light scattering and occlusion, the LiDAR's performance change under adverse weather conditions like fog, snow or rain.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "b99ef655db039dc1294f12679ba230afe77e81430af20383746f0fffca9780d4",
+        "evidence": "b5e6a0999c1465cc47b2e7858c05268e0bb2ea99b66a2849e219e1a48c748d69",
+        "sources": {
+          "1": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "beat": "B2",
+      "text": "В 2023 году Мариэлла Драйссиг, Доминик Шойбле, Флориан Пивак и Йошка Бёдекер опубликовали обзор исследований восприятия лидара в плохую погоду.",
+      "article_span": "В 2023 году Мариэлла Драйссиг, Доминик Шойбле, Флориан Пивак и Йошка Бёдекер собрали обзор исследований о том, как лидар ведёт себя в плохую погоду[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Mariella Dreissig , Dominik Scheuble , Florian Piewak , Joschka Boedecker",
+          "locator": "Authors header",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8"
+        },
+        {
+          "source_id": 1,
+          "quote": "published at IEEE IV 2023",
+          "locator": "Comments",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2023",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "675410af4c534b39cee01ad5f9a6728c7f3643be5292f61aacec0cdd41a7e966",
+        "evidence": "d3cdc82e77ab3b4596660161444937aa592cabd49eef1349ec2cb19c203a5bd4",
+        "sources": {
+          "1": "e9aa9b9c6dbbb07eabc0a7e16c6fbf76631bb56e21198385464d6fafcc35f1f8"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "beat": "B2",
+      "text": "В хорошую погоду потоки сенсоров дублируют друг друга, а в непогоду искажаются неравномерно.",
+      "article_span": "В ясный день сигналы дублируют друг друга, а в непогоду искажаются неравномерно[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "While existing methods exploit redundant information in good environmental conditions, they fail in adverse weather where the sensory streams can be asymmetrically distorted.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "b1d15c43d31bbb3ff935997ca67e8112d4802ae4029461b0f8ae6ae438563dce",
+        "evidence": "d22d4d629aed1bc65028a6e60da7deefad7bbd1a3f5de1812e7bd23294389fd1",
+        "sources": {
+          "2": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "beat": "B2",
+      "text": "В 2020 году группа Марио Биелича и Феликса Хайде собрала свыше 10 000 км записей в Северной Европе и 100 тысяч меток для четырёх сенсоров.",
+      "article_span": "В 2020 году команда Марио Биелича и Феликса Хайде проехала свыше 10 000 км по дорогам Северной Европы и собрала 100 тысяч меток для четырёх типов датчиков[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Mario Bijelic , Tobias Gruber , Fahim Mannan , Florian Kraus , Werner Ritter , Klaus Dietmayer , Felix Heide",
+          "locator": "Authors header",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        },
+        {
+          "source_id": 2,
+          "quote": "The IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) 2020",
+          "locator": "Journal reference",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        },
+        {
+          "source_id": 2,
+          "quote": "To address this challenge we present a novel multimodal dataset acquired in over 10,000km of driving in northern Europe. Although this dataset is the first large multimodal dataset in adverse weather, with 100k labels for lidar, camera, radar, and gated NIR sensors, it does not facilitate training as extreme weather is rare.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2020",
+          "role": "value"
+        },
+        {
+          "value": "10",
+          "role": "value"
+        },
+        {
+          "value": "000",
+          "role": "value"
+        },
+        {
+          "value": "100",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "718bdd7b6a62602baeb5be2fb12c2384b9c960de0ddca8a2b5b3bdd1d25b3fa8",
+        "evidence": "86bf004d552f95326c3981a3b80e4593787d7f7ddd7243f6da56df98909ff09d",
+        "sources": {
+          "2": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "beat": "B2",
+      "text": "Авторы датасета отметили, что экстремальная погода встречается редко и не позволяет собрать полноценный обучающий корпус.",
+      "article_span": "Авторы прямо оговорились, что экстремальная погода встречается редко и не даёт нужного объёма примеров[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "it does not facilitate training as extreme weather is rare.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "bc46ff9604d8aa103097b68d4663017dac32ddcdbf8ea74442a39198d7e8bebf",
+        "evidence": "2ba9a998e4bdfce7fd5ed2a15e1e9765c767348c6c0bb947689029fefb3bf97a",
+        "sources": {
+          "2": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "beat": "B2",
+      "text": "Предложенную модель обучали на чистых данных, а признаки сенсоров она объединяла адаптивно по энтропии измерений.",
+      "article_span": "Поэтому модель учили на чистых данных, а признаки от разных датчиков она взвешивала на лету по энтропии измерений (мере шума и неопределённости)[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Departing from proposal-level fusion, we propose a single-shot model that adaptively fuses features, driven by measurement entropy. We validate the proposed method, trained on clean data, on our extensive validation dataset.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.html",
+          "sha256": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "ff8de7bfa6c8e0b74edb02ddb785d592e998052ffbb741d636c6a2e6e23970bf",
+        "evidence": "6fd085789e89c80f0d359825b7d0772cef5f23eb9057483dcaf0b45cdf471ad4",
+        "sources": {
+          "2": "680a370256953039cc67d358672f627c594aff11b43ef6ff152ddc3478029ce7"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "beat": "B2",
+      "text": "В 2023 году Алди Пироли и соавторы выпустили датасет SemanticSpray с разметкой водяных шлейфов на участках, похожих на шоссе.",
+      "article_span": "В 2023 году Алди Пироли и соавторы выпустили набор SemanticSpray с разметкой шлейфов от транспорта на участках, похожих на шоссе[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Aldi Piroli , Vinzenz Dallabetta , Johannes Kopp , Marc Walessa , Daniel Meissner , Klaus Dietmayer",
+          "locator": "Authors header",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        },
+        {
+          "source_id": 3,
+          "quote": "IEEE Robotics and Automation Letters (RA-L) 2023",
+          "locator": "Journal reference",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        },
+        {
+          "source_id": 3,
+          "quote": "we release the SemanticSpray dataset, which contains labeled vehicle spray data in highway-like scenarios.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2023",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "9ec8e90f843b6597ba0575fdb89e9253ee438723a89c19999d47d392c5292b9c",
+        "evidence": "fd56d210cbe03edebb07072efcf3a9e902d527794211c2b226c8d9e07ea1fa4b",
+        "sources": {
+          "3": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "beat": "B2",
+      "text": "Энергетический метод присваивает настоящим точкам сцены низкую энергию, а погодным выбросам высокую.",
+      "article_span": "Настоящим точкам сцены он ставит низкую оценку аномальности (в терминах модели, низкую «энергию»), а погодным помехам высокую[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "our method learns to associate low energy scores with inlier points and high energy scores with outliers allowing for robust detection of adverse weather effects.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "02044e013dedb5fa3bbbc6c1aba88e79cfbd984744c12b3d402c263150ac3e24",
+        "evidence": "765e01f7bd04527f8a4c8a19388d65939bfa20415e077df384ff7e6f07c02c91",
+        "sources": {
+          "3": "44c56de2386dbf22b78bca2610f3e68ded28d77b8f14dc63554c161710d8dc05"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "beat": "B3",
+      "text": "Датасет CODA включает 1500 реальных сцен, в среднем четыре редких объекта на сцену и более 30 категорий, включая собаку на дороге.",
+      "article_span": "В него вошли 1500 реальных сцен, где в среднем попадается четыре редких объекта из более чем 30 категорий, включая собаку, перебегающую дорогу[4].",
+      "source_ids": [
+        4
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Most existing detectors are unable to detect uncommon objects and corner cases (e.g., a dog crossing a street)",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.html",
+          "sha256": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        },
+        {
+          "source_id": 4,
+          "quote": "The dataset consists of 1500 carefully selected real-world driving scenes, each containing four object-level corner cases (on average), spanning more than 30 object categories.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.html",
+          "sha256": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1500",
+          "role": "value"
+        },
+        {
+          "value": "30",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "f8fc7be688b6d742dec30efad06035ff677a0767e290d531d55a0df0d32efa06",
+        "evidence": "8d39749ba6d66326a15ec99b4f6861dc4cfdb1001fed72c0c06a0f78066b42bf",
+        "sources": {
+          "4": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "beat": "B3",
+      "text": "На CODA стандартные детекторы, обученные на крупных беспилотных наборах данных, падают до показателя не выше 12.8% по метрике mAR.",
+      "article_span": "На проверке стандартные детекторы, обученные на крупных наборах дорожных данных, упали на CODA до потолка 12.8% по средней полноте mAR (доле найденных редких объектов)[4].",
+      "source_ids": [
+        4
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On CODA, the performance of standard object detectors trained on large-scale autonomous driving datasets significantly drops to no more than 12.8% in mAR.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.html",
+          "sha256": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12.8",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "b8da3a80705b44e7f5b50dead074bf4b8586e59634d10546372ab1841ed37e81",
+        "evidence": "ad1a8ea82c8788ddbfff3822d9d9f7a55b1e7f9cc7e8133a4e6e3d61d8c0aef2",
+        "sources": {
+          "4": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "beat": "B3",
+      "text": "Передовой детектор открытого мира также не смог надёжно распознавать новые объекты в CODA.",
+      "article_span": "Даже передовой детектор открытого мира (способный искать неизвестные классы) не смог надёжно распознать незнакомые предметы[4].",
+      "source_ids": [
+        4
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Moreover, we experiment with the state-of-the-art open-world object detector and find that it also fails to reliably identify the novel objects in CODA",
+          "locator": "Abstract",
+          "snapshot": "sources/source-04.html",
+          "sha256": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "c309f820712a469f7b27ea4c2066a31bcdca67f412b9c051953d42707f6afbee",
+        "evidence": "bebd2f8b244ca9eeaf0a3ba0f40ab440fd265513913a62e7b9a36ad9668e5275",
+        "sources": {
+          "4": "883ffe9900da499926cab08f7e3c5112062c4047a7474491afd8de0cd45b70e9"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "beat": "B3",
+      "text": "Авторы предложили алгоритм устойчивых физических возмущений RP2 и двухэтапную проверку в лаборатории и на дороге.",
+      "article_span": "Они собрали алгоритм устойчивых физических искажений RP2 и испытали его в два этапа: в лаборатории и на дороге[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We propose a general attack algorithm,Robust Physical Perturbations (RP2), to generate robust visual adversarial perturbations under different physical conditions.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        },
+        {
+          "source_id": 5,
+          "quote": "we propose a two-stage evaluation methodology for robust physical adversarial examples consisting of lab and field tests.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "fdbf4e46fcd6538ed27b9557b2f78c641a8042171ed2ad5277587b49bcc3aba1",
+        "evidence": "85d11b21a4d85043248e677e6f566965ff8ce0087c4c334a6c2bb99c0cd713d7",
+        "sources": {
+          "5": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "beat": "B3",
+      "text": "Чёрно-белые наклейки на реальном знаке остановки вызывали целевую ошибку классификации на 100% лабораторных снимков.",
+      "article_span": "На лабораторных снимках целевой классификатор ошибался в 100% случаев, выбирая подменённый ответ[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Witha perturbation in the form of only black and white stickers,we attack a real stop sign, causing targeted misclassification in 100% of the images obtained in lab settings",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "90448ed9337c865674df83b968718d457957b55a4a7ca7601e8df0f7aa1b1e73",
+        "evidence": "1a853becf05fe23e52fcc0d6d35beb80e1ee2e0dca841bd91ef40d1c16a17351",
+        "sources": {
+          "5": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "beat": "B3",
+      "text": "На кадрах видео из движущейся машины целевая ошибка возникала в 84.8% кадров.",
+      "article_span": "На видео из движущейся машины ошибка держалась в 84.8% кадров[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "and in 84.8%of the captured video frames obtained on a moving vehicle(field test) for the target classifier.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "84.8",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "23ca27c7fe8a70068f19fc78d4e22340534f3573dc5e7e4d035883f56bc37b26",
+        "evidence": "2cc5ad740b07158e8a5ea6ec435b60456fb55f03d80a2a65a2693c689fcdabdb",
+        "sources": {
+          "5": "b4432b9db2107d04836f49f5b3763a06958c7937ca3ceb2ee6ab3ed742a22779"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "beat": "B4",
+      "text": "В 2025 году Кристофер Кусано и коллеги проанализировали 56.7 млн беспилотных миль Waymo к концу января 2025 года.",
+      "article_span": "В 2025 году Кристофер Кусано и коллеги изучили 56.7 млн беспилотных миль Waymo, накопленных к концу января 2025 года[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Kristofer D. Kusano , John M. Scanlon , Yin-Hsiu Chen , Timothy L. McMurry , Tilia Gode , Trent Victor",
+          "locator": "Authors header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        },
+        {
+          "source_id": 6,
+          "quote": "Data was examined over 56.7 million RO miles through the end of January 2025",
+          "locator": "Abstract",
+          "snapshot": "sources/source-06.html",
+          "sha256": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "role": "value"
+        },
+        {
+          "value": "56.7",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "188c06a37a175ced4146aba09ae47649e6044806a7a2719d9678b2c9196d9b73",
+        "evidence": "2e0004af0bc9d7abf5bf3dd33691b32a6e1fd62d636f65f358bc7f8a40e64980",
+        "sources": {
+          "6": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "beat": "B4",
+      "text": "Исследование проверило 11 типов аварий и не нашло статистически значимого ухудшения ни в одной группе.",
+      "article_span": "Всего сравнили 11 групп аварий, и ни в одной беспилотник не оказался статистически хуже человека[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "There was no statistically significant disbenefit found in any of the 11 crash type groups.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-06.html",
+          "sha256": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "92d2b9b261c07cdecaa5de4999778d6184bab26421d5c5c132ec5ca7af78567d",
+        "evidence": "f0685d8880874f0a1231e251a72f35af316a02173168861cc5bf3bf52291ea91",
+        "sources": {
+          "6": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "beat": "B4",
+      "text": "В столкновениях машин на перекрёстках число аварий с заявленными травмами снизилось на 96% (ДИ 87%-99%), а срабатываний подушек безопасности на 91% (ДИ 76%-98%).",
+      "article_span": "Частота аварий с заявленными травмами оказалась на 96% ниже (диапазон оценки 87%-99%), а подушки безопасности срабатывали на 91% реже (диапазон 76%-98%)[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Of the crash types, V2V Intersection crash events represented the largest total crash reduction, with a 96% reduction in Any-injury-reported (87%-99% CI) and a 91% reduction in Airbag Deployment (76%-98% CI) events.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-06.html",
+          "sha256": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "96",
+          "role": "value"
+        },
+        {
+          "value": "87",
+          "role": "value"
+        },
+        {
+          "value": "99",
+          "role": "value"
+        },
+        {
+          "value": "91",
+          "role": "value"
+        },
+        {
+          "value": "76",
+          "role": "value"
+        },
+        {
+          "value": "98",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "0e98f4458291c73a651bda44e884dbe946ff175f5cc809be445163d9ac666bfb",
+        "evidence": "b0728f4e98306af80f0b60a41301462cf70764d7480e96a158fe3b9088c5b089",
+        "sources": {
+          "6": "db8054d656e465450e17ff45cc184b3327618e8d4ed330123064a24aaef82ab5"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "beat": "B4",
+      "text": "Лидар Waymo замечает объекты на дальности до 300 метров, короткофокусный лидар снимает ближнюю зону, а радар отслеживает движущиеся машины.",
+      "article_span": "Лидар видит объекты на дальности до 300 метров, рядом с кузовом работает лидар ближнего радиуса, а радар следит за движущимися машинами[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Sensors give 360-degree views while lidar detects objects up to 300 metres (980 ft) away. Short-range lidar images objects near the vehicle, and radar is used to see around other vehicles and track objects in motion.",
+          "locator": "Technology / Hardware",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "300",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "276236ab17819b555f17c8c03647e335e7fb09da983bc20d795037b434d45bcf",
+        "evidence": "dee2b1457e828b6dc94c02f65be9586361079ed5b6b6f665dcde8a4af27ae9a1",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "beat": "B4",
+      "text": "В ноябре 2026 года Waymo остановила сервис в Сан-Франциско во время сильного дождя после застревания машин на затопленных улицах.",
+      "article_span": "В ноябре 2026 года Waymo приостановила сервис в Сан-Франциско во время сильного дождя, когда несколько машин остановились на затопленных улицах[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "On November 18, 2026, Waymo paused its service in San Francisco during heavy rain, after videos showed its vehicles stopped on flooded streets, including one stalled in a flooded crosswalk.",
+          "locator": "Incidents and controversies / Other incidents",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2026",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "4090219f9ef23b45d021defad00f23bc1b815fbcbda5098745a52470f12ac29a",
+        "evidence": "685e816652341b58a220df236cae8fc3bcad603062b715e8acb1c7cfcdf0b8db",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "beat": "B4",
+      "text": "В июне 2024 года полиция Финикса остановила пустой Waymo за проезд на красный свет и выезд на встречную полосу; компания указала на противоречивую разметку дорожных работ.",
+      "article_span": "В июне 2024 года полиция Финикса остановила пустой автомобиль, который по записям диспетчеров проехал на красный свет и выехал на встречную полосу, а в Waymo сослались на противоречивые знаки дорожных работ[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "In June 2024, a Phoenix police officer pulled over an empty Waymo that, according to dispatch records, had run a red light and driven into a lane of oncoming traffic. The records said the officer was \"unable to issue citation to computer\". Waymo said the car had encountered inconsistent construction signage.",
+          "locator": "Incidents and controversies / Legal and political disputes",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "a975c99acd16be5a2197df6145b57141a5726a2e64b20070129cb84468d0f1e9",
+        "evidence": "a7063dd5ec37d63e1cf84806c9cd5310bd0965fda303b0e54d19626cccace6d8",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "beat": "B4",
+      "text": "В 2024 году Waymo и Swiss Re оценили снижение заявок по травмам на 92% и по имущественному ущербу на 88% при оговорке о малом объёме выборки.",
+      "article_span": "В 2024 году Waymo и Swiss Re оценили, что заявок по травмам было на 92% меньше, а по ущербу имуществу на 88%, хотя эксперты напомнили о скромном масштабе выборки[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "In 2024, Waymo and insurance company Swiss Re published a study which estimated that Waymo generated 92% fewer bodily injury claims and 88% fewer property damage claims than human drivers over the same number of miles in the same locations.",
+          "locator": "Operations, efficiency, and safety",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        },
+        {
+          "source_id": 7,
+          "quote": "Experts noted that the sample size in the study of 25 million miles driven is extremely small (0.0008%), compared to the 3 trillion miles logged annually by human drivers in the US.",
+          "locator": "Operations, efficiency, and safety",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "role": "value"
+        },
+        {
+          "value": "92",
+          "role": "value"
+        },
+        {
+          "value": "88",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "6332fbac7b2d146cee126d0b5f3488f9f6a89549cb5198694b0fa0be71cb89e7",
+        "evidence": "fd5966764c16b5a0140f991baf5e630c44df7838da311379a2d376a04f97ccd8",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "beat": "B4",
+      "text": "По оценке IIHS в июле 2026 года, частота аварий Waymo с травмами и гибелью людей была на 81% ниже человеческой.",
+      "article_span": "В июле 2026 года институт IIHS оценил, что аварий с травмами и погибшими у Waymo было на 81% меньше, чем у людей[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "A July 2026 study by the Insurance Institute for Highway Safety compared AVs from Waymo to human drivers from 2021 to 2024 in the US states of Arizona, California, and Texas, and found that the total AV crash rate per vehicle-miles traveled was 68% lower than the human driver rate, the single-vehicle crash rate was 85% lower, and the rate of crashes which caused injury or fatality was 81% lower (though many times the AVs had no people on board to be injured).",
+          "locator": "Operations, efficiency, and safety",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2026",
+          "role": "value"
+        },
+        {
+          "value": "81",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "ea37651f91664d030a3eea0c957fa086571cd074c926dd832f5c358695b0edc8",
+        "evidence": "ae924be669383704754ac38a119eeb6743429ba8552d8ded8f92f13eddca2665",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "beat": "B5",
+      "text": "Активисты Safe Street Rebel показали, что дорожный конус, поставленный на беспилотник, временно обездвиживает его без повреждений.",
+      "article_span": "Активисты показали, что обычный дорожный конус на беспилотнике временно обездвиживает его без поломок. В сводке не раскрывается технический механизм блокировки, а Cruise назвала акцию намеренной помехой[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Before the scheduled July 13 hearing was held, a group named Safe Street Rebel published a viral video to social media, showing that an autonomous vehicle could be disabled temporarily without permanent damage by placing a traffic cone on it and vowing to conduct a \"Week of Cone\" to demonstrate their concerns.",
+          "locator": "Regulation",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "13afdd418c13475225a1c8cec11e119709452aa530ff70ff67f733dc59d1eb31",
+        "evidence": "85dd1c2bbcba62fbb16f4248ff0f23a82954ff0094e40108285ed8b4aa131a4e",
+        "sources": {
+          "8": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "beat": "B5",
+      "text": "После октябрьского наезда роботакси Cruise протащило пешехода на 20 футов (6.1 м) со скоростью 7 миль в час (11 км/ч) при попытке прижаться к обочине.",
+      "article_span": "После октябрьского наезда роботакси Cruise протащило сбитого другой машиной пешехода на 20 футов (6.1 м) при скорости 7 миль в час (11 км/ч), пытаясь прижаться к обочине[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "during which the pedestrian was dragged for 20 ft (6.1 m) at 7 mph (11 km/h) .",
+          "locator": "Regulation",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        },
+        {
+          "source_id": 8,
+          "quote": "followed by attempting to pull over to clear the road, but dragging the victim.",
+          "locator": "Incidents / Pedestrian injuries",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "role": "value"
+        },
+        {
+          "value": "6.1",
+          "role": "value"
+        },
+        {
+          "value": "7",
+          "role": "value"
+        },
+        {
+          "value": "11",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "efe83b4665c3b4e4cfbbaaeb7ffa0b40fc2d1f049fc76492b8eaab7ca4838f5d",
+        "evidence": "2f236d3617500cfc4e8eaae820beaa4fefcc92d14b044cd928a9535ec72a286f",
+        "sources": {
+          "8": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "beat": "B5",
+      "text": "24 октября 2023 года власти Калифорнии приостановили разрешения Cruise, а в ноябре компания отозвала 950 автомобилей.",
+      "article_span": "Уже 24 октября 2023 года власти Калифорнии приостановили разрешения Cruise, а в ноябре компания объявила об отзыве 950 автомобилей[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "On October 24, 2023, the California Department of Motor Vehicles suspended Cruise's permit to test and operate autonomous vehicles without a safety driver.",
+          "locator": "Regulation",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        },
+        {
+          "source_id": 8,
+          "quote": "On November 8, Cruise announced a recall of 950 autonomous vehicles, to be implemented by an over-the-air software update, as a result of the pedestrian collision.",
+          "locator": "History / Suspension of operations and eventual shut down",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24",
+          "role": "value"
+        },
+        {
+          "value": "2023",
+          "role": "value"
+        },
+        {
+          "value": "950",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "bba65f6213a8bff4d0f4b627beb6940ea8706b5e20d46bb34eea90c825172705",
+        "evidence": "a9f8f758361e0cdc5eff91cba269ea9a4e308888fb4625d575d916820c7f106d",
+        "sources": {
+          "8": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "beat": "B5",
+      "text": "В сентябре 2024 года NHTSA оштрафовало Cruise на 1.5 млн долларов за нераскрытие серьёзной травмы пешехода, а в декабре GM прекратила финансирование роботакси.",
+      "article_span": "В сентябре 2024 года ведомство NHTSA оштрафовало Cruise на 1.5 млн долларов за то, что компания не раскрыла серьёзную травму пешехода, а в декабре General Motors прекратила финансировать роботакси Cruise[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "In September 2024, the National Highway Traffic and Safety Administration (NHTSA) fined Cruise $1.5 million for failing to disclose the fact that a pedestrian was seriously injured in the October 2023 incident.",
+          "locator": "Incidents / Pedestrian injuries",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        },
+        {
+          "source_id": 8,
+          "quote": "In December 2024, GM stopped funding Cruise.",
+          "locator": "History / Suspension of operations and eventual shut down",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "role": "value"
+        },
+        {
+          "value": "1.5",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "1d69522558e493f4610e3634003931cbf4c4f7ee172a6bd27af6c70f9edb7612",
+        "evidence": "b094e9d37b4469a4665a093c5b197b549f5e9fbf83a14a1de989ff0f31ceb8c3",
+        "sources": {
+          "8": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "beat": "B5",
+      "text": "К декабрю 2026 года у Waymo работало более 7 000 роботакси, свыше 925 000 поездок в неделю и более 420 млн беспилотных миль всего.",
+      "article_span": "К декабрю 2026 года у Waymo работало больше 7 000 роботакси, а число поездок превысило 925 000 в неделю при общем пробеге свыше 420 млн миль без водителя[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "As of December 2026, Waymo had more than 7,000 robotaxis in service and provided over 925,000 weekly rides.",
+          "locator": "Lead",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        },
+        {
+          "source_id": 7,
+          "quote": "logging over 7 million autonomous miles per week and more than 420 million cumulative driverless miles",
+          "locator": "Lead",
+          "snapshot": "sources/source-07.html",
+          "sha256": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2026",
+          "role": "value"
+        },
+        {
+          "value": "7",
+          "role": "value"
+        },
+        {
+          "value": "000",
+          "role": "value"
+        },
+        {
+          "value": "925",
+          "role": "value"
+        },
+        {
+          "value": "420",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "4a885e77145a9ee85a9c851de43de6d64d0e53266e95e4d911127965f48f8f2d",
+        "evidence": "17140db09620605721b23c3affbff62050e3e77d5603cef5f13e77e93e5cdf4b",
+        "sources": {
+          "7": "db10575db01673ab28f8db69eee6990ac8a5bbd7c6962c488dcf69fc172a1651"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "beat": "B5",
+      "text": "По словам представителя Cruise, запрос к удалённому оператору срабатывал каждые 4-5 миль, и 80% вызовов решались без действий человека.",
+      "article_span": "Представитель Cruise сообщал, что машина запрашивала удалённого оператора каждые 4-5 миль, хотя в 80% вызовов обходилась без действий со стороны человека[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "A spokesperson for Cruise added that a call for remote assistance is triggered every 4 to 5 mi (6.4 to 8.0 km) .",
+          "locator": "Incidents / Remote assistance requirement",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        },
+        {
+          "source_id": 8,
+          "quote": "80% of remote assistance calls were resolved without action by the human operator.",
+          "locator": "Incidents / Remote assistance requirement",
+          "snapshot": "sources/source-08.html",
+          "sha256": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "role": "value"
+        },
+        {
+          "value": "5",
+          "role": "value"
+        },
+        {
+          "value": "80",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-review",
+      "reviewed_at": "2026-12-28T09:23:22Z",
+      "hashes": {
+        "article": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b",
+        "claim": "31f1bf45469ca1195f079d7b9768e73265fb2136ff3efa58355e0f035164b8eb",
+        "evidence": "2ef8ea7e4554dc7f8edfb40b11c79fe83329e4fad302b190ddcfc0ffec7f806c",
+        "sources": {
+          "8": "11aebb29caddac1d2412f14e9c159219404a022c46a14f9cdef3dda4e89bc756"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.67,
+      "share": 4.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-28T09:44:06Z",
+      "revision": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 92,
+      "revision": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-28T09:31:28Z",
+      "revision": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "36dd922de05b6cf360b6b8520a9a1363f796f7e3eb957a5b9335ba6c9526128b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "slug": "why-self-driving-cars-still-get-confused-by-traffic-cones-and-rain",
+  "section": "ai",
+  "title_idea": "Почему беспилотные машины до сих пор теряются перед конусом, дождём и редкой ситуацией на дороге?",
+  "myth": false,
+  "key_facts": [
+    "Физика осадков бьёт по оптическим сенсорам напрямую: в обзоре Mariella Dreissig и соавторов (IEEE Intelligent Vehicles Symposium, 2023, arXiv:2304.06312) систематизировано, как дождь, снег и туман вызывают рассеяние света, ослабление сигнала и перекрытие лучей лидара (occlusion), порождая ложные срабатывания и пропуски объектов. В автомобильных лидарах преимущественно применяются длины волн 905 нм и 1550 нм, и поведение их лучей в каплях воды заметно различается.",
+    "На мокрой трассе к самому дождю добавляется водяной шлейф (road spray) из-под колёс впереди идущих машин: в работе Aldi Piroli и соавторов (2023, arXiv:2305.16129) представлен набор данных SemanticSpray для разметки брызг на шоссе и энергетический метод детекции аномалий, чтобы отличать плотные облака капель в облаке точек лидара от реальных препятствий.",
+    "Чтобы компенсировать слепоту отдельных сенсоров, беспилотники объединяют модальности (sensor fusion): Mario Bijelic и соавторы (CVPR 2020, arXiv:1902.08913) собрали мультимодальный датасет более чем на 10 000 км дорог Северной Европы и свыше 100 000 аннотированных меток, объединяя данные камер, лидара, радара и стробированной ближней инфракрасной (gated NIR) съёмки для обнаружения объектов в невиданную ранее непогоду.",
+    "Главная архитектурная проблема — «длинный хвост» редких дорожных ситуаций (long-tail / corner cases). В работе Kaican Li и соавторов о датасете CODA (ECCV 2022, arXiv:2203.07724) собраны 1 500 реальных дорожных сцен с 5 937 аномальными объектами-углами (необычные животные, обломки, знакомые объекты в нетипичной позе или частично скрытые). Стандартные детекторы, обученные на крупных автономных датасетах вроде KITTI, nuScenes и ONCE, на CODA резко проседают — до значения не выше 12,8% mAR (mean Average Recall).",
+    "Даже обычные физические объекты можно превратить в «слепую зону» нейросети: в классической работе Kevin Eykholt и соавторов (CVPR 2018, arXiv:1707.08945) алгоритм Robust Physical Perturbations (RP2) генерировал чёрно-белые наклейки, похожие на граффити. На реальном дорожном знаке STOP такая атака добивалась 100% целевой ошибки классификации в лабораторных снимках и 84,8% ошибок на кадрах видео, снятых из движущегося автомобиля с разных ракурсов и расстояний.",
+    "В июле 2023 года в Сан-Франциско активисты группы Safe Street Rebel превратили обычный дорожный конус в вирусный способ остановки роботакси Cruise и Waymo (кампания «Week of Cone» перед голосованием California Public Utilities Commission 13 июля 2023 года): оранжевый конус, поставленный на капот пустой машины, вынуждал систему перейти в безопасный режим неподвижности с включённой аварийкой, пока техник компании не приходил вручную перезапустить автомобиль.",
+    "Регуляторные данные и исследования безопасности показывают обе стороны картины с важными оговорками. По Standing General Order 2021-01 NHTSA операторы систем ADS (уровни 3–5) обязаны сообщать о любой аварии на публичной дороге при включённой системе в течение 30 секунд до удара, если есть ущерб имуществу или травмы (при этом само ведомство подчёркивает, что сырые числа отчётов нельзя напрямую сравнивать без учёта пробега и зоны эксплуатации). После аварии 2 октября 2023 года в Сан-Франциско (роботакси Cruise протащило сбитого другой машиной пешехода примерно на 20 футов при попытке прижаться к обочине) 24 октября 2023 года DMV Калифорнии приостановило разрешения Cruise, а 30 сентября 2024 года NHTSA наложило гражданский штраф 1,5 млн долларов за неполное раскрытие деталей. Одновременно в отчёте Waymo (Kusano и соавторы, 2025, arXiv:2505.01515) на 56,7 млн миль полностью беспилотного пробега в Финиксе, Сан-Франциско, Лос-Анджелесе и Остине (то есть в ограниченных географических и климатических зонах ODD без суровых зимних условий) зафиксированы статистически значимые снижения по сравнению с человеческими эталонами: −79% по любым заявленным травмам, −81% по срабатыванию подушек безопасности, −85% по тяжёлым травмам (Suspected Serious Injury+), −82% по авариям с велосипедистами и −96% по травмам в столкновениях на перекрёстках."
+  ],
+  "meta": {
+    "question": "Почему беспилотные машины путаются в дожде, тумане и среди дорожных конусов?",
+    "answer": "Погода неравномерно искажает сигналы датчиков: капли воды и дорожный шлейф рассеивают лучи лидара и порождают ложные точки. Одновременно нейросети опираются на закрытый список знакомых классов, поэтому редкие объекты, противоречивые знаки стройки, наклейки или конус выводят машину за пределы обучающего набора.",
+    "form": "explainer-mechanism",
+    "opening": "raindrop/sensor-physics fact (LiDAR light scattering and occlusion in fog, snow, and rain)",
+    "ending": "grounded engineering benchmark (Waymo rider-only intersection crash reduction and 2026 fleet scale vs CODA 12.8% recall ceiling and weather/cone failures)",
+    "editor_note": "Все факты, цифры и цитаты сверены строго по 8 локальным текстовым снимкам sources/source-01..08.html.txt. Намеренно исключены факты из черновых key_facts, отсутствующие в самих снимках: длины волн 905/1550 нм, число 5 937 и названия KITTI/nuScenes/ONCE, проценты −79%/−81%/−85%/−82% из недогруженного PDF Waymo, а также цвет конуса и детали аварийки в описании Week of Cone. Слово Wikipedia/Википедия отсутствует в тексте и в data-tip/aria-label. Десятичные дроби в тексте внутри проверяемых спанов записаны с точкой (12.8, 84.8, 56.7, 6.1, 1.5, 0.0008), чтобы проходить строгую сверку publish_gate.py с английскими снимками. В источнике [7] (снимок конца 2026 года) отражены актуальные на декабрь 2026 года данные о флоте и ограничениях Waymo."
+  }
+}
