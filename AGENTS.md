@@ -63,7 +63,7 @@ because journals and news sites answer scripts that way.
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
 | `src/pages/blog/[...path].astro` | One route for every article and every folder. Both come out of the same template. |
 | `src/pages/blog/index.astro` | The archive: a topic tree (sections, series, science subfolders) above a year-and-month chronology. |
-| `src/pages/search.astro`, `search-index.json.ts` | The search page and the full-text index it downloads on the first query. |
+| `src/pages/search.astro`, `src/pages/search-shards/[shard].json.ts`, `src/utils/search-shards.ts` | The search page and the 1st-letter sharded v4 lemmatized index downloaded on demand per query. |
 | `src/pages/random.astro` | The random-article page: picks a published article and replaces the address; out of the sitemap. |
 | `src/scripts/read-progress.js` | The reading-progress line and article-only `IntersectionObserver` next-article prefetch on article pages; does nothing when the element is absent. |
 | `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro`, `Questionnaire.astro` | The interactive blocks and their browser-side controllers. |
@@ -71,7 +71,7 @@ because journals and news sites answer scripts that way.
 | `src/scripts/theme.js` | The light/dark theme switcher (`theme-v2`), the font size (`font-size-v2`), copy buttons, and synchronous pre-rendered Mermaid SVG swapping from `#mermaid-prerendered`. |
 | `src/layouts/Layout.astro` | The shared head: preloaded fonts, inline pre-paint script for dual themes (`data-theme="light"|"dark"`), font size, and `#meta-theme-color`, Open Graph and Twitter Card tags, canonical link. |
 | `src/scripts/ref-tip.js` | The shared styled tooltip: the source behind a reference chip and the archive histogram counts. |
-| `src/utils/search-matching.ts`, `src/pages/search-lemmas.json.ts` | The word matching of the search: Russian suffix stripping, stop words and the table of word forms built with `az`. |
+| `src/utils/search-matching.ts` | Search word matching: Russian suffix stripping, stop words, shard key helpers, front-coding, and incremental irregular lemma merging. |
 | `src/utils/series.ts` | What counts as a series, what counts as an intro file, which folders have an article to show. |
 | `src/utils/date.ts` | Dates, sorting, the reading time, the note anchor. |
 | `src/config.ts` | The site metadata, the Russian names of the folders, the mapping of the three body folders onto the body hub. |
@@ -86,7 +86,7 @@ because journals and news sites answer scripts that way.
 | `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
 | `docs/article-flow.md` | The full article production protocol and CI contract. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
-| `src/styles/global.css`, `src/styles/fonts.css`, `src/styles/*.css` | The visual system over `pico.classless.min.css` with `cyrillic`+`latin` variable fonts and per-widget stylesheets loaded only on routes that use them (`mermaid.css`, `antidepressants-map.css`, `mindmap.css`, `picker.css`, `tools.css`). `DESIGN.md` holds the rules behind it. |
+| `src/styles/global.css`, `src/styles/reset.css`, `src/styles/fonts.css`, `src/styles/*.css` | The visual system over a minimal `@layer base` reset (`reset.css`) with committed subsetted `cyrillic`+`latin` variable fonts (`src/assets/fonts/`, `scripts/subset-fonts.py`) and per-widget stylesheets loaded only on routes that use them (`mermaid.css`, `chart.css`, `antidepressants-map.css`, `mindmap.css`, `picker.css`, `tools.css`). `DESIGN.md` holds the rules behind it. |
 | `.claude/skills/` | Skills for writing articles (`write-my-article`), notes (`write-my-note`), and running simulated-reader UX review loops (`blog-review-rounds`). Read the relevant skill before using it. |
 
 ## Traps
@@ -141,26 +141,27 @@ because journals and news sites answer scripts that way.
 - **The `tools` block is hard-coded to one key.** The route tests
   `entry.data.tools === 'antidepressants'`. A second tools set needs a change
   in the route as well as a data file.
-- **The search page ships the whole list and filters it in the browser.**
-  `src/pages/search.astro` renders every article as a hidden `<li>` and
-  unhides the matches as the visitor types; the article texts are not in the
-  page. They are fetched from `search-index.json` when the field takes
-  focus, once per visit. While they travel, a first pass matches titles,
-  sections and summaries from the page itself, and a second pass re-renders
-  the list when the texts arrive. The page is useless without JavaScript,
-  so the field, the status line and the results carry `needs-js`, and the
-  `noscript` block links to the archive.
+- **The search page filters on demand with 1st-letter shards.**
+  `src/pages/search.astro` renders matches on demand from a compact catalog JSON (no
+  summaries in HTML, inline cross-letter irregular map). Full-text postings and
+  irregular lemmas live in static 1st-letter ASCII shards (`/search-shards/<key>.json`,
+  built once per build by `src/utils/search-shards.ts`), fetched only for the
+  query's letters (including cross-letter suppletive lemmas like `людей` → `человек`).
+  Top-10 `.txt` excerpts hydrate via `requestIdleCallback`; rows 11+ hydrate via
+  `IntersectionObserver`. The page is useless without JavaScript, so the field,
+  the status line and the results carry `needs-js`, and the `noscript` block links
+  to the archive.
 - **Search matches words, not only raw substrings.** A query matches a title,
   a section, a summary or the full text as a substring that starts a word,
   and by words: `src/utils/search-matching.ts` strips common Russian
   suffixes and drops stop words, so «сахаром» finds «сахар». Suffix stripping
-  cannot see fleeting vowels, so the build also writes `search-lemmas.json`
-  (`src/pages/search-lemmas.json.ts`): every word form of the articles mapped
-  to its dictionary form by `az` (OpenCorpora), which is how «сна» and «сне»
-  find «сон». Only forms that occur in the articles are in it, about 100 KB
-  gzipped. Guesses that cut an unknown prefix (`PrefixUnknown`) are dropped,
-  or the surname Уилсон would read as «сон». The page works without the
-  table and falls back to suffix stripping. A substring in the middle of a
+  cannot see fleeting vowels, so the build also writes per-shard irregular lemma
+  tables (`v2` inside `/search-shards/*.json`) plus a tiny inline cross-letter
+  map in `search.astro` built with `az` (OpenCorpora), which is how «сна» and
+  «сне» find «сон» and «людей» finds «человек». Only irregular forms that occur
+  in the articles are stored. Guesses that cut an unknown prefix
+  (`PrefixUnknown`) are dropped, or the surname Уилсон would read as «сон». The
+  page works with suffix stripping if shards fail to load. A substring in the middle of a
   word does not count, or «сон» would find «Олсон», and a query of three
   letters matches only a whole word, or «сна» would find «сначала». Within a
   rank, the article with more matching words comes first. A Cyrillic query

@@ -3,7 +3,7 @@ import { sortByDateDesc } from '../utils/date';
 import { buildFeedRows, serializeFeedRow } from '../utils/feed-rows';
 import { getAllSeries, isAbout, seriesOf } from '../utils/series';
 
-const FEED_PAGE = 10;
+const FEED_PAGE = 6;
 
 export async function GET() {
   const articles = await getCollection('blog', (entry) => !isAbout(entry.id) && !entry.data.draft);

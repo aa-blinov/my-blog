@@ -1,6 +1,3 @@
-import { chartHtml } from '../utils/chart';
-
-
 (() => {
   const root = document.documentElement;
 
@@ -8,9 +5,10 @@ import { chartHtml } from '../utils/chart';
     const preBlocks = document.querySelectorAll("pre");
 
     preBlocks.forEach((pre) => {
-      // 1. Avoid duplicate buttons and skip mermaid blocks
+      // 1. Avoid duplicate buttons and skip mermaid/chart blocks
       if (pre.dataset.hasCopyButton === "true") return;
-      if (pre.getAttribute("data-language") === "mermaid") return;
+      const lang = pre.getAttribute("data-language");
+      if (lang === "mermaid" || lang === "plaintext") return;
 
       // 2. Create a stable container for the button
       // We wrap EVERY pre in a dedicated container to ensure consistent positioning
@@ -137,12 +135,7 @@ import { chartHtml } from '../utils/chart';
   }
 
   // === Code Blocks Logic ===
-  // Графики статей подменяем до кнопок копирования: у картинки кнопки кода быть не должно
-  document.querySelectorAll('pre[data-language="plaintext"]').forEach((el) => {
-    const html = chartHtml(el.textContent || '');
-    if (html) el.replaceWith(document.createRange().createContextualFragment(html));
-  });
-
+  // Графики статей обрабатывает ArticleCharts.astro только на статьях с ```chart
   enhanceCodeBlocks();
 
   // === Pre-rendered Mermaid Logic (zero runtime Mermaid bundle) ===

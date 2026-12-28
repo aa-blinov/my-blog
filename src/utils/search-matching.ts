@@ -149,11 +149,74 @@ export function unpackLemmaTable(raw: unknown): LemmaTable | null {
   return null;
 }
 
-// Таблицу собирает сборка (search-lemmas.json); пока она не приехала, работает только обрезка окончаний
+// Таблицу собирает сборка (search-shards/*.json + cross-map в search.astro); пока шарды не приехали, работает только обрезка окончаний
 let lemmaTable: LemmaTable | null = null;
 
 export function useLemmas(table: LemmaTable | null): void {
   lemmaTable = table;
+}
+
+/** ASCII-ключ шарда по первой букве нормализованного слова (ё → е). */
+export function shardKey(word: string): string {
+  const ch = normalizeWord(word)[0] ?? '';
+  if (ch >= 'а' && ch <= 'я') {
+    return 'r' + String(ch.charCodeAt(0) - 0x0430).padStart(2, '0');
+  }
+  if (ch >= 'a' && ch <= 'z') return 'lat';
+  if (ch >= '0' && ch <= '9') return 'num';
+  return 'etc';
+}
+
+export function mergePackedLemmasInto(
+  packed: string,
+  target: LemmaTable,
+  reverse: Map<string, string[]>,
+): void {
+  if (!packed) return;
+  const lines = packed.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const colon = line.indexOf(':');
+    if (colon < 1) continue;
+    const lemma = line.slice(0, colon);
+    const id = target.lemmas.length;
+    target.lemmas.push(lemma);
+    const revSet = new Set<string>(reverse.get(lemma) ?? [lemma]);
+    const rest = line.slice(colon + 1);
+    if (rest) {
+      const parts = rest.split(',');
+      for (let j = 0; j < parts.length; j++) {
+        const part = parts[j];
+        if (!part) continue;
+        const shared = parseInt(part[0], 36);
+        const form = lemma.slice(0, shared) + part.slice(1);
+        revSet.add(form);
+        const existing = target.forms[form];
+        if (existing === undefined) target.forms[form] = id;
+        else if (Array.isArray(existing)) {
+          if (!existing.includes(id)) existing.push(id);
+        } else if (existing !== id) {
+          target.forms[form] = [existing, id];
+        }
+      }
+    }
+    reverse.set(lemma, [...revSet]);
+  }
+}
+
+export function parseCrossMap(packed: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  if (!packed) return out;
+  const lines = packed.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    const form = line.slice(0, eq);
+    const lemmas = line.slice(eq + 1).split(',').filter(Boolean);
+    if (lemmas.length) out.set(form, lemmas);
+  }
+  return out;
 }
 
 function lemmasOf(word: string): string[] {

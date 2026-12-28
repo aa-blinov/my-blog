@@ -7,12 +7,13 @@ import { getArticleSections } from '../utils/breadcrumb';
 import { getArticleCover } from '../utils/covers';
 import { formatDate, sortByDateDesc } from '../utils/date';
 import { getSeriesTitles, isAbout } from '../utils/series';
+import { buildSearchShards } from '../utils/search-shards';
 
 const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
 const seriesTitles = await getSeriesTitles();
+const { shardKeys, crossPacked } = await buildSearchShards();
 
-// Компактный дедуплицированный каталог в HTML: вместо повторения разделов, полных путей обложек и дат
-// на 589 строках храним словарь метаданных `m` и компактные кортежи `i`.
+// Компактный дедуплицированный каталог без summary (~96 КБ вынесены в шарды поиска и ленивые .txt сниппеты).
 const metaList: Array<[string, string, string, string]> = [];
 const metaMap = new Map<string, number>();
 const metaIdx = (section: string, trail: string, chipText: string, chipTone: string) => {
@@ -26,8 +27,8 @@ const metaIdx = (section: string, trail: string, chipText: string, chipTone: str
 };
 
 type CompactCatalogRow =
-  | [string, string, number, string, string, 0 | 1 | 2 | string]
-  | [string, string, number, string, string, 0 | 1 | 2 | string, string];
+  | [string, string, number, string, 0 | 1 | 2 | string]
+  | [string, string, number, string, 0 | 1 | 2 | string, string];
 
 const rows: CompactCatalogRow[] = articles.map((entry) => {
   const sections = getArticleSections(entry.id, seriesTitles);
@@ -46,17 +47,16 @@ const rows: CompactCatalogRow[] = articles.map((entry) => {
         : coverPath;
   const m = metaIdx(section, trail, chipText, chipTone);
   const alias = entry.data.section ?? '';
-  const baseRow: [string, string, number, string, string, 0 | 1 | 2 | string] = [
+  const baseRow: [string, string, number, string, 0 | 1 | 2 | string] = [
     entry.id,
     entry.data.title,
     m,
-    entry.data.summary ?? '',
     formatDate(entry.data.date),
     cover,
   ];
   return alias ? [...baseRow, alias] : baseRow;
 });
-const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\u003c');
+const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: crossPacked }).replaceAll('<', '\\u003c');
 ---
 
 <Layout title="Поиск" description="Поиск по статьям блога" noindex>
@@ -82,8 +82,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       id="search-results"
       class="search-results needs-js"
       data-base={BASE}
-      data-index-url={`${BASE}search-index.json`}
-      data-lemmas-url={`${BASE}search-lemmas.json`}
+      data-shards-base={`${BASE}search-shards/`}
       aria-label="Результаты поиска"
       role="list"
     ></ul>
@@ -95,38 +94,39 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
 <script>
   import { plural } from '../utils/date';
   import {
-    buildLemmaReverseIndex,
     compileTermMatchers,
     decodeFrontCodedIndex,
     decodePostingsInto,
     findWordMatches,
     indexAtWordStart,
     lemmasOfWord,
-    matchWordsOnce,
+    mergePackedLemmasInto,
     normalizeWord,
+    parseCrossMap,
     queryWords,
+    shardKey,
     stemWord,
-    unpackLemmaTable,
     useLemmas,
     wordsIn,
+    type LemmaTable,
     type MatchRange,
     type SearchWord,
   } from '../utils/search-matching';
 
   type CompactCatalog = {
     m: Array<[string, string, string, string]>;
-    i: Array<[string, string, number, string, string, 0 | 1 | 2 | string, string?]>;
+    i: Array<[string, string, number, string, 0 | 1 | 2 | string, string?]>;
+    s: string[];
+    x: string;
   };
-  type SearchIndexPayload = {
-    v: 3;
-    d: string[];
+  type SearchShardPayload = {
+    v: 4;
     p: string;
+    l: string;
   };
-  type IndexState = {
-    docToIdx: Map<string, number>;
+  type LoadedShard = {
     words: Map<string, string>;
     wordKeys: string[];
-    lemmaToForms: Map<string, string[]>;
   };
   type CatalogItem = {
     id: string;
@@ -135,7 +135,6 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     trail: string;
     chipText: string;
     chipTone: string;
-    summary: string;
     dateIso: string;
     dateLabel: string;
     cover: string;
@@ -144,11 +143,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     normalizedTitle: string;
     normalizedSection: string;
     normalizedTrail: string;
-    normalizedSummary: string;
     titleWords: SearchWord[];
-    sectionWords: SearchWord[];
-    trailWords: SearchWord[];
-    summaryWordsCache?: SearchWord[];
     metaIdx: number;
     docIdx: number;
   };
@@ -162,10 +157,6 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     const month = parseInt(iso.slice(5, 7), 10) - 1;
     const day = parseInt(iso.slice(8, 10), 10);
     return `${day} ${ruMonths[month] ?? ''} ${year}`.trim();
-  };
-  const getSummaryWords = (item: CatalogItem): SearchWord[] => {
-    item.summaryWordsCache ??= wordsIn(item.normalizedSummary);
-    return item.summaryWordsCache;
   };
 
   const ruToEn: Record<string, string> = {
@@ -243,7 +234,11 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
 
   if (input && status && statusText && archiveLink && list && catalogEl) {
     const base = list.dataset.base ?? '/';
-    const rawCatalog = JSON.parse(catalogEl.textContent || '{"m":[],"i":[]}') as CompactCatalog;
+    const shardsBase = list.dataset.shardsBase ?? `${base}search-shards/`;
+    const rawCatalog = JSON.parse(catalogEl.textContent || '{"m":[],"i":[],"s":[],"x":""}') as CompactCatalog;
+    const availableShards = new Set<string>(rawCatalog.s);
+    const crossMap = parseCrossMap(rawCatalog.x);
+
     const resolveCover = (id: string, cover: 0 | 1 | 2 | string) => {
       if (cover === 0) return '';
       if (cover === 1) return `${base}covers/${id}.svg`;
@@ -260,17 +255,16 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         trailWords: wordsIn(normalizedTrail),
       };
     });
-    const items: CatalogItem[] = rawCatalog.i.map(([id, title, metaIdx, summary, dateIso, coverCode, alias]) => {
+    const items: CatalogItem[] = rawCatalog.i.map(([id, title, metaIdx, dateIso, coverCode, alias], docIdx) => {
       const meta = metaCache[metaIdx];
       const normalizedTitle = normalize(title);
-      const normalizedSummary = normalize(summary);
       return {
         id, title,
         section: meta.section,
         trail: meta.trail,
         chipText: meta.chipText,
         chipTone: meta.chipTone,
-        summary, dateIso,
+        dateIso,
         dateLabel: formatRuDate(dateIso),
         cover: resolveCover(id, coverCode),
         alias: normalize(alias ?? ''),
@@ -278,70 +272,71 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         normalizedTitle,
         normalizedSection: meta.normalizedSection,
         normalizedTrail: meta.normalizedTrail,
-        normalizedSummary,
         titleWords: wordsIn(normalizedTitle),
-        sectionWords: meta.sectionWords,
-        trailWords: meta.trailWords,
         metaIdx,
-        docIdx: -1,
+        docIdx,
       };
     });
-    const byDocIdx = new Map<number, CatalogItem>();
 
-    let indexRequest: Promise<IndexState | null> | undefined;
-    let indexState: IndexState | null = null;
+    const lemmaTable: LemmaTable = { lemmas: [], forms: {} };
+    const lemmaToForms = new Map<string, string[]>();
+    useLemmas(lemmaTable);
+
+    const loadedShards = new Map<string, LoadedShard>();
+    const pendingShards = new Map<string, Promise<boolean>>();
     const excerptCache = new Map<string, string>();
+    let excerptObserver: IntersectionObserver | null = null;
     let revision = 0;
 
-    const ensureIndex = () => {
-      if (!indexRequest) {
-        const lemmasRequest = fetch(list.dataset.lemmasUrl!)
-          .then((response) => (response.ok ? response.json() : null))
-          .then((raw) => unpackLemmaTable(raw))
-          .catch(() => null);
-        indexRequest = fetch(list.dataset.indexUrl!)
-          .then((response) => {
-            if (!response.ok) throw new Error('Search index unavailable');
-            return response.json() as Promise<SearchIndexPayload>;
-          })
-          .then(async (payload) => {
-            const table = await lemmasRequest;
-            useLemmas(table);
-            const docToIdx = new Map<string, number>();
-            payload.d.forEach((docId, idx) => docToIdx.set(docId, idx));
-            byDocIdx.clear();
-            for (const item of items) {
-              const idx = docToIdx.get(item.id) ?? -1;
-              item.docIdx = idx;
-              if (idx >= 0) byDocIdx.set(idx, item);
-            }
-            const { words, wordKeys } = decodeFrontCodedIndex(payload.p);
-            const state: IndexState = {
-              docToIdx,
-              words,
-              wordKeys,
-              lemmaToForms: buildLemmaReverseIndex(table),
-            };
-            indexState = state;
-            return state;
-          })
-          .catch(() => {
-            indexRequest = undefined;
-            return null;
-          });
-      }
-      return indexRequest;
+    const loadShard = (sk: string): Promise<boolean> => {
+      if (loadedShards.has(sk)) return Promise.resolve(true);
+      const inflight = pendingShards.get(sk);
+      if (inflight) return inflight;
+      const promise = fetch(`${shardsBase}${sk}.json`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Shard ${sk} unavailable`);
+          return response.json() as Promise<SearchShardPayload>;
+        })
+        .then((payload) => {
+          loadedShards.set(sk, decodeFrontCodedIndex(payload.p));
+          mergePackedLemmasInto(payload.l, lemmaTable, lemmaToForms);
+          pendingShards.delete(sk);
+          return true;
+        })
+        .catch(() => {
+          pendingShards.delete(sk);
+          return false;
+        });
+      pendingShards.set(sk, promise);
+      return promise;
     };
 
-    input.addEventListener('focus', ensureIndex);
+    const shardsForTerms = (terms: string[]): string[] => {
+      const needed = new Set<string>();
+      for (const term of terms) {
+        const own = shardKey(term);
+        if (availableShards.has(own)) needed.add(own);
+        const crossLemmas = crossMap.get(term);
+        if (crossLemmas) {
+          for (const lemma of crossLemmas) {
+            const lk = shardKey(lemma);
+            if (availableShards.has(lk)) needed.add(lk);
+          }
+        }
+        for (const lemma of lemmasOfWord(term)) {
+          const lk = shardKey(lemma);
+          if (availableShards.has(lk)) needed.add(lk);
+        }
+      }
+      return [...needed];
+    };
 
-    const resolveTermHits = (state: IndexState, term: string): Map<number, number> => {
+    const resolveTermHits = (term: string): Map<number, number> => {
       const termStem = stemWord(term);
       const candidates = new Set<string>([term]);
-      if (term.length > 3 && termStem.length >= 3) {
-        // Бинарный поиск по отсортированному словарю лемм: ловит окончания («сахар» → «сахарный»)
-        // без ложных склеек коротких слов вроде «сна» → «сначала» или «снов» ↔ «снова»
-        const keys = state.wordKeys;
+      const ownShard = loadedShards.get(shardKey(term));
+      if (ownShard && term.length > 3 && termStem.length >= 3) {
+        const keys = ownShard.wordKeys;
         let lo = 0;
         let hi = keys.length;
         while (lo < hi) {
@@ -355,24 +350,30 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
           }
         }
       }
-      for (const lemma of lemmasOfWord(term)) {
+      const expandedLemmas = new Set<string>(lemmasOfWord(term));
+      const crossLemmas = crossMap.get(term);
+      if (crossLemmas) {
+        for (const lemma of crossLemmas) expandedLemmas.add(lemma);
+      }
+      for (const lemma of expandedLemmas) {
         candidates.add(lemma);
-        const related = state.lemmaToForms.get(lemma);
+        const related = lemmaToForms.get(lemma);
         if (related) {
           for (const form of related) candidates.add(form);
         }
       }
       const hits = new Map<number, number>();
       for (const key of candidates) {
-        const posting = state.words.get(key);
+        const shard = loadedShards.get(shardKey(key));
+        const posting = shard?.words.get(key);
         if (posting) decodePostingsInto(posting, hits);
       }
       return hits;
     };
 
-    const queryInvertedIndex = (state: IndexState, terms: string[]): Map<number, number> => {
+    const queryInvertedIndex = (terms: string[]): Map<number, number> => {
       if (!terms.length) return new Map();
-      const termMaps = terms.map((term) => resolveTermHits(state, term));
+      const termMaps = terms.map((term) => resolveTermHits(term));
       termMaps.sort((a, b) => a.size - b.size);
       const smallest = termMaps[0];
       const out = new Map<number, number>();
@@ -399,8 +400,6 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       titleTokenMatches: MatchRange[] | null,
       trailMatch: number,
       trailTokenMatches: MatchRange[] | null,
-      summaryMatch: number,
-      summaryTokenMatches: MatchRange[] | null,
     ): { li: HTMLLIElement; excerptNode: HTMLElement } => {
       const li = document.createElement('li');
       if (item.cover) li.className = 'search-row--has-cover';
@@ -430,9 +429,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
 
       const excerptNode = document.createElement('p');
       excerptNode.className = 'search-excerpt';
-      if (summaryMatch >= 0) showExcerpt(excerptNode, item.summary, [{ start: summaryMatch, end: summaryMatch + query.length }]);
-      else if (summaryTokenMatches) showExcerpt(excerptNode, item.summary, summaryTokenMatches);
-      else showExcerpt(excerptNode, item.summary, []);
+      excerptNode.hidden = true;
 
       const dateEl = document.createElement('time');
       dateEl.className = 'search-date';
@@ -460,43 +457,44 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       return { li, excerptNode };
     };
 
-    const hydrateExcerpts = (
-      targets: Array<{ item: CatalogItem; node: HTMLElement }>,
+    const hydrateOneExcerpt = (
+      item: CatalogItem,
+      node: HTMLElement,
       query: string,
       terms: string[],
+      matchers: ((textWord: string) => boolean)[],
       current: number,
     ) => {
-      const matchers = compileTermMatchers(terms);
-      for (const { item, node } of targets) {
-        const apply = (body: string) => {
-          if (current !== revision || !body) return;
-          const normalized = normalize(body);
-          const phraseAt = indexAtWordStart(normalized, query);
-          if (phraseAt >= 0) {
-            showExcerpt(node, body, [{ start: phraseAt, end: phraseAt + query.length }]);
-            return;
-          }
-          const tokenMatches = findWordMatches(wordsIn(normalized), terms, matchers);
-          if (tokenMatches) showExcerpt(node, body, tokenMatches);
-        };
-        const cached = excerptCache.get(item.id);
-        if (cached !== undefined) {
-          apply(cached);
-          continue;
+      const apply = (body: string) => {
+        if (current !== revision || !body) return;
+        const normalized = normalize(body);
+        const phraseAt = indexAtWordStart(normalized, query);
+        if (phraseAt >= 0) {
+          showExcerpt(node, body, [{ start: phraseAt, end: phraseAt + query.length }]);
+          return;
         }
-        fetch(`${base}blog/${item.id}.txt`)
-          .then((r) => (r.ok ? r.text() : ''))
-          .then((raw) => {
-            const body = raw ? cleanTxtBody(raw) : '';
-            excerptCache.set(item.id, body);
-            apply(body);
-          })
-          .catch(() => {});
+        const tokenMatches = findWordMatches(wordsIn(normalized), terms, matchers);
+        showExcerpt(node, body, tokenMatches ?? []);
+      };
+      const cached = excerptCache.get(item.id);
+      if (cached !== undefined) {
+        apply(cached);
+        return;
       }
+      fetch(`${base}blog/${item.id}.txt`)
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((raw) => {
+          const body = raw ? cleanTxtBody(raw) : '';
+          excerptCache.set(item.id, body);
+          apply(body);
+        })
+        .catch(() => {});
     };
 
     const update = () => {
       const current = ++revision;
+      excerptObserver?.disconnect();
+      excerptObserver = null;
       if (clearBtn) clearBtn.hidden = input.value.length === 0;
       const raw = input.value.trim().replace(/\s+/g, ' ');
       const query = normalize(raw);
@@ -511,8 +509,10 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       }
       status.hidden = false;
 
-      const state = indexState;
-      const textHits = state ? queryInvertedIndex(state, terms) : null;
+      const neededShards = shardsForTerms(terms);
+      const missingShards = neededShards.filter((sk) => !loadedShards.has(sk));
+      const allReady = missingShards.length === 0;
+      const textHits = allReady && terms.length > 0 ? queryInvertedIndex(terms) : null;
       const translit = /[а-яё]/i.test(raw) ? [...raw.toLowerCase()].map((letter) => ruToEn[letter] ?? letter).join('') : '';
       const matchers = compileTermMatchers(terms);
       const metaMatches = metaCache.map((meta) => ({
@@ -529,8 +529,6 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         titleTokenMatches: MatchRange[] | null;
         trailMatch: number;
         trailTokenMatches: MatchRange[] | null;
-        summaryMatch: number;
-        summaryTokenMatches: MatchRange[] | null;
       }> = [];
 
       for (const item of items) {
@@ -538,43 +536,43 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         const titleMatch = indexAtWordStart(item.normalizedTitle, query);
         const sectionMatch = metaMatch.sectionMatch;
         const trailMatch = metaMatch.trailMatch;
-        const summaryMatch = indexAtWordStart(item.normalizedSummary, query);
         const titleTokenMatches = findWordMatches(item.titleWords, terms, matchers);
         const sectionTokenMatches = metaMatch.sectionTokenMatches;
         const trailTokenMatches = metaMatch.trailTokenMatches;
-        const bodyHits = textHits && item.docIdx >= 0 ? (textHits.get(item.docIdx) ?? 0) : 0;
-        const needsSummaryScan = summaryMatch < 0 && item.normalizedSummary.length > 0;
-        const summaryScan = needsSummaryScan ? matchWordsOnce(getSummaryWords(item), matchers) : { first: null, hits: 0 };
-        const summaryTokenMatches = summaryScan.first;
+        const bodyHits = textHits ? (textHits.get(item.docIdx) ?? 0) : 0;
         const nameMatch = item.name.includes(query) || item.alias.includes(query)
           || (translit && item.name.split(/[-_./]/).some((word) => word.startsWith(translit)));
-        const contentMatch = bodyHits > 0 || summaryMatch >= 0 || !!summaryTokenMatches;
-        if (titleMatch < 0 && sectionMatch < 0 && !titleTokenMatches && !sectionTokenMatches && !contentMatch && !nameMatch) {
+        if (titleMatch < 0 && sectionMatch < 0 && !titleTokenMatches && !sectionTokenMatches && bodyHits <= 0 && !nameMatch) {
           continue;
         }
         const rank = titleMatch >= 0 ? 0
           : titleTokenMatches ? 1
-          : summaryMatch >= 0 ? 2
-          : contentMatch ? 3
+          : bodyHits > 0 ? 3
           : sectionMatch >= 0 || sectionTokenMatches ? 4
           : 5;
-        const hits = bodyHits > 0 ? bodyHits : summaryScan.hits;
         matches.push({
-          item, rank, hits,
-          titleMatch, titleTokenMatches, trailMatch, trailTokenMatches, summaryMatch, summaryTokenMatches,
+          item, rank, hits: bodyHits,
+          titleMatch, titleTokenMatches, trailMatch, trailTokenMatches,
         });
       }
 
       matches.sort((a, b) => a.rank - b.rank || b.hits - a.hits);
       const frag = document.createDocumentFragment();
-      const hydrateTargets: Array<{ item: CatalogItem; node: HTMLElement }> = [];
+      const eagerTargets: Array<{ item: CatalogItem; node: HTMLElement }> = [];
+      const lazyTargets = new WeakMap<Element, { item: CatalogItem; node: HTMLElement }>();
+      const lazyEls: HTMLLIElement[] = [];
+
       matches.forEach((m, idx) => {
         const { li, excerptNode } = createRowElement(
           m.item, query, m.titleMatch, m.titleTokenMatches,
-          m.trailMatch, m.trailTokenMatches, m.summaryMatch, m.summaryTokenMatches,
+          m.trailMatch, m.trailTokenMatches,
         );
         frag.append(li);
-        if (idx < 12) hydrateTargets.push({ item: m.item, node: excerptNode });
+        if (idx < 10) eagerTargets.push({ item: m.item, node: excerptNode });
+        else {
+          lazyTargets.set(li, { item: m.item, node: excerptNode });
+          lazyEls.push(li);
+        }
       });
       list.replaceChildren(frag);
 
@@ -584,20 +582,39 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         : 'Ничего не найдено. Попробуй изменить формулировку или открыть архив.';
       archiveLink.hidden = count !== 0;
 
-      if (state && hydrateTargets.length) {
-        const runHydrate = () => {
-          if (current === revision) hydrateExcerpts(hydrateTargets, query, terms, current);
+      if (allReady && matches.length) {
+        const runEager = () => {
+          if (current !== revision) return;
+          for (const { item, node } of eagerTargets) {
+            hydrateOneExcerpt(item, node, query, terms, matchers, current);
+          }
         };
         const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-        if (ric) ric(runHydrate, { timeout: 40 });
-        else window.setTimeout(runHydrate, 16);
+        if (ric) ric(runEager, { timeout: 40 });
+        else window.setTimeout(runEager, 16);
+
+        if (lazyEls.length && 'IntersectionObserver' in window) {
+          excerptObserver = new IntersectionObserver((entries, obs) => {
+            if (current !== revision) {
+              obs.disconnect();
+              return;
+            }
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const target = lazyTargets.get(entry.target);
+              obs.unobserve(entry.target);
+              if (target) hydrateOneExcerpt(target.item, target.node, query, terms, matchers, current);
+            }
+          }, { rootMargin: '250px 0px' });
+          for (const li of lazyEls) excerptObserver.observe(li);
+        }
       }
 
-      if (!state) {
+      if (!allReady) {
         statusText.textContent += ' Ищу ещё по полным текстам…';
-        ensureIndex().then((loaded) => {
+        Promise.all(missingShards.map(loadShard)).then((results) => {
           if (current !== revision) return;
-          if (loaded) update();
+          if (results.every(Boolean)) update();
           else statusText.textContent += ' Тексты статей не загрузились. Измени запрос, чтобы повторить.';
         });
       }
@@ -799,9 +816,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     font-size: 1.04rem;
     font-weight: 600;
     line-height: 1.3;
-    letter-spacing: -0.01em;
     text-decoration: none;
-    transition: color var(--app-transition);
   }
 
   .search-results :global(li .search-title::after) {
@@ -816,17 +831,23 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     }
   }
 
+  .search-results :global(li .search-title:focus-visible) {
+    color: var(--pico-primary);
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
   .search-results :global(.search-excerpt) {
     margin: 0;
     color: var(--app-teaser-color);
     font-family: var(--app-article-reading-font);
     font-size: 0.9rem;
-    line-height: 1.48;
+    line-height: 1.44;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    overflow-wrap: anywhere;
   }
 
   .search-results :global(.search-excerpt[hidden]) {
@@ -844,7 +865,6 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     display: block;
     width: 64px;
     height: 64px;
-    margin-top: 0.1rem;
     border-radius: 9px;
     overflow: hidden;
     border: 1px solid var(--pico-muted-border-color);
@@ -869,11 +889,10 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
   }
 
   .search-results :global(mark) {
-    padding: 0 0.14em;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--pico-primary) 22%, transparent);
+    padding: 0 0.12em;
+    border-radius: var(--app-radius-xs);
+    background: color-mix(in srgb, var(--pico-primary) 18%, transparent);
     color: var(--pico-contrast);
-    font-weight: 600;
   }
 
   @media (max-width: 640px) {
@@ -897,12 +916,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     }
 
     .search-results :global(.search-excerpt) {
-      font-size: 0.88rem;
-      line-height: 1.44;
-    }
-
-    .search-field label {
-      font-size: 0.8rem;
+      font-size: 0.86rem;
     }
   }
 </style>

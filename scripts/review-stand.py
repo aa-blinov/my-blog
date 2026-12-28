@@ -359,39 +359,47 @@ def capture_stand(dist_dir: Path, out_dir: Path, timeout_ms: int) -> dict[str, A
             shoot(dpage, "07-archive-desktop.png", "desktop", "/blog/", "top")
 
             goto_and_measure(dpage, dstate, "desktop:/search/", "/search/")
-            # search.astro auto-focuses the input on load, so fetch usually completes during wait_settled.
             dpage.locator("#site-search-input").click()
-            d_perf_search = dpage.evaluate(
-                """() => {
-                    const out = {};
-                    for (const name of ['search-index.json', 'search-lemmas.json']) {
-                        const entry = performance.getEntriesByType('resource').find((e) => e.name.includes(name));
-                        if (entry) out[name] = Math.round(entry.duration);
-                    }
-                    return out;
-                }"""
-            )
             t_query = time.perf_counter()
             dpage.locator("#site-search-input").fill(SEARCH_QUERY)
             dpage.locator("#search-results li:not([hidden])").first.wait_for(state="visible", timeout=5000)
-            dpage.wait_for_timeout(120)
-            query_filter_ms = round((time.perf_counter() - t_query) * 1000)
-            # Wait briefly if second-pass text search status is still running
+            # Wait until sharded full-text pass finishes before recording queryFilterMs,
+            # keeping the 120 ms screenshot settle wait strictly outside the timing.
             dpage.wait_for_function(
                 "() => !document.getElementById('search-status-text')?.textContent?.includes('Ищу ещё')",
                 timeout=timeout_ms,
             )
+            query_filter_ms = round((time.perf_counter() - t_query) * 1000)
+            d_shards = dpage.evaluate(
+                """() => performance.getEntriesByType('resource')
+                    .filter((e) => e.name.includes('/search-shards/'))
+                    .map((e) => ({ name: e.name.split('/').pop(), duration: Math.round(e.duration) }))"""
+            )
+            dpage.wait_for_timeout(120)
             visible_results = dpage.locator("#search-results li:not([hidden])").count()
-            idx_raw = (dist_dir / "search-index.json").read_bytes()
-            lem_raw = (dist_dir / "search-lemmas.json").read_bytes()
+            shards_dir = dist_dir / "search-shards"
+            all_shard_files = sorted(shards_dir.glob("*.json")) if shards_dir.exists() else []
+            total_shards_bytes = sum(p.stat().st_size for p in all_shard_files)
+            fetched_raw = 0
+            fetched_gz = 0
+            fetched_names = []
+            for entry in d_shards:
+                name = entry["name"]
+                fetched_names.append(name)
+                sp = shards_dir / name
+                if sp.exists():
+                    b = sp.read_bytes()
+                    fetched_raw += len(b)
+                    fetched_gz += len(gzip.compress(b, compresslevel=6))
             search_telemetry["desktop"] = {
                 "query": SEARCH_QUERY,
-                "searchIndexBytes": len(idx_raw),
-                "searchIndexGzipBytes": len(gzip.compress(idx_raw, compresslevel=6)),
-                "searchLemmasBytes": len(lem_raw),
-                "searchLemmasGzipBytes": len(gzip.compress(lem_raw, compresslevel=6)),
-                "indexLoadMs": d_perf_search.get("search-index.json"),
-                "lemmasLoadMs": d_perf_search.get("search-lemmas.json"),
+                "mode": "sharded" if all_shard_files else "monolith",
+                "shardsCount": len(all_shard_files),
+                "totalShardsBytes": total_shards_bytes,
+                "fetchedShards": fetched_names,
+                "fetchedShardsBytes": fetched_raw,
+                "fetchedShardsGzipBytes": fetched_gz,
+                "shardsLoadMs": max((e["duration"] for e in d_shards), default=0),
                 "queryFilterMs": query_filter_ms,
                 "visibleResultsCount": visible_results,
             }
@@ -456,33 +464,41 @@ def capture_stand(dist_dir: Path, out_dir: Path, timeout_ms: int) -> dict[str, A
 
             goto_and_measure(mpage, mstate, "mobile:/search/", "/search/")
             mpage.locator("#site-search-input").tap()
-            m_perf_search = mpage.evaluate(
-                """() => {
-                    const out = {};
-                    for (const name of ['search-index.json', 'search-lemmas.json']) {
-                        const entry = performance.getEntriesByType('resource').find((e) => e.name.includes(name));
-                        if (entry) out[name] = Math.round(entry.duration);
-                    }
-                    return out;
-                }"""
-            )
             mt_query = time.perf_counter()
             mpage.locator("#site-search-input").fill(SEARCH_QUERY)
             mpage.locator("#search-results li:not([hidden])").first.wait_for(state="visible", timeout=5000)
-            mpage.wait_for_timeout(120)
-            mquery_filter_ms = round((time.perf_counter() - mt_query) * 1000)
             mpage.wait_for_function(
                 "() => !document.getElementById('search-status-text')?.textContent?.includes('Ищу ещё')",
                 timeout=timeout_ms,
             )
+            mquery_filter_ms = round((time.perf_counter() - mt_query) * 1000)
+            m_shards = mpage.evaluate(
+                """() => performance.getEntriesByType('resource')
+                    .filter((e) => e.name.includes('/search-shards/'))
+                    .map((e) => ({ name: e.name.split('/').pop(), duration: Math.round(e.duration) }))"""
+            )
+            mpage.wait_for_timeout(120)
+            shards_dir = dist_dir / "search-shards"
+            m_raw = 0
+            m_gz = 0
+            m_names = []
+            for entry in m_shards:
+                name = entry["name"]
+                m_names.append(name)
+                sp = shards_dir / name
+                if sp.exists():
+                    b = sp.read_bytes()
+                    m_raw += len(b)
+                    m_gz += len(gzip.compress(b, compresslevel=6))
             search_telemetry["mobile"] = {
                 "query": SEARCH_QUERY,
-                "searchIndexBytes": search_telemetry["desktop"]["searchIndexBytes"],
-                "searchIndexGzipBytes": search_telemetry["desktop"]["searchIndexGzipBytes"],
-                "searchLemmasBytes": search_telemetry["desktop"]["searchLemmasBytes"],
-                "searchLemmasGzipBytes": search_telemetry["desktop"]["searchLemmasGzipBytes"],
-                "indexLoadMs": m_perf_search.get("search-index.json"),
-                "lemmasLoadMs": m_perf_search.get("search-lemmas.json"),
+                "mode": search_telemetry["desktop"]["mode"],
+                "shardsCount": search_telemetry["desktop"]["shardsCount"],
+                "totalShardsBytes": search_telemetry["desktop"]["totalShardsBytes"],
+                "fetchedShards": m_names,
+                "fetchedShardsBytes": m_raw,
+                "fetchedShardsGzipBytes": m_gz,
+                "shardsLoadMs": max((e["duration"] for e in m_shards), default=0),
                 "queryFilterMs": mquery_filter_ms,
                 "visibleResultsCount": mpage.locator("#search-results li:not([hidden])").count(),
             }
@@ -585,12 +601,22 @@ def capture_stand(dist_dir: Path, out_dir: Path, timeout_ms: int) -> dict[str, A
 
     lines.extend(["", "## Поиск (`/search/`, запрос `сна`)", ""])
     for ctx_name, st in search_telemetry.items():
-        lines.append(
-            f"- **{ctx_name}**: индекс `{format_kb(st['searchIndexBytes'])}` (gzip `{format_kb(st.get('searchIndexGzipBytes'))}`), "
-            f"леммы `{format_kb(st['searchLemmasBytes'])}` (gzip `{format_kb(st.get('searchLemmasGzipBytes'))}`), "
-            f"fetch индекса `{st.get('indexLoadMs')} мс`, fetch лемм `{st.get('lemmasLoadMs')} мс`, "
-            f"фильтрация `{st['queryFilterMs']} мс`, видимых результатов `{st['visibleResultsCount']}`"
-        )
+        if st.get("mode") == "sharded":
+            fetched_list = ", ".join(st.get("fetchedShards") or []) or "нет"
+            lines.append(
+                f"- **{ctx_name}**: шардов загружено `{len(st.get('fetchedShards') or [])}` ({fetched_list}) = "
+                f"`{format_kb(st.get('fetchedShardsBytes'))}` (gzip `{format_kb(st.get('fetchedShardsGzipBytes'))}`), "
+                f"всего шардов `{st.get('shardsCount')}` (`{format_kb(st.get('totalShardsBytes'))}`), "
+                f"fetch шардов `{st.get('shardsLoadMs')} мс`, "
+                f"время ответа `{st['queryFilterMs']} мс`, видимых результатов `{st['visibleResultsCount']}`"
+            )
+        else:
+            lines.append(
+                f"- **{ctx_name}**: индекс `{format_kb(st.get('searchIndexBytes'))}` (gzip `{format_kb(st.get('searchIndexGzipBytes'))}`), "
+                f"леммы `{format_kb(st.get('searchLemmasBytes'))}` (gzip `{format_kb(st.get('searchLemmasGzipBytes'))}`), "
+                f"fetch индекса `{st.get('indexLoadMs')} мс`, fetch лемм `{st.get('lemmasLoadMs')} мс`, "
+                f"фильтрация `{st['queryFilterMs']} мс`, видимых результатов `{st['visibleResultsCount']}`"
+            )
 
     lines.extend(["", "## Аудит тап-таргетов на `390×844` (< 44×44 px)", ""])
     for ta in tap_audits:

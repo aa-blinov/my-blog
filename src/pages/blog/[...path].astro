@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto';
 import Layout from '../../layouts/Layout.astro';
 import mermaidSvgs from '../../data/mermaid-svg.json';
 import mermaidCss from '../../styles/mermaid.css?url';
+import chartCss from '../../styles/chart.css?url';
 import antidepressantsMapCss from '../../styles/antidepressants-map.css?url';
 import mindmapCss from '../../styles/mindmap.css?url';
 import pickerCss from '../../styles/picker.css?url';
 import toolsCss from '../../styles/tools.css?url';
+import ArticleCharts from '../../components/ArticleCharts.astro';
 import PostList from '../../components/PostList.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import SeriesNav from '../../components/SeriesNav.astro';
@@ -284,8 +286,10 @@ const articleLd = entry && !isIntro
 
 const pageMermaidSvgs: Array<{ light: string; dark: string }> = [];
 const extraStylesSet = new Set<string>();
+const hasCharts = !!entry && (entry.body ?? '').includes('```chart');
 if (entry) {
   const body = entry.body ?? '';
+  if (hasCharts) extraStylesSet.add(chartCss);
   if (body.includes('```mermaid')) {
     const svgMap = mermaidSvgs as Record<string, { light: string; dark: string }>;
     for (const match of body.matchAll(/```mermaid\r?\n([\s\S]*?)```/g)) {
@@ -383,6 +387,7 @@ const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs)
       </div>
       {series && <SeriesNav series={series} entry={entry} where="foot" />}
       <ArticleFooter entry={entry} inSeries={!!series} isSeriesEnd={isSeriesEnd} />
+      {hasCharts && <ArticleCharts />}
     </article>
   </Layout>
 ) : (

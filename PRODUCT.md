@@ -82,13 +82,13 @@ opinion and the guideline are kept apart.
   The sections are `ai`, `dev`, `ideas`, `knowledge`, `life`,
   `mgmt`, `projects` and `science`, the last with subfolders. Most of them
   carry an `about-<section>.md`.
-- Stack: Astro 7 with the content layer and the glob loader, Pico CSS (`pico.classless.min.css`), Onest (`cyrillic` + `latin` subsets)
+- Stack: Astro 7 with the content layer and the glob loader, a lightweight `@layer base` reset (`src/styles/reset.css` replacing `pico.classless.min.css`), subsetted Onest (`src/assets/fonts/`, `scripts/subset-fonts.py`)
   for interface, topic chips and feed headlines, Literata for article prose and
   headings, JetBrains Mono for code blocks, Shiki for the code, Mermaid diagrams
   pre-rendered at authoring time (`scripts/prerender-mermaid.py` → `src/data/mermaid-svg.json`)
   and swapped synchronously between light and dark SVGs by `src/scripts/theme.js`
-  (zero runtime Mermaid JS). Per-widget CSS (`mermaid.css`, `antidepressants-map.css`,
-  `mindmap.css`, `picker.css`, `tools.css`) loads only on the routes that use it.
+  (zero runtime Mermaid JS). Per-widget CSS (`mermaid.css`, `chart.css`, `antidepressants-map.css`,
+  `mindmap.css`, `picker.css`, `tools.css`) and `ArticleCharts.astro` load only on the routes that use them.
   A data chart is written as a fenced block with no language: the first line is
   the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
   then `---` and the rows `label | number`. `src/utils/chart.ts` draws it as plain
@@ -137,19 +137,23 @@ Present now, confirmed by the code:
   and related articles) and rows in `/search/` are clickable across their
   entire area (title, summary, metadata, and thumbnail), and `/search/`
   includes a clear (`×`) button.
-  The dedicated search page uses a compact deduplicated in-HTML catalog paired with a
-  build-time v3 lemmatized front-coded inverted index (`search-index.json`, 1/2-byte
-  delta postings) and a v2 prefix-packed irregular lemma table (`search-lemmas.json`),
-  so «сна» finds «сон» without matching «сначала» or colliding with «снова». It renders
-  only matching rows and defers top-12 `.txt` excerpt fetches via `setTimeout(0)`. A match counts from the start
-  of a word, never from its middle. Title matches come first; among the
-  rest, the article where the query word occurs more often ranks higher.
-  It shows excerpts with matched
-  words highlighted, transliterates Russian queries and remembers the query
-  in the tab. It starts downloading the inverted index when the field takes
-  focus: the first matches on titles, sections and summaries render from the
-  page itself, and full-text matches join in a second pass when the index
-  arrives. An empty result offers a link to the archive.
+  The dedicated search page uses a compact deduplicated in-HTML catalog (titles,
+  metadata, dates, cover flags, and an inline cross-letter irregular map — no
+  summaries in HTML) paired with 1st-letter ASCII static shards (`/search-shards/<key>.json`
+  built once per build by `src/utils/search-shards.ts`): each shard bundles v4
+  front-coded lemmatized postings (including summary words, 1/2-byte delta
+  encoding) and v2 prefix-packed irregular lemmas for that letter, so «сна»
+  downloads only shard `r17.json` and finds «сон» without matching «сначала» or
+  colliding with «снова». It renders only matching rows and hydrates top-10
+  `.txt` excerpts via `requestIdleCallback` plus `IntersectionObserver` for rows
+  11+. A match counts from the start of a word, never from its middle. Title
+  matches come first; among the rest, the article where the query word occurs
+  more often ranks higher. It shows excerpts with matched words highlighted,
+  transliterates Russian queries and remembers the query in the tab. Shards are
+  fetched on demand once a query has searchable words (no fetch on empty focus),
+  while title, section and file-name matches render immediately and full-text
+  matches join in a second pass when the needed shard(s) arrive. An empty result
+  offers a link to the archive.
 - The head of every page carries Open Graph and Twitter Card tags with a
   canonical link, so a link pasted into a chat unfolds with the title and the
   description of the page. The description of an article is its `summary`, or
