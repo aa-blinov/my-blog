@@ -1,0 +1,33 @@
+# Почему нужное слово вертится на кончике языка, а вспомнить его невозможно?
+
+Секция: science/mind
+Миф: нет
+
+## Ключевые факты
+
+- In Roger Brown and David McNeill's classic 1966 Harvard and Radcliffe study, 56 students given definitions of uncommon English words reported 360 tip-of-the-tongue (TOT) instances and accurately recalled partial attributes such as syllable count, primary stress, and initial letters.
+- Alan S. Brown's 1991 Psychological Bulletin review (PMID 2034750) synthesized 25 years of TOT research, reporting that TOTs are nearly universal, occur roughly once a week, increase with age, hit proper names most often, and spontaneously resolve about half the time.
+- Bennett L. Schwartz (1999, Psychonomic Bulletin and Review, PMID 12198776; expanded in his 2002 book) surveyed 51 languages and reported that 45 of them (about 88%) use a tongue metaphor analogous to 'on the tip of the tongue'; exceptions noted include Amharic, American Sign Language, Icelandic, Kiswahili, Kalenjin, and Indonesian.
+- Deborah M. Burke, Donald G. MacKay, Joanna S. Worthley, and Elizabeth Wade (1991, Journal of Memory and Language) proposed the Transmission Deficit Hypothesis, arguing that semantic representations activate while weakened connections to phonological nodes block full word sound retrieval, especially with aging, infrequent use, or lack of recent use.
+- Anat Maril, Anthony D. Wagner, and Daniel L. Schacter (2001, Neuron, PMID 11545723) used event-related functional MRI to show heightened activation in the anterior cingulate and prefrontal cortices specifically during TOT retrieval failures, consistent with conflict monitoring and cognitive control.
+- Meredith A. Shafto et al. (2007, Journal of Cognitive Neuroscience, PMC2373253) studied healthy adults aged 19 to 88 and linked higher TOT frequency to gray matter atrophy in the left insula (involved in phonological production), even after controlling for age; Tamar H. Gollan and Lori-Ann R. Acenas (2004, PMID 14736310) showed bilinguals experience more TOTs than monolinguals except for cognate words (like vampire/vampiro) or translatable noncognates.
+- Xiaoyan Gong, Ziyi He, Jun Wang, and Cheng Wang (2025, Behavioral Sciences, PMC12293057) analyzed diffusion tensor imaging from 576 Cam-CAN participants aged 18 to 87, finding greater phonological network efficiency and centrality predicted higher TOT rates in a pattern supporting the blocking hypothesis over transmission deficit; Chenwei Xie and William Shiyuan Wang (2026, Biomedicines, PMC12938793) synthesize cognitive, fronto-temporal neuroimaging, white-matter tract, and GABA/glutamate neurochemical evidence.
+
+## Источники
+
+- [1] Alan S. Brown (1991) — A review of the tip-of-the-tongue experience (Psychological Bulletin, volume 109, issue 2, pages 204–223, PMID 2034750) — https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=2034750&retmode=xml
+  Summarizes research since Brown and McNeill (1966): ~1 TOT per week, age-related increase, proper-name vulnerability, partial recall (first letter, syllable count), and ~50% spontaneous resolution.
+- [2] Bennett L. Schwartz (1999) — Sparkling at the end of the tongue: The etiology of tip-of-the-tongue phenomenology (Psychonomic Bulletin and Review, volume 6, issue 3, pages 379–393, PMID 12198776) — https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=12198776&retmode=xml
+  Foundational metacognitive and cross-linguistic analysis of TOT phenomenology, associated with Schwartz's informal survey noting 45 of 51 languages use a tongue metaphor (verify exact wording against the 1999 abstract versus the 2002 book).
+- [3] Anat Maril, Anthony D. Wagner, and Daniel L. Schacter (2001) — On the tip of the tongue: an event-related fMRI study of semantic retrieval failure and cognitive conflict (Neuron, volume 31, issue 4, pages 653–660, PMID 11545723) — https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=11545723&retmode=xml
+  Demonstrates selective activation in the anterior cingulate and prefrontal cortices during TOT states versus successful or non-TOT failed retrievals, linking TOTs to cognitive conflict monitoring.
+- [4] Tamar H. Gollan and Lori-Ann R. Acenas (2004) — What is a TOT? Cognate and translation effects on tip-of-the-tongue states in Spanish-English and Tagalog-English bilinguals (Journal of Experimental Psychology: Learning, Memory, and Cognition, volume 30, issue 1, pages 246–269, PMID 14736310) — https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=14736310&retmode=xml
+  Shows bilinguals have more TOTs than monolinguals in picture naming except for cognates (such as vampire/vampiro versus noncognate funnel/embudo) or translatable noncognates.
+- [5] Meredith A. Shafto, Deborah M. Burke, Emmanuel A. Stamatakis, Phyllis P. Tam, and Lorraine K. Tyler (2007) — On the tip-of-the-tongue: neural correlates of increased word-finding failures in normal aging (Journal of Cognitive Neuroscience, volume 19, issue 12, pages 2060–2070, PMCID PMC2373253) — https://pmc.ncbi.nlm.nih.gov/articles/PMC2373253/
+  Structural MRI voxel-based morphometry across adults aged 19 to 88 links higher TOT frequency specifically to gray matter atrophy in the left insula, a phonological production region.
+- [6] Xiaoyan Gong, Ziyi He, Jun Wang, and Cheng Wang (2025) — The Relationship Between the Phonological Processing Network and the Tip-of-the-Tongue Phenomenon: Evidence from Large-Scale DTI Data (Behavioral Sciences, volume 15, issue 7, article 977, PMID 40723761, PMCID PMC12293057) — https://pmc.ncbi.nlm.nih.gov/articles/PMC12293057/
+  Large-scale Cam-CAN diffusion tensor imaging analysis (576 participants aged 18 to 87) testing the blocking hypothesis against the transmission deficit hypothesis via graph-theoretical network efficiency.
+- [7] Chenwei Xie and William Shiyuan Wang (2026) — The Tip-of-the-Tongue Phenomenon: Cognitive, Neural, and Neurochemical Perspectives (Biomedicines, volume 14, issue 2, article 269, PMID 41751168, PMCID PMC12938793) — https://pmc.ncbi.nlm.nih.gov/articles/PMC12938793/
+  Comprehensive open-access review integrating semantic-phonological transmission deficit models, blocking interference, fronto-temporal imaging (inferior frontal gyrus, anterior cingulate cortex, temporal pole), arcuate and uncinate fasciculi, and GABA/glutamate dynamics.
+- [8] Wikipedia — Tip of the tongue (Overview article) — https://en.wikipedia.org/wiki/Tip_of_the_tongue
+  Complementary overview summarizing the classic paywalled papers by Brown and McNeill (1966, 56 Harvard students and 360 TOT instances) and Burke, MacKay, Worthley, and Wade (1991, Transmission Deficit Hypothesis).
