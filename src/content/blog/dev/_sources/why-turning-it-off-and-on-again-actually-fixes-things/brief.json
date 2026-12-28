@@ -1,0 +1,1690 @@
+{
+  "article": "src/content/blog/dev/why-turning-it-off-and-on-again-actually-fixes-things.md",
+  "revision": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему совет «выключи и включи снова» реально чинит технику?",
+  "answer": "Перезапуск принудительно сбрасывает запутанное состояние программ, возвращает систему в самую изученную стартовую точку, освобождает утекающие ресурсы и разрывает самоподдерживающееся короткое замыкание (защёлкивание) внутри КМОП-микросхем.",
+  "form": "postmortem",
+  "opening": "сцена читателя",
+  "ending": "следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп со сценой зависшего роутера и ноутбука, прямой ответ и вход в логику crash-only software",
+      "claim_ids": [
+        "C1"
+      ],
+      "target_words": 120,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Механизм программного сброса, сравнение перезагрузок, омоложение программ и замеры микроперезапусков с их границей применимости",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "target_words": 350,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Полевые данные по ошибкам оперативной памяти DRAM и важная оговорка о преобладании жёстких дефектов над случайными сбоями",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 210,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Физика защёлкивания в кремнии (latch-up), пределы применимости и самоперезапуск по питанию в космических чипах",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ],
+      "target_words": 220,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Гейзенбаги, старение кода, промышленная рутина омоложения и открытый финальный вопрос",
+      "claim_ids": [
+        "C25",
+        "C26",
+        "C27",
+        "C28"
+      ],
+      "target_words": 235,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "George Candea and Armando Fox (2003) — Crash-Only Software (Proceedings of the 9th Workshop on Hot Topics in Operating Systems, USENIX Association)",
+      "url": "https://www.usenix.org/events/hotos03/tech/full_papers/candea/candea.pdf",
+      "type": "paper",
+      "year": 2003,
+      "why": "Crash-only design and recovery-only restart.",
+      "status": "verified",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "484e2c6816d55cb8f7b0e3bb2a575caba7c149048d5c9fec93712d1a87eca76b",
+      "downloaded_at": "2026-12-28T04:20:44Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:44Z"
+    },
+    {
+      "id": 2,
+      "title": "George Candea, Shinichi Kawamoto, Yuichi Fujiki, Greg Friedman, and Armando Fox (2004) — Microreboot — A Technique for Cheap Recovery (Proceedings of the 6th Symposium on Operating Systems Design and Implementation, USENIX Association)",
+      "url": "https://www.usenix.org/legacy/events/osdi04/tech/full_papers/candea/candea.pdf",
+      "type": "paper",
+      "year": 2004,
+      "why": "RUBiS/JBoss microreboot timing benchmarks.",
+      "status": "verified",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "248cd8fafbaf8c5f0cd58dc53d50bc7f24019729086845d8f3e1b9a1de92b573",
+      "downloaded_at": "2026-12-28T04:20:44Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:44Z"
+    },
+    {
+      "id": 3,
+      "title": "Bianca Schroeder, Eduardo Pinheiro, and Wolf-Dietrich Weber (2009) — DRAM Errors in the Wild: A Large-Scale Field Study (ACM SIGMETRICS Conference on Measurement and Modeling of Computer Systems)",
+      "url": "https://www.cs.toronto.edu/~bianca/papers/sigmetrics09.pdf",
+      "type": "paper",
+      "year": 2009,
+      "why": "Google fleet DRAM error rates.",
+      "status": "verified",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "77bd1681d1421e074428e6a578e3968d0b968b80387cfc172e0b03d09f1a61bb",
+      "downloaded_at": "2026-12-28T04:20:45Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:45Z"
+    },
+    {
+      "id": 4,
+      "title": "Texas Instruments (2015) — Latch-Up White Paper (SCAA124)",
+      "url": "https://www.ti.com/lit/wp/scaa124/scaa124.pdf",
+      "type": "report",
+      "year": 2015,
+      "why": "CMOS parasitic PNPN thyristor latch-up mechanism.",
+      "status": "verified",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "ac2b06516590c0adcf8a0d860eaa6b21f2f7b93f8108483773b161c6358111bc",
+      "downloaded_at": "2026-12-28T04:20:46Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:46Z"
+    },
+    {
+      "id": 5,
+      "title": "Ishan Pandey, Kinshuk Gupta, Vinod Kumar, A. R. Khan, and Sandhya V. Kamat (2024) — A Novel MOSFET based Single Event Latchup Detection, Current Limiting & Self Power Cycling circuit for Spacecraft systems (arXiv:2409.17056)",
+      "url": "https://arxiv.org/abs/2409.17056",
+      "type": "paper",
+      "year": 2024,
+      "why": "Radiation-induced latch-up and self-power-cycling.",
+      "status": "verified",
+      "snapshot": "sources/source-05.html",
+      "sha256": "48e4ec6f087afe0582bb85381f86ba9235c61739bd2ee813568cd1bf3ecf46db",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "3ff3fe3d6e97b2ead9098ca5f299bac2117d621574450d62b6e2a767b139029e",
+      "downloaded_at": "2026-12-28T04:20:46Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:46Z"
+    },
+    {
+      "id": 6,
+      "title": "Heisenbug — transient software defects and restart behavior",
+      "url": "https://en.wikipedia.org/wiki/Heisenbug",
+      "type": "wiki",
+      "year": null,
+      "why": "Overview of Jim Gray's Bohrbug vs Heisenbug terminology.",
+      "status": "verified",
+      "snapshot": "sources/source-06.html",
+      "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "4bf714370a4fdc97592cf6f6bd50a3d4f2aad0b2c785cf253ae2b449d8cbbc7d",
+      "downloaded_at": "2026-12-28T04:20:46Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:46Z"
+    },
+    {
+      "id": 7,
+      "title": "Software aging and rejuvenation — overview",
+      "url": "https://en.wikipedia.org/wiki/Software_aging",
+      "type": "wiki",
+      "year": null,
+      "why": "Overview of Yennun Huang et al. (1995) software rejuvenation and memory leak buildup.",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "86af3c969093ea3a619d83d5b60a44bdadf60f2ffc787b27503969e9afb0c71c",
+      "downloaded_at": "2026-12-28T04:20:47Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T04:20:47Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "beat": "B1",
+      "text": "В 2003 году Джордж Кандеа и Армандо Фокс (Стэнфорд) предложили подход crash-only software с правилами остановка = сбой и запуск = восстановление.",
+      "article_span": "В 2003 году Джордж Кандеа и Армандо Фокс из Стэнфордского университета предложили считать внезапную остановку единственным штатным способом выключения. В их подходе к программам, рассчитанным исключительно на аварийный сброс (crash-only software), действуют два правила: остановка равна сбою, запуск равен восстановлению[1]",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "equations stop=crash and start=recover.",
+          "locator": "Section 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "There is only one way to stop such software—by crashing",
+          "locator": "Abstract",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "tems Lihue, Hawaii, USA May 18–21, 2003 THE ADVANCED COMPUTING SYSTEMS ASSOCIATION ©",
+          "locator": "verified snapshot",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2003"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "fb75bfa8667c7f54c5436c269b4b1b13d7bc66b05969b1df59d2936135de8910",
+        "evidence": "caf7c4690fc9117ae612b54da624037fa32364f5049b9be4dbc9bb84b0798f9a",
+        "sources": {
+          "1": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C2",
+      "beat": "B2",
+      "text": "Внешняя кнопка питания работает вне кода зависшего компонента и сводит систему к малому множеству состояний.",
+      "article_span": "Сила внешней кнопки питания в том, что она действует снаружи зависшего кода и загоняет систему в крошечное, предсказуемое множество состояний[1]",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "power-off switch implementation is entirely external to the",
+          "locator": "Section 2",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "leading to a small state space.",
+          "locator": "Section 2",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "1d4dba18c5a0c1433f1b0b81a28e596ab15a96501f912a436ae57562cc534d59",
+        "evidence": "41bd54b4aadd2cf56beea4d975ce512c98b7963deed45221aeda8c161ec455e9",
+        "sources": {
+          "1": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C3",
+      "beat": "B2",
+      "text": "В сравнении без потери важных данных аварийная перезагрузка была быстрее обычной: RedHat 8 (ext3fs) 75 против 104 с, JBoss 3.0 39 против 47 с, Windows XP 48 против 61 с.",
+      "article_span": "Обычный перезапуск RedHat 8 с файловой системой ext3fs занял 104 секунды, аварийный уложился в 75. Для сервера приложений JBoss 3.0 получилось 47 секунд против 39, а для Windows XP 61 секунда против 48[1]",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "RedHat 8 (with ext3fs)            104 sec        75 sec",
+          "locator": "Section 1, Table 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "JBoss 3.0 application server       47 sec        39 sec",
+          "locator": "Section 1, Table 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "Windows XP                         61 sec        48 sec",
+          "locator": "Section 1, Table 1",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "104"
+        },
+        {
+          "value": "75"
+        },
+        {
+          "value": "3.0"
+        },
+        {
+          "value": "47"
+        },
+        {
+          "value": "39"
+        },
+        {
+          "value": "61"
+        },
+        {
+          "value": "48"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "38899e62ef17745522b49ea3092853d25c74d3f031372ec60a01bf7956e622a5",
+        "evidence": "ad9fabb5e4b937154ea3fe2bbc9836af272f1965fdb3e2fc95152a10d8c0ac45",
+        "sources": {
+          "1": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C4",
+      "beat": "B2",
+      "text": "Омоложение программ (software rejuvenation), описанное в 1995 году Хуангом с соавторами, использует профилактический перезапуск для предотвращения сбоев от исчерпания ресурсов.",
+      "article_span": "Ту же логику использует «омоложение программ» (software rejuvenation), описанное в 1995 году Хуангом с соавторами: профилактический перезапуск упреждает отказ до исчерпания ресурсов[1]",
+      "source_ids": [
+        1
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "rebooting in order to stave off failure induced",
+          "locator": "Section 2",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "Y. Huang, C. M. R. Kintala, N. Kolettis, and N. D. Ful-",
+          "locator": "References [16]",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "Tolerant Computing, Pasadena, CA, 1995.",
+          "locator": "References [16]",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1995"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "2151a027c883068fa7715b6c21209bf8e52dde2ba708c514e08b1e2564c1ba67",
+        "evidence": "85d4dca82858d0c386127517727151ebcae8456b03f96dbaf1f15ce3a4a8be77",
+        "sources": {
+          "1": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C5",
+      "beat": "B2",
+      "text": "Первый прототип стэнфордской команды под потоком отказов выполнил на 78% больше клиентских запросов, чем версия без микроперезапусков.",
+      "article_span": "Первый прототип стэнфордской команды под потоком искусственных отказов завершил на 78% больше клиентских запросов, чем версия без точечных перезапусков[1]",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "initial prototype [5] was able to complete 78%",
+          "locator": "Section 6",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        },
+        {
+          "source_id": 1,
+          "quote": "more client requests under faultload than a non-crash-only",
+          "locator": "Section 6",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "78"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "e4161768ab448ce9f94da1322738025724839d65866ad51ce01667c12c09c985",
+        "evidence": "9800f20f7fbd40decbe247e595c407de5e317befbf80dad21aef4e08efd8200c",
+        "sources": {
+          "1": "4b571cd5c5e7e76451165bd4ff2dcd0b2fa984161e26c4b4a357315a7048e728"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C6",
+      "beat": "B2",
+      "text": "В работе 2004 года авторы сослались на оценку А. П. Вуда (2003): до 80% ошибок в промышленных системах не имеют готового исправления на момент сбоя.",
+      "article_span": "Авторы напомнили оценку А. П. Вуда 2003 года: до 80% ошибок, проявляющихся в промышленной работе, на момент сбоя попросту не имеют готового исправления[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Moreover, up to 80% of bugs that mani-",
+          "locator": "Section 1",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "fest in production systems have no fix available at the time",
+          "locator": "Section 1",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "A. P. Wood. Software reliability from the customer view.",
+          "locator": "References [43]",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "ms Principles, Bolton Landing, NY, 2003. [18] J. Gettys, J. Mogul, H. Frystyk, L. Ma",
+          "locator": "verified snapshot",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2003"
+        },
+        {
+          "value": "80"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "225c16ec5ee15571684b1bf546c7eb2205b5decfcb4d566d458e323570edb69a",
+        "evidence": "3d75d773ee16edbb0ec283f3fdf9524ac1189e97809b60375a5c5da6b6e957be",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C7",
+      "beat": "B2",
+      "text": "На eBid/JBoss под нагрузкой 500 клиентов (среднее по 10 прогонам) микроперезапуск отдельного EJB занимал 411-601 мс, а группы из пяти модулей EntityGroup 825 мс.",
+      "article_span": "Эксперимент поставили на исследовательском прототипе интернет-аукциона eBid внутри сервера JBoss под нагрузкой 500 одновременных клиентов, усредняя по 10 прогонам на компонент. Перезапуск отдельного программного модуля EJB занимал 411-601 миллисекунду (связанная группа из пяти модулей поднималась за 825 миллисекунд).",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Averages are computed across 10 trials per component, on",
+          "locator": "Section 5.2, Table 3 caption",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "a single-node system under sustained load from 500 concurrent clients.",
+          "locator": "Section 5.2, Table 3 caption",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "Recovery for individual EJBs ranges from 411-601 msec.",
+          "locator": "Section 5.2, Table 3 caption",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "boot averages 78 failed requests and takes 411-825 msec",
+          "locator": "Section 6.3",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "EntityGroup, containing 5 entity",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "500"
+        },
+        {
+          "value": "10"
+        },
+        {
+          "value": "411"
+        },
+        {
+          "value": "601"
+        },
+        {
+          "value": "825"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "4ccc31598bab409f50d2a994cae60eff1d62c7b84676709cdce32788741b68c0",
+        "evidence": "8a867c6f38dee984158541f8937f89939c0c8fc80aa49e10c04464c245ee9dbf",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C8",
+      "beat": "B2",
+      "text": "Полный перезапуск JVM/JBoss занимал 19 083 мс, из которых 56% уходило на инициализацию JBoss и более 70 его служб.",
+      "article_span": "Полный перезапуск виртуальной машины Java (JVM) и сервера JBoss растягивался на 19 083 миллисекунды, причём 56% времени уходило на инициализацию самого сервера и более 70 его служб[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "JVM/JBoss process restart          19,083           ≈0         ≈ 19,083",
+          "locator": "Section 5.2, Table 3",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "tialization. In the case of JVM-level restart, 56% of the",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "time is spent initializing JBoss and its more than 70 ser-",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19"
+        },
+        {
+          "value": "083"
+        },
+        {
+          "value": "56"
+        },
+        {
+          "value": "70"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "f380da08cdccd46cc49a6d85c50c5585c192edd824730768ae2413a8fca71bae",
+        "evidence": "266ecb13ed707adefbe09f03f6377afc49a9dea21a80713f99d442b77d5e07bf",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C9",
+      "beat": "B2",
+      "text": "При трёх сбоях за 40 минут микроперезапуск снизил число сорванных запросов на 98%: 233 против 11 752 (в среднем 78 против 3917 на отказ).",
+      "article_span": "За сорок минут при трёх внедрённых сбоях микроперезапуск сократил число сорванных запросов на 98%. Сорвались 233 запроса против 11 752 при перезапуске всего процесса, или в среднем 78 против 3 917 на отказ[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "the number of failed requests by 98%.",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "11,752",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "233 requests (34 actions) failed when recovering",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "Thus, the average is 3,917 failed",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "requests (1,034 actions) per process restart, and 78 failed requests (11",
+          "locator": "Section 5.2",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "98"
+        },
+        {
+          "value": "233"
+        },
+        {
+          "value": "11"
+        },
+        {
+          "value": "752"
+        },
+        {
+          "value": "78"
+        },
+        {
+          "value": "3"
+        },
+        {
+          "value": "917"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "f7ec7f44b3f7955c7a7cc32cbfd8a23ce071f18cfd574cbf8a1f4095e8f4d454",
+        "evidence": "20c80389a46844485d0670692bd0830f2b1c3835220d624d9b02ac4da62edfb0",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C10",
+      "beat": "B2",
+      "text": "С микроперезапуском детектор мог тратить до 53,5 с на обнаружение или давать до 98% ложных срабатываний и всё равно превосходить мгновенный перезапуск JVM.",
+      "article_span": "Запас прочности впечатлял: модуль обнаружения сбоя мог думать до 53.5 секунды или поднимать ложную тревогу в 98% срабатываний и всё равно обгонять мгновенный полный перезапуск[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "with µRB-based recovery, a monitor can take up to 53.5",
+          "locator": "Section 6.3",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "recovery even when false positive rates are as high as 98%.",
+          "locator": "Section 6.3",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "53.5"
+        },
+        {
+          "value": "98"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "da7c8eecc062723b18de507bcc3df242d55bdf7d2478bc29c18bdd7c2461b92a",
+        "evidence": "fb3d5807ad41989453264884ef9a4066db621a9aafe9a8d72eaa89bd5dd14cbe",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C11",
+      "beat": "B2",
+      "text": "В 30-минутном опыте с утечками памяти микроомоложение дало 1383 сорванных запроса против 11 915 при перезапуске всего процесса JVM.",
+      "article_span": "В получасовом опыте с утечками памяти выборочное омоложение дало 1 383 сорванных запроса против 11 915 при полном перезапуске процесса по тому же порогу памяти[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "venation via JVM restarts, resulted in a total of 11,915",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "crorejuvenating with µRBs, only 1,383 requests failed",
+          "locator": "Section 6.4",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1"
+        },
+        {
+          "value": "383"
+        },
+        {
+          "value": "11"
+        },
+        {
+          "value": "915"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "ef5e14172946f8cc62eac3b997988ed0fc72c714f8ea68f73fc0ecccae52de56",
+        "evidence": "ade6ddada1e1516b8f8743743161e98b782c0ecfd27185b67dc7ea4b2f5c3e41",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C12",
+      "beat": "B2",
+      "text": "Микроперезапуски не чинят сбои ниже уровня приложения, внутри сервера приложений или JVM, где нужен полный перезапуск.",
+      "article_span": "Правда, у метода есть потолок. Поломка внутри самого сервера приложений, виртуальной машины JVM или операционной системы требует более крупного сброса[2]",
+      "source_ids": [
+        2
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "ers below the application, such as within the application",
+          "locator": "Section 7",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        },
+        {
+          "source_id": 2,
+          "quote": "server or the JVM; these require a full JVM restart instead.",
+          "locator": "Section 7",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "1a65195146464250d884b9d52aacc1107e18e8a8c29b0937901b77589bac77a3",
+        "evidence": "c99b42636dcdfb6a736ef948f9f3d73092c76f9356f768068f6c7e2e1d202598",
+        "sources": {
+          "2": "9ee11deaca9791950153bc588c6f8c1035494872d8764f6b5733b708d66ad614"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C13",
+      "beat": "B3",
+      "text": "Шрёдер, Пинейру и Вебер (2009) изучили данные парка серверов Google почти за 2,5 года, с января 2006 по июнь 2008 года.",
+      "article_span": "Бианка Шрёдер, Эдуардо Пинейру и Вольф-Дитрих Вебер в 2009 году разобрали данные серверов Google почти за два с половиной года, с января 2006 по июнь 2008 года[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "spans nearly 2.5 years, from January 2006 to June 2008.",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "from Google’s server fleet over a period of more than two",
+          "locator": "Section 1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "ETRICS/Performance’09, June 15–19, 2009, Seattle, WA, USA. run large-scale systems,",
+          "locator": "verified snapshot",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2009"
+        },
+        {
+          "value": "2006"
+        },
+        {
+          "value": "2008"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "bd02050bfedc250ac54ae63197d1f1fedefc93d40fe2427eb65f084cc56f300a",
+        "evidence": "55e3d093138ff6a87644a07711245c5f9e4b7efbcc866aac39092b400ac7b0ff",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C14",
+      "beat": "B3",
+      "text": "Частота ошибок DRAM в парке Google составила 25 000-70 000 ошибок на миллиард часов работы на мегабит.",
+      "article_span": "Реальная частота ошибок обогнала прежние оценки в разы: 25 000-70 000 ошибок на миллиард часов работы на мегабит[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "with 25,000 to 70,000 errors per billion",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "device hours per Mbit and more than 8% of DIMMs affected",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25"
+        },
+        {
+          "value": "000"
+        },
+        {
+          "value": "70"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "613c4bed7134970185eb02e7a15e24b58e47ff552929442ea75af2fa2bbad923",
+        "evidence": "1b639b51e190ef676e68de4acb1917275ae53cd6a9c94e63157ef28605eea985",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C15",
+      "beat": "B3",
+      "text": "Исправимые ошибки ежегодно фиксировали у 8,2% планок DIMM и 32,2% машин, а неисправимые сбои у 0,22% планок и 1,29% серверов в год.",
+      "article_span": "В серверной памяти с кодами коррекции ошибок (ECC) исправимые сбои ежегодно фиксировали у 8.2% планок DIMM и 32.2% машин, а неисправимые происходили у 0.22% планок и 1.29% серверов в год[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Overall    –          32.2   22,696    14.0      277      1.29",
+          "locator": "Section 3, Table 1 (Per machine)",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "Overall    –           8.2   3751     36.3      64        0.22",
+          "locator": "Section 3, Table 1 (Per DIMM)",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8.2"
+        },
+        {
+          "value": "32.2"
+        },
+        {
+          "value": "0.22"
+        },
+        {
+          "value": "1.29"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "55bb85ea15bf732d2a7f5b895434ef312b325b05115f076f4ee6c3732ebc16b9",
+        "evidence": "34614f6b2b91d6e81db78f6561044a884816afa0a358984c84ad787411e9d841",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C16",
+      "beat": "B3",
+      "text": "На трёх из шести серверных платформ аппаратный скраббер проверял 1 ГБ каждые 45 минут, исправляя и перезаписывая одиночные мягкие ошибки.",
+      "article_span": "На трёх из шести платформ фоновый контроллер памяти проверял по гигабайту каждые 45 минут, исправляя и перезаписывая одиночные случайные сбои (soft errors)[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "rate in those systems is 1GB every 45 minutes.",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "the six hardware platforms (Platforms C, D and F) we con-",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "45"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "4c8bdef528da3919c37f8889721852ac516b6090e2e729669a895dcb0d1bdc7f",
+        "evidence": "1c5591290c7760bcd6ae14e84471c0dac58e23f0d06f17b8e3ab9b11dd1169fa",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C17",
+      "beat": "B3",
+      "text": "Инфраструктура измерений Google записывала жёсткие и мягкие ошибки вместе и не позволяла надёжно различать их напрямую.",
+      "article_span": "Система записывала случайные и жёсткие ошибки вместе и не позволяла надёжно разделить их напрямую[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "but does not allow us to reliably distinguish these types of",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "errors. All our numbers include both hard and soft errors.",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "0be3e29e4dec5ec83d6876810639f75a0cf5d2419abcda635bc87a5089e1fdc7",
+        "evidence": "0388aa58e947448a668556ce37685ad918519982bbb4f6509269c18638950fd6",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C18",
+      "beat": "B3",
+      "text": "Повторная исправимая ошибка на той же планке в том же месяце происходила в 13-90 с лишним раз чаще, а при высокой загрузке частота росла в 2-3 раза даже со скрабберами.",
+      "article_span": "Вероятность повторной исправимой ошибки на той же планке в том же месяце оказывалась в 13-90 с лишним раз выше, чем в среднем месяце, а при высокой загрузке частота сбоев вырастала в 2-3 раза даже на платформах с фоновой очисткой[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "sponds to an increase in probability between 13X to more",
+          "locator": "Section 4.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "than 90X, compared to an average month.",
+          "locator": "Section 4.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "correctable error rates are by a factor of 2–3 higher for high",
+          "locator": "Section 5.3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13"
+        },
+        {
+          "value": "90"
+        },
+        {
+          "value": "2"
+        },
+        {
+          "value": "3"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "fd9c8e71ded37ccccc5962d4602da32c6ec564c1cefa778b001de1581c5d4bbd",
+        "evidence": "ce33e2baf50c633659b6d4897c026434536adfea138afe2b17725d8d49350cfb",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C19",
+      "beat": "B3",
+      "text": "Разница температур около 20 °C между первым и девятым децилями в полевых условиях слабо влияла на частоту ошибок памяти при учёте загрузки.",
+      "article_span": "Перепад температуры около 20 °C в рабочем диапазоне почти не менял картину, если учитывать загрузку системы[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "around 20C between the 1st and 9th temperature decile)",
+          "locator": "Section 7, Conclusion 5",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "seem to have a marginal impact on the incidence of memory",
+          "locator": "Section 7, Conclusion 5",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "cc1028b4ef0c4431cac679c2c157f1274eb222efdc72244a99381454ec5cf5bb",
+        "evidence": "a830e367347262d5d90aae2ef108320c0a089c8a7d755e9d1c28b57b22f81b0e",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C20",
+      "beat": "B3",
+      "text": "Мягкая ошибка портит бит без физического повреждения, а жёсткая ошибка повторяется из-за физического дефекта.",
+      "article_span": "Случайная ошибка бьёт по биту без физического следа, тогда как жёсткий дефект никуда не девается и после перезагрузки[3]",
+      "source_ids": [
+        3
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "rors, which randomly corrupt bits but do not leave physical",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        },
+        {
+          "source_id": 3,
+          "quote": "damage; and hard errors, which corrupt bits in a repeatable",
+          "locator": "Section 2.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "466987a2d26966ad5e9f2e60932457d26bf6108c339f344ffcb95b965f61bf92",
+        "evidence": "dfe4d44f9ec955104a44a3c3c66e06714430522330ef57f60b698c7b3939e505",
+        "sources": {
+          "3": "f66c2edcb7040b237d8bd10fadf2beccdb7880983dc0f1f863512062a9a67d1e"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C21",
+      "beat": "B4",
+      "text": "В отчёте Texas Instruments SCAA124 (2015) описано защёлкивание КМОП-микросхем через паразитные PNPN-тиристоры между шиной питания и землёй.",
+      "article_span": "В отчёте Texas Instruments SCAA124 2015 года Марти Джонсон, Роджер Клайн, Скотт Уорд и Джо Шикл описали защёлкивание (latch-up) в микросхемах комплементарной логики (КМОП), из которых состоит почти вся современная электроника[4]",
+      "source_ids": [
+        4
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Marty Johnson, Roger Cline, Scott Ward, Joe Schichl",
+          "locator": "Cover page",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "These parasitic structures create PNPN Thyristors, also called silicon-controlled rectifiers (SCRs).",
+          "locator": "Section 1.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "Latch-Up is a condition where a low impedance path is created between a supply pin and ground.",
+          "locator": "Section 1.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "White Paper SCAA124 – April 2015 Latch-Up Marty Johnson, Roger C",
+          "locator": "verified snapshot",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "124"
+        },
+        {
+          "value": "2015"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "6e19148de57c1ac1f377413805b7120c80625742d3142404f2f35c53f7421bb4",
+        "evidence": "db28b12171fcdf17693ebdbc41dcd2165ec17990f41759bdd51dd4d0664ea3cd",
+        "sources": {
+          "4": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C22",
+      "beat": "B4",
+      "text": "Самоподдерживающаяся положительная обратная связь при защёлкивании грозит сбоем или повреждением чрезмерным током и снимается только отключением питания.",
+      "article_span": "Положительная обратная связь удерживает канал низкого сопротивления открытым, грозя сбоем или повреждением от чрезмерного тока, и прервать её способно исключительно снятие питания[4]",
+      "source_ids": [
+        4
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "may cause system upset or catastrophic damage due to excessive current levels.",
+          "locator": "Section 1.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "Only cessation of the power supply can stop the Latch-Up condition.",
+          "locator": "Section 1.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "4d453185e43c2988b8c43447fe03e16232bec10af366f1b930505515a3d9ff4b",
+        "evidence": "cae1a44d2fcdd053a22e50e189f372e710974f507efc2c54a440eb6f6b6fcbbc",
+        "sources": {
+          "4": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C23",
+      "beat": "B4",
+      "text": "При соблюдении предельных паспортных режимов защёлкивание не грозит; для защиты применяют охранные кольца, отводы подложки, эпитаксиальный слой и стандарты JESD17 (1988) и JESD78 (1997).",
+      "article_span": "Ограничение здесь прямое: пока напряжения и токи остаются в паспортных границах, защёлкивание не возникает (снять его в аварийном случае может лишь полное обесточивание, тогда как обычный программный перезапуск питание с кристалла не снимает)[4]",
+      "source_ids": [
+        4
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Latch-Up is not a risk if the voltage and current levels",
+          "locator": "Section 1.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "applied to the device adhere to the absolute maximum ratings.",
+          "locator": "Section 1.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "In 1988, an industry team released the first Latch-Up standard, JESD17.",
+          "locator": "Section 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        },
+        {
+          "source_id": 4,
+          "quote": "In 1997, the JEDEC team proposed another Latch-Up standard (JESD78)",
+          "locator": "Section 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "6ad6a8ea1bd9c22907f0824afb2e6aad7bfbb1b4ceeb62b6ab1e27def6303b5b",
+        "evidence": "91372a88ad567758e9c80c10729e92472605dc53f0840c9868ae3a0428b95c73",
+        "sources": {
+          "4": "1325b99e7deeea6cbd5e595c7ffc9bba40134b26778998c64ea113a07292ba90"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C24",
+      "beat": "B4",
+      "text": "Пандей и соавторы (сентябрь 2024) предложили схему на MOSFET для обнаружения радиационного защёлкивания, ограничения тока и самоперезапуска по питанию, проверенную в моделировании MULTISIM.",
+      "article_span": "Она ловит одиночное радиационное защёлкивание, ограничивает ток и сама выключает и заново включает питание защищённого чипа[5]",
+      "source_ids": [
+        5
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Galactic Cosmic Rays or Solar Energetic Particles (SEP) may trigger the parasitic latch up circuit in CMOS ICs",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "48e4ec6f087afe0582bb85381f86ba9235c61739bd2ee813568cd1bf3ecf46db"
+        },
+        {
+          "source_id": 5,
+          "quote": "detecting SEL, limiting the current below the set threshold and executing power cycling to restore the normal functioning of the CMOS IC.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "48e4ec6f087afe0582bb85381f86ba9235c61739bd2ee813568cd1bf3ecf46db"
+        },
+        {
+          "source_id": 5,
+          "quote": "The proposed circuit has been simulated in MULTISIM",
+          "locator": "Abstract",
+          "snapshot": "sources/source-05.html",
+          "sha256": "48e4ec6f087afe0582bb85381f86ba9235c61739bd2ee813568cd1bf3ecf46db"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "f0911bd036dd5949ed93efa9659d7eab81e686e25d691020517b592dc54da921",
+        "evidence": "f076b8b8040737691412c7ab5f722592f846bfb9e85c49def1d9984ed8f5bb73",
+        "sources": {
+          "5": "48e4ec6f087afe0582bb85381f86ba9235c61739bd2ee813568cd1bf3ecf46db"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C25",
+      "beat": "B5",
+      "text": "Гейзенбаги меняют поведение или исчезают при попытке изучения, в отличие от предсказуемых борбагов.",
+      "article_span": "Такие сбои зовут «гейзенбагами» (heisenbug), противопоставляя их предсказуемым «борбагам» (bohrbug), послушно повторяющимся при каждом запуске[6]",
+      "source_ids": [
+        6
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "that seems to disappear or alter its behavior when one attempts to study it.",
+          "locator": "Lead",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "they do not change their behavior and are relatively easily detected.",
+          "locator": "Related terms",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "7e6acae445f62af1a9c6c01082715a935948d0bdb351cac0cc48dc0b47c6778e",
+        "evidence": "da60d94eff42b05c3f93d022be7457aa0fd0d2f21d7bf87cd0b8fd5d2b0c913d",
+        "sources": {
+          "6": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C26",
+      "beat": "B5",
+      "text": "Первое известное печатное упоминание гейзенбага относится к симпозиуму ACM 1983 года, хотя термин ошибочно приписывают Джиму Грею из-за отчёта Tandem Computers 85.7 (1985).",
+      "article_span": "Самое раннее известное печатное упоминание относится к симпозиуму ACM 1983 года, хотя термин часто ошибочно приписывают Джиму Грею из-за его отчёта Tandem Computers 85.7 за 1985 год[6]",
+      "source_ids": [
+        6
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "The earliest known appearance is from 1983, in an",
+          "locator": "Etymology",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "and is sometimes mistakenly attributed to him because of this publication.",
+          "locator": "Etymology",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "Technical Report 85.7",
+          "locator": "References [18]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "Tandem Computers.",
+          "locator": "References [18]",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        },
+        {
+          "source_id": 6,
+          "quote": "ation. [ 17 ] The term was used in 1985 by Jim Gray , in a paper about software fail",
+          "locator": "verified snapshot",
+          "snapshot": "sources/source-06.html",
+          "sha256": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1983"
+        },
+        {
+          "value": "85.7"
+        },
+        {
+          "value": "1985"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "8110303c67f03ffe2cfa7adcba6752cef9e68d33efeb3a115c2eec5022eabf59",
+        "evidence": "bd6ec0595818b314bd918243f02e93f6bc670b6a2250e6bcb2fcde75ebc94d16",
+        "sources": {
+          "6": "763fdfc49c520b460100c034ea509454e9dcab4c2dc8b379031ffabd8967ef3b"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C27",
+      "beat": "B5",
+      "text": "Дэвид Парнас в 1994 году описал старение программ фразой о том, что программы стареют как люди, и часть ущерба можно временно обратить.",
+      "article_span": "В 1994 году Дэвид Парнас назвал это старением программ (software aging): «Программы, как и люди, стареют. Мы не можем предотвратить старение, но можем понять его причины, принять меры для ограничения последствий, временно обратить часть ущерба и подготовиться ко дню, когда программа станет непригодной»[7]",
+      "source_ids": [
+        7
+      ],
+      "kind": "quote",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Parnas, D.L. (1994). \"Software aging\".",
+          "locator": "References [2]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        },
+        {
+          "source_id": 7,
+          "quote": "Programs, like people, get old. We can't prevent aging, but we can understand its causes, take steps to limit its effects, temporarily reverse some of the damage it has caused, and prepare for the day when the software is no longer viable.",
+          "locator": "Lead",
+          "snapshot": "sources/source-07.html",
+          "sha256": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1994"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "7dd8e152e620485821ac01cd905dd8f8857ce5990a9b60e6a32a3b722513dd30",
+        "evidence": "a51840da76325189bf6043bd61caf7ab15effc4dd975d64e5e929ecacd711985",
+        "sources": {
+          "7": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        }
+      },
+      "risk": "low"
+    },
+    {
+      "id": "C28",
+      "beat": "B5",
+      "text": "Языки со сборщиком мусора вроде Java и .NET также подвержены утечкам и раздуванию памяти: свопинг способен растянуть паузы сборки мусора с миллисекунд до десятков секунд.",
+      "article_span": "Среды со сборщиком мусора вроде Java и .NET защищены лучше, однако при заполнении памяти система начинает гонять данные на диск и обратно, растягивая паузы сборки мусора с миллисекунд до десятков секунд[7]",
+      "source_ids": [
+        7
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "This however does not mean it's impossible to write code that leaks memory in such languages.",
+          "locator": "Memory leaks",
+          "snapshot": "sources/source-07.html",
+          "sha256": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        },
+        {
+          "source_id": 7,
+          "quote": "As a result, extensive swapping can lead to garbage collection cycles extended from milliseconds to tens of seconds.",
+          "locator": "Memory bloating",
+          "snapshot": "sources/source-07.html",
+          "sha256": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T05:01:45Z",
+      "hashes": {
+        "article": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e",
+        "claim": "fa88114ffe396d8487f075cc5ce5281224d33cf7de92f9c2246b106f4ed4ab77",
+        "evidence": "bb02c8e1180fde45628df2a6c4be8abb7cc86c5684e115be6666ef77a2fbd3ef",
+        "sources": {
+          "7": "5cf24d8b0858caac6262eab9b6e9bdb47bd15811427220d2ad92d5977423a7b2"
+        }
+      },
+      "risk": "low"
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-28T05:11:01Z",
+      "revision": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 94,
+      "revision": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-28T05:03:51Z",
+      "revision": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "6030b6ffaf61be06b743091fd483ff5cdda0f1f44786b71a322b9b1fe9438e2e"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "meta": {
+    "question": "Почему совет «выключи и включи снова» реально чинит технику?",
+    "answer": "Перезапуск принудительно сбрасывает запутанное состояние программ, возвращает систему в самую изученную стартовую точку, освобождает утекающие ресурсы и разрывает самоподдерживающееся короткое замыкание (защёлкивание) внутри КМОП-микросхем.",
+    "form": "postmortem",
+    "opening": "сцена читателя",
+    "ending": "следующий вопрос"
+  }
+}
