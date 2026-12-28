@@ -149,6 +149,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     sectionWords: SearchWord[];
     trailWords: SearchWord[];
     summaryWordsCache?: SearchWord[];
+    metaIdx: number;
     docIdx: number;
   };
 
@@ -281,6 +282,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
         titleWords: wordsIn(normalizedTitle),
         sectionWords: meta.sectionWords,
         trailWords: meta.trailWords,
+        metaIdx,
         docIdx: -1,
       };
     });
@@ -513,6 +515,12 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       const textHits = state ? queryInvertedIndex(state, terms) : null;
       const translit = /[а-яё]/i.test(raw) ? [...raw.toLowerCase()].map((letter) => ruToEn[letter] ?? letter).join('') : '';
       const matchers = compileTermMatchers(terms);
+      const metaMatches = metaCache.map((meta) => ({
+        sectionMatch: indexAtWordStart(meta.normalizedSection, query),
+        trailMatch: indexAtWordStart(meta.normalizedTrail, query),
+        sectionTokenMatches: findWordMatches(meta.sectionWords, terms, matchers),
+        trailTokenMatches: findWordMatches(meta.trailWords, terms, matchers),
+      }));
       const matches: Array<{
         item: CatalogItem;
         rank: number;
@@ -526,16 +534,18 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       }> = [];
 
       for (const item of items) {
+        const metaMatch = metaMatches[item.metaIdx];
         const titleMatch = indexAtWordStart(item.normalizedTitle, query);
-        const sectionMatch = indexAtWordStart(item.normalizedSection, query);
-        const trailMatch = indexAtWordStart(item.normalizedTrail, query);
+        const sectionMatch = metaMatch.sectionMatch;
+        const trailMatch = metaMatch.trailMatch;
         const summaryMatch = indexAtWordStart(item.normalizedSummary, query);
         const titleTokenMatches = findWordMatches(item.titleWords, terms, matchers);
-        const sectionTokenMatches = findWordMatches(item.sectionWords, terms, matchers);
-        const trailTokenMatches = findWordMatches(item.trailWords, terms, matchers);
-        const summaryScan = matchWordsOnce(getSummaryWords(item), matchers);
-        const summaryTokenMatches = summaryScan.first;
+        const sectionTokenMatches = metaMatch.sectionTokenMatches;
+        const trailTokenMatches = metaMatch.trailTokenMatches;
         const bodyHits = textHits && item.docIdx >= 0 ? (textHits.get(item.docIdx) ?? 0) : 0;
+        const needsSummaryScan = summaryMatch < 0 && item.normalizedSummary.length > 0;
+        const summaryScan = needsSummaryScan ? matchWordsOnce(getSummaryWords(item), matchers) : { first: null, hits: 0 };
+        const summaryTokenMatches = summaryScan.first;
         const nameMatch = item.name.includes(query) || item.alias.includes(query)
           || (translit && item.name.split(/[-_./]/).some((word) => word.startsWith(translit)));
         const contentMatch = bodyHits > 0 || summaryMatch >= 0 || !!summaryTokenMatches;
@@ -575,9 +585,12 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
       archiveLink.hidden = count !== 0;
 
       if (state && hydrateTargets.length) {
-        window.setTimeout(() => {
+        const runHydrate = () => {
           if (current === revision) hydrateExcerpts(hydrateTargets, query, terms, current);
-        }, 0);
+        };
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+        if (ric) ric(runHydrate, { timeout: 40 });
+        else window.setTimeout(runHydrate, 16);
       }
 
       if (!state) {
@@ -738,6 +751,8 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\
     padding: 0.95rem 0;
     border-top: 1px solid var(--pico-muted-border-color);
     list-style: none;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 130px;
   }
 
   .search-results :global(li[hidden]) {

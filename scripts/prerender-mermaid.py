@@ -184,7 +184,7 @@ def replace_rough_stadium(match: re.Match[str]) -> str:
     return f"{attrs}{rect_geom} />"
 
 
-def compact_svg(svg: str) -> str:
+def compact_svg(svg: str, is_dark: bool) -> str:
     # Trim excess floating-point precision emitted by Mermaid path/matrix generators (16 decimals -> 2).
     svg = re.sub(r"(-?\d+\.\d{2})\d+", r"\1", svg)
     # Replace bloated roughjs stadium paths with exact flat pill rects (leave all other paths untouched).
@@ -200,6 +200,10 @@ def compact_svg(svg: str) -> str:
 
     svg = re.sub(r"<path\b[^>]*></path>", _replace_pair, svg)
     svg = re.sub(r'\s+data-points="[^"]+"', "", svg)
+    # Force opaque canvas-matched edge-label backgrounds so Mermaid's 0.5 alpha does not render darker patches.
+    canvas_bg = "#24221f" if is_dark else "#f4f1ea"
+    svg = svg.replace("rgba(36, 34, 31, 0.5)", canvas_bg).replace("rgba(244, 241, 234, 0.5)", canvas_bg)
+    svg = svg.replace(".edgeLabel rect{opacity:0.5;", ".edgeLabel rect{opacity:1;")
     return svg
 
 
@@ -233,8 +237,8 @@ def main() -> None:
             page.evaluate("() => document.fonts.ready")
             for digest in sorted(diagrams):
                 src, rel = diagrams[digest]
-                light = compact_svg(page.evaluate("([id, s, d]) => window.renderMermaidDiagram(id, s, d)", [f"m-{digest}-l", src, False]))
-                dark = compact_svg(page.evaluate("([id, s, d]) => window.renderMermaidDiagram(id, s, d)", [f"m-{digest}-d", src, True]))
+                light = compact_svg(page.evaluate("([id, s, d]) => window.renderMermaidDiagram(id, s, d)", [f"m-{digest}-l", src, False]), False)
+                dark = compact_svg(page.evaluate("([id, s, d]) => window.renderMermaidDiagram(id, s, d)", [f"m-{digest}-d", src, True]), True)
                 if "<svg" not in light or "<svg" not in dark:
                     raise RuntimeError(f"Invalid SVG output for {rel} [{digest}]")
                 if ">/>" in light or ">/>" in dark:
