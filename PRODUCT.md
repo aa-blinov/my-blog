@@ -213,8 +213,15 @@ Present now, confirmed by the code:
   `myth: true` flag.
 - The table of contents in long articles starts closed. Article pages carry a
   2px reading-progress line at the top edge of the viewport, filled by
-  scroll depth; pages too short to scroll show no line. Up to three related
-  articles appear after the text. Author details and site links stay
+  scroll depth; pages too short to scroll show no line. At the end of every
+  article sits a prominent «Читать дальше →» card (`data-astro-prefetch="viewport"`)
+  advancing linearly top-to-bottom through the blog's reading sequence
+  (`src/utils/reading-order.ts`): multi-part series advance part `1 → 2 → … → M`
+  and continue into the next chronological article once finished, while
+  standalone articles advance newest → oldest without loops (wrapping to the
+  newest only at the very oldest post). Below the card sit a quiet link to the
+  previous entry and, on standalone articles or series finales, up to three
+  non-duplicate «Ещё в разделе» cards. Author details and site links stay
   in the shared footer rather than repeating after every article.
 - Code blocks with a copy button, Mermaid diagrams that switch to source only
   via the «Код» button (preventing accidental swaps while scrolling on touch),

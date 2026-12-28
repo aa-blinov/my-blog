@@ -66,6 +66,9 @@ export default defineConfig({
   site: SITE.url,
   base: '/',
   output: 'static',
+  // Предзагружаем только ссылки с data-astro-prefetch="viewport" («Читать дальше» внизу статьи),
+  // чтобы не нагружать начальную загрузку страницы лишними запросами.
+  prefetch: true,
   integrations: [
     sitemap({
       // Случайная статья ведёт редиректом, поиск закрыт от индексации: в карте сайтов им не место

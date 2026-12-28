@@ -1,6 +1,9 @@
 ---
 import type { Series, BlogEntry } from '../utils/series';
 import { BASE } from '../config';
+import { articleSummary } from '../utils/article-summary';
+import { getArticleCover } from '../utils/covers';
+import { plural, readingMinutes } from '../utils/date';
 import Arrow from './Arrow.astro';
 
 interface Props {
@@ -16,6 +19,9 @@ const next = idx >= 0 && idx < series.parts.length - 1 ? series.parts[idx + 1] :
 const href = (e: BlogEntry) => `${BASE}blog/${e.id}/`;
 const tocHref = `${BASE}blog/${series.folder}/`;
 const label = series.kind === 'course' ? 'Курс' : 'Серия';
+const nextCover = where === 'foot' && next ? getArticleCover(next.id) : null;
+const nextSummary = where === 'foot' && next ? articleSummary(next, 140) : '';
+const nextMinutes = where === 'foot' && next ? readingMinutes(next.body ?? '') : 0;
 ---
 
 {where === 'head' ? (
@@ -23,17 +29,51 @@ const label = series.kind === 'course' ? 'Курс' : 'Серия';
     <span>{label} <a href={tocHref}>«{series.title}»</a></span>
     <span>часть {entry.data.part} из {series.parts.length}</span>
   </p>
+) : next ? (
+  <nav class="series-nav series-nav--card" id="series-nav" aria-label="Навигация по серии">
+    <div class:list={['next-read-card', { 'next-read-card--has-cover': !!nextCover }]}>
+      <div class="next-read-copy">
+        <p class="next-read-meta">
+          <span class="next-read-kicker">
+            Дальше в {series.kind === 'course' ? 'курсе' : 'серии'} - часть {next.data.part} из {series.parts.length}
+            <Arrow dir="right" size={14} />
+          </span>
+          <span class="next-read-time">{nextMinutes} {plural(nextMinutes, 'минута', 'минуты', 'минут')}</span>
+        </p>
+        <h2 class="next-read-title">
+          <a class="next-read-link" href={href(next)} rel="next" data-astro-prefetch="viewport">{next.data.title}</a>
+        </h2>
+        {nextSummary && <p class="next-read-summary">{nextSummary}</p>}
+      </div>
+      {nextCover && (
+        <span class="next-read-thumb" aria-hidden="true">
+          <img src={nextCover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+        </span>
+      )}
+    </div>
+    <div class="next-read-secondary">
+      {prev && (
+        <a href={href(prev)} class="step-link step-link--prev" rel="prev">
+          <Arrow dir="left" size={14} />
+          <span>Часть {prev.data.part}: {prev.data.title}</span>
+        </a>
+      )}
+      <a href={tocHref} class="step-link step-link--toc">
+        Все {series.parts.length} {plural(series.parts.length, 'часть', 'части', 'частей')}
+      </a>
+    </div>
+  </nav>
 ) : (
-  <nav class="series-nav" id="series-nav" aria-label="Навигация по серии">
-    {prev ? (
-      <a href={href(prev)} class="series-prev" rel="prev"><span class="series-label"><Arrow dir="left" size={14} /> часть {prev.data.part}</span>{prev.data.title}</a>
-    ) : (
-      <a href={tocHref} class="series-prev"><span class="series-label"><Arrow dir="left" size={14} /> {label.toLowerCase()}</span>Оглавление</a>
-    )}
-    {next ? (
-      <a href={href(next)} class="series-next" rel="next"><span class="series-label">часть {next.data.part} <Arrow dir="right" size={14} /></span>{next.data.title}</a>
-    ) : (
-      <a href={tocHref} class="series-next"><span class="series-label">{label.toLowerCase()} <Arrow dir="right" size={14} /></span>Оглавление</a>
-    )}
+  <nav class="series-nav series-nav--done" id="series-nav" aria-label="Навигация по серии">
+    <p class="series-done-label">{label} «{series.title}» {series.kind === 'course' ? 'завершён' : 'завершена'}</p>
+    <div class="next-read-secondary">
+      {prev && (
+        <a href={href(prev)} class="step-link step-link--prev" rel="prev">
+          <Arrow dir="left" size={14} />
+          <span>Часть {prev.data.part}: {prev.data.title}</span>
+        </a>
+      )}
+      <a href={tocHref} class="step-link step-link--toc">Оглавление</a>
+    </div>
   </nav>
 )}

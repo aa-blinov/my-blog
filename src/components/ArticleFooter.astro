@@ -1,37 +1,126 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { sortByDateDesc } from '../utils/date';
-import { BASE, sectionPagePath, sectionTitle } from '../config';
+import { formatDate, humanDate, plural, readingMinutes, sortByDateDesc } from '../utils/date';
+import { articleSummary } from '../utils/article-summary';
+import { getArticleCover } from '../utils/covers';
+import { getAdjacentArticles, getPublishedReadingOrder } from '../utils/reading-order';
+import { getSeriesTitles, isAbout, seriesOf } from '../utils/series';
+import { BASE, sectionPagePath, sectionTitle, topicTone } from '../config';
 import PostList from './PostList.astro';
 import Arrow from './Arrow.astro';
 
 interface Props {
   entry: CollectionEntry<'blog'>;
-  inSeries: boolean; // у частей серии уже есть prev/next, соседей по разделу не показываем
+  inSeries: boolean; // у частей серии внутри есть карточка следующей части; подвал показываем только в финале серии
+  isSeriesEnd?: boolean;
 }
 
-const { entry, inSeries } = Astro.props;
-const isAbout = (id: string) => id.split('/').pop()!.startsWith('about-');
+const { entry, inSeries, isSeriesEnd = false } = Astro.props;
+const showFooter = !isAbout(entry.id) && (!inSeries || isSeriesEnd);
+
 const folder = entry.id.slice(0, entry.id.lastIndexOf('/'));
-const all = (await getCollection('blog')).filter((e) => !e.data.draft && !isAbout(e.id) && e.id !== entry.id);
-// Соседи из своей папки; если она почти пуста, из верхнего раздела
-const inFolder = all.filter((e) => e.id.startsWith(folder + '/'));
 const top = entry.id.split('/')[0];
-const pool = inFolder.length >= 2 ? inFolder : all.filter((e) => e.id.startsWith(top + '/'));
-const poolFolder = inFolder.length >= 2 ? folder : top;
-const more = inSeries || isAbout(entry.id) ? [] : sortByDateDesc(pool).slice(0, 3);
-const sectionPath = sectionPagePath(poolFolder);
-const folderName = sectionPath.split('/').pop()!;
-const about = (await getCollection('blog')).find((e) => e.id === `${sectionPath}/about-${folderName}`);
-const folderTitle = about?.data.title.replace(/:\s*Об этой секции$/, '') ?? sectionTitle(folderName);
+
+let next = null as CollectionEntry<'blog'> | null;
+let prev = null as CollectionEntry<'blog'> | null;
+let loopedToNewest = false;
+let nextCover: string | null = null;
+let nextSummary = '';
+let nextMinutes = 0;
+let nextChipLabel = '';
+let nextChipTone = 'neutral';
+let nextSeriesLabel = '';
+let nextKicker = 'Читать дальше';
+let more: CollectionEntry<'blog'>[] = [];
+let sectionPath = top;
+let folderTitle = sectionTitle(top);
+
+if (showFooter) {
+  const [order, seriesTitles, allEntries] = await Promise.all([
+    getPublishedReadingOrder(),
+    getSeriesTitles(),
+    getCollection('blog'),
+  ]);
+  const adjacent = getAdjacentArticles(order, entry.id);
+  next = adjacent.next;
+  prev = adjacent.prev;
+  loopedToNewest = adjacent.loopedToNewest;
+
+  if (next) {
+    const nextTopSlug = next.id.split('/')[0];
+    nextCover = getArticleCover(next.id);
+    nextSummary = articleSummary(next, 140);
+    nextMinutes = readingMinutes(next.body ?? '');
+    nextChipLabel = next.data.myth ? 'Мифы' : sectionTitle(nextTopSlug);
+    nextChipTone = next.data.myth ? 'myths' : topicTone(nextTopSlug);
+    const nextSeriesFolder = seriesOf(next);
+    const nextSeriesTitle = nextSeriesFolder ? seriesTitles[nextSeriesFolder] : undefined;
+    nextSeriesLabel = nextSeriesTitle && next.data.part !== undefined
+      ? `Серия «${nextSeriesTitle}», часть ${next.data.part}`
+      : '';
+    nextKicker = loopedToNewest ? 'К самой свежей статье' : (isSeriesEnd ? 'Дальше по ленте' : 'Читать дальше');
+  }
+
+  // На финале серии исключаем уже пройденную папку серии и подбираем статьи из раздела выше,
+  // чтобы после завершения не предлагать те же части повторно.
+  const excluded = new Set([entry.id, ...(next ? [next.id] : []), ...(prev ? [prev.id] : [])]);
+  const all = allEntries.filter((e) => {
+    if (e.data.draft || isAbout(e.id) || excluded.has(e.id)) return false;
+    if (isSeriesEnd && e.id.startsWith(folder + '/')) return false;
+    return true;
+  });
+  const baseFolder = isSeriesEnd && folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : folder;
+  const inFolder = all.filter((e) => e.id.startsWith(baseFolder + '/'));
+  const pool = inFolder.length >= 2 ? inFolder : all.filter((e) => e.id.startsWith(top + '/'));
+  const poolFolder = inFolder.length >= 2 ? baseFolder : top;
+  more = sortByDateDesc(pool).slice(0, 3);
+  sectionPath = sectionPagePath(poolFolder);
+  const folderName = sectionPath.split('/').pop()!;
+  const about = allEntries.find((e) => e.id === `${sectionPath}/about-${folderName}`);
+  folderTitle = about?.data.title.replace(/:\s*Об этой секции$/, '') ?? sectionTitle(folderName);
+}
 ---
 
-{more.length > 0 && (
+{(next || more.length > 0) && (
   <aside class="article-footer" aria-label="После статьи">
-    <section class="more-in-section">
-      <h2 class="section-heading">Ещё в разделе «{folderTitle}»</h2>
-      <PostList posts={more} />
-      <p class="all-articles"><a href={`${BASE}blog/${sectionPath}/`} class="post-title-link all-articles-link">Весь раздел <Arrow /></a></p>
-    </section>
+    {next && (
+      <section class="next-read-section" aria-label={nextKicker}>
+        <div class:list={['next-read-card', { 'next-read-card--has-cover': !!nextCover }]}>
+          <div class="next-read-copy">
+            <p class="next-read-meta">
+              <span class="next-read-kicker">{nextKicker} <Arrow dir="right" size={14} /></span>
+              <span class:list={['topic-chip', `topic-chip--${nextChipTone}`]}>{nextChipLabel}</span>
+              <span class="next-read-time">{nextMinutes} {plural(nextMinutes, 'минута', 'минуты', 'минут')}</span>
+            </p>
+            <h2 class="next-read-title">
+              <a class="next-read-link" href={`${BASE}blog/${next.id}/`} rel="next" data-astro-prefetch="viewport">{next.data.title}</a>
+            </h2>
+            {nextSeriesLabel && <p class="next-read-series">{nextSeriesLabel}</p>}
+            {nextSummary && <p class="next-read-summary">{nextSummary}</p>}
+            <time class="next-read-date" datetime={formatDate(next.data.date)}>{humanDate(next.data.date)}</time>
+          </div>
+          {nextCover && (
+            <span class="next-read-thumb" aria-hidden="true">
+              <img src={nextCover} alt="" width="960" height="540" loading="lazy" decoding="async" />
+            </span>
+          )}
+        </div>
+        {!isSeriesEnd && prev && (
+          <div class="next-read-secondary">
+            <a class="step-link step-link--prev" href={`${BASE}blog/${prev.id}/`} rel="prev">
+              <Arrow dir="left" size={14} />
+              <span>Новее: {prev.data.title}</span>
+            </a>
+          </div>
+        )}
+      </section>
+    )}
+    {more.length > 0 && (
+      <section class="more-in-section">
+        <h2 class="section-heading">Ещё в разделе «{folderTitle}»</h2>
+        <PostList posts={more} />
+        <p class="all-articles"><a href={`${BASE}blog/${sectionPath}/`} class="post-title-link all-articles-link">Весь раздел <Arrow /></a></p>
+      </section>
+    )}
   </aside>
 )}
