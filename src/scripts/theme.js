@@ -146,56 +146,92 @@ import { chartHtml } from '../utils/chart';
   enhanceCodeBlocks();
 
   // === Mermaid Logic ===
+  const getMermaidConfig = (isDark) => {
+    const bg = isDark ? "#24221f" : "#f4f1ea";
+    const box = isDark ? "#2b2824" : "#ffffff";
+    const ink = isDark ? "#dcd7cd" : "#242320";
+    const muted = isDark ? "#9b958b" : "#6b6860";
+    const accent = isDark ? "#e09f5a" : "#2d6a4f";
+    const title = isDark ? "#f3efe7" : "#141413";
+    const axis = { LabelColor: ink, TitleColor: ink, TickColor: muted, LineColor: muted };
+    return {
+      startOnLoad: false,
+      theme: "base",
+      themeVariables: {
+        darkMode: isDark,
+        background: bg,
+        primaryColor: box,
+        primaryTextColor: ink,
+        primaryBorderColor: accent,
+        secondaryColor: box,
+        tertiaryColor: box,
+        lineColor: muted,
+        textColor: ink,
+        titleColor: title,
+        edgeLabelBackground: bg,
+        clusterBkg: bg,
+        clusterBorder: muted,
+        actorBkg: box,
+        actorBorder: accent,
+        actorTextColor: ink,
+        actorLineColor: muted,
+        signalColor: ink,
+        signalTextColor: ink,
+        xyChart: {
+          backgroundColor: bg,
+          titleColor: title,
+          plotColorPalette: accent,
+          ...Object.fromEntries(Object.entries(axis).flatMap(([k, v]) => [["xAxis" + k, v], ["yAxis" + k, v]])),
+        },
+      },
+      fontFamily: "var(--font-family)",
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        // Mermaid 12 раскладывает флоучарты через elk — 1,4 МБ отдельным чанком.
+        // Dagre легче на порядок; увеличенные зазоры не дают подписям задевать углы блоков
+        layout: "dagre",
+        rankSpacing: 64,
+        nodeSpacing: 48,
+        curve: "basis",
+      },
+    };
+  };
+
+  let mermaidApi = null;
+  let renderedMermaidTheme = null;
+
+  const rerenderMermaidForTheme = async (theme) => {
+    if (!mermaidApi) return;
+    const isDark = theme === "dark";
+    if (renderedMermaidTheme === isDark) return;
+    const nodes = [...document.querySelectorAll(".mermaid[data-mermaid-source]")];
+    if (!nodes.length) return;
+    mermaidApi.initialize(getMermaidConfig(isDark));
+    for (const node of nodes) {
+      node.removeAttribute("data-processed");
+      node.textContent = node.dataset.mermaidSource || "";
+    }
+    await mermaidApi.run({ nodes });
+    renderedMermaidTheme = isDark;
+  };
+
+  themeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.setTheme;
+      if (next === "light" || next === "dark") rerenderMermaidForTheme(next);
+    });
+  });
+
   const renderMermaid = async () => {
     const mermaidPres = document.querySelectorAll('pre[data-language="mermaid"], .language-mermaid');
     if (mermaidPres.length === 0) return;
 
     try {
       const { default: mermaid } = await import("mermaid");
-
-      // Цвета окна редактора всегда тёмные: берём акцент текущей темы с тёплым резервом
-      const accent = getComputedStyle(document.documentElement).getPropertyValue("--app-primary").trim() || "#e09f5a";
-      const ink = "#e1e4e8", muted = "#7b8495", box = "#2f363d", bg = "#24292e";
-      const axis = { LabelColor: ink, TitleColor: ink, TickColor: muted, LineColor: muted };
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: "base",
-        themeVariables: {
-          darkMode: true,
-          background: bg,
-          primaryColor: box,
-          primaryTextColor: ink,
-          primaryBorderColor: accent,
-          secondaryColor: box,
-          tertiaryColor: box,
-          lineColor: muted,
-          textColor: ink,
-          titleColor: "#f0f1f3",
-          edgeLabelBackground: bg,
-          clusterBkg: bg,
-          clusterBorder: muted,
-          actorBkg: box,
-          actorBorder: accent,
-          actorTextColor: ink,
-          actorLineColor: muted,
-          signalColor: ink,
-          signalTextColor: ink,
-          xyChart: {
-            backgroundColor: bg,
-            titleColor: "#f0f1f3",
-            plotColorPalette: accent,
-            ...Object.fromEntries(Object.entries(axis).flatMap(([k, v]) => [["xAxis" + k, v], ["yAxis" + k, v]])),
-          },
-        },
-        fontFamily: "var(--font-family)",
-        flowchart: {
-          useMaxWidth: true,
-          htmlLabels: true,
-          // Mermaid 12 раскладывает флоучарты через elk — 1,4 МБ отдельным чанком.
-          // Dagre легче на порядок и именно им диаграммы рисовались, когда их писали
-          layout: "dagre",
-        }
-      });
+      mermaidApi = mermaid;
+      const isDark = root.dataset.theme === "dark";
+      mermaid.initialize(getMermaidConfig(isDark));
 
       mermaidPres.forEach((el, index) => {
         const pre = el.tagName === "PRE" ? el : el.closest("pre");
@@ -233,6 +269,7 @@ import { chartHtml } from '../utils/chart';
 
         const div = document.createElement("div");
         div.className = "mermaid";
+        div.dataset.mermaidSource = el.textContent || "";
         div.textContent = el.textContent;
         div.id = `mermaid-${index}`;
         diagramScroll.appendChild(div);
@@ -294,6 +331,7 @@ import { chartHtml } from '../utils/chart';
       });
 
       await mermaid.run({ querySelector: ".mermaid" });
+      renderedMermaidTheme = isDark;
     } catch (err) {
       console.error("Failed to render Mermaid diagrams", err);
     }

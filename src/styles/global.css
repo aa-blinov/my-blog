@@ -141,8 +141,9 @@
   --brand-tile-border: #d6cebc;
   --brand-tile-ink: #2b3542;
   --cover-dark-bg: #26231f;
-  --cover-dark-border: rgba(220, 215, 205, 0.14);
-  --cover-dark-filter: brightness(0.76) contrast(0.96) saturate(0.9);
+  --cover-dark-border: rgba(220, 215, 205, 0.12);
+  --cover-dark-filter: brightness(0.68) contrast(0.95) saturate(0.86);
+  --cover-paper-bg: #f7f4ec;
 }
 
 /* Тёмная тема («Тёплый вечер»): мягкий уголь, кремовый текст и янтарный акцент вместо холодного сине-чёрного */
@@ -266,6 +267,28 @@ html[data-theme="dark"] .article-cover {
 }
 html[data-theme="dark"] .article-cover img {
   filter: var(--cover-dark-filter);
+}
+.article-cover--series,
+.article-cover--compact {
+  background: var(--cover-paper-bg);
+}
+.article-cover--series img {
+  height: 220px;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.article-cover--compact img {
+  height: 155px;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+@media (max-width: 640px) {
+  .article-cover--series img {
+    height: 180px;
+  }
+  .article-cover--compact img {
+    height: 130px;
+  }
 }
 
 /* ==========================================================================
@@ -1278,16 +1301,15 @@ pre, code, kbd, samp {
   text-decoration-color: var(--pico-primary-hover);
 }
 .content a[href^="http"]:not(.nav-link):not(.ref)::after {
-  content: "";
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-left: var(--app-spacing-sm);
-  vertical-align: middle;
+  /* Word joiner (\2060) keeps the external icon glued to the final word so it never wraps alone */
+  content: "\2060\00a0\00a0\00a0";
+  display: inline;
+  font-size: 0.72em;
+  vertical-align: 0.08em;
   background-color: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'%3E%3C/path%3E%3Cpolyline points='15 3 21 3 21 9'%3E%3C/polyline%3E%3Cline x1='10' y1='14' x2='21' y2='3'%3E%3C/line%3E%3C/svg%3E") no-repeat center;
-  mask-size: contain;
-  opacity: 0.7;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'%3E%3C/path%3E%3Cpolyline points='15 3 21 3 21 9'%3E%3C/polyline%3E%3Cline x1='10' y1='14' x2='21' y2='3'%3E%3C/line%3E%3C/svg%3E") no-repeat right center;
+  mask-size: 11px 11px;
+  opacity: 0.72;
 }
 .content a code {
   color: inherit;
@@ -1309,7 +1331,13 @@ main article .content {
 .mermaid-wrapper,
 .mermaid-code-wrapper {
   overflow: hidden;
-  border-radius: var(--app-radius-sm);
+  border-radius: var(--app-radius-md, 10px);
+}
+.mermaid-wrapper {
+  background: var(--pico-code-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+}
+.mermaid-code-wrapper {
   background: var(--app-editor-bg);
 }
 /* Кнопки вынесены в отдельную полосу над схемой, чтобы «Код» не ложился поверх правого верхнего узла */
@@ -1319,6 +1347,11 @@ main article .content {
   justify-content: flex-end;
   gap: 0.4rem;
   padding: 0.45rem 0.6rem;
+}
+.mermaid-wrapper .mermaid-bar {
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+.mermaid-code-wrapper .mermaid-bar {
   border-bottom: 1px solid color-mix(in srgb, var(--app-editor-fg) 12%, transparent);
 }
 .mermaid-bar-btn {
@@ -1330,10 +1363,7 @@ main article .content {
   min-height: 36px;
   margin: 0;
   padding: 0.25rem 0.65rem;
-  border: 1px solid color-mix(in srgb, var(--app-editor-fg) 22%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--app-editor-fg) 10%, transparent);
-  color: var(--app-editor-fg);
   font-family: var(--app-ui-font);
   font-size: var(--app-font-control);
   font-weight: 500;
@@ -1342,7 +1372,21 @@ main article .content {
   cursor: pointer;
   transition: background-color var(--app-transition), border-color var(--app-transition), color var(--app-transition);
 }
-.mermaid-bar-btn:hover {
+.mermaid-wrapper .mermaid-bar-btn {
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--app-surface-raised);
+  color: var(--app-ink);
+}
+.mermaid-wrapper .mermaid-bar-btn:hover {
+  border-color: var(--pico-primary);
+  color: var(--pico-primary);
+}
+.mermaid-code-wrapper .mermaid-bar-btn {
+  border: 1px solid color-mix(in srgb, var(--app-editor-fg) 22%, transparent);
+  background: color-mix(in srgb, var(--app-editor-fg) 10%, transparent);
+  color: var(--app-editor-fg);
+}
+.mermaid-code-wrapper .mermaid-bar-btn:hover {
   background: color-mix(in srgb, var(--app-editor-fg) 20%, transparent);
   border-color: color-mix(in srgb, var(--app-editor-fg) 48%, transparent);
   color: #ffffff;
@@ -1376,12 +1420,15 @@ main article .content {
   justify-content: center;
   width: 100%;
   overflow-x: auto;
-  color: var(--app-editor-fg);
-  --pico-color: var(--app-editor-fg);
+  color: var(--app-ink);
+  --pico-color: var(--app-ink);
 }
-/* Mermaid 12 оборачивает подписи узлов и рёбер в <p>, и Pico красит их в цвет светлой страницы */
+/* Mermaid 12 оборачивает подписи узлов и рёбер в <p>, и Pico красит их по умолчанию — синхронизируем с темой и фоном схемы */
 .mermaid :is(p, span, div, .nodeLabel, .edgeLabel, .cluster-label) {
-  color: var(--app-editor-fg);
+  color: var(--app-ink);
+}
+.mermaid :is(.labelBkg, span.edgeLabel, .edgeLabel p) {
+  background-color: var(--pico-code-background-color);
 }
 .mermaid p {
   margin: 0;
@@ -3645,8 +3692,25 @@ main article .content .pk-sub {
 }
 .book-stats {
   color: var(--pico-muted-color);
-  font-size: 0.86rem;
+  font-family: var(--app-ui-font);
+  font-size: var(--app-font-control);
   margin: 0;
+}
+.book-sources-note {
+  color: var(--pico-muted-color);
+  font-family: var(--app-ui-font);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin: 0.45rem 0 0;
+}
+.book-sources-note a {
+  color: var(--pico-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--pico-primary-underline);
+  text-underline-offset: 0.16em;
+}
+.book-sources-note code {
+  font-size: 0.85em;
 }
 .book-section {
   margin-top: var(--app-spacing-xl);

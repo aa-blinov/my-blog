@@ -315,7 +315,7 @@ const articleLd = entry && !isIntro
         </p>
       </div>
       {articleCover && (
-        <figure class="article-cover">
+        <figure class:list={['article-cover', { 'article-cover--compact': !!(entry.data.picker || entry.data.tools || entry.data.map || entry.data.questionnaire) }]}>
           <img src={articleCover} alt="" loading="eager" decoding="async" />
         </figure>
       )}
@@ -350,9 +350,16 @@ const articleLd = entry && !isIntro
         </hgroup>
       </div>
       {folderCover && (
-        <figure class="article-cover">
+        <figure class:list={['article-cover', { 'article-cover--series': !!folderSeries && folderSeries.parts.length >= 2 }]}>
           <img src={folderCover} alt="" loading="eager" decoding="async" />
         </figure>
+      )}
+
+      {folderSeries && folderSeries.parts.length >= 2 && (
+        <div class="series-lead-actions">
+          <a class="series-lead-cta" href={`${BASE}blog/${folderSeries.parts[0].id}/`}>Начать с части 1 →</a>
+          <a class="series-lead-toc" href="#series-parts">Все {folderSeries.parts.length} {plural(folderSeries.parts.length, 'часть', 'части', 'частей')} ↓</a>
+        </div>
       )}
 
       {AboutContent && (
@@ -397,8 +404,8 @@ const articleLd = entry && !isIntro
         </>
       ) : (
         <>
-          {partGroups.map((group) => (
-            <section class="section-block">
+          {partGroups.map((group, groupIndex) => (
+            <section class="section-block" id={groupIndex === 0 ? 'series-parts' : undefined}>
               {group.title && <h2 class="section-heading">{group.title}</h2>}
               <PostList posts={group.posts} numbered={!!folderSeries} level={group.title ? 3 : 2} />
             </section>
@@ -517,6 +524,52 @@ const articleLd = entry && !isIntro
 
   .eyebrow-chip-link:hover .topic-chip {
     border-color: currentColor;
+  }
+
+  .series-lead-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 1.1rem;
+    margin: 0 0 var(--app-spacing-md);
+  }
+
+  .series-lead-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 1.05rem;
+    border-radius: 999px;
+    background: var(--app-contrast);
+    color: var(--app-bg);
+    font-family: var(--app-ui-font);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--app-transition), color var(--app-transition);
+  }
+
+  .series-lead-cta:hover {
+    background: var(--pico-primary);
+    color: var(--app-primary-inverse);
+  }
+
+  .series-lead-toc {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.86rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--pico-muted-border-color);
+    text-underline-offset: 0.2em;
+  }
+
+  .series-lead-toc:hover {
+    color: var(--pico-primary);
+    text-decoration-color: var(--pico-primary);
   }
 
   @media (max-width: 991px), (pointer: coarse) {
