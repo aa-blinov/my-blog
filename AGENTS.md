@@ -50,7 +50,7 @@ because journals and news sites answer scripts that way.
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/blog/` | 489 published articles across 8 series and folders, plus `about-<folder>.md` intros. |
+| `src/content/blog/` | 589 published articles across 8 series and folders, plus `about-<folder>.md` intros. |
 | `src/content/pages/` | The home page (`main.md`) and the about page (`about-me.md`). |
 | `src/content/notes/` | The short notes, one file per note, named after the UTC minute. |
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
