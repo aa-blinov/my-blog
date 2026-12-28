@@ -1,6 +1,6 @@
 ---
 import type { Series, BlogEntry } from '../utils/series';
-import { BASE } from '../config';
+import { BASE, topicTone } from '../config';
 import { articleSummary } from '../utils/article-summary';
 import { getArticleCover } from '../utils/covers';
 import { plural, readingMinutes } from '../utils/date';
@@ -22,6 +22,7 @@ const label = series.kind === 'course' ? 'Курс' : 'Серия';
 const nextCover = where === 'foot' && next ? getArticleCover(next.id) : null;
 const nextSummary = where === 'foot' && next ? articleSummary(next, 140) : '';
 const nextMinutes = where === 'foot' && next ? readingMinutes(next.body ?? '') : 0;
+const nextTone = next ? (next.data.myth ? 'myths' : topicTone(next.id.split('/')[0])) : 'neutral';
 ---
 
 {where === 'head' ? (
@@ -31,7 +32,7 @@ const nextMinutes = where === 'foot' && next ? readingMinutes(next.body ?? '') :
   </p>
 ) : next ? (
   <nav class="series-nav series-nav--card" id="series-nav" aria-label="Навигация по серии">
-    <div class:list={['next-read-card', { 'next-read-card--has-cover': !!nextCover }]}>
+    <div class:list={['next-read-card', `next-read-card--${nextTone}`, { 'next-read-card--has-cover': !!nextCover }]}>
       <div class="next-read-copy">
         <p class="next-read-meta">
           <span>Часть {next.data.part} из {series.parts.length}</span>
