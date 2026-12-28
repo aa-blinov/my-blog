@@ -9,6 +9,7 @@ import { getCollection } from 'astro:content';
 import { sortByDateDesc, plural, readingMinutes } from '../utils/date';
 import { articleSummary } from '../utils/article-summary';
 import { getSeriesCover } from '../utils/covers';
+import { buildFeedRows } from '../utils/feed-rows';
 import { BASE, topicTone } from '../config';
 import { getAllSeries, isAbout, seriesOf } from '../utils/series';
 
@@ -43,6 +44,25 @@ const recentNotes = sortByDateDesc(
 
 const FEED_PAGE = 10;
 
+// Строим все строки ленты тем же алгоритмом, что и /feed-more.json, но в HTML главной
+// кладём только первые FEED_PAGE строк: страница худеет с ~676 КБ до ~35–45 КБ
+const allFeedRows = buildFeedRows(posts, seriesTitles, courseFolders, {
+  groupSeries: true,
+  heroFolder: heroSeries?.folder,
+});
+const initialRows = allFeedRows.slice(0, FEED_PAGE);
+const initialPosts = initialRows.flatMap((row) => (row.kind === 'post' ? [row.entry] : row.parts));
+const hasMoreRows = allFeedRows.length > FEED_PAGE;
+const totalPostCount = allFeedRows.reduce((sum, row) => sum + (row.kind === 'post' ? 1 : row.parts.length), 0) + (heroSeries?.parts.length ?? 0);
+const initialPostCount = initialRows.reduce((sum, row) => sum + (row.kind === 'post' ? 1 : row.parts.length), 0) + (heroSeries?.parts.length ?? 0);
+
+const publishedArticles = articles.filter((e) => !e.data.draft);
+const aiCount = publishedArticles.filter((e) => e.id.startsWith('ai/')).length;
+const devCount = publishedArticles.filter((e) => e.id.startsWith('dev/')).length;
+const scienceCount = publishedArticles.filter((e) => e.id.startsWith('science/')).length;
+const mythsCount = publishedArticles.filter((e) => e.data.myth).length;
+const seriesCount = series.length;
+
 const entryData = homeEntry
   ? {
       data: homeEntry.data,
@@ -54,7 +74,24 @@ const entryData = homeEntry
 <PageFromEntry entry={entryData} fallbackTitle="Блог Александра Блинова" fallbackH1="Блог Александра Блинова" prompt="main &gt;" hideHeader jsonLd={homeJsonLd()}>
   <p class="home-byline"><strong class="home-byline-name">Александр Блинов</strong>, CTO в <a href="https://eora.ru/" target="_blank" rel="noopener noreferrer">EORA</a> и ведущий разработчик в <a href="https://nstu.ru/" target="_blank" rel="noopener noreferrer">НГТУ</a>. Разбираюсь, как устроены код, ИИ, тело и мир вокруг, и записываю сюда.</p>
 
-  <section class="home-feed" aria-label="Лента статей" data-page={FEED_PAGE} data-hero-count={heroSeries?.parts.length ?? 0}>
+  <nav class="home-topics" aria-label="Разделы блога">
+    <a class="home-topic-link" href={`${BASE}blog/ai/`}><span class="home-topic-pill">ИИ <span class="home-topic-count">{aiCount}</span></span></a>
+    <a class="home-topic-link" href={`${BASE}blog/dev/`}><span class="home-topic-pill">Разработка <span class="home-topic-count">{devCount}</span></span></a>
+    <a class="home-topic-link" href={`${BASE}blog/science/`}><span class="home-topic-pill">Научпоп <span class="home-topic-count">{scienceCount}</span></span></a>
+    <a class="home-topic-link" href={`${BASE}blog/science/myths/`}><span class="home-topic-pill">Мифы <span class="home-topic-count">{mythsCount}</span></span></a>
+    <a class="home-topic-link" href={`${BASE}blog/#archive-topics-heading`}><span class="home-topic-pill">Серии <span class="home-topic-count">{seriesCount}</span></span></a>
+    <a class="home-topic-link" href={`${BASE}book/`}><span class="home-topic-pill">Книга</span></a>
+  </nav>
+
+  <section
+    class="home-feed"
+    aria-label="Лента статей"
+    data-page={FEED_PAGE}
+    data-hero-count={heroSeries?.parts.length ?? 0}
+    data-more-url={`${BASE}feed-more.json`}
+    data-total-count={totalPostCount}
+    data-shown-count={initialPostCount}
+  >
     {heroSeries ? (
       <article class="home-hero">
         {heroCover && (
@@ -95,17 +132,18 @@ const entryData = homeEntry
 
     <p class="feed-status needs-js sr-only" role="status" aria-live="polite"></p>
     <ChronologyList
-      posts={posts}
+      posts={initialPosts}
       showDetails
       groupSeries
-      limit={FEED_PAGE}
       seriesTitles={seriesTitles}
       courseFolders={courseFolders}
       heroFolder={heroSeries?.folder}
     />
 
     <div class="feed-more">
-      <button type="button" class="feed-more-button needs-js">Показать ещё</button>
+      {hasMoreRows && (
+        <button type="button" class="feed-more-button needs-js">Показать ещё</button>
+      )}
       <a href={`${BASE}blog/`} class="post-title-link all-articles-link">Все статьи по датам <Arrow /></a>
     </div>
   </section>
@@ -122,43 +160,245 @@ const entryData = homeEntry
 </PageFromEntry>
 
 <script>
+  import type { SerializedFeedRow } from '../utils/feed-rows';
+
   const feed = document.querySelector<HTMLElement>('.home-feed');
   if (feed) {
     const page = Number(feed.dataset.page) || 10;
-    const heroCount = Number(feed.dataset.heroCount) || 0;
-    const rows = [...feed.querySelectorAll<HTMLLIElement>('.chronology-list > li')];
+    const totalCount = Number(feed.dataset.totalCount) || 0;
+    const moreUrl = feed.dataset.moreUrl;
+    const list = feed.querySelector<HTMLUListElement>('.chronology-list');
     const more = feed.querySelector<HTMLButtonElement>('.feed-more-button');
     const status = feed.querySelector<HTMLElement>('.feed-status');
-    let shown = page;
+    let shownCount = Number(feed.dataset.shownCount) || 0;
+    let offset = 0;
+    let cachedMore: SerializedFeedRow[] | null = null;
+    let loading = false;
 
-    const count = (list: HTMLLIElement[]) => list.reduce((sum, row) => sum + (Number(row.dataset.count) || 1), 0);
-
-    const render = () => {
-      rows.forEach((row, index) => { row.hidden = index >= shown; });
-      if (more) more.hidden = rows.length <= shown;
-      if (status) {
-        status.textContent = `Показано ${count(rows.slice(0, shown)) + heroCount} из ${count(rows) + heroCount}`;
-      }
+    const makeThumb = (cover: string) => {
+      const thumb = document.createElement('span');
+      thumb.className = 'feed-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      const img = document.createElement('img');
+      img.src = cover;
+      img.alt = '';
+      img.width = 960;
+      img.height = 540;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      thumb.append(img);
+      return thumb;
     };
 
-    more?.addEventListener('click', () => {
-      const before = Math.min(shown, rows.length);
-      shown += page;
-      render();
-      rows[before]?.querySelector<HTMLElement>('a, summary')?.focus();
+    const makeRowEl = (row: SerializedFeedRow): HTMLLIElement => {
+      const li = document.createElement('li');
+      li.dataset.count = String(row.count);
+
+      if (row.kind === 'series' && row.parts?.length) {
+        li.className = 'chronology-group feed-row';
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.className = 'chronology-link';
+        const wrap = document.createElement('span');
+        wrap.className = row.cover ? 'feed-series-summary feed-row--has-cover' : 'feed-series-summary';
+        const copy = document.createElement('span');
+        copy.className = 'feed-copy';
+        const meta = document.createElement('span');
+        meta.className = 'feed-meta';
+        const chip = document.createElement('span');
+        chip.className = `topic-chip topic-chip--${row.chipTone}`;
+        chip.textContent = row.chipLabel;
+        meta.append(chip);
+        const head = document.createElement('span');
+        head.className = 'chronology-group-head';
+        const chev = document.createElement('span');
+        chev.className = 'chronology-chevron';
+        chev.setAttribute('aria-hidden', 'true');
+        chev.textContent = '›';
+        const title = document.createElement('span');
+        title.className = 'chronology-title';
+        title.textContent = row.title;
+        head.append(chev, title);
+        const dateEl = document.createElement('time');
+        dateEl.className = 'feed-date';
+        dateEl.dateTime = row.dateIso;
+        dateEl.textContent = row.dateLabel;
+        copy.append(meta, head, dateEl);
+        wrap.append(copy);
+        if (row.cover) wrap.append(makeThumb(row.cover));
+        summary.append(wrap);
+
+        const partsList = document.createElement('ul');
+        partsList.className = 'chronology-parts';
+        partsList.setAttribute('role', 'list');
+        for (const part of row.parts) {
+          const pli = document.createElement('li');
+          const pa = document.createElement('a');
+          pa.className = 'post-title-link chronology-part';
+          pa.href = part.href;
+          const pnum = document.createElement('span');
+          pnum.className = 'chronology-part-number';
+          pnum.textContent = part.num;
+          const ptitle = document.createElement('span');
+          ptitle.className = 'chronology-title';
+          ptitle.textContent = part.title;
+          pa.append(pnum, ptitle);
+          pli.append(pa);
+          partsList.append(pli);
+        }
+        const allLi = document.createElement('li');
+        const allA = document.createElement('a');
+        allA.className = 'post-title-link chronology-part chronology-part-all';
+        allA.href = row.href;
+        allA.textContent = 'Вся серия ›';
+        allLi.append(allA);
+        partsList.append(allLi);
+
+        details.append(summary, partsList);
+        li.append(details);
+        return li;
+      }
+
+      li.className = row.cover ? 'feed-row feed-row--has-cover' : 'feed-row';
+      const a = document.createElement('a');
+      a.className = 'post-title-link chronology-link';
+      a.href = row.href;
+      const copy = document.createElement('span');
+      copy.className = 'feed-copy';
+      const meta = document.createElement('span');
+      meta.className = 'feed-meta';
+      const chip = document.createElement('span');
+      chip.className = `topic-chip topic-chip--${row.chipTone}`;
+      chip.textContent = row.chipLabel;
+      meta.append(chip);
+      if (row.reading) {
+        const read = document.createElement('span');
+        read.className = 'feed-meta-text';
+        read.textContent = row.reading;
+        meta.append(read);
+      }
+      const title = document.createElement('span');
+      title.className = 'chronology-title';
+      title.textContent = row.title;
+      copy.append(meta, title);
+      if (row.seriesLabel) {
+        const s = document.createElement('span');
+        s.className = 'feed-series';
+        s.textContent = row.seriesLabel;
+        copy.append(s);
+      }
+      if (row.summary) {
+        const sum = document.createElement('span');
+        sum.className = 'chronology-summary';
+        sum.textContent = row.summary;
+        copy.append(sum);
+      }
+      const dateEl = document.createElement('time');
+      dateEl.className = 'feed-date';
+      dateEl.dateTime = row.dateIso;
+      dateEl.textContent = row.dateLabel;
+      copy.append(dateEl);
+      a.append(copy);
+      if (row.cover) a.append(makeThumb(row.cover));
+      li.append(a);
+      return li;
+    };
+
+    const announce = () => {
+      if (status) status.textContent = `Показано ${shownCount} из ${totalCount}`;
+    };
+
+    more?.addEventListener('click', async () => {
+      if (loading || !moreUrl || !list) return;
+      loading = true;
+      more.disabled = true;
+      try {
+        if (!cachedMore) {
+          const resp = await fetch(moreUrl);
+          if (!resp.ok) throw new Error('feed-more fetch failed');
+          cachedMore = await resp.json() as SerializedFeedRow[];
+        }
+        const batch = cachedMore.slice(offset, offset + page);
+        offset += batch.length;
+        const frag = document.createDocumentFragment();
+        let firstNew: HTMLLIElement | null = null;
+        for (const row of batch) {
+          const el = makeRowEl(row);
+          if (!firstNew) firstNew = el;
+          frag.append(el);
+          shownCount += row.count;
+        }
+        list.append(frag);
+        announce();
+        if (offset >= cachedMore.length) more.hidden = true;
+        firstNew?.querySelector<HTMLElement>('a, summary')?.focus();
+      } catch {
+        if (status) status.textContent = 'Не удалось подгрузить статьи. Попробуй ещё раз или открой архив.';
+      } finally {
+        loading = false;
+        more.disabled = false;
+      }
     });
 
-    render();
+    announce();
   }
 </script>
 
 <style>
   .home-byline {
-    margin: 0 0 var(--app-spacing);
+    margin: 0 0 0.7rem;
     color: var(--pico-muted-color);
     font-family: var(--app-ui-font);
     font-size: 0.9rem;
     line-height: 1.45;
+  }
+
+  .home-topics {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.45rem;
+    row-gap: 0.35rem;
+    margin: 0 0 var(--app-spacing-lg);
+  }
+
+  .home-topics a.home-topic-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--app-ink);
+  }
+
+  .home-topic-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 28px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 999px;
+    background: var(--pico-code-background-color);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color var(--app-transition), color var(--app-transition), background-color var(--app-transition);
+  }
+
+  .home-topics a.home-topic-link:hover .home-topic-pill {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .home-topic-count {
+    color: var(--pico-muted-color);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.74rem;
+  }
+
+  .home-topics a.home-topic-link:hover .home-topic-count {
+    color: currentColor;
   }
 
   .home-byline-name {
@@ -208,8 +448,13 @@ const entryData = homeEntry
     object-fit: cover;
   }
 
+  :global(html[data-theme="dark"]) .hero-media {
+    border-bottom-color: var(--cover-dark-border);
+    background: var(--cover-dark-bg);
+  }
+
   :global(html[data-theme="dark"]) .hero-media img {
-    filter: brightness(0.92) contrast(1.02);
+    filter: var(--cover-dark-filter);
   }
 
   .hero-body {
@@ -418,8 +663,25 @@ const entryData = homeEntry
 
   @media (max-width: 640px) {
     .home-byline {
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.65rem;
       font-size: 0.84rem;
+    }
+
+    .home-topics {
+      column-gap: 0.35rem;
+      row-gap: 0;
+      margin: -0.25rem 0 0.75rem;
+    }
+
+    .home-topics a.home-topic-link {
+      min-height: var(--app-touch-target);
+      margin-block: -4px;
+    }
+
+    .home-topic-pill {
+      height: 28px;
+      padding-inline: 0.64rem;
+      font-size: 0.76rem;
     }
 
     .home-hero {

@@ -15,7 +15,16 @@ All notable changes to my-blog. Versions are ordered newest first.
 
 ### Added
 
-- Nothing yet.
+- Adapted `aa-blinov/product-review-rounds` as `.claude/skills/blog-review-rounds/` with `scripts/review-stand.py` (`npm run review:stand` and `npm run check:review-skill`) for 20-frame desktop/mobile simulated-reader UX rounds and telemetry.
+
+### Fixed
+
+- Mermaid diagrams inside light articles rendered dark Pico paragraph text (`#242320`) on the dark `#24292e` / `#2f363d` diagram canvas, making nodes and edge labels nearly unreadable → `.mermaid` now sets `--pico-color` and label colors to `var(--app-editor-fg)` (`#e1e4e8`) with reset paragraph margins.
+- Full-text search re-stemmed and re-checked lemmas on every word token twice per query (`1154 ms` desktop / `1440 ms` mobile for «сна») → `src/utils/search-matching.ts` now compiles memoized term matchers with precomputed `Set` lemmas and `src/pages/search.astro` scans each article's words in a single pass with pre-normalized metadata.
+- Footer link «Скачать книгой» used an outlined white pill that clashed with the quiet footer links and overrode mobile touch height down to `36 px` (violating `DESIGN.md`'s `>=44 px` rule across every route) → `.footer-book-link` now matches the plain footer link style without `!important` and inherits the `44 px` mobile/coarse touch target.
+- Home page shipped all 589 article cards inline (`676 KB` HTML) and lacked quick topic links → `/` now renders the first 10 rows and lazily fetches `/feed-more.json` on «Показать ещё» (`~38 KB` HTML), with a calm topic strip (`ИИ`, `Разработка`, `Научпоп`, `Мифы`, `Серии`, `Книга`) below the byline.
+- Search page shipped 589 hidden `<li>` / `<img>` elements (`777 KB` HTML), `6,24 MB` raw text index, and `1,96 MB` lemma table → `/search/` now uses a compact in-HTML catalog, a v2 delta-encoded exact-word inverted index, a pruned irregular lemma table (`~1,04 MB`), and fetches top-12 `.txt` bodies for highlighted excerpts.
+- Mobile header hid «Архив» inside `Aa`, article eyebrow links measured `36 px` tall, and dark mode showed bright cream `[Б]` and cover squares → «Архив» is always visible in `NavBar.astro`, `Aa` contains reading controls only, article eyebrow hit boxes are `44 px` tall across all 5 mobile routes, and dark mode harmonizes both the `[Б]` tile and all editorial covers.
 
 ## 0.1.0 — 2026
 

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { isAbout } from '../utils/series';
 import { articleText } from '../utils/article-text';
-import { normalizeWord, wordsIn } from '../utils/search-matching';
+import { normalizeWord, stemWord, wordsIn } from '../utils/search-matching';
 
 /*
  * Таблица «словоформа → начальная форма» для поиска. Словарь OpenCorpora весит мегабайты, и везти его
@@ -43,17 +43,43 @@ export async function GET() {
     }
   }
 
-  const lemmas: string[] = [];
-  const lemmaIndex = new Map<string, number>();
-  const table: Record<string, number | number[]> = {};
+  const rawForms: Array<[string, string[]]> = [];
+  const lemmaForms = new Map<string, string[]>();
   for (const form of [...forms].sort()) {
     // PrefixUnknown отрезает от незнакомого слова «приставку» и читает остаток: из фамилии Уилсон
     // выходит «сон», и статья про скуку находится по запросу «сне». Такие догадки не берём
     const found = [...new Set(Morph(form)
       .filter((parse) => parse.score >= MIN_SCORE && parse.parser !== 'PrefixUnknown')
       .map((parse) => normalizeWord(parse.normalize().word)))].slice(0, MAX_LEMMAS);
-    if (!found.length || (found.length === 1 && found[0] === form)) continue;
-    const ids = found.map((lemma) => {
+    if (!found.length) continue;
+    rawForms.push([form, found]);
+    for (const lemma of found) {
+      let bucket = lemmaForms.get(lemma);
+      if (!bucket) {
+        bucket = [];
+        lemmaForms.set(lemma, bucket);
+      }
+      bucket.push(form);
+    }
+  }
+
+  // Оставляем только леммы с чередованиями или беглыми гласными («сон»/«сна»/«сны», «человек»/«людей»):
+  // регулярные формы и так сходятся через stemWord(), поэтому везти их в браузер незачем
+  const irregularLemmas = new Set<string>();
+  for (const [lemma, formList] of lemmaForms.entries()) {
+    const lemmaStem = stemWord(lemma);
+    if (formList.some((form) => stemWord(form) !== lemmaStem)) {
+      irregularLemmas.add(lemma);
+    }
+  }
+
+  const lemmas: string[] = [];
+  const lemmaIndex = new Map<string, number>();
+  const table: Record<string, number | number[]> = {};
+  for (const [form, found] of rawForms) {
+    const relevant = found.filter((lemma) => irregularLemmas.has(lemma) && lemma !== form);
+    if (!relevant.length) continue;
+    const ids = relevant.map((lemma) => {
       if (!lemmaIndex.has(lemma)) {
         lemmaIndex.set(lemma, lemmas.length);
         lemmas.push(lemma);

@@ -35,6 +35,8 @@ npm run test:flow       # article state machine, publish gate and Reader v2 test
 npm run check:flow      # validate every drafts/articles/<slug>/flow.json
 npm run flow -- status  # article production queue
 npm run flow -- publish-batch <slug1> <slug2> ...  # finalize multiple ready articles with one build
+npm run review:stand -- --out reports/review-rounds/round-01  # capture 20-frame visual/telemetry review stand from dist/
+npm run check:review-skill  # validate .claude/skills/blog-review-rounds/
 python3 -m venv .venv && .venv/bin/pip install -r scripts/humanizer-requirements.txt  # once: deps of the humanizer-ru scanner; run its scan.py with .venv/bin/python
 npm run preview  # serve dist/
 ```
@@ -85,7 +87,7 @@ because journals and news sites answer scripts that way.
 | `docs/article-flow.md` | The full article production protocol and CI contract. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
 | `src/styles/global.css` | The visual system, over Pico CSS. `DESIGN.md` holds the rules behind it. |
-| `.claude/skills/` | Two skills that write articles and notes in the author's voice. Read them before writing prose for this site. |
+| `.claude/skills/` | Skills for writing articles (`write-my-article`), notes (`write-my-note`), and running simulated-reader UX review loops (`blog-review-rounds`). Read the relevant skill before using it. |
 
 ## Traps
 

@@ -115,10 +115,11 @@ opinion and the guideline are kept apart.
 
 Present now, confirmed by the code:
 
-- The header keeps navigation quiet (4 controls on mobile: brand, «Обо мне»,
-  search icon, and the `Aa` popover; desktop adds inline archive and notes
-  links). The `Aa` popover holds the light/dark theme switcher, five font
-  sizes, and mobile archive/notes links. «Случайная» lives in the shared footer
+- The header keeps navigation quiet (5 compact controls on mobile: `[Б]` mark,
+  «Архив», «Обо мне», search icon, and the `Aa` popover; desktop adds inline
+  notes when published). The `Aa` popover holds only reading settings (the
+  light/dark theme switcher and five font sizes, plus notes when published).
+  «Случайная» lives in the shared footer
   and opens `/random/`, which picks a published article and replaces the
   address so the back button returns to the previous page; clicking it plays a
   two-second animated `[Б]` logo shuffle transition (no sound) before navigating. Without
@@ -133,17 +134,20 @@ Present now, confirmed by the code:
   and related articles) and rows in `/search/` are clickable across their
   entire area (title, summary, metadata, and thumbnail), and `/search/`
   includes a clear (`×`) button.
-  The dedicated search page matches titles, sections, file names and article
-  text, including Russian word forms: the build maps every word form of the
-  articles to its dictionary form, so «сна» finds «сон». A match counts from the start
+  The dedicated search page uses a compact in-HTML catalog paired with a
+  build-time v2 delta-encoded inverted word index (`search-index.json`) and
+  pruned irregular lemma table (`search-lemmas.json`), so «сна» finds «сон»
+  without matching «сначала» or colliding with «снова». It renders only
+  matching rows and fetches top-12 `.txt` bodies for highlighted in-article
+  excerpts. A match counts from the start
   of a word, never from its middle. Title matches come first; among the
   rest, the article where the query word occurs more often ranks higher.
   It shows excerpts with matched
   words highlighted, transliterates Russian queries and remembers the query
-  in the tab. It starts downloading the article texts when the field takes
+  in the tab. It starts downloading the inverted index when the field takes
   focus: the first matches on titles, sections and summaries render from the
-  page itself, and full-text matches join in a second pass when the texts
-  arrive. An empty result offers a link to the archive.
+  page itself, and full-text matches join in a second pass when the index
+  arrives. An empty result offers a link to the archive.
 - The head of every page carries Open Graph and Twitter Card tags with a
   canonical link, so a link pasted into a chat unfolds with the title and the
   description of the page. The description of an article is its `summary`, or
@@ -171,12 +175,14 @@ Present now, confirmed by the code:
   shuffle transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
   theme and font choice is applied inline before the first paint.
 - The home page opens with a concise one-line byline naming the author and role
-  («Александр Блинов, CTO в EORA…»), followed by a featured
-  hero card when the newest article belongs to a multi-part series (with its
-  16:9 editorial cover from `public/covers/`, a `Серия (N частей)` pastel pill,
-  a primary «Начать читать» CTA to part 1, and an expandable parts list). Below
-  it sits the chronological feed directly, with pagination («Показать ещё» and
-  «Все статьи по датам →»). Feed rows show a pastel topic chip and full reading
+  («Александр Блинов, CTO в EORA…») and a compact topic strip (`ИИ`,
+  `Разработка`, `Научпоп`, `Мифы`, `Серии`, `Книга` with live counts), followed
+  by a featured hero card when the newest article belongs to a multi-part series
+  (with its 16:9 editorial cover from `public/covers/`, a `Серия (N частей)`
+  pastel pill, a primary «Начать читать» CTA to part 1, and an expandable parts
+  list). Below it sits the chronological feed directly, with lazy pagination
+  («Показать ещё» fetches `/feed-more.json` on demand and «Все статьи по
+  датам →»). Feed rows show a pastel topic chip and full reading
   time (e.g., `3 минуты`, no source count) at the top, a bold sans-serif
   headline, a clean two-line summary (with punctuation cleaned after stripping
   ref chips), the date below the summary, and a rounded square cover thumbnail

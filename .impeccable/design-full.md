@@ -217,8 +217,9 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   rounded `1:1` thumbnail (`88px` desktop, `72px` mobile); archive chronology
   rows (`/blog/`) show lazy-loaded compact squares (`56px` desktop, `52px`
   mobile); section, series, hub, and related-article lists (`PostList.astro`)
-  show lazy-loaded squares (`72px` desktop, `60px` mobile). Dark theme softens
-  covers via `filter: brightness(0.92) contrast(1.02)`.
+  show lazy-loaded squares (`72px` desktop, `60px` mobile). Dark theme adapts
+  cover containers via `--cover-dark-bg`, `--cover-dark-border`, and
+  `--cover-dark-filter` (`brightness(0.76) contrast(0.96) saturate(0.9)`).
 - **Discovery**: `src/utils/covers.ts` checks `.svg` first and falls back to
   `.webp` under `public/covers/<slug>.{svg,webp}` without touching article
   Markdown or `flow.json` hashes. Replacing an existing published cover URL
@@ -229,17 +230,20 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 ### Top Navigation (`src/components/NavBar.astro`)
 - Single clean row aligned to `--app-reading-measure`.
 - Brand mark: dot-free `[Б]` citation-bracket monogram (`32px` desktop / `30px`
-  mobile, `#F7F4EC` paper tile, `#D6CEBC` hairline, `#2B3542` ink,
-  `fill-rule="evenodd"`) shared across `public/favicon.svg`, `public/icons/*`,
-  the home link in `NavBar.astro`, and `src/utils/og-image.ts`. The author name
-  and role live in `.home-byline` at the top of `src/pages/index.astro`.
+  mobile, theme-aware via `--brand-tile-bg`, `--brand-tile-border`,
+  `--brand-tile-ink`: `#F7F4EC`/`#D6CEBC`/`#2B3542` light,
+  `#2B2824`/`#454039`/`#EDE7DC` dark, `fill-rule="evenodd"`) shared across
+  `public/favicon.svg`, `public/icons/*`, the home link in `NavBar.astro`, and
+  `src/utils/og-image.ts`. The author name and role live in `.home-byline` at
+  the top of `src/pages/index.astro`.
 - Desktop: `[Б]` monogram left; `Архив`, `Заметки` (when published),
   `Обо мне`, search icon (`/`), and `Aa` popover right.
-- Mobile (`<=640px`): only 4 controls (`[Б]` monogram, plain muted
+- Mobile (`<=640px`): 5 compact controls (`[Б]` monogram, `Архив`, plain muted
   `Обо мне`, search icon, `Aa` popover), every tap target `>=44×44px`.
-- Inside `Aa`: `Светлая` / `Тёмная` theme buttons (`[data-set-theme]`),
-  `− Шрифт +` font-size buttons (centered label), and mobile-only links to
-  `Архив статей` and `Заметки`.
+- Inside `Aa`: reading controls only — `Светлая` / `Тёмная` theme buttons
+  (`[data-set-theme]`) and `− Шрифт +` font-size buttons (centered label), plus
+  mobile-only `Заметки` when published. Crisp border + background halo with
+  zero `box-shadow`.
 
 ### Featured Series Hero (`src/pages/index.astro`)
 - Shown when the newest article belongs to a non-course series with 2+ parts.
@@ -249,7 +253,12 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   flush right, expanding into a numbered list inside `<details>`).
 
 ### Home Feed (`src/components/ChronologyList.astro`)
-- Flows directly below the hero card with no horizontal topic filter strip.
+- Opens below `.home-byline` with a calm `.home-topics` strip (`ИИ`,
+  `Разработка`, `Научпоп`, `Мифы`, `Серии`, `Книга` with live counts,
+  `28px` rounded pills inside `44px` mobile hit boxes), then the featured hero
+  card (when applicable) and the chronological feed.
+- Initial HTML renders the first `10` rows; «Показать ещё» lazily fetches
+  `/feed-more.json` on demand.
 - Feed rows show the pastel topic chip and full reading time (`3 минуты`, no
   source count) at the top, bold Onest title, clean two-line Literata summary,
   date below the summary, and optional rounded square cover thumbnail on the
