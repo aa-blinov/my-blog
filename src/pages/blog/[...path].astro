@@ -228,6 +228,9 @@ const bodyHubDescription = 'Научпоп о том, как устроено т
 const articleSections = entry ? getArticleSections(entry.id, seriesTitles) : [];
 const articleCover = entry ? getArticleCover(entry.id) : null;
 const folderCover = kind === 'folder' ? getSeriesCover(path) : null;
+const isInteractiveTool = !!(entry?.data.picker || entry?.data.tools || entry?.data.map || entry?.data.questionnaire);
+const hasSplitArticleCover = !!(articleCover && isInteractiveTool);
+const hasSplitSeriesCover = !!(folderSeries && folderSeries.parts.length >= 2 && folderCover);
 const topSectionSlug = entry ? entry.id.split('/')[0] : path.split('/')[0];
 const badgeTone = (entry?.data.myth || isMythsHub) ? 'myths' : topicTone(topSectionSlug);
 const badgeSection = articleSections[0];
@@ -284,38 +287,45 @@ const articleLd = entry && !isIntro
     txtPath={isIntro ? undefined : `blog/${entry.id}.txt`}
   >
     <article>
-      <div class="entry-header">
-        <div class="article-eyebrow">
-          {badgeLabel && (
-            <a class="eyebrow-chip-link" href={badgeHref}>
-              <span class:list={['topic-chip', `topic-chip--${badgeTone}`]}>{badgeLabel}</span>
-            </a>
-          )}
-          {trailSections.length > 0 && (
-            <nav class="article-sections" aria-label="Разделы статьи">
-              <ol role="list">
-                {trailSections.map(({ title, href }, index) => (
-                  <li><a href={href}>{title}</a>{index < trailSections.length - 1 && <span aria-hidden="true">/</span>}</li>
-                ))}
-              </ol>
-            </nav>
-          )}
+      <div class:list={['entry-header', { 'entry-header--split': hasSplitArticleCover }]}>
+        <div class="entry-header-copy">
+          <div class="article-eyebrow">
+            {badgeLabel && (
+              <a class="eyebrow-chip-link" href={badgeHref}>
+                <span class:list={['topic-chip', `topic-chip--${badgeTone}`]}>{badgeLabel}</span>
+              </a>
+            )}
+            {trailSections.length > 0 && (
+              <nav class="article-sections" aria-label="Разделы статьи">
+                <ol role="list">
+                  {trailSections.map(({ title, href }, index) => (
+                    <li><a href={href}>{title}</a>{index < trailSections.length - 1 && <span aria-hidden="true">/</span>}</li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+          </div>
+          <hgroup>
+            <h1>{entry.data.title}</h1>
+            {entry.data.summary && <p class="summary">{entry.data.summary}</p>}
+          </hgroup>
+          {series && <SeriesNav series={series} entry={entry} where="head" />}
+          <p class="read-line">
+            <time datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>
+            <span>{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
+            <span data-article-views hidden>
+              <span data-view-label></span>
+            </span>
+          </p>
         </div>
-        <hgroup>
-          <h1>{entry.data.title}</h1>
-          {entry.data.summary && <p class="summary">{entry.data.summary}</p>}
-        </hgroup>
-        {series && <SeriesNav series={series} entry={entry} where="head" />}
-        <p class="read-line">
-          <time datetime={formatDate(entry.data.date)}>{humanDate(entry.data.date)}</time>
-          <span>{minutes} {plural(minutes, 'минута', 'минуты', 'минут')}</span>
-          <span data-article-views hidden>
-            <span data-view-label></span>
-          </span>
-        </p>
+        {hasSplitArticleCover && articleCover && (
+          <figure class="article-cover article-cover--split">
+            <img src={articleCover} alt="" loading="eager" decoding="async" />
+          </figure>
+        )}
       </div>
-      {articleCover && (
-        <figure class:list={['article-cover', { 'article-cover--compact': !!(entry.data.picker || entry.data.tools || entry.data.map || entry.data.questionnaire) }]}>
+      {articleCover && !hasSplitArticleCover && (
+        <figure class="article-cover">
           <img src={articleCover} alt="" loading="eager" decoding="async" />
         </figure>
       )}
@@ -341,21 +351,34 @@ const articleLd = entry && !isIntro
 ) : (
   <Layout title={title} description={folderDescription}>
     <article>
-      <div class="entry-header">
-        <div class="article-eyebrow">
-          <span class:list={['topic-chip', `topic-chip--${badgeTone}`]}>{folderSeries ? (folderSeries.kind === 'course' ? 'Курс' : `Серия (${folderSeries.parts.length} ${plural(folderSeries.parts.length, 'часть', 'части', 'частей')})`) : 'Раздел'}</span>
+      <div class:list={['entry-header', { 'entry-header--split': hasSplitSeriesCover }]}>
+        <div class="entry-header-copy">
+          <div class="article-eyebrow">
+            <span class:list={['topic-chip', `topic-chip--${badgeTone}`]}>{folderSeries ? (folderSeries.kind === 'course' ? 'Курс' : `Серия (${folderSeries.parts.length} ${plural(folderSeries.parts.length, 'часть', 'части', 'частей')})`) : 'Раздел'}</span>
+          </div>
+          <hgroup>
+            <h1>{title}</h1>
+          </hgroup>
+          {hasSplitSeriesCover && folderSeries && (
+            <div class="series-lead-actions">
+              <a class="series-lead-cta" href={`${BASE}blog/${folderSeries.parts[0].id}/`}>Начать с части 1 →</a>
+              <a class="series-lead-toc" href="#series-parts">Все {folderSeries.parts.length} {plural(folderSeries.parts.length, 'часть', 'части', 'частей')} ↓</a>
+            </div>
+          )}
         </div>
-        <hgroup>
-          <h1>{title}</h1>
-        </hgroup>
+        {hasSplitSeriesCover && folderCover && (
+          <figure class="article-cover article-cover--split">
+            <img src={folderCover} alt="" loading="eager" decoding="async" />
+          </figure>
+        )}
       </div>
-      {folderCover && (
-        <figure class:list={['article-cover', { 'article-cover--series': !!folderSeries && folderSeries.parts.length >= 2 }]}>
+      {folderCover && !hasSplitSeriesCover && (
+        <figure class="article-cover">
           <img src={folderCover} alt="" loading="eager" decoding="async" />
         </figure>
       )}
 
-      {folderSeries && folderSeries.parts.length >= 2 && (
+      {folderSeries && folderSeries.parts.length >= 2 && !hasSplitSeriesCover && (
         <div class="series-lead-actions">
           <a class="series-lead-cta" href={`${BASE}blog/${folderSeries.parts[0].id}/`}>Начать с части 1 →</a>
           <a class="series-lead-toc" href="#series-parts">Все {folderSeries.parts.length} {plural(folderSeries.parts.length, 'часть', 'части', 'частей')} ↓</a>
@@ -532,6 +555,10 @@ const articleLd = entry && !isIntro
     align-items: center;
     gap: 0.65rem 1.1rem;
     margin: 0 0 var(--app-spacing-md);
+  }
+
+  .entry-header--split .series-lead-actions {
+    margin: var(--app-spacing-md) 0 0;
   }
 
   .series-lead-cta {

@@ -17,6 +17,11 @@
   let pointerFocus = false; // фокус от касания не в счёт, иначе первый тап сразу открывал бы ссылку
 
   const place = () => {
+    if (tip.classList.contains("ref-tip--interactive")) {
+      tip.style.left = "";
+      tip.style.top = "";
+      return;
+    }
     // Под элементом, а если внизу не влезает, над ним; по горизонтали не вылезает за экран
     const r = current.getBoundingClientRect();
     const w = tip.offsetWidth;

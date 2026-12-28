@@ -140,9 +140,9 @@
   --brand-tile-bg: #f7f4ec;
   --brand-tile-border: #d6cebc;
   --brand-tile-ink: #2b3542;
-  --cover-dark-bg: #26231f;
+  --cover-dark-bg: #221f1c;
   --cover-dark-border: rgba(220, 215, 205, 0.12);
-  --cover-dark-filter: brightness(0.68) contrast(0.95) saturate(0.86);
+  --cover-dark-filter: brightness(0.60) sepia(0.14) contrast(0.96) saturate(0.90);
   --cover-paper-bg: #f7f4ec;
 }
 
@@ -268,21 +268,24 @@ html[data-theme="dark"] .article-cover {
 html[data-theme="dark"] .article-cover img {
   filter: var(--cover-dark-filter);
 }
-.article-cover--series {
-  max-width: 440px;
+.entry-header-copy {
+  min-width: 0;
 }
-.article-cover--compact {
-  max-width: 280px;
+.entry-header--split .read-line {
+  margin-bottom: 0;
 }
-.article-cover--series img,
-.article-cover--compact img {
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+.entry-header--split .article-cover--split {
+  margin: var(--app-spacing-md) 0 0;
 }
-@media (max-width: 640px) {
-  .article-cover--series,
-  .article-cover--compact {
-    max-width: 100%;
+@media (min-width: 720px) {
+  article .entry-header--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    column-gap: var(--app-spacing-lg);
+    align-items: center;
+  }
+  .entry-header--split .article-cover--split {
+    margin: 0;
   }
 }
 
@@ -2106,6 +2109,19 @@ html:not(.js) .needs-js {
   pointer-events: none;
 }
 .ref-tip--interactive {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  top: auto;
+  z-index: calc(var(--app-z-navbar) + 10);
+  max-width: min(var(--app-reading-measure), calc(100vw - 24px));
+  margin-inline: auto;
+  padding: 0.75rem 0.95rem;
+  background: var(--app-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--pico-contrast) 24%, transparent);
+  outline: 3px solid var(--pico-background-color);
+  border-radius: 12px;
   pointer-events: auto;
   cursor: pointer;
 }
@@ -2113,8 +2129,8 @@ html:not(.js) .needs-js {
   display: flex;
   align-items: center;
   width: fit-content;
-  min-height: 36px;
-  margin-top: 0.35rem;
+  min-height: var(--app-touch-target);
+  margin-top: 0.25rem;
   color: var(--pico-primary);
   font-family: var(--app-ui-font);
   font-size: var(--app-font-control);
@@ -2730,12 +2746,17 @@ main article .content .mm-card h2 {
 }
 /* Дисклеймер: срочная строка видна всегда, остальной текст раскрывается (на телефоне свёрнут) */
 .pk-disclaimer-box {
-  padding: var(--app-spacing) 0;
-  border-block: 1px solid var(--pico-muted-border-color);
+  margin: var(--app-spacing) 0 var(--app-spacing-lg);
+  padding: 0.75rem 1rem;
+  background: var(--pico-code-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-left: 3px solid var(--pico-primary);
+  border-radius: 8px;
   font-size: var(--app-font-sm);
 }
 .pk-urgent-line {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.35rem;
+  color: var(--pico-contrast);
   font-weight: 700;
 }
 .pk-urgent-line a {

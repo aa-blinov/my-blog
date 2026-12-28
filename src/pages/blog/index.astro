@@ -13,7 +13,13 @@ const scienceTopics = [...new Set(entries
   .filter((entry) => entry.id.startsWith('science/') && entry.id.split('/').length > 2)
   .map((entry) => sectionPagePath(entry.id.split('/').slice(0, 2).join('/'))))]
   .concat(entries.some((entry) => entry.data.myth) ? ['science/myths'] : [])
-  .map((path) => ({ path, title: sectionTitle(path.split('/').at(-1) ?? path) }))
+  .map((path) => ({
+    path,
+    title: sectionTitle(path.split('/').at(-1) ?? path),
+    count: path === 'science/myths'
+      ? entries.filter((entry) => entry.data.myth).length
+      : entries.filter((entry) => entry.id.startsWith('science/') && entry.id.split('/').length > 2 && sectionPagePath(entry.id.split('/').slice(0, 2).join('/')) === path).length,
+  }))
   .sort((a, b) => a.title.localeCompare(b.title, 'ru'));
 const seriesFolders = [...new Set(entries.filter((entry) => entry.data.part !== undefined)
   .map((entry) => entry.id.slice(0, entry.id.lastIndexOf('/'))))];
@@ -124,14 +130,14 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
             </a>
             {hasChildren(name) && <ul class="section-tags archive-topic-children archive-topic-branches" role="list">
               {seriesUnder(name).map((item) => (
-                <li class="archive-series"><a href={`${BASE}blog/${item.folder}/`}>{item.kind === 'course' ? 'Курс' : 'Серия'} «{item.title}»</a></li>
+                <li class="archive-series"><a href={`${BASE}blog/${item.folder}/`}>{item.kind === 'course' ? 'Курс' : 'Серия'} «{item.title}» <span class="tag-count">({item.parts.length})</span></a></li>
               ))}
-              {name === 'science' && scienceTopics.map(({ path, title }) => (
+              {name === 'science' && scienceTopics.map(({ path, title, count }) => (
                 <li>
-                  <a href={`${BASE}blog/${path}/`}>{title}</a>
+                  <a href={`${BASE}blog/${path}/`}>{title} <span class="tag-count">({count})</span></a>
                   {seriesUnder(path).length > 0 && <ul class="section-tags archive-topic-children archive-topic-branches" role="list">
                     {seriesUnder(path).map((item) => (
-                      <li class="archive-series"><a href={`${BASE}blog/${item.folder}/`}>{item.kind === 'course' ? 'Курс' : 'Серия'} «{item.title}»</a></li>
+                      <li class="archive-series"><a href={`${BASE}blog/${item.folder}/`}>{item.kind === 'course' ? 'Курс' : 'Серия'} «{item.title}» <span class="tag-count">({item.parts.length})</span></a></li>
                     ))}
                   </ul>}
                 </li>
