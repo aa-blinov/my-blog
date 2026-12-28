@@ -18,9 +18,10 @@ interface Props {
   published?: Date; // дата статьи для article:published_time
   section?: string; // русское название раздела статьи
   txtPath?: string; // путь текстовой версии, на неё указывает alternate для агентов
+  extraStyles?: string[]; // страничные стили виджетов, вынесенные из global.css
 }
 
-const { title, description, ogImage, viewArticle, noindex, jsonLd, published, section, txtPath } = Astro.props;
+const { title, description, ogImage, viewArticle, noindex, jsonLd, published, section, txtPath, extraStyles } = Astro.props;
 
 const pages = await getCollection('pages', (entry) => !entry.data.draft);
 const hasAbout = pages.some((entry) => entry.id === 'about-me');
@@ -86,6 +87,7 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
     {hasNotes && <link rel="alternate" type="application/rss+xml" title="Заметки" href={`${BASE}notes.xml`} />}
 
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
+    {extraStyles?.map((href) => <link rel="stylesheet" href={href} />)}
 
     <script is:inline>
       (function() {

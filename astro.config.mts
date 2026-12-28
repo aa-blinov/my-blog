@@ -66,22 +66,12 @@ export default defineConfig({
   site: SITE.url,
   base: '/',
   output: 'static',
-  // Предзагружаем только ссылки с data-astro-prefetch="viewport" («Читать дальше» внизу статьи),
-  // чтобы не нагружать начальную загрузку страницы лишними запросами.
-  prefetch: true,
   integrations: [
     sitemap({
       // Случайная статья ведёт редиректом, поиск закрыт от индексации: в карте сайтов им не место
       filter: (page) => !page.endsWith('/random/') && !page.endsWith('/search/'),
     }),
   ],
-  vite: {
-    build: {
-      // Mermaid (и его elk с cytoscape) — ленивые чанки: браузер тянет их только на страницах
-      // с диаграммами. Порог по умолчанию ругается на них, хотя в первом экране их нет.
-      chunkSizeWarningLimit: 1500,
-    },
-  },
   // Серия про агента переехала в dev/agent/; старые адреса живут в чужих закладках
   redirects: {
     ...Object.fromEntries(

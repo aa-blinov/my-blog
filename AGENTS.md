@@ -65,10 +65,10 @@ because journals and news sites answer scripts that way.
 | `src/pages/blog/index.astro` | The archive: a topic tree (sections, series, science subfolders) above a year-and-month chronology. |
 | `src/pages/search.astro`, `search-index.json.ts` | The search page and the full-text index it downloads on the first query. |
 | `src/pages/random.astro` | The random-article page: picks a published article and replaces the address; out of the sitemap. |
-| `src/scripts/read-progress.js` | The reading-progress line on article pages; does nothing when the element is absent. |
+| `src/scripts/read-progress.js` | The reading-progress line and article-only `IntersectionObserver` next-article prefetch on article pages; does nothing when the element is absent. |
 | `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro`, `Questionnaire.astro` | The interactive blocks and their browser-side controllers. |
 | `src/data/` | The data behind those blocks, one file per block, with a registry per kind. |
-| `src/scripts/theme.js` | The light/dark theme switcher (`theme-v2`), the font size (`font-size-v2`), copy buttons, and Mermaid rendering (imported only when a page has a diagram). |
+| `src/scripts/theme.js` | The light/dark theme switcher (`theme-v2`), the font size (`font-size-v2`), copy buttons, and synchronous pre-rendered Mermaid SVG swapping from `#mermaid-prerendered`. |
 | `src/layouts/Layout.astro` | The shared head: preloaded fonts, inline pre-paint script for dual themes (`data-theme="light"|"dark"`), font size, and `#meta-theme-color`, Open Graph and Twitter Card tags, canonical link. |
 | `src/scripts/ref-tip.js` | The shared styled tooltip: the source behind a reference chip and the archive histogram counts. |
 | `src/utils/search-matching.ts`, `src/pages/search-lemmas.json.ts` | The word matching of the search: Russian suffix stripping, stop words and the table of word forms built with `az`. |
@@ -82,11 +82,11 @@ because journals and news sites answer scripts that way.
 | `src/pages/book/index.astro` | The `/book/` offline book page: instant full-blog downloads (`PDF`, `Markdown`, `EPUB`, `FB2.zip`). |
 | `scripts/build-books.py`, `scripts/test_build_books.py`, `scripts/book-requirements.txt` | Build-time book generator (WeasyPrint parallel chunks + PyMuPDF merge, EPUB 3, FB2.zip, Markdown, and manifest JSON) and artifact validator; cached in `.cache/books/`. |
 | `public/sw.js`, `public/manifest.webmanifest`, `public/icons/` | The PWA: install as an app and read opened pages offline (bypasses `/book/*.{pdf,epub,fb2,zip,md,json}`). `scripts/make-icons.mjs` redraws the PNG icons from the logo. |
-| `scripts/` | The internal and external link checkers, read-depth report and article-flow state machine. |
+| `scripts/` | The internal and external link checkers, read-depth report, `prerender-mermaid.py`, and article-flow state machine. |
 | `drafts/articles/` | One directory per article flow: raw input, `flow.json`, Reader v2 artifacts and feedback. |
 | `docs/article-flow.md` | The full article production protocol and CI contract. |
 | `astro.config.mts` | The static output, the sitemap, the redirects. |
-| `src/styles/global.css` | The visual system, over Pico CSS. `DESIGN.md` holds the rules behind it. |
+| `src/styles/global.css`, `src/styles/fonts.css`, `src/styles/*.css` | The visual system over `pico.classless.min.css` with `cyrillic`+`latin` variable fonts and per-widget stylesheets loaded only on routes that use them (`mermaid.css`, `antidepressants-map.css`, `mindmap.css`, `picker.css`, `tools.css`). `DESIGN.md` holds the rules behind it. |
 | `.claude/skills/` | Skills for writing articles (`write-my-article`), notes (`write-my-note`), and running simulated-reader UX review loops (`blog-review-rounds`). Read the relevant skill before using it. |
 
 ## Traps

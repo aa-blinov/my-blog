@@ -1,6 +1,6 @@
 // Офлайн-чтение: открытые страницы остаются в кэше. HTML берём из сети, чтобы правки статей доходили сразу,
 // файлы из /_astro/ лежат под хешем в имени, поэтому им кэш первый.
-const CACHE = 'blog-v5';
+const CACHE = 'blog-v6';
 
 self.addEventListener('install', () => self.skipWaiting());
 

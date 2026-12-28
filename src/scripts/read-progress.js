@@ -30,4 +30,21 @@ if (bar) {
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule, { passive: true });
   update();
+
+  // Предзагрузка следующей статьи только на страницах статей и только когда карточка «Читать дальше» входит в экран
+  const nextLink = document.querySelector('a[data-prefetch-next]');
+  const saveData = navigator.connection && navigator.connection.saveData;
+  if (nextLink && !saveData && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (document.head.querySelector(`link[rel="prefetch"][href="${nextLink.href}"]`)) return;
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'document';
+      link.href = nextLink.href;
+      document.head.append(link);
+    });
+    observer.observe(nextLink);
+  }
 }

@@ -145,197 +145,148 @@ import { chartHtml } from '../utils/chart';
 
   enhanceCodeBlocks();
 
-  // === Mermaid Logic ===
-  const getMermaidConfig = (isDark) => {
-    const bg = isDark ? "#24221f" : "#f4f1ea";
-    const box = isDark ? "#2b2824" : "#ffffff";
-    const ink = isDark ? "#dcd7cd" : "#242320";
-    const muted = isDark ? "#9b958b" : "#6b6860";
-    const accent = isDark ? "#e09f5a" : "#2d6a4f";
-    const title = isDark ? "#f3efe7" : "#141413";
-    const axis = { LabelColor: ink, TitleColor: ink, TickColor: muted, LineColor: muted };
-    return {
-      startOnLoad: false,
-      theme: "base",
-      themeVariables: {
-        darkMode: isDark,
-        background: bg,
-        primaryColor: box,
-        primaryTextColor: ink,
-        primaryBorderColor: accent,
-        secondaryColor: box,
-        tertiaryColor: box,
-        lineColor: muted,
-        textColor: ink,
-        titleColor: title,
-        edgeLabelBackground: bg,
-        clusterBkg: bg,
-        clusterBorder: muted,
-        actorBkg: box,
-        actorBorder: accent,
-        actorTextColor: ink,
-        actorLineColor: muted,
-        signalColor: ink,
-        signalTextColor: ink,
-        xyChart: {
-          backgroundColor: bg,
-          titleColor: title,
-          plotColorPalette: accent,
-          ...Object.fromEntries(Object.entries(axis).flatMap(([k, v]) => [["xAxis" + k, v], ["yAxis" + k, v]])),
-        },
-      },
-      fontFamily: "var(--font-family)",
-      flowchart: {
-        useMaxWidth: true,
-        htmlLabels: true,
-        // Mermaid 12 раскладывает флоучарты через elk — 1,4 МБ отдельным чанком.
-        // Dagre легче на порядок; умеренные зазоры держат подписи чистыми и умещают схему в один экран
-        layout: "dagre",
-        rankSpacing: 36,
-        nodeSpacing: 32,
-        padding: 8,
-        curve: "basis",
-      },
-    };
+  // === Pre-rendered Mermaid Logic (zero runtime Mermaid bundle) ===
+  const getPreRenderedMermaid = () => {
+    const el = document.getElementById("mermaid-prerendered");
+    if (!el) return null;
+    try {
+      const parsed = JSON.parse(el.textContent || "[]");
+      return Array.isArray(parsed) && parsed.length ? parsed : null;
+    } catch (_) {
+      return null;
+    }
   };
 
-  let mermaidApi = null;
+  let preRenderedMermaid = null;
   let renderedMermaidTheme = null;
 
-  const rerenderMermaidForTheme = async (theme) => {
-    if (!mermaidApi) return;
-    const isDark = theme === "dark";
-    if (renderedMermaidTheme === isDark) return;
-    const nodes = [...document.querySelectorAll(".mermaid[data-mermaid-source]")];
+  const swapMermaidTheme = (theme) => {
+    if (!preRenderedMermaid) return;
+    const normalized = theme === "dark" ? "dark" : "light";
+    if (renderedMermaidTheme === normalized) return;
+    const nodes = document.querySelectorAll(".mermaid[data-mermaid-index]");
     if (!nodes.length) return;
-    mermaidApi.initialize(getMermaidConfig(isDark));
-    for (const node of nodes) {
-      node.removeAttribute("data-processed");
-      node.textContent = node.dataset.mermaidSource || "";
-    }
-    await mermaidApi.run({ nodes });
-    renderedMermaidTheme = isDark;
+    nodes.forEach((node) => {
+      const idx = Number(node.dataset.mermaidIndex);
+      const svg = preRenderedMermaid[idx]?.[normalized];
+      if (svg) node.innerHTML = svg;
+    });
+    renderedMermaidTheme = normalized;
   };
 
   themeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = btn.dataset.setTheme;
-      if (next === "light" || next === "dark") rerenderMermaidForTheme(next);
+      if (next === "light" || next === "dark") swapMermaidTheme(next);
     });
   });
 
-  const renderMermaid = async () => {
+  mediaDark.addEventListener("change", (event) => {
+    if (!localStorage.getItem("theme-v2")) swapMermaidTheme(event.matches ? "dark" : "light");
+  });
+
+  const renderMermaid = () => {
     const mermaidPres = document.querySelectorAll('pre[data-language="mermaid"], .language-mermaid');
     if (mermaidPres.length === 0) return;
+    preRenderedMermaid = getPreRenderedMermaid();
+    if (!preRenderedMermaid) return;
 
-    try {
-      const { default: mermaid } = await import("mermaid");
-      mermaidApi = mermaid;
-      const isDark = root.dataset.theme === "dark";
-      mermaid.initialize(getMermaidConfig(isDark));
+    const currentTheme = root.dataset.theme === "dark" ? "dark" : "light";
+    mermaidPres.forEach((el, index) => {
+      const pre = el.tagName === "PRE" ? el : el.closest("pre");
+      if (!pre || pre.dataset.mermaidProcessed) return;
+      const svg = preRenderedMermaid[index]?.[currentTheme];
+      if (!svg) return;
+      pre.dataset.mermaidProcessed = "true";
 
-      mermaidPres.forEach((el, index) => {
-        const pre = el.tagName === "PRE" ? el : el.closest("pre");
-        if (!pre) return;
+      const existingContainer = pre.closest(".code-block-container");
+      const nodeToWrap = existingContainer || pre;
 
-        if (pre.dataset.mermaidProcessed) return;
-        pre.dataset.mermaidProcessed = "true";
+      const toggleWrapper = document.createElement("div");
+      toggleWrapper.className = "mermaid-toggle-wrapper";
+      nodeToWrap.parentNode.insertBefore(toggleWrapper, nodeToWrap);
 
-        const existingContainer = pre.closest(".code-block-container");
-        const nodeToWrap = existingContainer || pre;
+      const diagramWrapper = document.createElement("div");
+      diagramWrapper.className = "mermaid-wrapper highlight";
 
-        const toggleWrapper = document.createElement("div");
-        toggleWrapper.className = "mermaid-toggle-wrapper";
+      const diagramBar = document.createElement("div");
+      diagramBar.className = "mermaid-bar";
 
-        nodeToWrap.parentNode.insertBefore(toggleWrapper, nodeToWrap);
+      const diagramToggleBtn = document.createElement("button");
+      diagramToggleBtn.type = "button";
+      diagramToggleBtn.className = "mermaid-bar-btn";
+      diagramToggleBtn.textContent = "Код";
+      diagramToggleBtn.setAttribute("aria-label", "Показать исходник диаграммы");
+      diagramToggleBtn.title = "Показать исходник диаграммы";
 
-        const diagramWrapper = document.createElement("div");
-        diagramWrapper.className = "mermaid-wrapper highlight";
+      diagramBar.appendChild(diagramToggleBtn);
+      diagramWrapper.appendChild(diagramBar);
 
-        const diagramBar = document.createElement("div");
-        diagramBar.className = "mermaid-bar";
+      const diagramScroll = document.createElement("div");
+      diagramScroll.className = "mermaid-scroll";
 
-        const diagramToggleBtn = document.createElement("button");
-        diagramToggleBtn.type = "button";
-        diagramToggleBtn.className = "mermaid-bar-btn";
-        diagramToggleBtn.textContent = "Код";
-        diagramToggleBtn.setAttribute("aria-label", "Показать исходник диаграммы");
-        diagramToggleBtn.title = "Показать исходник диаграммы";
+      const div = document.createElement("div");
+      div.className = "mermaid";
+      div.dataset.mermaidIndex = String(index);
+      div.id = `mermaid-${index}`;
+      div.innerHTML = svg;
+      diagramScroll.appendChild(div);
+      diagramWrapper.appendChild(diagramScroll);
 
-        diagramBar.appendChild(diagramToggleBtn);
-        diagramWrapper.appendChild(diagramBar);
+      const codeWrapper = document.createElement("div");
+      codeWrapper.className = "mermaid-code-wrapper";
+      codeWrapper.style.display = "none";
 
-        const diagramScroll = document.createElement("div");
-        diagramScroll.className = "mermaid-scroll";
+      const codeBar = document.createElement("div");
+      codeBar.className = "mermaid-bar";
 
-        const div = document.createElement("div");
-        div.className = "mermaid";
-        div.dataset.mermaidSource = el.textContent || "";
-        div.textContent = el.textContent;
-        div.id = `mermaid-${index}`;
-        diagramScroll.appendChild(div);
-        diagramWrapper.appendChild(diagramScroll);
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "mermaid-bar-btn";
+      toggleBtn.textContent = "Диаграмма";
+      toggleBtn.setAttribute("aria-label", "Показать диаграмму");
+      toggleBtn.title = "Показать диаграмму";
 
-        const codeWrapper = document.createElement("div");
-        codeWrapper.className = "mermaid-code-wrapper";
-        codeWrapper.style.display = "none";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "mermaid-bar-btn";
+      copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`;
+      copyBtn.setAttribute("aria-label", "Скопировать код");
+      copyBtn.title = "Скопировать";
 
-        const codeBar = document.createElement("div");
-        codeBar.className = "mermaid-bar";
-
-        // Кнопка возврата к схеме и кнопка копирования стоят в отдельной полосе над кодом
-        const toggleBtn = document.createElement("button");
-        toggleBtn.type = "button";
-        toggleBtn.className = "mermaid-bar-btn";
-        toggleBtn.textContent = "Диаграмма";
-        toggleBtn.setAttribute("aria-label", "Показать диаграмму");
-        toggleBtn.title = "Показать диаграмму";
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "mermaid-bar-btn";
-        copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`;
-        copyBtn.setAttribute("aria-label", "Скопировать код");
-        copyBtn.title = "Скопировать";
-
-        copyBtn.addEventListener("click", async () => {
-          const codeText = pre.innerText.trimEnd();
-          try {
-            await navigator.clipboard.writeText(codeText);
-            copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>`;
-            copyBtn.classList.add("copied");
-            window.setTimeout(() => {
-              copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`;
-              copyBtn.classList.remove("copied");
-            }, 2000);
-          } catch (_) {}
-        });
-
-        codeBar.appendChild(toggleBtn);
-        codeBar.appendChild(copyBtn);
-        codeWrapper.appendChild(codeBar);
-        codeWrapper.appendChild(nodeToWrap);
-
-        toggleWrapper.appendChild(diagramWrapper);
-        toggleWrapper.appendChild(codeWrapper);
-
-        // Переключение в код вешаем только на кнопку «Код», чтобы прокрутка схемы пальцем не прятала диаграмму
-        diagramToggleBtn.addEventListener("click", () => {
-          diagramWrapper.style.display = "none";
-          codeWrapper.style.display = "block";
-        });
-
-        toggleBtn.addEventListener("click", () => {
-          codeWrapper.style.display = "none";
-          diagramWrapper.style.display = "block";
-        });
+      copyBtn.addEventListener("click", async () => {
+        const codeText = pre.innerText.trimEnd();
+        try {
+          await navigator.clipboard.writeText(codeText);
+          copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>`;
+          copyBtn.classList.add("copied");
+          window.setTimeout(() => {
+            copyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`;
+            copyBtn.classList.remove("copied");
+          }, 2000);
+        } catch (_) {}
       });
 
-      await mermaid.run({ querySelector: ".mermaid" });
-      renderedMermaidTheme = isDark;
-    } catch (err) {
-      console.error("Failed to render Mermaid diagrams", err);
-    }
+      codeBar.appendChild(toggleBtn);
+      codeBar.appendChild(copyBtn);
+      codeWrapper.appendChild(codeBar);
+      codeWrapper.appendChild(nodeToWrap);
+
+      toggleWrapper.appendChild(diagramWrapper);
+      toggleWrapper.appendChild(codeWrapper);
+
+      diagramToggleBtn.addEventListener("click", () => {
+        diagramWrapper.style.display = "none";
+        codeWrapper.style.display = "block";
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        codeWrapper.style.display = "none";
+        diagramWrapper.style.display = "block";
+      });
+    });
+
+    renderedMermaidTheme = currentTheme;
   };
 
   renderMermaid();

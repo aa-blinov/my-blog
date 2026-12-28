@@ -1,19 +1,31 @@
 import { getCollection } from 'astro:content';
 import { isAbout } from '../utils/series';
 import { articleText } from '../utils/article-text';
-import { isStopWord, normalizeWord, wordsIn } from '../utils/search-matching';
+import { getAzMorph, lemmatizeWithAz } from '../utils/az-morph';
+import { encodePostings, isStopWord, normalizeWord, wordsIn } from '../utils/search-matching';
 import { sortByDateDesc } from '../utils/date';
 
 /**
- * Компактный инвертированный индекс v2 для /search/:
- * точное слово (без коллизий основ вроде «снова»/«снов») →
- * плоский список [дельтаИндексаСтатьи, числоВхождений, ...].
+ * Компактный лемматизированный инвертированный индекс v3 для /search/:
+ * словоформы сворачиваются в начальные формы OpenCorpora (без PrefixUnknown),
+ * ключи кодируются front-coding'ом, постинг-листы — 1/2-байтовыми дельтами.
  */
 export async function GET() {
+  const Morph = await getAzMorph();
   const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
   const docs = articles.map((entry) => entry.id);
-  const postings = new Map<string, number[]>();
-  const lastDoc = new Map<string, number>();
+  const lemmaCache = new Map<string, string[]>();
+  const postings = new Map<string, Map<number, number>>();
+
+  const getLemmas = (word: string): string[] => {
+    if (!/[а-я]/.test(word)) return [word];
+    const cached = lemmaCache.get(word);
+    if (cached) return cached;
+    const found = lemmatizeWithAz(Morph, word);
+    const out = found.length ? found : [word];
+    lemmaCache.set(word, out);
+    return out;
+  };
 
   for (let docIdx = 0; docIdx < articles.length; docIdx++) {
     const entry = articles[docIdx];
@@ -24,22 +36,28 @@ export async function GET() {
       counts.set(value, (counts.get(value) ?? 0) + 1);
     }
     for (const [word, count] of counts.entries()) {
-      let arr = postings.get(word);
-      if (!arr) {
-        arr = [];
-        postings.set(word, arr);
-        lastDoc.set(word, 0);
+      for (const lemma of getLemmas(word)) {
+        let bucket = postings.get(lemma);
+        if (!bucket) {
+          bucket = new Map();
+          postings.set(lemma, bucket);
+        }
+        bucket.set(docIdx, (bucket.get(docIdx) ?? 0) + count);
       }
-      const prev = lastDoc.get(word)!;
-      arr.push(docIdx - prev, count);
-      lastDoc.set(word, docIdx);
     }
   }
 
-  const words: Record<string, number[]> = {};
-  for (const key of [...postings.keys()].sort()) {
-    words[key] = postings.get(key)!;
+  const sortedKeys = [...postings.keys()].sort();
+  let prevKey = '';
+  const lines: string[] = [];
+  for (let i = 0; i < sortedKeys.length; i++) {
+    const key = sortedKeys[i];
+    let shared = 0;
+    const limit = Math.min(prevKey.length, key.length, 35);
+    while (shared < limit && prevKey[shared] === key[shared]) shared++;
+    lines.push(`${shared.toString(36)}${key.slice(shared)}\t${encodePostings(postings.get(key)!)}`);
+    prevKey = key;
   }
 
-  return Response.json({ v: 2, docs, words });
+  return Response.json({ v: 3, d: docs, p: lines.join('\n') });
 }

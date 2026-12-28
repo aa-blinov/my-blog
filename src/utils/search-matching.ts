@@ -16,9 +16,10 @@ const suffixes = [
   'ешься', 'ишься', 'ется', 'утся', 'ются', 'ятся', 'ится', 'атся', 'яться', 'аться', 'иться',
   'авший', 'явший', 'ивший', 'ывший', 'овать', 'евать', 'ировать',
   'ение', 'ения', 'ению', 'ением',
+  'ала', 'яла', 'ила', 'ела', 'али', 'яли', 'или', 'ели', 'ало', 'яло', 'ило', 'ело',
   'ую', 'юю', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ый', 'ий', 'ой',
   'ам', 'ям', 'ах', 'ях', 'ов', 'ев', 'ей', 'ом', 'ем', 'ым', 'им',
-  'ать', 'ять', 'ить', 'еть', 'ут', 'ют', 'ат', 'ят', 'ет', 'ит', 'ем', 'им',
+  'ать', 'ять', 'ить', 'еть', 'оть', 'уть', 'ыть', 'ут', 'ют', 'ат', 'ят', 'ет', 'ит', 'ал', 'ял', 'ил', 'ел',
   'а', 'я', 'ы', 'и', 'е', 'у', 'ю', 'о', 'ь', 'ся',
 ].sort((a, b) => b.length - a.length);
 
@@ -28,6 +29,79 @@ const stopWords = new Set([
   'чем', 'так', 'уже', 'тоже', 'есть',
 ]);
 
+// 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker).
+const POSTING_ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()+,-./:;<=>?@[]^_`{|}';
+const POSTING_BASE = POSTING_ALPHA.length; // 88
+const POSTING_SINGLE = 64;
+const POSTING_MAX = POSTING_SINGLE + (POSTING_BASE - POSTING_SINGLE) * POSTING_BASE - 1; // 2175
+const POSTING_CODE = new Map<string, number>();
+for (let i = 0; i < POSTING_ALPHA.length; i++) POSTING_CODE.set(POSTING_ALPHA[i], i);
+
+function encodePostingNum(n: number): string {
+  const clamped = Math.max(0, Math.min(n, POSTING_MAX));
+  if (clamped < POSTING_SINGLE) return POSTING_ALPHA[clamped];
+  const v = clamped - POSTING_SINGLE;
+  return POSTING_ALPHA[POSTING_SINGLE + Math.floor(v / POSTING_BASE)] + POSTING_ALPHA[v % POSTING_BASE];
+}
+
+export function encodePostings(docCounts: Map<number, number>): string {
+  const docs = [...docCounts.keys()].sort((a, b) => a - b);
+  let out = '';
+  let prev = 0;
+  for (const doc of docs) {
+    out += encodePostingNum(doc - prev);
+    const count = docCounts.get(doc) ?? 1;
+    if (count > 1) out += '~' + encodePostingNum(count);
+    prev = doc;
+  }
+  return out;
+}
+
+export function decodePostingsInto(encoded: string, target: Map<number, number>): void {
+  let i = 0;
+  let doc = 0;
+  const len = encoded.length;
+  while (i < len) {
+    const c1 = POSTING_CODE.get(encoded[i++]);
+    if (c1 === undefined) break;
+    const delta = c1 < POSTING_SINGLE
+      ? c1
+      : POSTING_SINGLE + (c1 - POSTING_SINGLE) * POSTING_BASE + (POSTING_CODE.get(encoded[i++]) ?? 0);
+    doc += delta;
+    let count = 1;
+    if (i < len && encoded[i] === '~') {
+      i++;
+      const k1 = POSTING_CODE.get(encoded[i++]);
+      if (k1 !== undefined) {
+        count = k1 < POSTING_SINGLE
+          ? k1
+          : POSTING_SINGLE + (k1 - POSTING_SINGLE) * POSTING_BASE + (POSTING_CODE.get(encoded[i++]) ?? 0);
+      }
+    }
+    target.set(doc, (target.get(doc) ?? 0) + count);
+  }
+}
+
+export function decodeFrontCodedIndex(packed: string): { words: Map<string, string>; wordKeys: string[] } {
+  const words = new Map<string, string>();
+  const wordKeys: string[] = [];
+  if (!packed) return { words, wordKeys };
+  let prev = '';
+  const lines = packed.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const tab = line.indexOf('\t');
+    if (tab < 1) continue;
+    const shared = parseInt(line[0], 36);
+    const key = prev.slice(0, shared) + line.slice(1, tab);
+    const posting = line.slice(tab + 1);
+    words.set(key, posting);
+    wordKeys.push(key);
+    prev = key;
+  }
+  return { words, wordKeys };
+}
+
 /** Нижний регистр и «е» вместо «ё»: так пишут запросы, и так же сделаны ключи таблицы словоформ. */
 export function normalizeWord(text: string): string {
   return text.replaceAll('İ', 'I').toLowerCase().replaceAll('ё', 'е');
@@ -36,6 +110,43 @@ export function normalizeWord(text: string): string {
 export interface LemmaTable {
   lemmas: string[];
   forms: Record<string, number | number[]>;
+}
+
+export function unpackLemmaTable(raw: unknown): LemmaTable | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as { v?: number; p?: string; lemmas?: string[]; forms?: Record<string, number | number[]> };
+  if (obj.v === 2 && typeof obj.p === 'string') {
+    const lemmas: string[] = [];
+    const forms: Record<string, number | number[]> = {};
+    if (!obj.p) return { lemmas, forms };
+    const lines = obj.p.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const colon = line.indexOf(':');
+      if (colon < 1) continue;
+      const lemma = line.slice(0, colon);
+      const id = lemmas.length;
+      lemmas.push(lemma);
+      const rest = line.slice(colon + 1);
+      if (!rest) continue;
+      const parts = rest.split(',');
+      for (let j = 0; j < parts.length; j++) {
+        const part = parts[j];
+        if (!part) continue;
+        const shared = parseInt(part[0], 36);
+        const form = lemma.slice(0, shared) + part.slice(1);
+        const existing = forms[form];
+        if (existing === undefined) forms[form] = id;
+        else if (Array.isArray(existing)) existing.push(id);
+        else forms[form] = [existing, id];
+      }
+    }
+    return { lemmas, forms };
+  }
+  if (Array.isArray(obj.lemmas) && obj.forms && typeof obj.forms === 'object') {
+    return { lemmas: obj.lemmas, forms: obj.forms };
+  }
+  return null;
 }
 
 // Таблицу собирает сборка (search-lemmas.json); пока она не приехала, работает только обрезка окончаний

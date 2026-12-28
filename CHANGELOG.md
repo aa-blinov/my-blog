@@ -13,6 +13,10 @@ All notable changes to my-blog. Versions are ordered newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- Round 8 speed & polish pass: pre-rendered all 5 Mermaid diagrams into flat static light/dark SVGs (`scripts/prerender-mermaid.py` → `src/data/mermaid-svg.json`, replacing roughjs stadium jitter paths with exact `<rect>` pills and eliminating all runtime Mermaid/ELK/Cytoscape/KaTeX bundles); subset fonts to `cyrillic` + `latin` (`src/styles/fonts.css`), switched to `pico.classless.min.css`, and split widget CSS (`mermaid.css`, `antidepressants-map.css`, `mindmap.css`, `picker.css`, `tools.css`, `/book/` scoped styles) out of `global.css`; lazy-loaded `/blog/` chronology past the first 25 rows via `/blog/archive-more.json` while keeping all `#year-*`/`#month-*` anchors static; compacted `/search/` with a v3 lemmatized front-coded inverted index (`search-index.json`), v2 prefix-packed irregular lemma table (`search-lemmas.json`), deduplicated HTML catalog, and deferred `.txt` excerpt hydration; replaced Astro global `prefetch: true` with an article-only `IntersectionObserver` prefetch inside `src/scripts/read-progress.js`; bumped SW cache to `blog-v6`; made touch `.ref-tip--interactive` bottom sheet flush to `bottom: 0`; unified series-end TOC label to «Все N частей»; and enlarged `/book/` source-note links to `>=44px` on mobile.
+
 ### Added
 
 - Added sequential top-to-bottom article reading (`src/utils/reading-order.ts`) with a topic-tinted end-of-article «Читать дальше» / next-series-part card (soft pastel surface, border, and bottom-right `Читать дальше →` ink matched to the next article's topic in both themes, cover, summary, reading time, and `data-astro-prefetch="viewport"` via Astro `prefetch: true`), quiet previous/TOC links below, seamless continuation from the final part of a series into the next chronological article, and deduplicated «Ещё в разделе» cards.

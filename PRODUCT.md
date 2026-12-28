@@ -82,10 +82,13 @@ opinion and the guideline are kept apart.
   The sections are `ai`, `dev`, `ideas`, `knowledge`, `life`,
   `mgmt`, `projects` and `science`, the last with subfolders. Most of them
   carry an `about-<section>.md`.
-- Stack: Astro 7 with the content layer and the glob loader, Pico CSS, Onest
+- Stack: Astro 7 with the content layer and the glob loader, Pico CSS (`pico.classless.min.css`), Onest (`cyrillic` + `latin` subsets)
   for interface, topic chips and feed headlines, Literata for article prose and
-  headings, JetBrains Mono for code blocks, Shiki for the code, Mermaid for the
-  diagrams, rendered in the browser by `src/scripts/theme.js`.
+  headings, JetBrains Mono for code blocks, Shiki for the code, Mermaid diagrams
+  pre-rendered at authoring time (`scripts/prerender-mermaid.py` → `src/data/mermaid-svg.json`)
+  and swapped synchronously between light and dark SVGs by `src/scripts/theme.js`
+  (zero runtime Mermaid JS). Per-widget CSS (`mermaid.css`, `antidepressants-map.css`,
+  `mindmap.css`, `picker.css`, `tools.css`) loads only on the routes that use it.
   A data chart is written as a fenced block with no language: the first line is
   the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
   then `---` and the rows `label | number`. `src/utils/chart.ts` draws it as plain
@@ -134,12 +137,11 @@ Present now, confirmed by the code:
   and related articles) and rows in `/search/` are clickable across their
   entire area (title, summary, metadata, and thumbnail), and `/search/`
   includes a clear (`×`) button.
-  The dedicated search page uses a compact in-HTML catalog paired with a
-  build-time v2 delta-encoded inverted word index (`search-index.json`) and
-  pruned irregular lemma table (`search-lemmas.json`), so «сна» finds «сон»
-  without matching «сначала» or colliding with «снова». It renders only
-  matching rows and fetches top-12 `.txt` bodies for highlighted in-article
-  excerpts. A match counts from the start
+  The dedicated search page uses a compact deduplicated in-HTML catalog paired with a
+  build-time v3 lemmatized front-coded inverted index (`search-index.json`, 1/2-byte
+  delta postings) and a v2 prefix-packed irregular lemma table (`search-lemmas.json`),
+  so «сна» finds «сон» without matching «сначала» or colliding with «снова». It renders
+  only matching rows and defers top-12 `.txt` excerpt fetches via `setTimeout(0)`. A match counts from the start
   of a word, never from its middle. Title matches come first; among the
   rest, the article where the query word occurs more often ranks higher.
   It shows excerpts with matched
@@ -189,8 +191,10 @@ Present now, confirmed by the code:
   on the right. The archive at `/blog/` opens with an
   activity histogram: one bar per month from the first publication to the
   current one, empty months included, with the count in the shared tooltip and
-  a caption of totals; it is a picture of the chronology, not a control. It then groups
-  articles by year and month, newest first, shows the date and topic path
+  a caption of totals; it is a picture of the chronology, not a control. It then renders
+  the first 25 chronology rows inline grouped by year and month, keeps every `#year-*`
+  and `#month-*` anchor in static HTML, lazily hydrates the rest from
+  `/blog/archive-more.json` on button click, hash jump, or scroll, shows the date and topic path
   separated by `-` below each title along with a lazy-loaded compact square
   cover thumbnail on the right (`56px` desktop, `52px` mobile), and links to
   the months, topic pages, subtopics and article series in a hierarchy,
@@ -214,7 +218,9 @@ Present now, confirmed by the code:
 - The table of contents in long articles starts closed. Article pages carry a
   2px reading-progress line at the top edge of the viewport, filled by
   scroll depth; pages too short to scroll show no line. At the end of every
-  article sits a prominent «Читать дальше →» card (`data-astro-prefetch="viewport"`)
+  article sits a prominent «Читать дальше →» card (prefetched on viewport entry
+  by a lightweight `IntersectionObserver` in `src/scripts/read-progress.js` on
+  article pages only, respecting `saveData`)
   advancing linearly top-to-bottom through the blog's reading sequence
   (`src/utils/reading-order.ts`): multi-part series advance part `1 → 2 → … → M`
   and continue into the next chronological article once finished, while

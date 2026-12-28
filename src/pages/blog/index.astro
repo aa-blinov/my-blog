@@ -5,6 +5,7 @@ import Layout from '../../layouts/Layout.astro';
 import { BASE, sectionPagePath, sectionTitle } from '../../config';
 import { formatDate, plural, sortByDateDesc } from '../../utils/date';
 import { getSeries, isAbout } from '../../utils/series';
+import { ARCHIVE_INITIAL_ROWS, buildArchiveRows } from '../../utils/archive-rows';
 
 const entries = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
 const bySection = Map.groupBy(entries.filter((entry) => entry.id.includes('/')), (entry) => entry.id.split('/')[0]);
@@ -36,11 +37,27 @@ const hasChildren = (name: string) => seriesUnder(name).length > 0 || (name === 
 
 const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' });
 const byYear = Map.groupBy(entries, (entry) => entry.data.date.getUTCFullYear());
+let renderedRows = 0;
+let remainingRows = 0;
+let lastInlineMonthId = '';
 const years = [...byYear].map(([year, posts]) => {
   const byMonth = Map.groupBy(posts, (entry) => formatDate(entry.data.date).slice(0, 7));
-  const months = [...byMonth].map(([key, posts]) => {
-    const name = monthName.format(posts[0].data.date);
-    return { id: `month-${key}`, name: name[0].toUpperCase() + name.slice(1), posts };
+  const months = [...byMonth].map(([key, monthPosts]) => {
+    const name = monthName.format(monthPosts[0].data.date);
+    const rows = buildArchiveRows(monthPosts, seriesTitles, courseFolders);
+    const take = Math.max(0, Math.min(rows.length, ARCHIVE_INITIAL_ROWS - renderedRows));
+    renderedRows += take;
+    const deferredCount = rows.length - take;
+    remainingRows += deferredCount;
+    const initialPosts = rows.slice(0, take).flatMap((row) => (row.kind === 'post' ? [row.entry] : row.parts));
+    const id = `month-${key}`;
+    if (take > 0) lastInlineMonthId = id;
+    return {
+      id,
+      name: name[0].toUpperCase() + name.slice(1),
+      initialPosts,
+      deferredCount,
+    };
   });
   return { year, months };
 });
@@ -164,16 +181,186 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
             {months.map(({ id, name }) => <li><a href={`#${id}`}>{name}</a></li>)}
           </ul>
         )}
-        {months.map(({ id, name, posts }) => (
-          <section class="archive-month">
+        {months.map(({ id, name, initialPosts, deferredCount }) => (
+          <section class="archive-month" data-month-id={id} data-deferred={deferredCount > 0 ? String(deferredCount) : undefined}>
             <h3 id={id}>{name}</h3>
-            <ChronologyList posts={posts} showCategory seriesTitles={seriesTitles} courseFolders={courseFolders} />
+            {initialPosts.length > 0 ? (
+              <ChronologyList posts={initialPosts} showCategory seriesTitles={seriesTitles} courseFolders={courseFolders} />
+            ) : (
+              <ul class="chronology-list" role="list" data-month-list={id}></ul>
+            )}
+            {id === lastInlineMonthId && remainingRows > 0 && (
+              <div class="archive-more">
+                <button
+                  type="button"
+                  class="archive-more-button needs-js"
+                  id="archive-load-more"
+                  data-more-url={`${BASE}blog/archive-more.json`}
+                  data-base={BASE}
+                >
+                  Показать весь архив (ещё {remainingRows} {plural(remainingRows, 'запись', 'записи', 'записей')})
+                </button>
+                <noscript>
+                  <p class="archive-noscript">Остальные статьи доступны через разделы <a href="#archive-topics-heading">выше</a>.</p>
+                </noscript>
+              </div>
+            )}
           </section>
         ))}
       </section>
     ))}
   </article>
 </Layout>
+
+<script>
+  type CompactArchivePayload = {
+    v: 1;
+    cats: string[];
+    months: Array<{
+      id: string;
+      rows: Array<[string, string, string, string, number, 0 | 1 | 2 | string, 0 | 1]>;
+    }>;
+  };
+
+  const btn = document.getElementById('archive-load-more') as HTMLButtonElement | null;
+  if (btn) {
+    const moreUrl = btn.dataset.moreUrl || '/blog/archive-more.json';
+    const base = btn.dataset.base || '/';
+    let loaded = false;
+    let loadPromise: Promise<boolean> | null = null;
+    let observer: IntersectionObserver | null = null;
+
+    const resolveCover = (id: string, cover: 0 | 1 | 2 | string) => {
+      if (cover === 0) return '';
+      if (cover === 1) return `${base}covers/${id}.svg`;
+      if (cover === 2) return `${base}covers/${id}.webp`;
+      return cover;
+    };
+
+    const buildRow = (row: CompactArchivePayload['months'][number]['rows'][number], cats: string[]) => {
+      const [id, title, dateIso, dateLabel, catIdx, coverCode] = row;
+      const cover = resolveCover(id, coverCode);
+      const li = document.createElement('li');
+      if (cover) li.className = 'archive-row--has-cover';
+      li.dataset.count = '1';
+
+      const a = document.createElement('a');
+      a.className = 'post-title-link chronology-link';
+      a.href = `${base}blog/${id}/`;
+
+      const copy = document.createElement('span');
+      copy.className = 'chronology-copy';
+      const titleEl = document.createElement('span');
+      titleEl.className = 'chronology-title';
+      titleEl.textContent = title;
+      const meta = document.createElement('span');
+      meta.className = 'chronology-meta';
+      const time = document.createElement('time');
+      time.dateTime = dateIso;
+      time.textContent = dateLabel;
+      meta.append(time);
+      if (catIdx >= 0 && cats[catIdx]) {
+        const cat = document.createElement('span');
+        cat.className = 'chronology-category';
+        cat.textContent = cats[catIdx];
+        meta.append(cat);
+      }
+      copy.append(titleEl, meta);
+      a.append(copy);
+
+      if (cover) {
+        const thumb = document.createElement('span');
+        thumb.className = 'chronology-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.src = cover;
+        img.alt = '';
+        img.width = 960;
+        img.height = 540;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        thumb.append(img);
+        a.append(thumb);
+      }
+
+      li.append(a);
+      return li;
+    };
+
+    const loadAll = (): Promise<boolean> => {
+      if (loaded) return Promise.resolve(true);
+      if (loadPromise) return loadPromise;
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Загружаю архив…';
+      loadPromise = fetch(moreUrl)
+        .then((res) => {
+          if (!res.ok) throw new Error('Failed to load archive');
+          return res.json() as Promise<CompactArchivePayload>;
+        })
+        .then((data) => {
+          for (const month of data.months) {
+            const section = document.querySelector<HTMLElement>(`section.archive-month[data-month-id="${month.id}"]`);
+            if (!section) continue;
+            let list = section.querySelector<HTMLUListElement>('ul.chronology-list');
+            if (!list) {
+              list = document.createElement('ul');
+              list.className = 'chronology-list';
+              list.setAttribute('role', 'list');
+              section.append(list);
+            }
+            const frag = document.createDocumentFragment();
+            for (const row of month.rows) frag.append(buildRow(row, data.cats));
+            list.append(frag);
+            section.removeAttribute('data-deferred');
+          }
+          loaded = true;
+          observer?.disconnect();
+          btn.closest('.archive-more')?.remove();
+          return true;
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = origText;
+          loadPromise = null;
+          return false;
+        });
+      return loadPromise;
+    };
+
+    btn.addEventListener('click', () => {
+      loadAll();
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('.archive-jumps a[href^="#"], .archive-skip[href^="#"]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (loaded) return;
+        const hash = link.getAttribute('href');
+        if (!hash || (!hash.startsWith('#month-') && !hash.startsWith('#year-'))) return;
+        event.preventDefault();
+        loadAll().then(() => {
+          history.replaceState(null, '', hash);
+          document.getElementById(hash.slice(1))?.scrollIntoView();
+        });
+      });
+    });
+
+    if (location.hash.startsWith('#month-') || location.hash.startsWith('#year-')) {
+      const hash = location.hash;
+      loadAll().then(() => {
+        document.getElementById(hash.slice(1))?.scrollIntoView();
+      });
+    } else if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) loadAll();
+        },
+        { rootMargin: '250px' },
+      );
+      observer.observe(btn);
+    }
+  }
+</script>
 
 <style>
   /* Активность публикаций: столбец на месяц, высота по числу статей.
@@ -371,6 +558,37 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
   .archive-month h3 {
     margin: 0 0 var(--app-spacing-sm);
     font-size: var(--app-font-md);
+  }
+
+  .archive-more {
+    margin-top: var(--app-spacing-lg);
+  }
+
+  .archive-more-button {
+    width: auto;
+    min-height: var(--app-touch-target);
+    margin: 0;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 10px;
+    background: var(--pico-code-background-color);
+    color: var(--app-contrast);
+    font-family: var(--app-ui-font);
+    font-size: var(--app-font-sm);
+    font-weight: 500;
+    box-shadow: none;
+    transition: border-color var(--app-transition), color var(--app-transition);
+  }
+
+  .archive-more-button:hover {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .archive-noscript {
+    margin: var(--app-spacing-sm) 0 0;
+    color: var(--pico-muted-color);
+    font-size: var(--app-font-sm);
   }
 
   @media (max-width: 991px), (pointer: coarse) {

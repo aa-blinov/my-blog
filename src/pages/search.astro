@@ -5,36 +5,58 @@ import Icon from '../components/Icon.astro';
 import { BASE, sectionTitle, topicTone } from '../config';
 import { getArticleSections } from '../utils/breadcrumb';
 import { getArticleCover } from '../utils/covers';
-import { formatDate, humanDate, sortByDateDesc } from '../utils/date';
+import { formatDate, sortByDateDesc } from '../utils/date';
 import { getSeriesTitles, isAbout } from '../utils/series';
 
 const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
 const seriesTitles = await getSeriesTitles();
 
-// Компактный каталог прямо в HTML вместо 589 скрытых <li> и 589 скрытых <img>:
-// уменьшает вес /search/ почти в 5 раз и не нагружает DOM до ввода запроса
-const catalog = articles.map((entry) => {
+// Компактный дедуплицированный каталог в HTML: вместо повторения разделов, полных путей обложек и дат
+// на 589 строках храним словарь метаданных `m` и компактные кортежи `i`.
+const metaList: Array<[string, string, string, string]> = [];
+const metaMap = new Map<string, number>();
+const metaIdx = (section: string, trail: string, chipText: string, chipTone: string) => {
+  const key = `${section}\0${trail}\0${chipText}\0${chipTone}`;
+  const existing = metaMap.get(key);
+  if (existing !== undefined) return existing;
+  const idx = metaList.length;
+  metaList.push([section, trail, chipText, chipTone]);
+  metaMap.set(key, idx);
+  return idx;
+};
+
+type CompactCatalogRow =
+  | [string, string, number, string, string, 0 | 1 | 2 | string]
+  | [string, string, number, string, string, 0 | 1 | 2 | string, string];
+
+const rows: CompactCatalogRow[] = articles.map((entry) => {
   const sections = getArticleSections(entry.id, seriesTitles);
   const section = sections.map(({ title }) => title).join(' / ');
   const topSlug = entry.id.split('/')[0];
   const chipText = entry.data.myth ? 'Мифы' : (sections[0]?.title ?? sectionTitle(topSlug));
   const chipTone = entry.data.myth ? 'myths' : topicTone(topSlug);
   const trail = entry.data.myth ? section : sections.slice(1).map(({ title }) => title).join(' / ');
-  return [
+  const coverPath = getArticleCover(entry.id);
+  const cover: 0 | 1 | 2 | string = !coverPath
+    ? 0
+    : coverPath === `${BASE}covers/${entry.id}.svg`
+      ? 1
+      : coverPath === `${BASE}covers/${entry.id}.webp`
+        ? 2
+        : coverPath;
+  const m = metaIdx(section, trail, chipText, chipTone);
+  const alias = entry.data.section ?? '';
+  const baseRow: [string, string, number, string, string, 0 | 1 | 2 | string] = [
     entry.id,
     entry.data.title,
-    section,
-    trail,
-    chipText,
-    chipTone,
+    m,
     entry.data.summary ?? '',
     formatDate(entry.data.date),
-    humanDate(entry.data.date),
-    getArticleCover(entry.id) ?? '',
-    entry.data.section ?? '',
-  ] as const;
+    cover,
+  ];
+  return alias ? [...baseRow, alias] : baseRow;
 });
-const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
+const catalogJson = JSON.stringify({ m: metaList, i: rows }).replaceAll('<', '\\u003c');
 ---
 
 <Layout title="Поиск" description="Поиск по статьям блога" noindex>
@@ -75,6 +97,8 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
   import {
     buildLemmaReverseIndex,
     compileTermMatchers,
+    decodeFrontCodedIndex,
+    decodePostingsInto,
     findWordMatches,
     indexAtWordStart,
     lemmasOfWord,
@@ -82,24 +106,25 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
     normalizeWord,
     queryWords,
     stemWord,
+    unpackLemmaTable,
     useLemmas,
     wordsIn,
-    type LemmaTable,
     type MatchRange,
     type SearchWord,
   } from '../utils/search-matching';
 
-  type CatalogTuple = [
-    string, string, string, string, string, string, string, string, string, string, string,
-  ];
-  type InvertedIndex = {
-    v: 2;
-    docs: string[];
-    words: Record<string, number[]>;
+  type CompactCatalog = {
+    m: Array<[string, string, string, string]>;
+    i: Array<[string, string, number, string, string, 0 | 1 | 2 | string, string?]>;
+  };
+  type SearchIndexPayload = {
+    v: 3;
+    d: string[];
+    p: string;
   };
   type IndexState = {
     docToIdx: Map<string, number>;
-    words: Record<string, number[]>;
+    words: Map<string, string>;
     wordKeys: string[];
     lemmaToForms: Map<string, string[]>;
   };
@@ -123,8 +148,23 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
     titleWords: SearchWord[];
     sectionWords: SearchWord[];
     trailWords: SearchWord[];
-    summaryWords: SearchWord[];
+    summaryWordsCache?: SearchWord[];
     docIdx: number;
+  };
+
+  const ruMonths = [
+    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  ];
+  const formatRuDate = (iso: string) => {
+    const year = iso.slice(0, 4);
+    const month = parseInt(iso.slice(5, 7), 10) - 1;
+    const day = parseInt(iso.slice(8, 10), 10);
+    return `${day} ${ruMonths[month] ?? ''} ${year}`.trim();
+  };
+  const getSummaryWords = (item: CatalogItem): SearchWord[] => {
+    item.summaryWordsCache ??= wordsIn(item.normalizedSummary);
+    return item.summaryWordsCache;
   };
 
   const ruToEn: Record<string, string> = {
@@ -202,21 +242,45 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
 
   if (input && status && statusText && archiveLink && list && catalogEl) {
     const base = list.dataset.base ?? '/';
-    const rawCatalog = JSON.parse(catalogEl.textContent || '[]') as CatalogTuple[];
-    const items: CatalogItem[] = rawCatalog.map(([id, title, section, trail, chipText, chipTone, summary, dateIso, dateLabel, cover, alias]) => {
-      const normalizedTitle = normalize(title);
+    const rawCatalog = JSON.parse(catalogEl.textContent || '{"m":[],"i":[]}') as CompactCatalog;
+    const resolveCover = (id: string, cover: 0 | 1 | 2 | string) => {
+      if (cover === 0) return '';
+      if (cover === 1) return `${base}covers/${id}.svg`;
+      if (cover === 2) return `${base}covers/${id}.webp`;
+      return cover;
+    };
+    const metaCache = rawCatalog.m.map(([section, trail, chipText, chipTone]) => {
       const normalizedSection = normalize(section);
       const normalizedTrail = normalize(trail);
-      const normalizedSummary = normalize(summary);
       return {
-        id, title, section, trail, chipText, chipTone, summary, dateIso, dateLabel, cover,
-        alias: normalize(alias),
-        name: normalize(`${id}.md`),
-        normalizedTitle, normalizedSection, normalizedTrail, normalizedSummary,
-        titleWords: wordsIn(normalizedTitle),
+        section, trail, chipText, chipTone,
+        normalizedSection, normalizedTrail,
         sectionWords: wordsIn(normalizedSection),
         trailWords: wordsIn(normalizedTrail),
-        summaryWords: wordsIn(normalizedSummary),
+      };
+    });
+    const items: CatalogItem[] = rawCatalog.i.map(([id, title, metaIdx, summary, dateIso, coverCode, alias]) => {
+      const meta = metaCache[metaIdx];
+      const normalizedTitle = normalize(title);
+      const normalizedSummary = normalize(summary);
+      return {
+        id, title,
+        section: meta.section,
+        trail: meta.trail,
+        chipText: meta.chipText,
+        chipTone: meta.chipTone,
+        summary, dateIso,
+        dateLabel: formatRuDate(dateIso),
+        cover: resolveCover(id, coverCode),
+        alias: normalize(alias ?? ''),
+        name: normalize(`${id}.md`),
+        normalizedTitle,
+        normalizedSection: meta.normalizedSection,
+        normalizedTrail: meta.normalizedTrail,
+        normalizedSummary,
+        titleWords: wordsIn(normalizedTitle),
+        sectionWords: meta.sectionWords,
+        trailWords: meta.trailWords,
         docIdx: -1,
       };
     });
@@ -230,28 +294,30 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
     const ensureIndex = () => {
       if (!indexRequest) {
         const lemmasRequest = fetch(list.dataset.lemmasUrl!)
-          .then((response) => (response.ok ? response.json() as Promise<LemmaTable> : null))
+          .then((response) => (response.ok ? response.json() : null))
+          .then((raw) => unpackLemmaTable(raw))
           .catch(() => null);
         indexRequest = fetch(list.dataset.indexUrl!)
           .then((response) => {
             if (!response.ok) throw new Error('Search index unavailable');
-            return response.json() as Promise<InvertedIndex>;
+            return response.json() as Promise<SearchIndexPayload>;
           })
           .then(async (payload) => {
             const table = await lemmasRequest;
             useLemmas(table);
             const docToIdx = new Map<string, number>();
-            payload.docs.forEach((docId, idx) => docToIdx.set(docId, idx));
+            payload.d.forEach((docId, idx) => docToIdx.set(docId, idx));
             byDocIdx.clear();
             for (const item of items) {
               const idx = docToIdx.get(item.id) ?? -1;
               item.docIdx = idx;
               if (idx >= 0) byDocIdx.set(idx, item);
             }
+            const { words, wordKeys } = decodeFrontCodedIndex(payload.p);
             const state: IndexState = {
               docToIdx,
-              words: payload.words,
-              wordKeys: Object.keys(payload.words),
+              words,
+              wordKeys,
               lemmaToForms: buildLemmaReverseIndex(table),
             };
             indexState = state;
@@ -271,7 +337,7 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
       const termStem = stemWord(term);
       const candidates = new Set<string>([term]);
       if (term.length > 3 && termStem.length >= 3) {
-        // Бинарный поиск по отсортированному словарю форм: ловит окончания («сахар» → «сахарный»)
+        // Бинарный поиск по отсортированному словарю лемм: ловит окончания («сахар» → «сахарный»)
         // без ложных склеек коротких слов вроде «сна» → «сначала» или «снов» ↔ «снова»
         const keys = state.wordKeys;
         let lo = 0;
@@ -288,6 +354,7 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
         }
       }
       for (const lemma of lemmasOfWord(term)) {
+        candidates.add(lemma);
         const related = state.lemmaToForms.get(lemma);
         if (related) {
           for (const form of related) candidates.add(form);
@@ -295,13 +362,8 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
       }
       const hits = new Map<number, number>();
       for (const key of candidates) {
-        const posting = state.words[key];
-        if (!posting) continue;
-        let doc = 0;
-        for (let i = 0; i < posting.length; i += 2) {
-          doc += posting[i];
-          hits.set(doc, (hits.get(doc) ?? 0) + posting[i + 1]);
-        }
+        const posting = state.words.get(key);
+        if (posting) decodePostingsInto(posting, hits);
       }
       return hits;
     };
@@ -471,7 +533,7 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
         const titleTokenMatches = findWordMatches(item.titleWords, terms, matchers);
         const sectionTokenMatches = findWordMatches(item.sectionWords, terms, matchers);
         const trailTokenMatches = findWordMatches(item.trailWords, terms, matchers);
-        const summaryScan = matchWordsOnce(item.summaryWords, matchers);
+        const summaryScan = matchWordsOnce(getSummaryWords(item), matchers);
         const summaryTokenMatches = summaryScan.first;
         const bodyHits = textHits && item.docIdx >= 0 ? (textHits.get(item.docIdx) ?? 0) : 0;
         const nameMatch = item.name.includes(query) || item.alias.includes(query)
@@ -513,7 +575,9 @@ const catalogJson = JSON.stringify(catalog).replaceAll('<', '\\u003c');
       archiveLink.hidden = count !== 0;
 
       if (state && hydrateTargets.length) {
-        hydrateExcerpts(hydrateTargets, query, terms, current);
+        window.setTimeout(() => {
+          if (current === revision) hydrateExcerpts(hydrateTargets, query, terms, current);
+        }, 0);
       }
 
       if (!state) {

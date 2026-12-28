@@ -1,5 +1,12 @@
 ---
+import { createHash } from 'node:crypto';
 import Layout from '../../layouts/Layout.astro';
+import mermaidSvgs from '../../data/mermaid-svg.json';
+import mermaidCss from '../../styles/mermaid.css?url';
+import antidepressantsMapCss from '../../styles/antidepressants-map.css?url';
+import mindmapCss from '../../styles/mindmap.css?url';
+import pickerCss from '../../styles/picker.css?url';
+import toolsCss from '../../styles/tools.css?url';
 import PostList from '../../components/PostList.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import SeriesNav from '../../components/SeriesNav.astro';
@@ -274,6 +281,33 @@ const articleLd = entry && !isIntro
       words: (entry.body ?? '').split(/\s+/).filter(Boolean).length,
     })
   : undefined;
+
+const pageMermaidSvgs: Array<{ light: string; dark: string }> = [];
+const extraStylesSet = new Set<string>();
+if (entry) {
+  const body = entry.body ?? '';
+  if (body.includes('```mermaid')) {
+    const svgMap = mermaidSvgs as Record<string, { light: string; dark: string }>;
+    for (const match of body.matchAll(/```mermaid\r?\n([\s\S]*?)```/g)) {
+      const digest = createHash('sha256').update(match[1].trim()).digest('hex').slice(0, 16);
+      const rendered = svgMap[digest];
+      if (!rendered) {
+        throw new Error(`Missing pre-rendered Mermaid SVG for ${entry.id} (${digest}). Run: python3 scripts/prerender-mermaid.py`);
+      }
+      pageMermaidSvgs.push(rendered);
+    }
+    if (pageMermaidSvgs.length > 0) extraStylesSet.add(mermaidCss);
+  }
+  const hasMap = !!(entry.data.map && maps[entry.data.map]);
+  const hasPicker = !!(entry.data.picker && pickers[entry.data.picker]);
+  const hasTools = entry.data.tools === 'antidepressants';
+  if (body.includes('class="am-') || hasMap) extraStylesSet.add(antidepressantsMapCss);
+  if (hasMap) extraStylesSet.add(mindmapCss);
+  if (hasPicker || hasTools) extraStylesSet.add(pickerCss);
+  if (hasTools) extraStylesSet.add(toolsCss);
+}
+const extraStyles = [...extraStylesSet];
+const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs).replace(/</g, '\\u003c') : null;
 ---
 
 {entry && Content ? (
@@ -286,8 +320,10 @@ const articleLd = entry && !isIntro
     published={isIntro ? undefined : entry.data.date}
     section={articleSections.at(-1)?.title}
     txtPath={isIntro ? undefined : `blog/${entry.id}.txt`}
+    extraStyles={extraStyles.length ? extraStyles : undefined}
   >
     <article>
+      {mermaidJson && <script type="application/json" id="mermaid-prerendered" set:html={mermaidJson} />}
       <div class:list={['entry-header', { 'entry-header--split': hasSplitArticleCover }]}>
         <div class="entry-header-copy">
           <div class="article-eyebrow">
