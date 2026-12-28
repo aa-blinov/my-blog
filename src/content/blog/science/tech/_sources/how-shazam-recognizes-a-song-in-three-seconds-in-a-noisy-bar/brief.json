@@ -1,0 +1,1770 @@
+{
+  "article": "src/content/blog/science/tech/how-shazam-recognizes-a-song-in-three-seconds-in-a-noisy-bar.md",
+  "revision": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как Shazam за три секунды узнаёт песню в шумном баре?",
+  "answer": "Сервис отбирает на спектрограмме самые яркие частотно-временные пики без учёта их громкости, связывает их парами в 30-битные хэши и ищет в базе трек, где совпавшие пары выстраиваются в один резкий столбик на гистограмме временных сдвигов.",
+  "form": "Инженерное объяснение механизма с историей и сравнением подходов",
+  "opening": "Инженерный масштаб задачи: больше 1,8 миллиона треков, почти миллиард секунд звука, шумный короткий отрывок без текста и поиск за доли секунды.",
+  "ending": "Возврат к короткой записи из шумного бара: упорные вершины частот, пары пиков и резкий столбик на гистограмме сдвигов.",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп через масштаб задачи и прямой ответ",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 75,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Ранний Shazam, ориентиры и построение карты созвездий",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "target_words": 220,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Комбинаторное хэширование пар, астронавигация, гистограмма сдвигов и тесты в шуме паба",
+      "claim_ids": [
+        "C9",
+        "C12",
+        "C13",
+        "C15",
+        "C16"
+      ],
+      "target_words": 360,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Компенсация скорости воспроизведения и альтернативная схема Philips",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 215,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Отличие от криптохэшей, открытые и нейросетевые подходы, границы метода и финал",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ],
+      "target_words": 285,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Wang, A. L.-C. (2003) — An Industrial-Strength Audio Search Algorithm (Proceedings of the 4th International Conference on Music Information Retrieval, Baltimore, pp. 7–13)",
+      "url": "https://www.ee.columbia.edu/~dpwe/papers/Wang03-shazam.pdf",
+      "type": "paper",
+      "year": 2003,
+      "why": "Primary foundational Shazam paper hosted at Columbia University: spectrogram peaks, constellation maps, combinatorial hashing of anchor-target pairs with fan-out factor, 32-bit hash / 64-bit record layout, time-offset coincidence histogram, 5–500 ms search over >1M tracks, and 5/10/15 s SNR (−15 to +15 dB) PCM/GSM tests.",
+      "status": "verified",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "1ab8dc73076707384ac55cd11e684c2f4840426fdf48258a49b7ebb92686d301",
+      "downloaded_at": "2026-12-28T06:38:31Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:31Z"
+    },
+    {
+      "id": 2,
+      "title": "Wang, A. L.-C., & Smith, J. O., III (2006) — System and methods for recognizing sound and music signals in high noise and distortion (United States Patent US6990453B2, priority July 31, 2000; granted January 24, 2006)",
+      "url": "https://patents.google.com/patent/US6990453B2/en",
+      "type": "paper",
+      "year": 2006,
+      "why": "Core Shazam patent describing landmark timepoints, noise-robust fingerprints, and verifying linear time correspondence between query and database recordings.",
+      "status": "verified",
+      "snapshot": "sources/source-02.html",
+      "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "0f3df99516bcd41da0db811386a9c1527025bb1a27d3350d2a157dc88cc03d8d",
+      "downloaded_at": "2026-12-28T06:38:32Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:32Z"
+    },
+    {
+      "id": 3,
+      "title": "Wang, A. L.-C., & Culbert, D. (2009) — Robust and invariant audio pattern matching (United States Patent US7627477B2, filed April 18, 2003; granted December 1, 2009)",
+      "url": "https://patents.google.com/patent/US7627477B2/en",
+      "type": "paper",
+      "year": 2009,
+      "why": "Follow-on Shazam patent detailing fast, scalable hash-table lookup and offset-alignment techniques for real-time audio recognition.",
+      "status": "verified",
+      "snapshot": "sources/source-03.html",
+      "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "6c05c5aeaff6e1662eb91df77cb768875fa962e76fa7a219d361e4fca63b0d8e",
+      "downloaded_at": "2026-12-28T06:38:32Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:32Z"
+    },
+    {
+      "id": 4,
+      "title": "Haitsma, J., & Kalker, T. (2002) — A Highly Robust Audio Fingerprinting System (Proceedings of the 3rd International Conference on Music Information Retrieval, Paris)",
+      "url": "https://ismir2002.ismir.net/proceedings/02-FP04-2.pdf",
+      "type": "paper",
+      "year": 2002,
+      "why": "Direct comparison baseline (Philips algorithm): 33 logarithmic bands (300–2000 Hz), 0.37 s Hanning-windowed overlapping frames, 32-bit sub-fingerprints every ~11.6 ms, 256-sub-fingerprint (~3 s) blocks matched via Bit Error Rate.",
+      "status": "verified",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561",
+      "downloaded_at": "2026-12-28T06:38:33Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:33Z"
+    },
+    {
+      "id": 5,
+      "title": "Wikipedia — Acoustic fingerprint (reference overview)",
+      "url": "https://en.wikipedia.org/wiki/Acoustic_fingerprint",
+      "type": "wiki",
+      "year": 2026,
+      "why": "Справочный обзор об акустических отпечатках, их устойчивости к шуму, масштабируемости и применении для распознавания музыки.",
+      "status": "verified",
+      "snapshot": "sources/source-05.html",
+      "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "5a01c575d20388296286fb8d681992e4c043c511bedf4b43952fe731c4333a7b",
+      "downloaded_at": "2026-12-28T06:38:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:33Z"
+    },
+    {
+      "id": 6,
+      "title": "Müller, M. — Fundamentals of Music Processing: Chapter 7, Section 7.1 Audio Identification (International Audio Laboratories Erlangen)",
+      "url": "https://www.audiolabs-erlangen.de/resources/MIR/FMP/C7/C7S1_AudioIdentification.html",
+      "type": "paper",
+      "year": 2015,
+      "why": "Open-access university tutorial explaining constellation-map extraction (discarding peak magnitudes for noise robustness), neighborhood parameters, database lookup, and sensitivity to tempo/pitch modifications.",
+      "status": "verified",
+      "snapshot": "sources/source-06.html",
+      "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c",
+      "downloaded_at": "2026-12-28T06:38:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:33Z"
+    },
+    {
+      "id": 7,
+      "title": "López-García, A. (2022) — SpectroMap: Peak detection algorithm for audio fingerprinting (arXiv:2211.00982)",
+      "url": "https://arxiv.org/abs/2211.00982",
+      "type": "paper",
+      "year": 2022,
+      "why": "Open-access arXiv preprint introducing SpectroMap, a Python algorithm computing constellation maps from spectrograms via topological peak prominences across time-frequency bands.",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "dba30d8b8b4b0aa162884b7d162b4c00d8b59df2b31d576cee2ec98148e3e261",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "a84be1e12c59df9b1208dda29d62eda24f5fe6dad191a40f11d29e7951c20b8a",
+      "downloaded_at": "2026-12-28T06:38:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:33Z"
+    },
+    {
+      "id": 8,
+      "title": "Chang, S., Lee, D., Park, J., Lim, H., Lee, K., Ko, K., & Han, Y. (2020) — Neural Audio Fingerprint for High-specific Audio Retrieval based on Contrastive Learning (arXiv:2010.11910; IEEE International Conference on Acoustics, Speech and Signal Processing 2021)",
+      "url": "https://arxiv.org/abs/2010.11910",
+      "type": "paper",
+      "year": 2020,
+      "why": "Нейросетевой аудиоотпечаток на базе контрастного обучения для коротких отрезков звука (short unit segment) при компактном хранилище.",
+      "status": "verified",
+      "snapshot": "sources/source-08.html",
+      "sha256": "d8c35961efb3978b74e009ec6591468d62dd5d7e6ee63db89186be0ac309c971",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "c430e670fc3536b4702761f395ae556d0d575ac2c084fa83baeebbf50dc4bd2f",
+      "downloaded_at": "2026-12-28T06:38:33Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T06:38:33Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "beat": "B1",
+      "text": "В коммерческом каталоге Shazam содержится более 1,8 миллиона треков, что приближается к миллиарду секунд звука.",
+      "article_span": "было больше 1.8 миллиона треков, почти миллиард секунд звука.",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "music recognition service, with over 1.8M tracks in the",
+          "locator": "Section 1 Introduction",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "frequency versus nearly a billion seconds in the database.",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.8",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "67f88048dfffd6af94f06e2d3aa6f73bbb8e28c3c6faf5d133038240320d68e6",
+        "evidence": "4293c0dfc77ba8d30a41f50b7aba2b104d9caf7a4a2b3c9b5fc093dd5e23f480",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C2",
+      "beat": "B1",
+      "text": "Алгоритм должен узнавать короткий отрывок музыки, записанный микрофоном телефона сквозь голоса, шум, эхо и сжатие речевого кодека.",
+      "article_span": "Нужно узнать песню по короткому отрывку, который микрофон телефона записал сквозь голоса, гул зала, эхо и сжатие речевого кодека, без слов и без прослушивания всего архива.",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "cellphone microphone in the presence of foreground voices and other dominant noise, and through voice codec compression, out",
+          "locator": "Abstract",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "ambient noise, subject to reverb and other processing,",
+          "locator": "Section 1 Introduction",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "417040f8414958e83e327635965c92cc3cfb1945dc6ddc366a705f3e423c6f61",
+        "evidence": "bc91bdf117cccd3c49c6340c37e3ccd192de4b00427c9bb9579071ba01656815",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C3",
+      "beat": "B2",
+      "text": "Компания Shazam Entertainment была основана в 2000 году.",
+      "article_span": "Побеждает трек, в котором совпавшие пары выстраиваются с одинаковым сдвигом по времени[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Shazam Entertainment, Ltd. was started in 2000 with the",
+          "locator": "Section 1 Introduction",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "386fd36a6282057fe55c0561f5f3253b24c1b6ac680c18748292952fd0b9dd9f",
+        "evidence": "9192078b61ed0cbc0b1b731ca178529f2107f3eb7b2ed4b6997e273b64153d30",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C4",
+      "beat": "B2",
+      "text": "В раннем сервисе Эйвери Вана с телефона записывали до 15 секунд музыки и получали ответ по SMS, а обработка шла в монофоническом формате 8 кГц и 16 бит.",
+      "article_span": "В ранней системе, описанной инженером Эйвери Ваном, пользователь звонил с телефона, записывал до 15 секунд музыки и получал ответ по SMS. Для анализа хватало монофонического сигнала с частотой 8 килогерц и разрядностью 16 бит, то есть качества обычной телефонной линии[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "our service using her mobile phone and samples up to 15",
+          "locator": "Section 1 Introduction",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "back to the user via SMS text messaging.",
+          "locator": "Section 1 Introduction",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "sampling and processing was carried out using 8KHz,",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "mono, 16-bit samples.",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "12cd9c8bd400e714a298dd800640ed62e38a07633618dbbc32ec0d55e9dd0ea3",
+        "evidence": "200c7d7fa6b81c06d9ca2622fa17b9d62e889c7614fa4131ccc5578cd7e63e51",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C5",
+      "beat": "B2",
+      "text": "В базовом патенте US6990453B2 (приоритет 31 июля 2000 года, выдан в 2006 году) Эйвери Ван и Джулиус Смит назвали воспроизводимые опорные моменты времени ориентирами (landmarks).",
+      "article_span": "В базовом патенте с приоритетом 31 июля 2000 года, выданном в 2006 году, Эйвери Ван и Джулиус Смит назвали опорные моменты времени ориентирами.",
+      "source_ids": [
+        2
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "2000-07-31",
+          "locator": "Patent metadata, Priority date",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "2006-01-24",
+          "locator": "Patent metadata, Publication date",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "Avery Li-Chun Wang",
+          "locator": "Patent metadata, Inventor",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "Julius O. Smith, III",
+          "locator": "Patent metadata, Inventor",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "are called “landmarks.”",
+          "locator": "Definitions",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2000",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2006",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "2d6ed24515a3644ba9a70892d62af0aa4c486ddbcf6b0c3adbe9a7406f6a93a5",
+        "evidence": "bf0943185bd2c7694ed801b54e72a28cf3fe7e5346252399499f95b258e38f78",
+        "sources": {
+          "2": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C6",
+      "beat": "B2",
+      "text": "В патенте указывается плотность около 5-10 ориентиров в секунду, возможность распознавания по отрывкам 5-10 и даже 1-3 секунды и сокращение объёма передачи данных в 500 и больше раз при расчёте отпечатков на клиенте.",
+      "article_span": "Таких точек выходит примерно 5-10 в секунду, и хотя в заголовке часто вспоминают три секунды, в самом патенте рабочим диапазоном названы 5-10 секунд (лишь иногда 1-3 секунды), а расчёт отпечатков на телефоне сокращает передаваемый объём в 500 и больше раз[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "marks about 5–10 landmarks per second of sound recording;",
+          "locator": "Detailed description, FIG. 4",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "can identify a sound based on segments of 5–10 seconds and even as low 1–3 seconds.",
+          "locator": "Detailed description, FIG. 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        },
+        {
+          "source_id": 2,
+          "quote": "is advantageous because the amount of data is greatly reduced, often by a factor of 500 or more.",
+          "locator": "Detailed description, client-server",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "500",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "19a1754ef3cf8b64a6addf6d40b628e77855e59e78c9d820b0b36ce814dca960",
+        "evidence": "1f251c3d46624538a7d994a2840dc3a7ce8695ba98552aedc7352b457b567752",
+        "sources": {
+          "2": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C7",
+      "beat": "B2",
+      "text": "В предпочтительной реализации спектрограмма строится быстрым преобразованием Фурье с длиной окна 1024 отсчёта и шагом 64 отсчёта.",
+      "article_span": "Сигнал режут на перекрывающиеся окна по 1024 отсчёта (отдельных замеров громкости звука) с шагом 64 отсчёта и переводят в спектр быстрым преобразованием Фурье, раскладывая отрезок звука на частоты.",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "uses a samping rate of 8000 Hz, an FFT frame size of 1024 samples, and a stride of 64 samples for each time slice.",
+          "locator": "Detailed description, FIG. 6",
+          "snapshot": "sources/source-02.html",
+          "sha256": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1024",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "849ccbb8c873ff121d1ecc040263c9e4c1111b0709c11a2ac3205d7f21a3a888",
+        "evidence": "4520ac0807959c94eb3da356abf14f1fcd81f0c160d9656f3e264b12dada923d",
+        "sources": {
+          "2": "c4e51ff723a7ace87ba809dc559489ae6b7c69c499a203b0765f1bd3706538c4"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C8",
+      "beat": "B2",
+      "text": "Пиком считается точка спектрограммы с энергией выше соседей в локальной области; амплитуда отбрасывается, а список координат называется картой созвездий.",
+      "article_span": "Точка становится пиком, если её энергия выше всех соседей в области вокруг неё. Само значение громкости затем выбрасывают, сохраняя лишь координаты времени и частоты. Разреженная сетка напоминает звёздное небо, поэтому её назвали картой созвездий.",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "higher energy content than all its neighbors in a region",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "amplitude component has been eliminated.",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "the sparse coordinate lists “constellation maps” since the",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "eb6c91405e9e8658a294dfff4b41b14d803bafcc92040a47462da442d52970da",
+        "evidence": "0b09c69290ef1584f44950bcea1f47ebb0d73056060300f196a4320550ba6540",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C9",
+      "beat": "B3",
+      "text": "На оси из 1024 частотных отсчётов одиночный пик несёт не больше 10 бит информации.",
+      "article_span": "Искать совпадения по одиночным звёздам слишком медленно: в расчёте Вана на частотной оси из 1024 каналов один пик несёт всего 10 бит информации, и любая нота встретится в архиве множество раз[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "1024-bin frequency axis yields only at most 10 bits of",
+          "locator": "Section 2.2 Fast Combinatorial Hashing",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "1024",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "d5a2e9fabcc1a7a509528735650647d7adaa88b13ef532ed0ddfbeb87215a79f",
+        "evidence": "0e997f47107120ec238692fec24e72520f79ca35ee2d44237aa7d10a484a3d47",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C12",
+      "beat": "B3",
+      "text": "При F>10 и вероятности выживания пика p>0,1 вероятность сохранения хотя бы одного хэша от опорной точки близка к p; запись в базе имеет размер 64 бита (32 на хэш и 32 на номер трека и смещение).",
+      "article_span": "В индексе запись занимает 64 бита (половину на хэш, половину на номер трека и смещение)[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "F>10, and reasonable values of p, e.g. p>0.1, we have",
+          "locator": "Section 2.2 Fast Combinatorial Hashing",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "probability of at least one hash surviving per anchor point",
+          "locator": "Section 2.2 Fast Combinatorial Hashing",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "aggregate 64-bit struct, 32 bits for the hash and 32 bits for",
+          "locator": "Section 2.2 Fast Combinatorial Hashing",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "the time offset and track ID.",
+          "locator": "Section 2.2 Fast Combinatorial Hashing",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c",
+          "quote": "attained, even on a massive music database. 30-second clip of the song to a friend. Other services, such as pur",
+          "locator": "snapshot"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "b3e891da52887156904e19e5eac258234916cfe9d54ebb4c6f5e2345a224bc8e",
+        "evidence": "d35141ec2610b0436d04666c75d592e5098b67669509434bde1a69031f3ea3ce",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C13",
+      "beat": "B3",
+      "text": "Сопоставление карт созвездий аналогично наложению прозрачной плёнки с точками отрывка на бумажную ленту с картой всей песни и поиску сдвига с наибольшим совпадением.",
+      "article_span": "Представьте бумажную ленту с картой звёзд целой песни и прозрачную плёнку с редкими звёздами из шумной записи. На случайных сдвигах точки ложатся вразнобой, а на верной секунде звёзды вдруг совпадают разом.",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "database song on a strip chart, and the constellation map of",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "transparent piece of plastic, then slide the latter over the",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "former, at some point a significant number of points will",
+          "locator": "Section 2.1 Robust Constellations",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "7d209472133518afd48173565c29e691249b788dab4b6557ee792b5e2be61312",
+        "evidence": "dacbd1f4eac57b3cbee4580441419375789fa7883053a096179049623567e13f",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C15",
+      "beat": "B3",
+      "text": "В сильно искажённом 15-секундном отрывке достаточно 1-2% уцелевших хэшей; на базе около 20 тысяч треков на ПК поиск занимал 5-500 мс (меньше 10 мс на радиокачестве).",
+      "article_span": "В сильно испорченном 15-секундном отрывке хватает примерно 1-2% уцелевших хэшей, чтобы вырос статистически значимый пик. На базе около 20 тысяч песен на обычном ПК тех лет поиск длился 5-500 миллисекунд, а для записей радиокачества укладывался меньше чем в 10 миллисекунд[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "from a heavily corrupted 15",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "with only about 1-2% of the generated hash",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "For a database of about 20 thousand tracks implemented on",
+          "locator": "Section 3.2 Speed",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "a PC, the search time is on the order of 5-500 milliseconds,",
+          "locator": "Section 3.2 Speed",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "match in less than 10 milliseconds",
+          "locator": "Section 3.2 Speed",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "500",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "88ddcf55295191280465827224c10198151509f35b23c9e07d3c0e9734fe8a36",
+        "evidence": "45a2171aaca385708550d8faa6d062bb6cb33540621a3c924bf6729e019edb2a",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C16",
+      "beat": "B3",
+      "text": "В 250 проверках с шумом паба на базе 10 тысяч популярных песен порог 50% распознаваний пришёлся на -9, -6 и -3 дБ SNR для 15, 10 и 5 с (и на -3, 0 и +4 дБ после сжатия GSM 6.10).",
+      "article_span": "В опыте с шумом паба провели 250 проверок на базе из 10 тысяч популярных песен. При простом подмешивании шума половина попыток удавалась при отношении сигнал/шум около −9, −6 и −3 децибела для отрывков длиной 15, 10 и 5 секунд (отрицательные значения означают, что шум громче самой музыки).",
+      "source_ids": [
+        1
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Figure 4 shows the result of performing 250 sample",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "test database of 10000 tracks consisting of popular music.",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "to 50% for 15, 10, and 5 second samples at approximately",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "-9, -6, and -3 dB SNR, respectively",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "GSM 6.10 compression,",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        },
+        {
+          "source_id": 1,
+          "quote": "occurs at approximately -3, 0, and +4 dB SNR.",
+          "locator": "Section 3.1 Noise resistance",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "250",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "c7d7a4dd9d66676eb92e33b447b835447902a6d54b7ca2a4a3ab3f6182521726",
+        "evidence": "d2e9da81bb37fc89b1f5516ab7815224c51c7bfaee9d9f6af13a0f1544f40227",
+        "sources": {
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C17",
+      "beat": "B4",
+      "text": "В патенте US7627477B2 (выдан в 2009 году, продолжение международной заявки от 18 апреля 2003 года) Ван и Дэниел Калберт ввели инвариантные отношения частот и временных интервалов.",
+      "article_span": "В патенте, выданном в 2009 году по заявке от 18 апреля 2003 года, Ван и Дэниел Калберт описали способ оценки скорости воспроизведения: при линейном ускорении частоты растут, а интервалы времени пропорционально сжимаются, поэтому относительные сдвиги можно восстановить по двум гистограммам.",
+      "source_ids": [
+        3
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "2009-12-01",
+          "locator": "Patent metadata, Publication date",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        },
+        {
+          "source_id": 3,
+          "quote": "PCT International Application PCT/US03/12126, filed on Apr. 18, 2003",
+          "locator": "Cross-reference to related applications",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        },
+        {
+          "source_id": 3,
+          "quote": "Daniel Culbert",
+          "locator": "Patent metadata, Inventor",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        },
+        {
+          "source_id": 3,
+          "quote": "the ratios of frequency values corresponding to spectral peaks, as well as ratios of delta time",
+          "locator": "Matching",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2003",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2009",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "2807200fab77f4a5eb0e631477e8faa671dc4f3af4e8936a3d157a2408936a95",
+        "evidence": "1c298292d62486183b5774c53bdafd282731447195101bbbc3d8fb7852ffbff8",
+        "sources": {
+          "3": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C18",
+      "beat": "B4",
+      "text": "Двухступенчатая гистограмма определяет относительную скорость с точностью до 0,05%, смещение времени точнее 1 мс и работает при 1-2% выживших объектов отпечатков.",
+      "article_span": "По заявлению авторов патента, первая гистограмма оценивает скорость с точностью до 0.05%, а вторая уточняет сдвиг времени точнее 1 миллисекунды, порой опираясь всего на 1-2% совпадений (независимой проверки в тексте патента нет)[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Using this technique, we can find relative playback speed accurate to within 0.05%.",
+          "locator": "Matching",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        },
+        {
+          "source_id": 3,
+          "quote": "the global time offset may be estimated with better than 1 millisecond accuracy, which is finer than the time resolution of the spectrogram frames discussed above.",
+          "locator": "Matching",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        },
+        {
+          "source_id": 3,
+          "quote": "a peak may be statistically significant even if as few as 1-2% of the fingerprint objects are correctly matched and survive.",
+          "locator": "Matching",
+          "snapshot": "sources/source-03.html",
+          "sha256": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.05",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "c8ee6113e63d205981217193e0fbfdbca41e493126732f064466ad5c76a25076",
+        "evidence": "3086a81e4c4db1d2b044b7477d18bd7cbed384013bf47bd37d3f53e8bb4d9493",
+        "sources": {
+          "3": "7a67459e84156422a04fafcd2bd16d040cc03314003606be7cdeb8287abe6c8d"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C19",
+      "beat": "B4",
+      "text": "Алгоритм Philips (2002) сжимает аудио до 5 кГц, делит полосу 300-2000 Гц на 33 логарифмических канала и из окон 0,37 с каждые 11,6 мс строит 32-битный суботпечаток.",
+      "article_span": "Совсем иначе поступили Яап Хайтсма и Тон Калкер из Philips Research в 2002 году. Они сжали 3 секунды звука в бегущий двоичный штрих-код из перепадов энергии между соседними частотными полосами: 256 коротких шагов давали 8192 бита.",
+      "source_ids": [
+        4
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "© 2002 IRCAM – Centre Pompidou",
+          "locator": "Page 1 footnote",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "audio stream with a sampling rate of 5kHz.",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "33 non-overlapping frequency bands are selected. These bands lie",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "in the range from 300Hz to 2000Hz",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "overlapping frames have a length of 0.37 seconds",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "It extracts 32-bit sub-fingerprints for",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "every interval of 11.6 milliseconds.",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "hat                                     256 contains sufficient data to identify an",
+          "locator": "snapshot",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        },
+        {
+          "source_id": 4,
+          "quote": "This means that out of 8192 bits there must be less than 2867 bits",
+          "locator": "snapshot",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2002",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "256",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "8192",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "396d2788699e0b9899c2de70af59613183d29c91836dc6ba1a859b24f808b260",
+        "evidence": "3af396ace7cd7b371c2210fce2752379d68976f372c10709fb802ce0b4317879",
+        "sources": {
+          "4": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C20",
+      "beat": "B4",
+      "text": "Блок из 256 суботпечатков (8192 бита) соответствует 3 с звука; при пороге BER 0,35 (меньше 2867 ошибок) расчётная вероятность ложного срабатывания составляет 3,6·10^-20.",
+      "article_span": "Совпадение засчитывали при доле ошибок ниже 0.35 (меньше 2867 битов), что при независимости битов давало крошечный теоретический риск ложной тревоги.",
+      "source_ids": [
+        4
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "256 subsequent sub-fingerprints, corresponding to a granularity of",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "only 3 seconds.",
+          "locator": "Section 4.2 Extraction Algorithm",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "The threshold for the BER used during experiments was α = 0.35.",
+          "locator": "Section 4.3 False Positive Analysis",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "This means that out of 8192 bits there must be less than 2867 bits",
+          "locator": "Section 4.3 False Positive Analysis",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        },
+        {
+          "source_id": 4,
+          "quote": "false positive rate of erfc(6.4)/2= 3.6·10-20.",
+          "locator": "Section 4.3 False Positive Analysis",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.35",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "2867",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "c0f4a0999e292a7077f76543acc851aabac9303cffecdf4e19976a6355c336f3",
+        "evidence": "5132703877713f2f8d479ca72267a544c8f9c4725cef2b0c7fb4e801fc243ac4",
+        "sources": {
+          "4": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C22",
+      "beat": "B5",
+      "text": "Акустический отпечаток сравнивают со смазанным отпечатком пальца человека; в конце 2000-х участник MusicBrainz Лукаш Лалинский создал открытый алгоритм Chromaprint и сервис AcoustID.",
+      "article_span": "Акустический слепок ближе к дактилоскопии, где даже смазанную линию удаётся сверить с картотекой. Похожую открытую альтернативу, Chromaprint для сервиса AcoustID, в конце 2000-х создал участник MusicBrainz Лукаш Лалинский[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "One can imagine the case of a smeared human fingerprint impression that can accurately be matched to another fingerprint sample in a reference database; acoustic fingerprints work similarly.",
+          "locator": "Attributes",
+          "snapshot": "sources/source-05.html",
+          "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        },
+        {
+          "source_id": 5,
+          "quote": "in the late 2000s, one of",
+          "locator": "Chromaprint, AccoustID, and MusicBrainz",
+          "snapshot": "sources/source-05.html",
+          "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        },
+        {
+          "source_id": 5,
+          "quote": "Lukáš Lalinský developed",
+          "locator": "Chromaprint, AccoustID, and MusicBrainz",
+          "snapshot": "sources/source-05.html",
+          "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        },
+        {
+          "source_id": 5,
+          "quote": "an open source algorithm, Chromaprint, and the",
+          "locator": "Chromaprint, AccoustID, and MusicBrainz",
+          "snapshot": "sources/source-05.html",
+          "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        },
+        {
+          "source_id": 5,
+          "quote": "AcoustID",
+          "locator": "Chromaprint, AccoustID, and MusicBrainz",
+          "snapshot": "sources/source-05.html",
+          "sha256": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2000",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "bb392f3d1ea49cccbe47b2fa3d75b04a6a2203637655b2f6f98b7b562307b8f4",
+        "evidence": "9773a3de9d5e61f4a89414e943b84e3232da0480649d8af8cf4815724c5511aa",
+        "sources": {
+          "5": "569ee45040e190a9aaba8eeff87c3245d469ecc129573d86db961b63642d0db8"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C23",
+      "beat": "B5",
+      "text": "Майнард Мюллер в учебнике 2015 года подробно разбирает ограничения пиковых карт созвездий.",
+      "article_span": "Ограничения пиковых карт разобрал Майнард Мюллер из Эрлангена в учебнике 2015 года.",
+      "source_ids": [
+        6
+      ],
+      "kind": "history",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "[Müller, FMP, Springer 2015]",
+          "locator": "Header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8"
+        },
+        {
+          "source_id": 6,
+          "quote": "Meinard Müller",
+          "locator": "Acknowledgment",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2015",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "db33a22d347aa07504586e7149b1b6f55e0e8bc7008153a46d61913845bccfb9",
+        "evidence": "b58c36af9a58fbea92ab0525c5a8dfb5e3521efb53f17601022b2d7c3ce92ba0",
+        "sources": {
+          "6": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C24",
+      "beat": "B5",
+      "text": "В примере с The Beatles на фоне разговоров фрагмент 2,32 с почти терялся, тогда как 3,48 и 4,64 с давали явный пик, а ускорение примерно на 10% срывало базовое сопоставление.",
+      "article_span": "В иллюстративном примере Мюллера с The Beatles на фоне разговоров отрывок длиной 2.32 секунды почти терялся, а на 3.48 и 4.64 секунды пик уже читался отчётливо[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "number",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "(corresponding to 2.32 seconds)",
+          "locator": "Matching Functions for Beatles Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        },
+        {
+          "source_id": 6,
+          "quote": "(corresponding to 3.48 seconds)",
+          "locator": "Matching Functions for Beatles Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        },
+        {
+          "source_id": 6,
+          "quote": "(corresponding to 4.64 seconds)",
+          "locator": "Matching Functions for Beatles Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        },
+        {
+          "source_id": 6,
+          "quote": "(time-scale modified version played about 10 percent faster)",
+          "locator": "Matching Functions for Beatles Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        },
+        {
+          "source_id": 6,
+          "quote": "cannot be identified by the techniques discussed so far.",
+          "locator": "Matching Functions for Beatles Examples",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.32",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "3.48",
+          "unit": "",
+          "role": "value"
+        },
+        {
+          "value": "4.64",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "4ba1cfc1dc371f2c0ab872049ada0bbf27fe54443cd09eced6305efb8cde7cbf",
+        "evidence": "3cbb94b500abf1bcd5958ddc53bb6c06de946f7a66cc39997dcf881e28ff99da",
+        "sources": {
+          "6": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C25",
+      "beat": "B5",
+      "text": "В схеме Philips линейный сдвиг скорости свыше 2,5% без предварительного масштабирования поднимает ошибку выше 0,35; классические отпечатки плохо переносят концерты, а ложные срабатывания порой вскрывают семплирование или плагиат.",
+      "article_span": "Отпечатки рассчитаны на саму запись из каталога и плохо узнают каверы и концерты[6]. Ван иронично отмечал, что отдельные совпадения на сцене, правдоподобнее всего, выдавали фонограмму, а мнимые ошибки порой вскрывают семплирование или плагиат[1].",
+      "source_ids": [
+        4,
+        6,
+        1
+      ],
+      "kind": "caveat",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "changes larger then +2.5% or –2.5% percent generally result in bit error rates higher than 0.35.",
+          "locator": "Section 4.4 Experimental Robustness Results",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        },
+        {
+          "source_id": 4,
+          "quote": "result in bit error rates higher than 0.35.",
+          "locator": "Section 4.4 Experimental Robustness Results",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        },
+        {
+          "source_id": 4,
+          "quote": "Appropriate pre-scaling (for example by",
+          "locator": "Section 4.4 Experimental Robustness Results",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        },
+        {
+          "source_id": 6,
+          "quote": "usually do not generalize to live recordings or performances that are not part of the database.",
+          "locator": "Further Notes",
+          "snapshot": "sources/source-06.html",
+          "sha256": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "text_snapshot": "sources/source-06.html.txt",
+          "text_sha256": "0388355574863150e5bc9b8932cff9c4e7ec9406a8e2955c4508cafafa83ec1c"
+        },
+        {
+          "source_id": 1,
+          "quote": "more plausibly lip synching.",
+          "locator": "Section 3.3 Specificity and False Positives",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c",
+          "text_snapshot": "sources/source-01.pdf.txt",
+          "text_sha256": "1ab8dc73076707384ac55cd11e684c2f4840426fdf48258a49b7ebb92686d301"
+        },
+        {
+          "source_id": 1,
+          "quote": "picked up an example of “sampling,” or plagiarism.",
+          "locator": "Section 3.3 Specificity and False Positives",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c",
+          "text_snapshot": "sources/source-01.pdf.txt",
+          "text_sha256": "1ab8dc73076707384ac55cd11e684c2f4840426fdf48258a49b7ebb92686d301"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:08:31Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "1580f640f6b7cc2c890dbc2a0078cafc5b8775adb00a31bd48e28680535dbfb0",
+        "evidence": "41eb88ad6b25a3d1ac8717b0ed8e4123c03f4870b2064f05a05f0738bf4a5072",
+        "sources": {
+          "4": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "6": "bf7ea2910fc6f2f31bd75fd4c86a18b148b20824feb151993439ec4326b8a3a8",
+          "1": "c0701d84d1164e7fd3ee8210f40c06bad5703a1f6f889fe1974b65df069d680c"
+        }
+      },
+      "checked_at": "2026-12-28T07:07:29Z"
+    },
+    {
+      "id": "C29",
+      "text": "SpectroMap (2022) is an open peak-detection library tested on urban/environmental sounds.",
+      "article_span": "открытая библиотека SpectroMap Аарона Лопеса-Гарсии (2022) уточняла отбор пиков над фоном для городских звуков[7]",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "SpectroMap",
+          "location": "snapshot",
+          "snapshot": "sources/source-07.html",
+          "sha256": "dba30d8b8b4b0aa162884b7d162b4c00d8b59df2b31d576cee2ec98148e3e261",
+          "text_snapshot": "sources/source-07.html.txt",
+          "text_sha256": "a84be1e12c59df9b1208dda29d62eda24f5fe6dad191a40f11d29e7951c20b8a",
+          "locator": "snapshot"
+        },
+        {
+          "source_id": 7,
+          "quote": "Xiv:2211.00982 (cs) [Submitted on 2 Nov 2022 ( v1 ), last revised 2 May 2023 (this v",
+          "locator": "snapshot",
+          "snapshot": "sources/source-07.html",
+          "sha256": "dba30d8b8b4b0aa162884b7d162b4c00d8b59df2b31d576cee2ec98148e3e261",
+          "text_snapshot": "sources/source-07.html.txt",
+          "text_sha256": "a84be1e12c59df9b1208dda29d62eda24f5fe6dad191a40f11d29e7951c20b8a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2022",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:30:06Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "7d80aab290d9952c223e8056255f92a05a0a52871353abe5c4504ab334bed496",
+        "evidence": "3642a74e4daf4d8353eb560e1e0ef1dcba93a8e2ef079c56a884854f53c811d7",
+        "sources": {
+          "7": "dba30d8b8b4b0aa162884b7d162b4c00d8b59df2b31d576cee2ec98148e3e261"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "Chang et al. (2020) neural audio fingerprinting uses 10x smaller storage on segment-level search.",
+      "article_span": "нейросетевая модель Сунгкюна Чана и коллег (2020) училась сжимать зашумлённые отрывки в компактные векторы, требуя хранилище в 10 раз меньше классических схем[8].",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "10x smaller storage",
+          "location": "snapshot",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d8c35961efb3978b74e009ec6591468d62dd5d7e6ee63db89186be0ac309c971",
+          "text_snapshot": "sources/source-08.html.txt",
+          "text_sha256": "c430e670fc3536b4702761f395ae556d0d575ac2c084fa83baeebbf50dc4bd2f",
+          "locator": "snapshot"
+        },
+        {
+          "source_id": 8,
+          "quote": "iv:2010.11910 (cs) [Submitted on 22 Oct 2020 ( v1 ), last revised 10 Feb 2021 (this",
+          "locator": "snapshot",
+          "snapshot": "sources/source-08.html",
+          "sha256": "d8c35961efb3978b74e009ec6591468d62dd5d7e6ee63db89186be0ac309c971",
+          "text_snapshot": "sources/source-08.html.txt",
+          "text_sha256": "c430e670fc3536b4702761f395ae556d0d575ac2c084fa83baeebbf50dc4bd2f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "x",
+          "role": "value"
+        },
+        {
+          "value": "2020",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:30:06Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "5a5765566e07d91150a98c2d9208aecf9c2f1dcc2dc7bde2e4ff8a17b13d5721",
+        "evidence": "8787e1871e1d7f2c0c7057af3f0b550f9bd80717eb2dd9ffb771a3f60deddc1d",
+        "sources": {
+          "8": "d8c35961efb3978b74e009ec6591468d62dd5d7e6ee63db89186be0ac309c971"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "В шумной обстановке проверялись дополнительные варианты с перебором 10 самых сомнительных битов[4].",
+      "article_span": "В шумной обстановке проверялись дополнительные варианты с перебором 10 самых сомнительных битов[4].",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "locator": "snapshot",
+          "quote": "        other words, the 10 least reliable bits of every sub-fingerprint are\n5 also contains a plot of the reliability for the most reliable bit that   toggled to ge",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708",
+          "text_snapshot": "sources/source-04.pdf.txt",
+          "text_sha256": "a1e16a5ea468c220ede6999d75ab504d9116d73c8fae128c214274af97cd1561"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T07:35:15Z",
+      "hashes": {
+        "article": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5",
+        "claim": "c0ac4cf9c0808dc40b753d734f092c6d8b48ccee6e2423385ed8cf654e418dbd",
+        "evidence": "03fc37736c8395b1ca5dd080355533e13be06ede9ff1c0945a17e00a263f9582",
+        "sources": {
+          "4": "7efab0d4e50a30b41b7110f82b0b7f75949fb516c6bc0de4b4cb1c29ec5e3708"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.5,
+      "share": 5.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-28T07:37:48Z",
+      "revision": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "revision": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-28T07:35:33Z",
+      "revision": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "2e816ff8807479953834b1d4345e78634e7883ed1d1bbc286b7aad2746c16df5"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "title": "Как Shazam за три секунды узнаёт песню в шумном баре?",
+  "meta": {
+    "question": "Как Shazam за три секунды узнаёт песню в шумном баре?",
+    "answer": "Сервис отбирает на спектрограмме самые яркие частотно-временные пики без учёта их громкости, связывает их парами в 30-битные хэши и ищет в базе трек, где совпавшие пары выстраиваются в один резкий столбик на гистограмме временных сдвигов.",
+    "form": "Инженерное объяснение механизма с историей и сравнением подходов",
+    "opening": "Инженерный масштаб задачи: больше 1,8 миллиона треков, почти миллиард секунд звука, шумный короткий отрывок без текста и поиск за доли секунды.",
+    "ending": "Возврат к короткой записи из шумного бара: упорные вершины частот, пары пиков и резкий столбик на гистограмме сдвигов."
+  }
+}
