@@ -189,10 +189,11 @@ import { chartHtml } from '../utils/chart';
         useMaxWidth: true,
         htmlLabels: true,
         // Mermaid 12 раскладывает флоучарты через elk — 1,4 МБ отдельным чанком.
-        // Dagre легче на порядок; увеличенные зазоры не дают подписям задевать углы блоков
+        // Dagre легче на порядок; умеренные зазоры держат подписи чистыми и умещают схему в один экран
         layout: "dagre",
-        rankSpacing: 64,
-        nodeSpacing: 48,
+        rankSpacing: 36,
+        nodeSpacing: 32,
+        padding: 8,
         curve: "basis",
       },
     };
