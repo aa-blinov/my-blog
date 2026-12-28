@@ -15,7 +15,7 @@ All notable changes to my-blog. Versions are ordered newest first.
 
 ### Added
 
-- Added sequential top-to-bottom article reading (`src/utils/reading-order.ts`) with a prominent end-of-article «Читать дальше» / next-series-part card (cover, summary, reading time, and `data-astro-prefetch="viewport"` via Astro `prefetch: true`), quiet previous/TOC links below, seamless continuation from the final part of a series into the next chronological article, and deduplicated «Ещё в разделе» cards.
+- Added sequential top-to-bottom article reading (`src/utils/reading-order.ts`) with a uniform-border end-of-article «Читать дальше» / next-series-part card (cover, summary, reading time, bottom-right `Читать дальше →` action for thumb reach, and `data-astro-prefetch="viewport"` via Astro `prefetch: true`), quiet previous/TOC links below, seamless continuation from the final part of a series into the next chronological article, and deduplicated «Ещё в разделе» cards.
 - Adapted `aa-blinov/product-review-rounds` as `.claude/skills/blog-review-rounds/` with `scripts/review-stand.py` (`npm run review:stand` and `npm run check:review-skill`) for 20-frame desktop/mobile simulated-reader UX rounds and telemetry.
 
 ### Fixed

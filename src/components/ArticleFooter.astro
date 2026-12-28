@@ -30,6 +30,7 @@ let nextMinutes = 0;
 let nextChipLabel = '';
 let nextChipTone = 'neutral';
 let nextSeriesLabel = '';
+let nextCta = 'Читать дальше';
 let nextKicker = 'Читать дальше';
 let more: CollectionEntry<'blog'>[] = [];
 let sectionPath = top;
@@ -59,6 +60,7 @@ if (showFooter) {
       ? `Серия «${nextSeriesTitle}», часть ${next.data.part}`
       : '';
     nextKicker = loopedToNewest ? 'К самой свежей статье' : (isSeriesEnd ? 'Дальше по ленте' : 'Читать дальше');
+    nextCta = loopedToNewest ? 'К самой свежей' : 'Читать дальше';
   }
 
   // На финале серии исключаем уже пройденную папку серии и подбираем статьи из раздела выше,
@@ -88,7 +90,6 @@ if (showFooter) {
         <div class:list={['next-read-card', { 'next-read-card--has-cover': !!nextCover }]}>
           <div class="next-read-copy">
             <p class="next-read-meta">
-              <span class="next-read-kicker">{nextKicker} <Arrow dir="right" size={14} /></span>
               <span class:list={['topic-chip', `topic-chip--${nextChipTone}`]}>{nextChipLabel}</span>
               <span class="next-read-time">{nextMinutes} {plural(nextMinutes, 'минута', 'минуты', 'минут')}</span>
             </p>
@@ -97,13 +98,18 @@ if (showFooter) {
             </h2>
             {nextSeriesLabel && <p class="next-read-series">{nextSeriesLabel}</p>}
             {nextSummary && <p class="next-read-summary">{nextSummary}</p>}
-            <time class="next-read-date" datetime={formatDate(next.data.date)}>{humanDate(next.data.date)}</time>
           </div>
           {nextCover && (
             <span class="next-read-thumb" aria-hidden="true">
               <img src={nextCover} alt="" width="960" height="540" loading="lazy" decoding="async" />
             </span>
           )}
+          <div class="next-read-foot">
+            <time class="next-read-date" datetime={formatDate(next.data.date)}>{humanDate(next.data.date)}</time>
+            <span class="next-read-cta" aria-hidden="true">
+              {nextCta} <Arrow dir="right" size={14} />
+            </span>
+          </div>
         </div>
         {!isSeriesEnd && prev && (
           <div class="next-read-secondary">
