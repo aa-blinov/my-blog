@@ -1,0 +1,2451 @@
+{
+  "article": "src/content/blog/dev/how-two-strangers-agree-on-a-secret-key-in-public-diffie-hellman.md",
+  "revision": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как два незнакомца договариваются о секретном ключе прямо в открытом, полностью прослушиваемом канале?",
+  "answer": "Оба обмениваются открытыми результатами односторонней математической операции над своими тайными числами и по отдельности доводят чужое значение до одного общего секрета. Пассивный наблюдатель видит всю переписку, но обратить вычисление ему вычислительно непосильно.",
+  "form": "Вопрос-механизм с бытовой аналогией, исторической линией и инженерными оговорками",
+  "opening": "Сцена в шумной комнате: двое незнакомцев за столом с наблюдателем и аналогия смешивания красок на общей жёлтой базе.",
+  "ending": "Пометка NIST от 17 ноября 2025 года о найденной проблеме в стандарте FIPS 203 и короткое эхо комнаты с красками.",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп сценой с красками и прямой ответ о возможности договориться на глазах у перехватчика",
+      "claim_ids": [
+        "C1"
+      ],
+      "target_words": 130,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Механизм модульной арифметики Диффи-Хеллмана 1976 года, масштаб (n² - n)/2, ориентир сложности и оговорка об отсутствии доказательства",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "target_words": 230,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Головоломки Меркла (1975-1978) и засекреченный параллельный путь Джеймса Эллиса, Клиффорда Кокса и Малкольма Уильямсона в GCHQ",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 265,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Переход на эллиптические кривые: Curve25519 (2006) и стандартизация X25519/X448 в RFC 7748 (2016) с оговорками",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29",
+        "C30",
+        "C31"
+      ],
+      "target_words": 235,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Защита от активного посредника и прямая секретность в TLS 1.3 (2018), квантовая угроза Шора (1994-1997) и постквантовый стандарт FIPS 203 ML-KEM (2024-2025)",
+      "claim_ids": [
+        "C32",
+        "C33",
+        "C34",
+        "C35",
+        "C36",
+        "C37",
+        "C38",
+        "C39",
+        "C40",
+        "C41",
+        "C42",
+        "C43",
+        "C44",
+        "C45",
+        "C46"
+      ],
+      "target_words": 315,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Whitfield Diffie and Martin E. Hellman (1976) — New Directions in Cryptography (IEEE Transactions on Information Theory, Volume IT-22, Number 6, pp. 644–654, DOI 10.1109/TIT.1976.1055638)",
+      "url": "https://www-ee.stanford.edu/~hellman/publications/24.pdf",
+      "type": "paper",
+      "year": 1976,
+      "why": "Основополагающая открытая работа, вводящая обмен ключами Диффи — Хеллмана на основе модульного возведения в степень и вычислительной сложности дискретного логарифмирования.",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "8294c9d8cffb269901be90dd9a75e73fb0a0e1ef34013571111cac8bddd6e0ef",
+      "downloaded_at": "2026-12-28T09:22:37Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:37Z"
+    },
+    {
+      "id": 2,
+      "title": "Ralph C. Merkle (1978) — Secure Communications over Insecure Channels (Communications of the ACM, Volume 21, Issue 4, pp. 294–299, DOI 10.1145/359460.359473)",
+      "url": "https://www.ralphmerkle.com/1974/PuzzlesAsPublished.pdf",
+      "type": "paper",
+      "year": 1978,
+      "why": "Публикация «головоломок Меркла», демонстрирующих обмен секретным ключом по прослушиваемому каналу с квадратичным разрывом сложности.",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "92d52e9a72c5fd824dec1999df01d1d7e2495dbcdebde2800534e0787056c627",
+      "downloaded_at": "2026-12-28T09:22:38Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:38Z"
+    },
+    {
+      "id": 3,
+      "title": "James H. Ellis (GCHQ secret invention of non-secret encryption)",
+      "url": "https://en.wikipedia.org/wiki/James_H._Ellis",
+      "type": "wiki",
+      "year": 2026,
+      "why": "История засекреченного открытия несекретного шифрования в GCHQ.",
+      "status": "verified",
+      "snapshot": "sources/source-03.html",
+      "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed",
+      "downloaded_at": "2026-12-28T09:24:23+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "1857efe999a92bb3fdd68de834f7cbb434fa0998926e16c66fef843769fbe529",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:40:02Z"
+    },
+    {
+      "id": 4,
+      "title": "Daniel J. Bernstein (2006) — Curve25519: new Diffie-Hellman speed records (Public Key Cryptography — PKC 2006, Lecture Notes in Computer Science 3958, pp. 207–228)",
+      "url": "https://cr.yp.to/ecdh/curve25519-20060209.pdf",
+      "type": "paper",
+      "year": 2006,
+      "why": "Представляет кривую Монтгомери Curve25519, обеспечившую быстрый и устойчивый к атакам по сторонним каналам эллиптический обмен Диффи — Хеллмана.",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "10576d5d9d10e2daa6b6aa278cf7a829e5e3f0ebfde42cdc0a5905d28faa042f",
+      "downloaded_at": "2026-12-28T09:22:40Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:40Z"
+    },
+    {
+      "id": 5,
+      "title": "Adam Langley, Mike Hamburg, and Sean Turner (2016) — RFC 7748: Elliptic Curves for Security (Internet Research Task Force)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7748",
+      "type": "rfc",
+      "year": 2016,
+      "why": "Стандартизирует функции X25519 (~128 бит стойкости) и X448 (~224 бит стойкости) для практического обмена ключами Диффи — Хеллмана в интернет-протоколах.",
+      "snapshot": "sources/source-05.html",
+      "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "365451f8d8f730a82941e7b77716b098489abee0c39395fd80060598d211248f",
+      "downloaded_at": "2026-12-28T09:22:41Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:41Z"
+    },
+    {
+      "id": 6,
+      "title": "Eric Rescorla (2018) — RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3 (Internet Engineering Task Force)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446",
+      "type": "rfc",
+      "year": 2018,
+      "why": "Определяет современный TLS 1.3: отменяет статический RSA и статический Диффи — Хеллман, обязывая использовать эфемерный обмен ключами (прямая секретность) с аутентификацией сертификатами.",
+      "snapshot": "sources/source-06.html",
+      "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "451b5bd0e0f827338f9678358709d8005e7d1bb76539bf3ed7f46bd6b8c3147b",
+      "downloaded_at": "2026-12-28T09:22:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:42Z"
+    },
+    {
+      "id": 7,
+      "title": "Peter W. Shor (1995, published 1997) — Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer (SIAM Journal on Computing, Volume 26, Issue 5, pp. 1484–1509, arXiv quant-ph/9508027)",
+      "url": "https://arxiv.org/abs/quant-ph/9508027",
+      "type": "paper",
+      "year": 1995,
+      "why": "Доказывает полиномиальный квантовый взлом факторизации и дискретных логарифмов (впервые анонсированный в 1994 году) на гипотетическом квантовом компьютере.",
+      "snapshot": "sources/source-07.html",
+      "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "66f4997a69348f72c3a74a509346930440c21e49d6073e7d501013f85da19cb2",
+      "downloaded_at": "2026-12-28T09:22:42Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:42Z"
+    },
+    {
+      "id": 8,
+      "title": "National Institute of Standards and Technology (2024) — FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "type": "report",
+      "year": 2024,
+      "why": "Утверждённый 13 августа 2024 года постквантовый стандарт инкапсуляции ключей ML-KEM на базе задачи Module Learning with Errors с наборами 512, 768 и 1024.",
+      "snapshot": "sources/source-08.html",
+      "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "2a8594e4216a88971be8b3a9f0794610e9f0e756615b9ee086a48cc26543a8ef",
+      "downloaded_at": "2026-12-28T09:22:43Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T09:22:43Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Две стороны могут выработать общий ключ в открытом канале так, что перехватчику вычислительно непосильно его восстановить.",
+      "article_span": "Пассивный наблюдатель видит всю переписку, но восстановить общий ключ ему вычислительно непосильно[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "key in common. A third party eavesdropping on this ex-",
+          "locator": "Section I, p. 644, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "change must find it computationally infeasible to compute",
+          "locator": "Section I, p. 644, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "074def67b2140ea3c108f1dbaf37eb213ac871b47d90366ddbe5d27c9602e0c9",
+        "evidence": "2aa5bb7237a6f419bc33c36bc6ea350886093aaacf9d9b2bd6a81bcb4451482d",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В ноябре 1976 года Диффи и Хеллман из Стэнфордского университета опубликовали статью New Directions in Cryptography в IEEE Transactions on Information Theory.",
+      "article_span": "В ноябре 1976 года Уитфилд Диффи и Мартин Хеллман из Стэнфорда опубликовали в журнале IEEE Transactions on Information Theory открытую статью о новой криптографии[1].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "644 IEEE TRANSACTIONS ON INFORMATION THEORY, VOL. IT-22, NO. 6, NOVEMBER 1976",
+          "locator": "p. 644, header",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "New Directions in Cryptography",
+          "locator": "p. 644, title",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "WHITFIELD DIFFIE AND MARTIN E. HELLMAN",
+          "locator": "p. 644, authors",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "Stanford University, Stanford, CA 94305.",
+          "locator": "p. 644, affiliation footnote",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1976"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "957d1a21755d16865c35807bf704fa6f2126074bc4d4915b75ca2ebf09dea809",
+        "evidence": "98fb0771426a7773e922ead9ecf408e098c5d390436c863d54113a68b600dbec",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "При n пользователях возникает (n² - n)/2 возможных пар, и заранее рассылать всем ключи нереально.",
+      "article_span": "Для сети из n человек возникает (n² - n)/2 возможных пар, и заранее раздать всем секретные ключи нереально[1].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "results in an even larger number, (n2 - n)/2 potential pairs",
+          "locator": "Section III, p. 647, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "It is unrealistic to assume either that a pair of users with",
+          "locator": "Section III, p. 647, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "3f98aa462f384c026d74c85efef3fa5c8e03be98809ff5b290d699b9b97c2cc0",
+        "evidence": "595fba3d8c9908f047fee868e17cca9947a56451b73ef3096b7002a58ab6db75",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Возведение в степень по простому модулю вычисляется легко, а обратная задача дискретного логарифмирования значительно сложнее.",
+      "article_span": "Их схема работает как арифметические часы. Все стороны заранее знают большое простое число q и фиксированный первообразный корень (генератор) α. Каждый выбирает личный секрет X и публикует результат Y = α^X mod q, то есть остаток от деления α^X на q. Вычислить такую степень легко, зато обратная задача поиска X по известному Y, дискретный логарифм, при тщательно подобранном q упирается в стену сложности[1].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Calculation of Y from X is easy, taking at most 2 X log2 q",
+          "locator": "Section III, p. 649, left column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "Computing X from Y, on the other hand can be much more",
+          "locator": "Section III, p. 649, left column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "for certain carefully chosen values of q",
+          "locator": "p. 649",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "c57f526371224a0c5e4cac455b9749a2a62349144e629e33fcfa52f428383d6b",
+        "evidence": "9710a7dd9308450baa79c3554f9fad30341508bfa70cc97b0faf72b06ae82ec4",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Обе стороны независимо вычисляют один общий секрет K = α^(ab) mod q (в обозначениях статьи Kij = α^(XiXj) mod q), не передавая его по сети.",
+      "article_span": "Оба независимо получают α^(a·b) mod q, не передавая сам ключ по сети ни разу[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Each keeps Xi secret, but places",
+          "locator": "Section III, p. 649, left column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "User i obtains Kij by obtaining Y, from the",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "User j obtains Kij in the similar fashion",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "c89c9d71bb3cfcd197c0317eadf6f922ab2d3ad8cd682ae719b38bd7082d0299",
+        "evidence": "f1e5bd3cce8a74361d92e241961a36a873e18f811473fa13da278d41eb1262cd",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "При простом q длиной b = 200 бит вычисление открытого значения или общего ключа требует не более 400 умножений по модулю.",
+      "article_span": "Если взять простое q длиной 200 бит, расчёт открытого значения или общего ключа требует не больше 400 умножений по модулю[1].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "to legitimate efforts. If b = 200, then at most 400 multi-",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "plications are required to compute Yi from Xi, or Kij from",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "200"
+        },
+        {
+          "role": "value",
+          "value": "400"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "03c90d040fff6c26e6ac2d50b405b5af0becfd1f8d2485902764f1fffb459a5f",
+        "evidence": "761e8fc9914c5d18b4894cea246846699765c13c9b551907aae5a731a4fa828a",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "По оценке 1976 года, взятие дискретного логарифма при b = 200 требует порядка 2^100 (около 10^30) операций.",
+      "article_span": "А вот лучший известный в 1976 году алгоритм взятия дискретного логарифма съел бы около двух в сотой степени операций, порядка десяти в тридцатой[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "644 IEEE TRANSACTIONS ON INFORMATION THEORY, VOL. IT-22, NO. 6, NOVEMBER 1976",
+          "locator": "p. 644, header",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "Yi and Xj, yet taking logs mod q requires 21°0 or approxi-",
+          "locator": "Section III, p. 649, right column (OCR 2^100 -> 21°0)",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1976"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "02106cf65ec2f0ee018176008b7d05e628cbc76eda7338f882ffde04caaa1258",
+        "evidence": "1290bb778f444a4302df7f5eb1621dded387b4b73e9150f19500d9e67f3e1459",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Диффи и Хеллман оговорили отсутствие доказательства обратной теоремы (что схема обязательно стойкая при трудности логарифма), но обходного пути не знали.",
+      "article_span": "Авторы честно оговорились: обратная теорема тогда оставалась открытой, и никто не доказал, что взлом схемы равносилен дискретному логарифму, хотя известного обходного пути они не видели[1].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "proof of the converse (i.e., that the system is secure if logs",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "to compute Kij from Yi and Yj without first obtaining ei-",
+          "locator": "Section III, p. 649, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "b37a39e139acf138bb06493e490e69aea60a71e3b141e0cab49d9e8d32bc987e",
+        "evidence": "42bbf554c42e73baff988a28afc8e1be7b82e5c6e8cf13c4102bae831c8e0bf1",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Статью Ральфа Меркла получили в августе 1975 года, переработали в сентябре 1977 года и опубликовали в апреле 1978 года в Communications of the ACM.",
+      "article_span": "Его статью получили в редакции в августе 1975 года, доработали в сентябре 1977 года и напечатали в апреле 1978 года в Communications of the ACM[2].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Received August 1975; revised September 1977",
+          "locator": "p. 299, publication history",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        },
+        {
+          "source_id": 2,
+          "quote": "April 1978",
+          "locator": "p. 294, footer",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        },
+        {
+          "source_id": 2,
+          "quote": "Communications",
+          "locator": "p. 294, footer",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1975"
+        },
+        {
+          "role": "value",
+          "value": "1977"
+        },
+        {
+          "role": "value",
+          "value": "1978"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "1607a4dec097083bc3b5ef8edbb29f44322dc655c66c2580e7134ec620b75d0a",
+        "evidence": "7111c2e6edd4e6f8a333e1f74517c0eeeba37894d2828f1cea91b11722f4caae",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Диффи и Хеллман сослались на отправленную статью Меркла уже в 1976 году.",
+      "article_span": "Диффи и Хеллман успели сослаться на рукопись ещё в 1976 году[1].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "644 IEEE TRANSACTIONS ON INFORMATION THEORY, VOL. IT-22, NO. 6, NOVEMBER 1976",
+          "locator": "p. 644, header",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        },
+        {
+          "source_id": 1,
+          "quote": "Merkle [I] has independently studied the problem of",
+          "locator": "Section III, p. 648, right column",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1976"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "5ed226bb145249c2f9bd46c69970fc22d78ef0b2e1f0a226fb7e4ad6987bbb39",
+        "evidence": "4625331ff05a0b0c14c206d42c65ca573c59eb287a228871f6a102bec065d028",
+        "sources": {
+          "1": "03fa2f493a1448a309586b9cf9e5c3a4dfd14735e0786cc94674519570b890ff"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Меркл иллюстрирует головоломки урезанием ключа со 128 бит до 30 бит ради посильного перебора.",
+      "article_span": "Отправитель шифрует каждую из N «головоломок» отдельным заведомо слабым ключом, допустим на 30 бит при обычной длине 128 бит, чтобы её можно было перебрать за терпимое время[2].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "If the key is normally 128 bits, we might use only 30",
+          "locator": "The Method, p. 296, left column",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "30"
+        },
+        {
+          "role": "value",
+          "value": "128"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "3ff3ddfb88e03edb87e9c8ce1a61cb70d68bb4ba645e61ba3878a9ca4b6c97dd",
+        "evidence": "9ce1953889efb650459626770575dd668796773e3a5586e99b1c1c5038d4d042",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Каждая головоломка содержит случайный идентификатор, ключ-кандидат и известную всем константу для проверки верной расшифровки.",
+      "article_span": "Внутри спрятан случайный номер, кандидат в рабочие ключи и известная всем константа для проверки[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "by encrypting, along with the information, a constant",
+          "locator": "The Method, p. 296, right column",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        },
+        {
+          "source_id": 2,
+          "quote": "One piece of information is a puzzle 10,",
+          "locator": "The Method, p. 296, left column (OCR ID -> 10)",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "1f0d66880afcee33f0521b3647b8f3658ab2ee427d5e20e812a8b5501e9d28e7",
+        "evidence": "c0d44a4eca1f65820a10a36658114b572985c228f52248e4ef82851d6943cb0e",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Перехватчику приходится наугад вскрывать головоломки до нужной, поэтому его работа растёт как квадрат работы участников.",
+      "article_span": "Перехватчику приходится наугад ломать в среднем половину кучи, так что его работа растёт квадратично[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "of Z to determine the key will increase as the square of",
+          "locator": "The New Approach, p. 296, left column",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        },
+        {
+          "source_id": 2,
+          "quote": "random until he encounters the correct one.",
+          "locator": "The Method, p. 296, right column",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        },
+        {
+          "source_id": 2,
+          "quote": "using, then, on an average, Z will have to solve H) N",
+          "locator": "The Method, p. 297, left column (OCR (1/2) -> H))",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "45b3d9fe221ba3f7096aec371329dd465da6910f26a24c48d5a0a40f5572a6e0",
+        "evidence": "cc822f3ddbf9409c88367410a244b187c0d78bb3a2e8536d1ae3630873f0d259",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Меркл сформулировал гипотезу о возможности экспоненциального метода.",
+      "article_span": "Меркл сразу счёл такой разрыв скромным и прямо предположил, что существует экспоненциальный способ[2].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The author will make the following conjecture: An exponential method is possible.",
+          "locator": "Conclusion, p. 299",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "a86548e1f00692fa644b578a56538ce8f4648d1984676d21e72be531dbadb9a8",
+        "evidence": "3e8bd3b1ce79895ccedb17caa07cb2046c56fad9430bd40ac7e7eaaf7d483162",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Джеймс Эллис пришёл в британскую службу GCHQ в 1952 году и предложил идею несекретного шифрования.",
+      "article_span": "Ещё раньше идею «несекретного шифрования» выдвинул британский криптограф Джеймс Эллис, пришедший в разведслужбу GCHQ в 1952 году[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Ellis joined GCHQ in 1952.",
+          "locator": "Lead section",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "Ellis first proposed his scheme for \"non-secret encryption\" in 1970",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1952"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "d1487f784f96f5373c1c71a4bdcafa649dae2cc2480b96b220236bfa5ed921e8",
+        "evidence": "595c6c83cbeee2c2431911210ec20a7339c1a0c52204e96cb25503157f2924f5",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В январе 1970 года Эллис описал несекретное шифрование в секретном отчёте 3006 после чтения работы Bell Labs о проекте C43 (защита речи добавлением и вычитанием случайного шума).",
+      "article_span": "В январе 1970 года он описал её в секретном отчёте номер 3006 после чтения работы Bell Labs времён Второй мировой войны о проекте C43, где голос защищали добавлением и вычитанием случайного шума[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "CSEG Report 3006, January 1970.",
+          "locator": "External links",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "reading a paper from World War II by someone at Bell Labs describing the scheme named Project C43",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "a way to protect voice communications by the receiver adding (and then later subtracting) random noise.",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1970"
+        },
+        {
+          "role": "value",
+          "value": "3006"
+        },
+        {
+          "role": "value",
+          "value": "43"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "77f86711106c8212d026da73d0dd8e42cc79cc77109560edb22e6485ccc0c047",
+        "evidence": "109ac6ca35feb266ba5901335542a966964a3ab44687fa0f00a5af9f41f4a5fc",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Клиффорд Кокс и Малкольм Уильямсон в GCHQ развили исходную работу Эллиса.",
+      "article_span": "Коллеги Эллиса, Клиффорд Кокс и Малкольм Уильямсон, развили его замысел[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Clifford Cocks",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "Malcom Williamson",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "furthered Ellis' initial PKC related work.",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "0fd773af845de48926d2e4888bfa150989359721c701ad1ec04d19be73bcd724",
+        "evidence": "9a5313a6539cd573863c8825b4d322bb2435bae950612a03f44278829d9b4382",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Все работы GCHQ до 1997 года оставались засекреченными и не вошли в коммерческие проекты вроде RSA и обмена Диффи-Хеллмана.",
+      "article_span": "Все эти разработки оставались засекреченными до 1997 года, поэтому коммерческие системы вроде RSA и обмена Диффи-Хеллмана выросли отдельно[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "As all of this work prior to 1997 was classified, it never became part of very significant mainstream initiatives that developed into modern PKC commercial endeavors",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "Diffie–Hellman key exchange",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "RSA",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1997"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "de0bc8d43037f07cc4972de83d57acf9b7ade23879d66e91e17026565d3a30a9",
+        "evidence": "53259ecf0697b6b049f58d1a93059b8572416c646e939ea41031ce85154583e2",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Эллис умер 25 ноября 1997 года, менее чем за месяц до публичного выступления Клиффорда Кокса 18 декабря 1997 года.",
+      "article_span": "Эллис умер 25 ноября 1997 года, менее чем за месяц до выступления Кокса 18 декабря 1997 года, где тот открыто изложил краткую историю вклада GCHQ[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "25 November 1997",
+          "locator": "Lead section / infobox",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "On 18 December 1997, Clifford Cocks delivered a public talk which contained a brief history of GCHQ's contribution to PKC.",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "25"
+        },
+        {
+          "role": "value",
+          "value": "1997"
+        },
+        {
+          "role": "value",
+          "value": "18"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "b1afcfa4cb6bf310a7e276fab3887fd164154765622e7574f935fe4659c72373",
+        "evidence": "a5c4ade2a9b07fa6e618d668e2bf3a8ab9a68ed946a6f9ebe9eb5be2a0434472",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В марте 2016 года директор GCHQ Роберт Ханниган в речи в MIT напомнил о вкладе Эллиса, Кокса и Уильямсона.",
+      "article_span": "В марте 2016 года директор службы Роберт Ханниган снова напомнил о вкладе троих криптографов в лекции в MIT[3].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In March 2016,",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "Robert Hannigan",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        },
+        {
+          "source_id": 3,
+          "quote": "made a speech at MIT re-emphasising GCHQ's early contribution to public-key cryptography and in particular the contributions of Ellis, Cocks and Williamson.",
+          "locator": "Development of non-secret encryption",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "2016"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "912c768fd700176eed232ca59e08bda76c4809d5b50ca8c7359550b88b251f45",
+        "evidence": "70b6e919fb3c41ff32aa970cb87a963073dd1afc3a17655b4d25eaa6f7b0130f",
+        "sources": {
+          "3": "1ab1541c73fb40d3522ec8bed9c6fe98229b352d1e814aaf67fbd9e66de53fed"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В феврале 2006 года Даниэль Бернштейн представил Curve25519 на кривой Монтгомери y² = x³ + 486662x² + x над простым полем.",
+      "article_span": "В феврале 2006 года Даниэль Бернштейн представил функцию Curve25519 на кривой Монтгомери y² = x³ + 486662x² + x над простым полем[4].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Date of this document: 2006.02.09.",
+          "locator": "p. 1, footnote",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        },
+        {
+          "source_id": 4,
+          "quote": "This paper introduces and analyzes Curve25519",
+          "locator": "Section 1, p. 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        },
+        {
+          "source_id": 4,
+          "quote": "elliptic curve y 2 = x3 + 486662x2 + x.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "2006"
+        },
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "486662"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "3c4825773f7c89d33ad98b978b69e3d389ed0e69ae4ad54b6fb773300133d53c",
+        "evidence": "619cf0a24ca50efa63ec6e243baab2f1769a97a196f08e1841842157ec673c78",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Секретный и открытый ключи Curve25519 имеют длину по 32 байта.",
+      "article_span": "Здесь и секретный, и открытый ключи весят ровно по 32 байта[4].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The Curve25519 secret key is only 32 bytes.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        },
+        {
+          "source_id": 4,
+          "quote": "The Curve25519 public key is only 32 bytes.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "32"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "a6393fd827e6e96ed69f474141f9bb0809eb3b9fc93997b8f60c1174589a3b4f",
+        "evidence": "7a1f140e947fedaec7d0fd9694336312fd76e2a4d3b3675f8d060b7f97575a8d",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Типовые ECDH-функции используют 64-байтовые открытые ключи с заметным временем на распаковку и проверку.",
+      "article_span": "Для сравнения, обычные эллиптические схемы работали с 64-байтовыми открытыми ключами, которые ради экономии трафика сжимают вдвое с заметными затратами на распаковку и проверку[4].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Typical elliptic-curve-Diffie-Hellman functions use 64-byte public keys; those keys can be compressed to half size, as suggested by Miller in [46], but the time for decompression is quite noticeable and usually not reported.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        },
+        {
+          "source_id": 4,
+          "quote": "The time for key validation is quite noticeable and usually not reported.",
+          "locator": "Section 1, p. 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "64"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "4d1a264b85382da56f8e0bdfe41fdffa602f5764986afe04769e742b1579bc2f",
+        "evidence": "7d0513e02df889a946469018d22ffc27775b532a3557f01b65420f5e2a3e1d5e",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Любая 32-байтовая строка принимается как открытый ключ Curve25519.",
+      "article_span": "В Curve25519 любая 32-байтовая строка сразу годится как открытый ключ[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In contrast, every 32-byte string is accepted as a Curve25519 public key.",
+          "locator": "Section 1, p. 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "32"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "d2abe37347d1da33c475a6cfa5a75a9d5f5cc9598bf33fd12a47f026f125e44f",
+        "evidence": "2f9c47d3318e1645bc69f340bfa4949dc8ea20fb54c66616926d145b4c7efb0d",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Скорость кода Бернштейна составила 832 457 тактов на Pentium III, 640 838 на Pentium M и 624 786 на Athlon при объёме кода около 16 килобайт.",
+      "article_span": "На Pentium III вычисление заняло 832 457 тактов, на Pentium M хватило 640 838, на Athlon вышло 624 786, а весь скомпилированный код с таблицами уместился примерно в 16 килобайт[4].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "My software computes Curve25519 in just 832457 cycles on a Pentium III, 957904 cycles on a Pentium 4, 640838 cycles on a Pentium M, and 624786 cycles on an Athlon.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        },
+        {
+          "source_id": 4,
+          "quote": "The compiled code, including all necessary tables, is around 16 kilobytes on each CPU",
+          "locator": "Section 1, p. 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "832"
+        },
+        {
+          "role": "value",
+          "value": "457"
+        },
+        {
+          "role": "value",
+          "value": "640"
+        },
+        {
+          "role": "value",
+          "value": "838"
+        },
+        {
+          "role": "value",
+          "value": "624"
+        },
+        {
+          "role": "value",
+          "value": "786"
+        },
+        {
+          "role": "value",
+          "value": "16"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "ed04307481fc07fb490eb538d7b58e85c21b38b0f86673d4f33ed7fcd2feddfc",
+        "evidence": "3c791225c3ce0208b8b4bc07a27e0c92cb46a3148a39a8d4f4c7bf1dd26d8d39",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Реализация Бернштейна избегает ветвлений и индексов массивов, зависящих от секрета, и защищена от атак по таймингу и кэшу.",
+      "article_span": "Программа работает за постоянное время, без ветвлений и индексов массивов, зависящих от секрета, поэтому закрыта от атак по таймингу и кэшу[4].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "immune to timing attacks, including hyperthreading attacks and other cache- timing attacks. It avoids all input-dependent branches, all input-dependent array indices, and other instructions with input-dependent timings.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "2d02cecff8a20b20d30246d8d8de6fe289b40a4b45521c6b9bcf6bd15fb99b66",
+        "evidence": "72fb05323e147f06dd7913b7f97b9ccfe429cda7bae2092513332ad36e832567",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "В январе 2016 года RFC 7748 закрепил функции X25519 и X448.",
+      "article_span": "В январе 2016 года информационный документ RFC 7748 закрепил функции X25519 и X448[5].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "RFC 7748",
+          "locator": "header",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "January 2016",
+          "locator": "header",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "The \"X25519\" and \"X448\" functions perform scalar multiplication on the Montgomery form of the above curves.",
+          "locator": "Section 5, p. 7",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "2016"
+        },
+        {
+          "role": "value",
+          "value": "7748"
+        },
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "448"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "5364c812d8a59b19121bb41aa63fde510953649f45336e5a8464ce44ce311a25",
+        "evidence": "dfa8ec918176ccdeef09b2c207a59dd941e4275dc9b6b13fa7a7b7f74e8fd248",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "X25519 опирается на Curve25519 с модулем 2^255 - 19, базовой точкой 9 и кофактором 8 для уровня стойкости около 128 бит.",
+      "article_span": "Первая опирается на Curve25519 с модулем 2^255 - 19, базовой точкой с координатой u = 9 и кофактором 8 для стойкости около 128 бит[5].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For the ~128-bit security level, the prime 2^255 - 19 is recommended",
+          "locator": "Section 4.1, p. 4",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "called \"curve25519\":",
+          "locator": "Section 4.1, p. 4",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "cofactor 8",
+          "locator": "Section 4.1, p. 4",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "The base point is u = 9",
+          "locator": "Section 4.1, p. 4",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "2"
+        },
+        {
+          "role": "value",
+          "value": "255"
+        },
+        {
+          "role": "value",
+          "value": "19"
+        },
+        {
+          "role": "value",
+          "value": "9"
+        },
+        {
+          "role": "value",
+          "value": "8"
+        },
+        {
+          "role": "value",
+          "value": "128"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "c0473ebd244494aaf8b8218486b8e7f9d508e197f7f41ea2107c1014d604fe31",
+        "evidence": "7d5932a6ab72d6b1e4d3e71db9d42d530cace7ecb3fb8886af5e23f5e5ca4a52",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "X448 работает на curve448 над модулем 2^448 - 2^224 - 1 с 56-байтовыми строками для стойкости около 224 бит.",
+      "article_span": "Вторая работает на кривой Curve448 над модулем 2^448 - 2^224 - 1 с ключами по 56 байт ради примерно 224 бит[5].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For the ~224-bit security level, the prime 2^448 - 2^224 - 1 is recommended",
+          "locator": "Section 4.2, p. 5",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "called \"curve448\":",
+          "locator": "Section 4.2, p. 5",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "(for X25519) or 56-byte strings (for X448)",
+          "locator": "Section 5, p. 7",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "448"
+        },
+        {
+          "role": "value",
+          "value": "2"
+        },
+        {
+          "role": "value",
+          "value": "224"
+        },
+        {
+          "role": "value",
+          "value": "1"
+        },
+        {
+          "role": "value",
+          "value": "56"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "f3e1748ac37711ff522a0eae3fc56c81002230335c52c364451f127ad68365ee",
+        "evidence": "10d79f2eb929c3ca2d6214b240cbc9cec179e8f79d4171fff5996d8e1133ae7f",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "На фоне тревоги вокруг генерации кривых NIST авторы RFC 7748 применили детерминированную генерацию параметров.",
+      "article_span": "В сообществе переживали из-за того, как создавали стандартные кривые NIST, и авторы RFC 7748 заложили детерминированную генерацию параметров[5].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "RFC 7748",
+          "locator": "header",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "There is also concern in the community regarding the generation and potential weaknesses of the curves defined by NIST",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "are generated deterministically based on a list of required properties.",
+          "locator": "Abstract, p. 1",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "7748"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "27b2017c1edb0aee2c0ad39bf1f101a63189a554340381617307e23f2e883907",
+        "evidence": "9f81a0170dc23929cfbff5f935d5886bcddbe6b4633360c8db6edf8ea6e2ceb1",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "Стойкость curve25519 чуть ниже отметки 128 бит, а из-за малых подгрупп реализации могут проверять результат на все нули.",
+      "article_span": "К этому прилагается трезвая оговорка: стойкость X25519 чуть ниже отметки 128 бит, а из-за малых подгрупп программы могут проверять, не вышел ли общий секрет полностью нулевым[5].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The security level (i.e., the number of \"operations\" needed for a brute-force attack on a primitive) of curve25519 is slightly under the standard 128-bit level.",
+          "locator": "Section 7, p. 15",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "an input point of small order will eliminate any contribution from the other party's private key.",
+          "locator": "Section 7, p. 16",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "checking for the all- zero output, which implementations MAY do",
+          "locator": "Section 7, p. 16",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "128"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "4be4e671f73b2d866c4c2f43664aba3c41d4fdbac81e5684b680eb75ce4149c6",
+        "evidence": "cdf7b4b117adf7fe07e0908f206f7c36e88c8691735b5bb7e26c6b52cbd478a5",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "Протокол Меркла опирался на предпосылку, что попытки злоумышленника изменить или подменить сообщения в канале обнаруживаются.",
+      "article_span": "Сам по себе он держит лишь пассивного наблюдателя, поэтому ещё Меркл требовал гарантировать способ, при котором любую попытку подменить сообщения в канале удаётся обнаружить[2].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "I) All attempts by Z to modifY or alter messages",
+          "locator": "Review, p. 295, right column",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "e716a3109e4349552fc6583c804c68d1ed0d58bf4ad3bae3a96d10146a4fbe49",
+        "evidence": "bf5a95f4ae2a04c24945dde71aeef86290794be4178aefff3d612976a467b186",
+        "sources": {
+          "2": "e89c2f2563f5c73472fe7983c05051e6f542a075a148a28fac76a6b6713e91cd"
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "text": "TLS 1.3 специфицирован Эриком Рескорлой в RFC 8446 в августе 2018 года.",
+      "article_span": "В TLS 1.3 (RFC 8446, август 2018 года) Эрик Рескорла собрал ответ прямо в рукопожатие[6].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "The Transport Layer Security (TLS) Protocol Version 1.3",
+          "locator": "header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "RFC 8446",
+          "locator": "header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "August 2018",
+          "locator": "header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "E. Rescorla",
+          "locator": "header",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1.3"
+        },
+        {
+          "role": "value",
+          "value": "8446"
+        },
+        {
+          "role": "value",
+          "value": "2018"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "6c48afb765d9ca3803e40046af6a1cd6ae0a8882def69ed43da6f6b02f992ddb",
+        "evidence": "7f3753b19d092113f9771085559e6ff4dc48991d871a0cea42a10fef3f514623",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C34",
+      "text": "В TLS 1.3 сервер всегда аутентифицируется (подписывая стенограмму рукопожатия), а клиент аутентифицируется опционально.",
+      "article_span": "Сервер всегда подтверждает себя сертификатом с подписью под стенограммой обмена или заранее известным ключом, а проверка клиента остаётся необязательной[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "The server side of the channel is always authenticated; the client side is optionally authenticated.",
+          "locator": "Section 1, p. 6",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "authenticated by the server's signature over the handshake transcript",
+          "locator": "Appendix E.1, p. 143",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "93f857878d0ed5f09d28373c9d631726cba6a169ed01d95f387984113ac384bf",
+        "evidence": "bedee0ffe1d1d0bea8bfce49991e8c162ff32278f3b5ba59b6fb55482c906d7d",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C35",
+      "text": "В TLS 1.3 удалены статические наборы шифров RSA и Диффи-Хеллмана, поэтому все схемы обмена на открытых ключах дают прямую секретность.",
+      "article_span": "Статические режимы RSA и Диффи-Хеллмана из протокола убрали целиком, чтобы каждый сеанс с обменом на открытых ключах строился на свежих одноразовых ключах с прямой секретностью[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Static RSA and Diffie-Hellman cipher suites have been removed; all public-key based key exchange mechanisms now provide forward secrecy.",
+          "locator": "Section 1.2, p. 8",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "ce6d8a5bcc967b7152da5851f791b0f03d2c6a766cce29d2415bd7cccfc36af5",
+        "evidence": "b4ceaee6bcf7cc06866f5daa659547fb31f7a4342f4f718d2ce73d27dc5e02dd",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C36",
+      "text": "Компрометация долгосрочного ключа подписи после рукопожатия не раскрывает сеансовый ключ при условии, что сам сеансовый ключ стёрт.",
+      "article_span": "Если долгосрочный ключ подписи украдут позже, старые сеансы устоят при условии, что их одноразовые ключи стёрты[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "is compromised after the handshake is complete, this does not compromise the security of the session key",
+          "locator": "Appendix E.1, p. 143",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "as long as the session key itself has been erased.",
+          "locator": "Appendix E.1, p. 143",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "0b7c47742a030a428eb95498e3f57a6eb589b2baae05662f339365f09e0a02ec",
+        "evidence": "3500a93de4ea6ebf3fbfde08ae0d23f40fbbc8960136fd6417f86b64bc05495f",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C37",
+      "text": "TLS 1.3 не защищает рукопожатия, происходящие после компрометации долгосрочного секрета.",
+      "article_span": "Правда, новые подключения после такой утечки уже не защищены[6].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "TLS does not provide security for handshakes which take place after the peer's long-term secret (signature key or external PSK) is compromised.",
+          "locator": "Appendix E.1.5, p. 146",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "fc9221640cdfb03ad25118bc527f04f49c9dde140b08d540985d2a20ba9cee2a",
+        "evidence": "9f9e16e3b6ff6492b3cccc80ab6c0836c764147eac3f97d14f91a794bc786c48",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C38",
+      "text": "TLS 1.3 требует поддерживать secp256r1, рекомендует X25519 и обязывает прерывать обмен при нулевом общем секрете X25519 или X448.",
+      "article_span": "Стандарт требует поддерживать secp256r1, рекомендует X25519 и обязывает рвать связь, если общий секрет X25519 или X448 оказался нулевым[6].",
+      "kind": "fact",
+      "risk": "low",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "A TLS-compliant application MUST support key exchange with secp256r1 (NIST P-256) and SHOULD support key exchange with X25519",
+          "locator": "Section 9.1, p. 102",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "For X25519 and X448, the ECDH calculations are as follows:",
+          "locator": "Section 7.4.2, p. 96",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        },
+        {
+          "source_id": 6,
+          "quote": "Implementations MUST check whether the computed Diffie-Hellman shared secret is the all-zero value and abort if so",
+          "locator": "Section 7.4.2, p. 96",
+          "snapshot": "sources/source-06.html",
+          "sha256": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "256"
+        },
+        {
+          "role": "value",
+          "value": "1"
+        },
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "448"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "b7d96502b1b304b1cfe6eaab48ea0e5c4b838d63405d16110d72367779c67d18",
+        "evidence": "1d4b191301d506b2105c200db03d2ba14ce403ce0ee355a6ba7360680c1127b9",
+        "sources": {
+          "6": "683064f2537d6c2265963daba95b21b6a0a66685c91f2b00bc352934bcd4a0da"
+        }
+      }
+    },
+    {
+      "id": "C39",
+      "text": "Питер Шор из AT&T Research представил свои квантовые алгоритмы на конференции в 1994 году, опубликовал препринт в 1995 году и статью в SIAM в 1997 году.",
+      "article_span": "В 1994 году Питер Шор из AT&T Research представил квантовые алгоритмы, в 1995 году выложил препринт, а в 1997 году работа вышла в журнале SIAM[7].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Peter W. Shor (AT&T Research)",
+          "locator": "Authors",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        },
+        {
+          "source_id": 7,
+          "quote": "appeared in the Proceedings of the 35th Annual Symposium on Foundations of Computer Science, Santa Fe, NM, Nov. 20--22, 1994.",
+          "locator": "Comments",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        },
+        {
+          "source_id": 7,
+          "quote": "Submitted on 30 Aug 1995",
+          "locator": "Submission header",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        },
+        {
+          "source_id": 7,
+          "quote": "SIAM J.Sci.Statist.Comput. 26 (1997) 1484",
+          "locator": "Journal reference",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "1994"
+        },
+        {
+          "role": "value",
+          "value": "1995"
+        },
+        {
+          "role": "value",
+          "value": "1997"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "9ef222e50c156b8fc3f025ca96907351b0d427f2f62d8ea84c5d9afd85742047",
+        "evidence": "973022c0cbd5839bf673028895c1d8c549d4702acf08312db3d54882b3e506cc",
+        "sources": {
+          "7": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        }
+      }
+    },
+    {
+      "id": "C40",
+      "text": "Алгоритмы Шора на гипотетическом квантовом компьютере решают факторизацию и дискретное логарифмирование за полиномиальное от размера входа число шагов.",
+      "article_span": "На гипотетическом квантовом компьютере они решают разложение чисел на множители и дискретный логарифм за полиномиальное число шагов[7].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        7
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "This paper considers factoring integers and finding discrete logarithms",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        },
+        {
+          "source_id": 7,
+          "quote": "Efficient randomized algorithms are given for these two problems on a hypothetical quantum computer. These algorithms take a number of steps polynomial in the input size",
+          "locator": "Abstract",
+          "snapshot": "sources/source-07.html",
+          "sha256": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "2256bb4887f060dd9debef7e3a45111a5364a287c6ce425ad4cd45942fce9cf1",
+        "evidence": "ce04bd0e8d9e4ae6f11c93f897a5f91c59fc5367f7787a6de34b9e9ee673ed83",
+        "sources": {
+          "7": "c72a23f71bb39fab8c25138a58d4b2275d80057b2d9917be9821aa5a17fac33e"
+        }
+      }
+    },
+    {
+      "id": "C41",
+      "text": "Бернштейн предупредил, что крупные квантовые компьютеры взломают Curve25519 и другие короткие системы на дискретном логарифме.",
+      "article_span": "Бернштейн прямо предупреждал, что крупные квантовые компьютеры сломают Curve25519 и другие короткие схемы на дискретном логарифме[4].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "If large quantum computers are built then they will break Curve25519 and all other short-key discrete-logarithm systems.",
+          "locator": "Section 1, p. 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "25519"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "5b01b8e316fcea4cc5feb78bb75388a965a50df08af05686150122bacd5cb505",
+        "evidence": "ed3754c7a8fed529928afc572b2c6c40a2d72ecbe6fa9698256b3220d142b086",
+        "sources": {
+          "4": "7db2adf13aca19474819dea96afd0023cbae922483f8fdbd4cd6cb9c6fbec44a"
+        }
+      }
+    },
+    {
+      "id": "C42",
+      "text": "RFC 7748 предупреждает, что большие квантовые компьютеры взломают и curve25519, и curve448.",
+      "article_span": "Авторы RFC 7748 повторили ту же оговорку для обеих кривых, Curve25519 и Curve448[5].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "RFC 7748",
+          "locator": "header",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        },
+        {
+          "source_id": 5,
+          "quote": "Large quantum computers, if ever created, will break both curve25519 and curve448",
+          "locator": "Section 7, p. 16",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "7748"
+        },
+        {
+          "role": "value",
+          "value": "25519"
+        },
+        {
+          "role": "value",
+          "value": "448"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "669297e42dae9af821b385afb5225746ae1865d0c21a0cbbdef7691d36356525",
+        "evidence": "864640d749375ec7ea1a318eaa540695f82e8d69cc5815967a4921d524b9d1d8",
+        "sources": {
+          "5": "cfe2a1d21c73c97dd823449351ffc6ec842314fc2a5c2b9c15b022c64844aa46"
+        }
+      }
+    },
+    {
+      "id": "C43",
+      "text": "13 августа 2024 года NIST выпустил финальный стандарт FIPS 203 с механизмом инкапсуляции ключей ML-KEM.",
+      "article_span": "Поэтому 13 августа 2024 года институт NIST опубликовал финальный стандарт FIPS 203 с механизмом инкапсуляции ключей ML-KEM[8].",
+      "kind": "history",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Date Published: August 13, 2024",
+          "locator": "Publication metadata",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        },
+        {
+          "source_id": 8,
+          "quote": "FIPS 203",
+          "locator": "Title",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        },
+        {
+          "source_id": 8,
+          "quote": "This standard specifies a key-encapsulation mechanism called ML-KEM.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "13"
+        },
+        {
+          "role": "value",
+          "value": "2024"
+        },
+        {
+          "role": "value",
+          "value": "203"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "4aef5a8174e035fa836ec8f5f941b8b73437fcfc98cba2bdc3a96c4fd6cc954c",
+        "evidence": "305d7b3c81bb48cade0fec690843c0d7c9c54113d5df0eea0b35ff3fa1d8c584",
+        "sources": {
+          "8": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      }
+    },
+    {
+      "id": "C44",
+      "text": "FIPS 203 определяет три набора параметров — ML-KEM-512, ML-KEM-768 и ML-KEM-1024 — в порядке роста стойкости и снижения производительности.",
+      "article_span": "Стандарт задаёт три набора параметров, ML-KEM-512, ML-KEM-768 и ML-KEM-1024: чем выше защита, тем медленнее расчёт[8].",
+      "kind": "number",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "This standard specifies three parameter sets for ML-KEM. In order of increasing security strength and decreasing performance, these are ML-KEM-512, ML-KEM-768, and ML-KEM-1024.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "512"
+        },
+        {
+          "role": "value",
+          "value": "768"
+        },
+        {
+          "role": "value",
+          "value": "1024"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "e9e22b334ba28a113851d04217474c68d797fc675bb31b476a8a1b2dfa10e041",
+        "evidence": "34cc3e33be35f2d86bc6a87683ea357b5197da78f0c7e5c85d96d00576900957",
+        "sources": {
+          "8": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      }
+    },
+    {
+      "id": "C45",
+      "text": "NIST аккуратно формулирует стойкость ML-KEM: на данный момент считается, что он защищён даже против противника с квантовым компьютером.",
+      "article_span": "Сейчас алгоритм считают защищённым даже от обладателя квантового компьютера, без обещаний навсегда[8].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "At present, ML-KEM is believed to be secure, even against adversaries who possess a quantum computer.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "4bd7d518bb4455e52830fc63cd6853ffc1104e6d25ee8104ffb99a9318db3f23",
+        "evidence": "dbf5e3a4e6f31817db195997f3dc979d1d0626344209e5cceefae48d0a2d76ce",
+        "sources": {
+          "8": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      }
+    },
+    {
+      "id": "C46",
+      "text": "17 ноября 2025 года NIST опубликовал примечание о выявленной проблеме, которая будет исправлена в будущей редакции стандарта.",
+      "article_span": "Работа над свежим стандартом идёт дальше: 17 ноября 2025 года NIST отметил выявленную проблему, которую поправит в будущей редакции[8].",
+      "kind": "caveat",
+      "risk": "low",
+      "source_ids": [
+        8
+      ],
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Planning Note ( 11/17/2025 ): We've identified an issue that will be corrected in a future update/revision of this publication.",
+          "locator": "Planning Note",
+          "snapshot": "sources/source-08.html",
+          "sha256": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      ],
+      "numbers": [
+        {
+          "role": "value",
+          "value": "17"
+        },
+        {
+          "role": "value",
+          "value": "2025"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "wave3-reviewer",
+      "reviewed_at": "2026-12-28T09:48:42Z",
+      "hashes": {
+        "article": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b",
+        "claim": "c7a14e220c65a72e3c7fbaf10841e386b5dabd2feb9301d8faef9b957b9b0111",
+        "evidence": "1e3211671a481b5327bd7ec348edfdd424f3e01772352dc67a38b2d8d099be8c",
+        "sources": {
+          "8": "49a571909975ba94b94a68a05f826d896f2cd909b713dda475e24183863582a1"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.17,
+      "share": 5.5,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-28T10:05:26Z",
+      "revision": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 97,
+      "revision": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-28T09:50:29Z",
+      "revision": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "1bf9af17bbfcc129268a22d2c76da27007d95888658b3dd6360e6a58acbd8f7b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "title_idea": "Как два незнакомца договариваются о секретном шифре прямо на глазах у всех в интернете?",
+  "myth": false,
+  "meta": {
+    "question": "Как два незнакомца договариваются о секретном ключе прямо в открытом, полностью прослушиваемом канале?",
+    "answer": "Оба обмениваются открытыми результатами односторонней математической операции над своими тайными числами и по отдельности доводят чужое значение до одного общего секрета. Пассивный наблюдатель видит всю переписку, но обратить вычисление ему вычислительно непосильно.",
+    "form": "Вопрос-механизм с бытовой аналогией, исторической линией и инженерными оговорками",
+    "opening": "Сцена в шумной комнате: двое незнакомцев за столом с наблюдателем и аналогия смешивания красок на общей жёлтой базе.",
+    "ending": "Пометка NIST от 17 ноября 2025 года о найденной проблеме в стандарте FIPS 203 и короткое эхо комнаты с красками."
+  }
+}
