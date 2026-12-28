@@ -1,0 +1,1995 @@
+{
+  "article": "src/content/blog/dev/why-captchas-ask-for-crosswalks-and-how-i-am-not-a-robot-works.md",
+  "revision": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как кнопка «Я не робот» отличает человека от бота ещё до картинок со светофорами?",
+  "answer": "Проверка проходит ещё до щелчка: скрипт оценивает браузер, файлы cookie и контекст сеанса с помощью анализа риска, а картинки появляются лишь при сомнениях. Более новые системы вроде Turnstile и Privacy Pass стараются делать то же без cookie и отслеживания между сайтами.",
+  "form": "Хронологический разбор механизма (от идеи к атакам и современным протоколам)",
+  "opening": "Второе лицо («ты»): клик по пустому квадратику «Я не робот» без единой картинки со светофорами",
+  "ending": "Архитектурное ограничение RFC 9576 (риск дискриминации и прочность по самой слабой двери) и открытый вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Зацеп, прямой ответ и предпосылки (опрос 1999 года, Наор, Altavista, команда CMU и IBM)",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "target_words": 130,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Формализация CAPTCHA и оцифровка книг в reCAPTCHA",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "target_words": 190,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Нейросети ломают искажённый текст, запуск No CAPTCHA reCAPTCHA и анализа риска",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ],
+      "target_words": 190,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "Устройство виджета и уязвимости версии 2016 года (cookie, браузер, картинки и исправления)",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ],
+      "target_words": 230,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "Невидимые оценки reCAPTCHA v3, Turnstile без cookie и архитектура Privacy Pass (RFC 9576)",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ],
+      "target_words": 240,
+      "status": "kept"
+    },
+    {
+      "id": "B6",
+      "purpose": "Ограничение открытого доступа в RFC 9576 и открытый финал",
+      "claim_ids": [
+        "C28"
+      ],
+      "target_words": 60,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Luis von Ahn, Manuel Blum, Nicholas J. Hopper, John Langford (2003) — CAPTCHA: Using Hard AI Problems for Security (CMU PDF)",
+      "url": "https://www.cs.cmu.edu/~biglou/captcha_crypt.pdf",
+      "type": "paper",
+      "year": 2003,
+      "why": "Базовая формализация CAPTCHA, связывающая защиту веб-сервисов от ботов с нерешёнными трудными задачами искусственного интеллекта.",
+      "status": "verified",
+      "http_status": 200,
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "eb301ef8e96cd8861041329a4ac97e1591b2743a64964b4058084e2f3e0d5ebe",
+      "downloaded_at": "2026-12-28T08:19:47Z",
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:47Z"
+    },
+    {
+      "id": 2,
+      "title": "Luis von Ahn, Benjamin Maurer, Colin McMillen, David Abraham, Manuel Blum (2008) — reCAPTCHA: Human-Based Character Recognition via Web Security Measures (Science, volume 321, issue 5895, pages 1465–1468, PMID 18703711)",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=18703711&retmode=xml",
+      "type": "paper",
+      "year": 2008,
+      "why": "Первоисточник reCAPTCHA: 440 млн расшифрованных слов (около 17 600 книг), оцифровка архива The New York Times и точность 99,1%.",
+      "status": "verified",
+      "snapshot": "sources/source-02.txt",
+      "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb",
+      "text_snapshot": "sources/source-02.txt.txt",
+      "text_sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb",
+      "downloaded_at": "2026-12-28T08:19:48Z",
+      "http_status": 200,
+      "content_type": "text/xml",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:48Z"
+    },
+    {
+      "id": 3,
+      "title": "Ian J Goodfellow, Yaroslav Bulatov, Julian Ibarz, Sacha Arnoud, Vinay Shet (2013) — Multi-digit Number Recognition from Street View Imagery using Deep Convolutional Neural Networks (arXiv:1312.6082)",
+      "url": "https://arxiv.org/abs/1312.6082",
+      "type": "paper",
+      "year": 2013,
+      "why": "Распознавание номеров Street View (более 96% на целых номерах, 97,84% на цифре в SVHN) и 99,8% точности на самой сложной категории искажённого текста reCAPTCHA.",
+      "status": "verified",
+      "snapshot": "sources/source-03.html",
+      "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "ab21dd91b392a47158515d7993978d8fd60ab75189512d1c9f2fb5488a194a8d",
+      "downloaded_at": "2026-12-28T08:19:48Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:48Z"
+    },
+    {
+      "id": 4,
+      "title": "Vinay Shet (2014) — Are you a robot? Introducing No CAPTCHA reCAPTCHA (Google Online Security Blog)",
+      "url": "https://security.googleblog.com/2014/12/are-you-robot-introducing-no-captcha.html",
+      "type": "report",
+      "year": 2014,
+      "why": "Запуск галочки «I'm not a robot» 3 декабря 2014 года, ссылка на 99,8% взлом текстовой капчи, описание Advanced Risk Analysis и показатели более 60% для WordPress и более 80% для Humble Bundle.",
+      "status": "verified",
+      "snapshot": "sources/source-04.html",
+      "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "07f8faeac87bb59aa694e75d71f717e873ef25d1b83a4de67b4b9ba41e321441",
+      "downloaded_at": "2026-12-28T08:19:48Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:48Z"
+    },
+    {
+      "id": 5,
+      "title": "Suphannee Sivakorn, Iasonas Polakis, Angelos D Keromytis (2016) — I Am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs (European Symposium on Security and Privacy, Columbia University)",
+      "url": "https://www.cs.columbia.edu/~polakis/papers/sivakorn_eurosp16.pdf",
+      "type": "paper",
+      "year": 2016,
+      "why": "Анализ роли cookie (9 дней накопленной истории для прохода галочки без картинок) и точность обхода графических капч: 70,78% на Google reCAPTCHA и 83,5% на Facebook.",
+      "status": "verified",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "d1e24a93b725581bc8c010bd1ff5e3abd8c4d5e2407ab746e34582dfccadc232",
+      "downloaded_at": "2026-12-28T08:19:49Z",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:49Z"
+    },
+    {
+      "id": 6,
+      "title": "Google Developers (2024) — reCAPTCHA v3 Developer Guide (Google Developers Documentation)",
+      "url": "https://developers.google.com/recaptcha/docs/v3",
+      "type": "report",
+      "year": 2024,
+      "why": "Официальная документация reCAPTCHA v3: шкала риска от 0.0 (вероятный бот) до 1.0 (вероятный человек) и рекомендуемый порог по умолчанию 0.5.",
+      "status": "verified",
+      "snapshot": "sources/source-06.html",
+      "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "a6c714433a4b4730139373a103621afea00f17b1681645a200472f1a73dbca36",
+      "downloaded_at": "2026-12-28T08:19:50Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:50Z"
+    },
+    {
+      "id": 7,
+      "title": "Reid Tatoris, Benedikt Wolters, Maxime Guerreiro, Miguel de Moura (2022) — Announcing Turnstile, a user-friendly, privacy-preserving alternative to CAPTCHA (Cloudflare Blog)",
+      "url": "https://blog.cloudflare.com/turnstile-private-captcha-alternative/",
+      "type": "report",
+      "year": 2022,
+      "why": "Оценка потерь времени на капчи (~500 человеко-лет ежедневно), запуск Turnstile 28 сентября 2022 года, неинтрузивные фоновые проверки браузера и поддержка Apple Private Access Tokens.",
+      "status": "verified",
+      "snapshot": "sources/source-07.html",
+      "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "d04721f60ceaa827a706e771d09f4797d4dc3bebddf1acbb9d0fad0d434e4379",
+      "downloaded_at": "2026-12-28T08:19:50Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:50Z"
+    },
+    {
+      "id": 8,
+      "title": "Alex Davidson, Jana Iyengar, Christopher A Wood (2024) — The Privacy Pass Architecture (Internet Engineering Task Force, RFC 9576)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9576.html",
+      "type": "rfc",
+      "year": 2024,
+      "why": "Стандартизированная в июне 2024 года архитектура анонимных токенов Privacy Pass (клиент, аттестатор, эмитент, сайт), позволяющая подтверждать прохождение проверки без межсайтового отслеживания.",
+      "status": "verified",
+      "snapshot": "sources/source-08.html",
+      "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b",
+      "text_snapshot": "sources/source-08.html.txt",
+      "text_sha256": "e4c01a1d92a1b1f019d752ada7ee7c5c4b4d87baf1e8f5320a3ef54e27961d11",
+      "downloaded_at": "2026-12-28T08:19:50Z",
+      "http_status": 200,
+      "content_type": "text/html",
+      "checked_by": "article-author",
+      "checked_at": "2026-12-28T08:19:50Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "beat": "B1",
+      "text": "В ноябре 1999 года онлайн-голосование на slashdot.com о лучшей аспирантуре по информатике превратилось в соревнование ботов студентов Массачусетского технологического института и Университета Карнеги-Меллон, накрутивших тысячи голосов.",
+      "article_span": "В ноябре 1999 года на сайте slashdot.com запустили голосование о лучшей аспирантуре по информатике, и студенты из Массачусетского технологического института и Университета Карнеги-Меллон устроили дуэль ботов, накручивавших тысячи голосов[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "history",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In November 1999, slashdot.com released an online poll",
+          "locator": "Section 1, Online Polls",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "students at Carnegie Mellon found a way to stuff the ballots by using programs that voted for CMU thousands of times.",
+          "locator": "Section 1, Online Polls",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "The next day, students at MIT wrote their own voting program and the poll became a contest between voting “bots”.",
+          "locator": "Section 1, Online Polls",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1999",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "79d83142cc3d56177dd44acd9deaa7bc5331c229d4b78d3e60878eb860223590",
+        "evidence": "b2af9f9ca2c7a9c63d432b071c10203b63042e0d341db5c1acf40e18c9a92027",
+        "sources": {
+          "1": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "beat": "B1",
+      "text": "После неопубликованной заметки Мони Наора и первой практической системы Altavista формализацией занялись Луис фон Ан, Мануэль Блум, Николас Хоппер (CMU) и Джон Лэнгфорд (IBM).",
+      "article_span": "После неопубликованной заметки Мони Наора об автоматических тестах Тьюринга и первой рабочей системы в Altavista",
+      "source_ids": [
+        1
+      ],
+      "kind": "history",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The first mention of ideas related to “Automated Turing Tests” seems to appear in an unpublished manuscript by Moni Naor",
+          "locator": "Section 1, Related Work",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "The first practical example of an Automated Turing Test was the system developed by Altavista",
+          "locator": "Section 1, Related Work",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "Luis von Ahn1 , Manuel Blum1 , Nicholas J. Hopper1 , and John Langford2",
+          "locator": "Title page",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "Computer Science Dept., Carnegie Mellon University, Pittsburgh PA 15213, USA",
+          "locator": "Title page",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "IBM T.J. Watson Research Center, Yorktown Heights NY 10598, USA",
+          "locator": "Title page",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "16a67e69bb0836ecc1323d9a7e2c4ef74331befe02f2d9fb2541695da62e1e2f",
+        "evidence": "3a2df0afff8dfe993b6037026c1c092172f43a1b4a9e9f7bd02e75f1a0fd7ee1",
+        "sources": {
+          "1": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "beat": "B2",
+      "text": "В 2000 году авторы ввели понятие CAPTCHA, а к конференции Eurocrypt формализовали его как криптографический протокол на базе нерешённой задачи ИИ, взлом которой даёт полезное решение.",
+      "article_span": "В 2000 году они ввели понятие CAPTCHA, а к конференции Eurocrypt 2003 года описали его как криптографический протокол, стойкость которого опирается на нерешённую задачу искусственного интеллекта[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2000 [1], we introduced the notion of a captcha as well as several practical proposals for Automated Turing Tests.",
+          "locator": "Section 1, Related Work",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "A captcha is a cryptographic protocol",
+          "locator": "Section 1, Lazy Cryptographers Doing AI",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "any program that has\n       high success over a captcha can be used to solve an unsolved Artifi-\n       cial Intelligence (AI) problem.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "or the captcha is broken and a useful AI problem is solved.",
+          "locator": "Section 1, Lazy Cryptographers Doing AI",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "We also thank Lenore Blum, Roni Rosenfeld, Brighten Godfrey, Moni Naor, Henry Baird and the anonymous Eurocrypt reviewers for helpful discussions and comments.",
+          "locator": "Acknowledgments",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "ed Manuscript, 2003. Available electronicall",
+          "locator": "archived snapshot",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2000",
+          "role": "value"
+        },
+        {
+          "value": "2003",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "7753f42a2af176cc95340cbe0aa524b0cd7cc5283ca9e6e504aab1b58c73ae7b",
+        "evidence": "24cdd33afd750150e899e46a88e560cbf7bc99c68e3fa655fa5bb76766bb0a24",
+        "sources": {
+          "1": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "beat": "B2",
+      "text": "Авторы отметили уязвимость цветовых тестов для людей с дальтонизмом, временный характер трудности задач ИИ и усиление разрыва последовательным повторением (0.10 до 0.01).",
+      "article_span": "Люди с дальтонизмом могут плохо справляться с заданиями на различение цветов, а многие исследователи сходятся во мнении, что трудные задачи ИИ рано или поздно будут решены[1]. Пока разрыв сохраняется, его усиливают повторением: шанс бота 0.10 после двух шагов подряд падает до 0.01[1].",
+      "source_ids": [
+        1
+      ],
+      "kind": "caveat",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "color-blind individuals, for instance, might have low success on tests that require the differentiation of colors.",
+          "locator": "Section 2, CAPTCHA",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "many people in the AI community agree that all hard AI problems are eventually going to be solved.",
+          "locator": "Section 2, AI Problems as Security Primitives",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 1,
+          "quote": "if the best computer program now has success 0.10 against a given captcha (for example), then we can ask the prover to pass the captcha twice (in series) to reduce the best computer program’s success probability to 0.01.",
+          "locator": "Section 2, Gap Amplification",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.10",
+          "role": "value"
+        },
+        {
+          "value": "0.01",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "c76a9c259edb046415813125e9b898f48b9ef9fc1b51c43556728ca43899b6b5",
+        "evidence": "f9c043f124df288575bef4ab1710ee14534a607b6703f7d6977720cbe938f196",
+        "sources": {
+          "1": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "beat": "B2",
+      "text": "Капча Yahoo требовала читать искажённое слово, а аббревиатура CAPTCHA расшифровывается как Completely Automated Public Turing test to tell Computers and Humans Apart.",
+      "article_span": "Ранняя версия на бесплатной почте Yahoo просила прочитать искажённое слово[1]. Полное название переводится как полностью автоматический публичный тест Тьюринга для отличия компьютеров от людей[2].",
+      "source_ids": [
+        1,
+        2
+      ],
+      "kind": "fact",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Yahoo!, for instance, uses a captcha of our design to prevent bots from registering for accounts. Their captcha asks users to read a distorted word",
+          "locator": "Section 1, Free Email Services",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c"
+        },
+        {
+          "source_id": 2,
+          "quote": "CAPTCHAs (Completely Automated Public Turing test to tell Computers and Humans Apart)",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "65565ef8b8f38f2b334a292ff9064b1b5003038d28a95a8ecc0450b08aabe396",
+        "evidence": "92d403a0742be84d68752845b87a01072738419bbea0546f6c6e27c908dee361",
+        "sources": {
+          "1": "b0ee8d58af00ee22ed4ba0dead76bfcde0cea8b306f64d4d3868e10b0c87d46c",
+          "2": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "beat": "B2",
+      "text": "В 2008 году в журнале Science вышла статья Луиса фон Ана, Бенджамина Маурера, Колина Макмиллена, Дэвида Абрахама и Мануэля Блума о reCAPTCHA.",
+      "article_span": "В 2008 году в журнале Science вышла статья фон Ана, Бенджамина Маурера, Колина Макмиллена, Дэвида Абрахама и Мануэля Блума о системе reCAPTCHA[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "history",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "<PubDate><Year>2008</Year><Month>Sep</Month><Day>12</Day></PubDate></JournalIssue><Title>Science (New York, N.Y.)</Title>",
+          "locator": "PubMed XML metadata",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<ArticleTitle>reCAPTCHA: human-based character recognition via Web security measures.</ArticleTitle>",
+          "locator": "PubMed XML ArticleTitle",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<LastName>von Ahn</LastName><ForeName>Luis</ForeName>",
+          "locator": "PubMed XML AuthorList",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<LastName>Maurer</LastName><ForeName>Benjamin</ForeName>",
+          "locator": "PubMed XML AuthorList",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<LastName>McMillen</LastName><ForeName>Colin</ForeName>",
+          "locator": "PubMed XML AuthorList",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<LastName>Abraham</LastName><ForeName>David</ForeName>",
+          "locator": "PubMed XML AuthorList",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        },
+        {
+          "source_id": 2,
+          "quote": "<LastName>Blum</LastName><ForeName>Manuel</ForeName>",
+          "locator": "PubMed XML AuthorList",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2008",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "91622209a5cb1654a887f5e5aeb89698331628251bc4371fa145cfced554132a",
+        "evidence": "db551dbd5aa41cb511c30f19a4f79bfe768598fafd3303896dc2f674ac3898df",
+        "sources": {
+          "2": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "beat": "B2",
+      "text": "reCAPTCHA использовала ввод нераспознанных OCR слов из книг, была внедрена более чем на 40 тысячах сайтов и расшифровала свыше 440 миллионов слов с точностью выше 99%.",
+      "article_span": "Идея была практичной: направить усилия пользователей на оцифровку старых печатных книг, где пасовало оптическое распознавание символов OCR[2]. К выходу работы система стояла более чем на 40 тысячах сайтов и помогла расшифровать свыше 440 миллионов слов с точностью выше 99%, на уровне профессиональных расшифровщиков[2].",
+      "source_ids": [
+        2
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "helping to digitize old printed material by asking users to decipher scanned words from books that computerized optical character recognition failed to recognize. We showed that this method can transcribe text with a word accuracy exceeding 99%, matching the guarantee of professional human transcribers. Our apparatus is deployed in more than 40,000 Web sites and has transcribed over 440 million words.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "role": "value"
+        },
+        {
+          "value": "440",
+          "role": "value"
+        },
+        {
+          "value": "99",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "d92749cf3ee3510507a2344369c1852ada02bd05d9d72b00ef7720ea84c7e2db",
+        "evidence": "85ae3579f5a23b27db4b353fbe5fd769fc9c1956d879b269c19f5c1c32403fae",
+        "sources": {
+          "2": "27367684e88e06acf84253eaad15e1a13c86181d1a75b934d21a595ce708d2eb"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "beat": "B3",
+      "text": "В декабре 2013 года Иэн Гудфеллоу, Ярослав Булатов, Джулиан Ибарз, Саша Арну и Винай Шет представили глубокую свёрточную нейросеть для чтения многозначных номеров Street View по пикселям.",
+      "article_span": "В декабре 2013 года Иэн Гудфеллоу, Ярослав Булатов, Джулиан Ибарз, Саша Арну и Винай Шет научили глубокую свёрточную нейросеть (алгоритм, разбирающий картинку по слоям признаков) читать многозначные номера домов прямо по пикселям снимков Street View[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "history",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "[Submitted on 20 Dec 2013 (",
+          "locator": "Submission header",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "Ian J. Goodfellow",
+          "locator": "Authors",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "Yaroslav Bulatov",
+          "locator": "Authors",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "Julian Ibarz",
+          "locator": "Authors",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "Sacha Arnoud",
+          "locator": "Authors",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "Vinay Shet",
+          "locator": "Authors",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "recognizing arbitrary multi-digit numbers from Street View imagery.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        },
+        {
+          "source_id": 3,
+          "quote": "a deep convolutional neural network that operates directly on the image pixels.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2013",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "6344da4b9215a1c3db8d084aaf1f4f0bb635d73bf6955286d2dd17b2d34ac5c9",
+        "evidence": "bcc11e4b3948548fcd648748cf17af6cef33a03359b5ae3b8cb4012e90bc1aeb",
+        "sources": {
+          "3": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "beat": "B3",
+      "text": "Модель с одиннадцатью скрытыми слоями достигла более 96% точности на целых номерах и 97.84% по цифрам в SVHN, а также превысила 90% на большом массиве аннотаций Street View.",
+      "article_span": "Самая глубокая архитектура с одиннадцатью скрытыми слоями в наборе SVHN (публичной базе снимков номеров домов) узнавала целые номера точнее 96%, а отдельные цифры с точностью 97.84%[3]. На более сложном массиве из десятков миллионов аннотаций Street View результат превысил 90%[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "the deepest architecture we trained, with eleven hidden layers. We evaluate this approach on the publicly available SVHN dataset and achieve over $96\\%$ accuracy in recognizing complete street numbers. We show that on a per-digit recognition task, we improve upon the state-of-the-art, achieving $97.84\\%$ accuracy. We also evaluate this approach on an even more challenging dataset generated from Street View imagery containing several tens of millions of street number annotations and achieve over $90\\%$ accuracy.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "96",
+          "role": "value"
+        },
+        {
+          "value": "97.84",
+          "role": "value"
+        },
+        {
+          "value": "90",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "c1b5f5b293fd90ec83f8692296ef28bcb6362c6a0cd6212a918bd13ef36a1a29",
+        "evidence": "725dd42e9377d7eb9c7b8ab9e73b9ee363f536eb77871965ad9b4317e0094107",
+        "sources": {
+          "3": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "beat": "B3",
+      "text": "На синтетическом искажённом тексте самой сложной категории reCAPTCHA нейросеть показала 99.8% точности при заданных рабочих порогах.",
+      "article_span": "На самой сложной категории нейросеть показала 99.8% точности[3]. Испытание шло на синтетических искажениях, а при определённых рабочих порогах система достигала уровня людей и местами превосходила их[3].",
+      "source_ids": [
+        3
+      ],
+      "kind": "caveat",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "we apply it to synthetic distorted text from reCAPTCHA. reCAPTCHA is one of the most secure reverse turing tests that uses distorted text to distinguish humans from bots. We report a $99.8\\%$ accuracy on the hardest category of reCAPTCHA. Our evaluations on both tasks indicate that at specific operating thresholds, the performance of the proposed system is comparable to, and in some cases exceeds, that of human operators.",
+          "locator": "Abstract",
+          "snapshot": "sources/source-03.html",
+          "sha256": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "99.8",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "a830746729347a04c8c8eec6dae90ba5917b651d12b9eed42a688b3408edf0b8",
+        "evidence": "b29eef2011462487c3699dc219f91dbef5dbf0be51b1df9acdc9d9f8e49e492a",
+        "sources": {
+          "3": "57e2e51d71e4d016589f1eee01aa900e7aa2ccec74567090331c6caa271ac5ca"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "beat": "B3",
+      "text": "3 декабря 2014 года Винай Шет представил «No CAPTCHA reCAPTCHA», сославшись на 99.8% точности ИИ на самом сложном искажённом тексте.",
+      "article_span": "3 декабря 2014 года продакт-менеджер reCAPTCHA Винай Шет представил в блоге безопасности Google систему «No CAPTCHA reCAPTCHA»[4]. Сославшись на те же 99.8%, он признал, что одни лишь покорёженные слова перестали быть надёжной проверкой[4].",
+      "source_ids": [
+        4
+      ],
+      "kind": "history",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "December 3, 2014 Posted by Vinay Shet, Product Manager, reCAPTCHA",
+          "locator": "Post header",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        },
+        {
+          "source_id": 4,
+          "quote": "We’re calling it the “No CAPTCHA reCAPTCHA”",
+          "locator": "Opening section",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        },
+        {
+          "source_id": 4,
+          "quote": "today’s Artificial Intelligence technology can solve even the most difficult variant of distorted text at 99.8% accuracy. Thus distorted text, on its own, is no longer a dependable test.",
+          "locator": "A brief history of CAPTCHAs",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        },
+        {
+          "source_id": 4,
+          "quote": "eCAPTCHA” December 3, 2014 Posted by Vinay She",
+          "locator": "archived snapshot",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "role": "value"
+        },
+        {
+          "value": "99.8",
+          "role": "value"
+        },
+        {
+          "value": "3",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "0d9063e8173c721af3e6e32fac25bc42d18847a22fadaa3ed7575d4ae0171bb5",
+        "evidence": "706edbe16b096a081f7a43a1804fd793e41cec317c13567b9ab27352bca081be",
+        "sources": {
+          "4": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "beat": "B3",
+      "text": "За галочкой работает движок Advanced Risk Analysis, учитывающий взаимодействие пользователя до, во время и после клика.",
+      "article_span": "За скромной галочкой заработал движок анализа риска, который оценивает взаимодействие целиком: до, во время и после клика[4].",
+      "source_ids": [
+        4
+      ],
+      "kind": "fact",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "an Advanced Risk Analysis backend for reCAPTCHA that actively considers a user’s entire engagement with the CAPTCHA—before, during, and after—to determine whether that user is a human.",
+          "locator": "A brief history of CAPTCHAs",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "5a315743f90068450c1f26207f02480626c101c3cf2da5ecf85965cb1117018d",
+        "evidence": "3434a308ccbe4fb3e80fb58e763195eeb38bc03731dbc3eed954dd12200120e2",
+        "sources": {
+          "4": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "beat": "B3",
+      "text": "При неуверенности система запрашивала дополнительную капчу, включая выбор картинок с котами или индейками, а за неделю более 60% трафика WordPress и свыше 80% Humble Bundle проходили проверку без ввода текста.",
+      "article_span": "По оценке Google, за предшествующую неделю более 60% трафика WordPress и свыше 80% трафика Humble Bundle проходили reCAPTCHA без ввода искажённого текста",
+      "source_ids": [
+        4
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "when the risk analysis engine can't confidently predict whether a user is a human or an abusive agent, it will prompt a CAPTCHA to elicit more cues",
+          "locator": "Are you sure you’re not a robot?",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        },
+        {
+          "source_id": 4,
+          "quote": "It's much easier to tap photos of cats or turkeys than to tediously type a line of distorted text on your phone.",
+          "locator": "Making reCAPTCHAs mobile-friendly",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        },
+        {
+          "source_id": 4,
+          "quote": "in the last week, more than 60% of WordPress’ traffic and more than 80% of Humble Bundle’s traffic on reCAPTCHA encountered the No CAPTCHA experience",
+          "locator": "Adopting the new API on your site",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "role": "value"
+        },
+        {
+          "value": "80",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "7c3e18228b7c39e58e42a45a67020d89e669ff5486d89f62fe2cc43e918fe812",
+        "evidence": "460417b2936c7fc2a670ca02ecc5b61276b03946d46d0932895d363e53302ed0",
+        "sources": {
+          "4": "e03ec4fb471b3cffffd961eeba1f18672a88941fd33df4423a0972d9c9bec9dd"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "beat": "B4",
+      "text": "Супханни Сивакорн, Иасонас Полакис и Ангелос Керомитис из Колумбийского университета провели тестирование виджета reCAPTCHA методом чёрного ящика.",
+      "article_span": "доложили выводы в две тысячи шестнадцатом году",
+      "source_ids": [
+        5
+      ],
+      "kind": "history",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Suphannee Sivakorn, Iasonas Polakis and Angelos D. Keromytis",
+          "locator": "Title page",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "Columbia University, New York, USA",
+          "locator": "Title page",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "following our black-\nbox testing, we identify design flaws",
+          "locator": "Section 1, Introduction",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "b136584f7658155bd0f31d1217fa66ce755507a8cd5ae6393a4643004ae82909",
+        "evidence": "aa25166399f18c9fa8c892e36f38b6bf70f42cf0b12f32d9856f288393b0c1e5",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "beat": "B4",
+      "text": "Запутанный JavaScript виджета отправлял в Google Referrer, sitekey, cookie и зашифрованный отчёт проверок браузера, включая webdriver, User-Agent и невидимый canvas-отпечаток.",
+      "article_span": "Когда пользователь кликал по галочке, запутанный JavaScript отправлял в Google адрес страницы, ключ сайта, отслеживающую cookie и зашифрованный отчёт о браузере[5]. Виджет искал признак автоматизации webdriver, сверял строку User-Agent (паспорт браузера с его названием и версией) и строил скрытый рисунок на холсте canvas, чтобы снять цифровой отпечаток отрисовки[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The widget’s JavaScript code is obfuscated, to prevent analysis from third parties.",
+          "locator": "Section 2, Widget",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "a request is sent to Google containing (i) the Referrer, (ii) the website’s sitekey (obtained when registering for reCaptcha), (iii) the cookie for google.com, and (iv) the information generated by the widget’s browser checks (encrypted).",
+          "locator": "Section 2, Workflow",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "Driver is required to set a webdriver attribute to True",
+          "locator": "Section 4.1, Automation",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "code creates a Canvas element and draws a predefined",
+          "locator": "Section 4.1, Canvas fingerprinting",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "User-Agent used during a cookie’s creation is different",
+          "locator": "Section 4.1, User-Agent",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "6ed9c162ca2662868c48e5085ddea957535f61219baf2bc2ddcc75d2b4a4154d",
+        "evidence": "835d895d4f5485160ef51d8ec02dbc9beec916a87b18baf1f4710d8c9b370d4e",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "beat": "B4",
+      "text": "Cookie возрастом 9 дней (с 00:01 PST девятого дня) позволяла получать галочку одним кликом без истории браузера, тогда как свежий аккаунт Google, даже подтверждённый телефоном, требовал ждать 60 дней.",
+      "article_span": "Главный сюрприз прятался в cookie. Файл возрастом 9 дней, начиная с 00:01 PST (по тихоокеанскому времени) девятого дня, открывал проход по одному клику вообще без истории браузера[5]. Свежий аккаунт Google, даже подтверждённый телефоном, просил ждать 60 дней, поэтому атаке было выгоднее обходиться без входа[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Google tracking cookie that is 9 days old is sufficient",
+          "locator": "Section 1, Introduction",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "the beginning of the 9th day (00:01 PST)",
+          "locator": "Section 4.1, Browsing history",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "checkbox captcha after the 60th day",
+          "locator": "Section 4.1, Account",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9",
+          "role": "value"
+        },
+        {
+          "value": "00",
+          "role": "value"
+        },
+        {
+          "value": "01",
+          "role": "value"
+        },
+        {
+          "value": "60",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "8f129035abda81b82378169f1617233b3d1bc80e3934b8f53465b30487cfa80d",
+        "evidence": "ff1873c6950514f935ba0de098bcc76299687b536e2615f995e32ca427b33637",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "beat": "B4",
+      "text": "В опытах не мешали флаг webdriver=True и клик через getElementById().click(); с одного IP создавали свыше 63 тысяч cookie в сутки и проходили 52-55 тысяч галочек в будни и более 59 тысяч в выходные.",
+      "article_span": "В тех опытах не мешали ни атрибут webdriver со значением true, ни искусственный клик без наведения курсора через функцию getElementById().click()[5]. С одного IP-адреса исследователи собирали свыше 63 тысяч cookie в день и проходили от 52 до 55 тысяч галочек в будни и более 59 тысяч в выходные[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "we did not find it to have an effect.",
+          "locator": "Section 4.1, Automation",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "also used the JavaScript                                                                   Hour of Day (EST)\n\n\ngetElementById().click() function to simulate a                                                    Figure 3. Checkbox captchas obtained per minute.\nclick within the checkbox without hovering over the widget.\nNone of these had a negative effect on the risk analysis",
+          "locator": "Section 4.1, Mouse",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "able to create over 63,000",
+          "locator": "Section 4.1, Token harvesting",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "locator": "Section 4.1, Token harvesting",
+          "quote": "vary between 52,000 and 55,000",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "locator": "Section 4.1, Token harvesting",
+          "quote": "59,000 checkbox captchas per day.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "63",
+          "role": "value"
+        },
+        {
+          "value": "52",
+          "role": "value"
+        },
+        {
+          "value": "55",
+          "role": "value"
+        },
+        {
+          "value": "59",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "e94e901db81c1851a4b934c7b4ac0223b6bb9b8d42140d76ca544f51a4195e1d",
+        "evidence": "aeef8be3b3dcb63d054088546c9213a5056ddb47d5675e67a4f976b76fa64e66",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "beat": "B4",
+      "text": "Графическая капча содержала образец и 9 кандидатов с таймером 55 секунд (на сервере ответ принимался даже через 20 минут) и допускала ошибки из-за возможной смеси контрольных и неизвестных картинок.",
+      "article_span": "Google тогда показывал образец и девять кандидатов, давая 55 секунд на выбор, хотя сервер принимал ответ и спустя 20 минут[5]. Система к тому же засчитывала ответ даже с ошибками, вероятно из-за смеси контрольных и ещё не размеченных снимков[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The challenge contains a sample\nfield indicating if the verification was a success. If the          image and 9 candidate images",
+          "locator": "Section 2, Challenge type",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "Once the challenge has been presented to the user, it has to be answered within 55 seconds.",
+          "locator": "Section 2, Solution",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "not invalidated on the server and we can provide                                   the solvers did not provide an answer in the time window\nan answer even after 20 minutes",
+          "locator": "Section 4.2, Time restriction",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "wrong selection is provided.",
+          "locator": "Section 4.2, Solution flexibility",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "This suggests that the image reCaptcha may contain both           module, we simulated our attack on the dataset. To verify\n“control” and unknown images",
+          "locator": "Section 4.2, Solution flexibility",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "55",
+          "role": "value"
+        },
+        {
+          "value": "20",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "02b375a689bfe380c6f639d181d7145584422604ed743a5c94ac99fa7be294bb",
+        "evidence": "ec6cd577b642b2d9f07f8673ad4ecf341f8a96488bc926770823586e90809f92",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "beat": "B4",
+      "text": "Автоматический решатель прошёл 70.78% из 2235 живых капч Google (19.2 секунды в среднем), 83.5% из 200 капч Facebook и 41.57% офлайн с Caffe (20.9 секунды).",
+      "article_span": "Автоматический решатель на базе Clarifai, обратного поиска картинок Google и вручную размеченной базы из 3 000 снимков (использовавшей повторы картинок) прошёл 70.78% из 2 235 живых капч Google в среднем за 19.2 секунды[5]. На 200 графических капчах Facebook точность достигла 83.5%, а в офлайн-режиме с локальной нейросетевой библиотекой Caffe доля успеха составила 41.57% за 20.9 секунды[5].",
+      "source_ids": [
+        5
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "ran our captcha-breaking system against 2,235\ntion versions of the images. We were able to automatically        captchas, and obtained a 70.78% accuracy",
+          "locator": "Section 4.2, Live attack",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "average duration of 19.2\nis more effective than the overlap approach, as it identifies     seconds per challenge.",
+          "locator": "Section 4.2, Live attack",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "Figure 9 depicts the accuracy of our attack against 200                               tion” of a cookie should elevate with the amount of browsing\nFacebook image captchas. Once again, Clarifai achieves                                    conducted. This will increase the cost of cookie-creation.\nthe highest accuracy with",
+          "locator": "Section 5, Applicability",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "When using Caffe and our classifier, our system                                  accuracy and attack duration, with the added benefit of not\nsolved 41.57% (σ = 4.28) of the image captchas, while                                       incurring any cost on the attacker..\nthe attack duration increased to 20.9 seconds per challenge",
+          "locator": "Section 4.2, Offline mode",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "locator": "Section 5, Applicability",
+          "quote": "achieve an accuracy of 83.5%.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "o create over 63,000 ysis. We opt for two dif",
+          "locator": "archived snapshot",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "70.78",
+          "role": "value"
+        },
+        {
+          "value": "19.2",
+          "role": "value"
+        },
+        {
+          "value": "200",
+          "role": "value"
+        },
+        {
+          "value": "83.5",
+          "role": "value"
+        },
+        {
+          "value": "41.57",
+          "role": "value"
+        },
+        {
+          "value": "20.9",
+          "role": "value"
+        },
+        {
+          "value": "000",
+          "role": "value"
+        },
+        {
+          "value": "2",
+          "role": "value"
+        },
+        {
+          "value": "235",
+          "role": "value"
+        },
+        {
+          "value": "3",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "71e49eb4f4c0b8a1f60babb9f14b4479d50b9078fb7bc4aed706f1b5e47a90b0",
+        "evidence": "d636a8b672e2e88a7838d673867cf81d55eaea3fe9a8efea30bcdd6766991dd9",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "beat": "B4",
+      "text": "После уведомления авторами Google изменил защиту анализа риска, убрал гибкий допуск ошибок и удалил картинку-образец из графического задания.",
+      "article_span": "Они описывают реализацию две тысячи шестнадцатого года, а после уведомления исследователей",
+      "source_ids": [
+        5
+      ],
+      "kind": "caveat",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "lowing our disclosure, reCaptcha altered the safeguards",
+          "locator": "Section 7, Ethics and disclosure",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        },
+        {
+          "source_id": 5,
+          "quote": "altered the safeguards",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927",
+          "locator": "archived snapshot"
+        },
+        {
+          "source_id": 5,
+          "quote": "removed the solution flexibility",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927",
+          "locator": "archived snapshot"
+        },
+        {
+          "source_id": 5,
+          "quote": "sample image from the image captcha",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927",
+          "locator": "archived snapshot"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "13c148ba762cd46c6e6807cba0d02678cb84feadb75f944ca20f061ce0580658",
+        "evidence": "a87103bfd9a66752f9a1333ddb738c20bafa062a173a5c3f39f8cf97fe88553c",
+        "sources": {
+          "5": "5454cff3da389fb61624fbe2cea212319abfbd2e0b09f839b34b5eb9157a9927"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "beat": "B5",
+      "text": "Документация reCAPTCHA v3 (обновлена в июле 2024 года, помечена устаревающей ради Google Cloud Fraud Defense) описывает незаметный балл от 0.0 (бот) до 1.0 (обычный визит).",
+      "article_span": "В документации reCAPTCHA v3, обновлённой в июле 2024 года и помеченной как устаревшая с отсылкой к Google Cloud Fraud Defense, проверка вообще не прерывает сценарий[6]. Сервис незаметно оценивает действия и возвращает сайту балл от 0.0 для вероятного бота до 1.0 для обычного визита[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "This page is deprecated. See the Google Cloud Fraud Defense documentation page for additional information.",
+          "locator": "Top banner",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "Last updated 2024-07-10 UTC.",
+          "locator": "Footer",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "reCAPTCHA v3 returns a score for each request without user friction.",
+          "locator": "Overview",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "reCAPTCHA v3 returns a score (1.0 is very likely a good interaction, 0.0 is very likely a bot).",
+          "locator": "Interpreting the score",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "role": "value"
+        },
+        {
+          "value": "2024",
+          "role": "value"
+        },
+        {
+          "value": "0.0",
+          "role": "value"
+        },
+        {
+          "value": "1.0",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "902275dd492dc49a28a79b24834934602dc7e32bc757ee18a22b050cbe15792a",
+        "evidence": "5962840ce1c6139d14421ed405d82020fa085b0b0f452beec8c4c82e121ee957",
+        "sources": {
+          "6": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "beat": "B5",
+      "text": "Google рекомендует порог по умолчанию 0.5, токены сроком жизни две минуты с привязкой к имени действия и фоновую двухфакторную аутентификацию или проверку по почте при входе с низким баллом.",
+      "article_span": "Google советует начинать с порога 0.5 и привязывать токен, живущий две минуты, к имени действия вроде входа[6]. При низком балле для страницы авторизации рекомендуют двухфакторную аутентификацию или проверку по почте, стараясь действовать незаметно[6].",
+      "source_ids": [
+        6
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "By default, you can use a threshold of 0.5.",
+          "locator": "Interpreting the score",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "reCAPTCHA tokens expire after two minutes.",
+          "locator": "Placement on your website",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "When you specify an action name in each place you execute reCAPTCHA",
+          "locator": "Actions",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "login With low scores, require 2-factor-authentication or email verification to prevent credential stuffing attacks.",
+          "locator": "Interpreting the score, table",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        },
+        {
+          "source_id": 6,
+          "quote": "take action behind the scenes instead of blocking traffic to better protect your site.",
+          "locator": "Interpreting the score",
+          "snapshot": "sources/source-06.html",
+          "sha256": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0.5",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "8f497d4a42c8df43b1aa0207dbc15982212a01df55fb3629e151ebc0bf19b239",
+        "evidence": "956c4828c5db626d6a6de756e5dc4a92b47e917e63b21a31723f7d42d52c4408",
+        "sources": {
+          "6": "e29e109d8d4feaa14ee1db981b79f08705078c8a35166076cfe29660d07e3260"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "beat": "B5",
+      "text": "28 сентября 2022 года авторы из Cloudflare объявили бесплатную альтернативу Turnstile и процитировали слова фон Ана о миллионах часов, растрачиваемых десятисекундными отрезками.",
+      "article_span": "28 сентября 2022 года Рейд Таторис, Бенедикт Вольтерс, Максим Геррейро и Мигел де Моура из Cloudflare открыли бесплатную бета-версию альтернативы Turnstile[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "quote",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "September 28, 2022 Announcing Turnstile, a user-friendly, privacy-preserving alternative to CAPTCHA",
+          "locator": "Post header",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Reid Tatoris",
+          "locator": "Authors",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Benedikt Wolters",
+          "locator": "Authors",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Maxime Guerreiro",
+          "locator": "Authors",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Miguel de Moura",
+          "locator": "Authors",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Sign up here for free",
+          "locator": "Opening paragraph",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "The creator of the CAPTCHA has even publicly lamented that he “unwittingly created a system that was frittering away, in ten-second increments, millions of hours of a most precious resource: human brain cycles.”",
+          "locator": "Paragraph 2",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Turnstile September 28, 2022 Announcing Turnstil",
+          "locator": "archived snapshot",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2022",
+          "role": "value"
+        },
+        {
+          "value": "28",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "ff9ba48d262339dda9699411c05e703e6ad997410e8365f340555ebbdc06fb6e",
+        "evidence": "70e6b2bc8dcba5d63c158cb17ccae5edc7975f7740de335893812cd5171ccf37",
+        "sources": {
+          "7": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "beat": "B5",
+      "text": "Cloudflare заявила о снижении капч на 91% через Managed Challenge и указала на компромисс приватности у провайдера с заявленной долей 98% (при отрицании рекламного таргетинга со стороны Google).",
+      "article_span": "По данным Cloudflare, их прежняя система Managed Challenge уже снизила использование капч на 91%[7]. Критикуя лидера, которому Cloudflare приписывает 98% рынка, авторы указывают на компромисс: за бесплатную защиту сайты отдают сигналы рекламной компании, повышающей оценку при наличии её cookie, хотя Google отрицает рекламный таргетинг этих данных[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "number",
+      "risk": "high",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "used our Managed Challenge system to reduce our use of CAPTCHA",
+          "locator": "Paragraph 3",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "800 pound gorilla with\n98% of the CAPTCHA\nmarket share. This tool is free to use, but in fact it has a privacy cost: you have to give your data to an ad sales company.\nAccording to security researchers, one of the signals that Google uses to decide if you are malicious is whether you have a Google cookie in your browser, and if you have this cookie, Google\nwill give you a higher score\n. Google says they don’t use this information for ad targeting",
+          "locator": "UX isn’t the only big problem with CAPTCHA",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "locator": "Managed Challenge",
+          "quote": "ve\nused our Managed Challenge system to reduce our use of CAPTCHA by 91%\n. Now anyone can ta",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "91",
+          "role": "value"
+        },
+        {
+          "value": "98",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "58611ec9065153386fe6cae1bd3f45566b508c6edb62e1aeb8b6c01625a36d10",
+        "evidence": "60f08d87f8a56c2346ef73e57acc1bcfc357191276e69143b7e6fdfcd70b709f",
+        "sources": {
+          "7": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "beat": "B5",
+      "text": "Turnstile не использует cookie, запускает проверки proof-of-work, proof-of-space, опросы веб-интерфейсов, особенности браузера, модели ML и поддерживает Apple Private Access Tokens без сбора личных данных.",
+      "article_span": "Turnstile не ищет и не хранит cookie[7]. В браузере крутятся меняющиеся проверки: задачи proof-of-work (небольшие вычисления процессора), проверки памяти proof-of-space (доказательства выделенного объёма памяти), опросы программных интерфейсов браузера, особенности движка и поведения человека, а также модели машинного обучения[7]. Добавляются и Apple Private Access Tokens: устройство подтверждает производитель, чтобы Cloudflare не собирала эти данные (хотя заголовки, User-Agent и характеристики браузера Turnstile по-прежнему смотрит)[7].",
+      "source_ids": [
+        7
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Turnstile never looks for cookies (like a login cookie), or uses cookies to collect or store information of any kind.",
+          "locator": "Less data collection, more privacy, same security",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Those challenges include proof-of-work, proof-of-space, probing for web APIs, and various other challenges for detecting browser-quirks and human behavior.",
+          "locator": "We are opening our CAPTCHA replacement to everyone",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Turnstile also includes machine learning models that detect common features of end visitors who were able to pass a challenge before.",
+          "locator": "We are opening our CAPTCHA replacement to everyone",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Private Access Tokens are built directly into Turnstile.",
+          "locator": "Less data collection, more privacy, same security",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "Private Access Tokens allow us to minimize data collection by asking Apple to validate the device for us.",
+          "locator": "Less data collection, more privacy, same security",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        },
+        {
+          "source_id": 7,
+          "quote": "confirm data without actually collecting, touching, or storing that data ourselves.",
+          "locator": "Less data collection, more privacy, same security",
+          "snapshot": "sources/source-07.html",
+          "sha256": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "0be54f222f9dd46b4b7ab6b3ff9ac262238954b75129c255526c5f39ad39de4b",
+        "evidence": "5030e36fca97d6c29b32ff3d16fc13e31b8e76abdd823e3bdc30a0d6a51dfe9a",
+        "sources": {
+          "7": "1b63ef6c04a733d0d7aca5fd01497c85654d3263b0ace340230e9f892cb100cb"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "beat": "B5",
+      "text": "В июне 2024 года IETF опубликовала информационный документ RFC 9576 (Privacy Pass Architecture, авторы A. Davidson, J. Iyengar, C. A. Wood), разделяющий роли клиента, сайта, аттестатора и эмитента.",
+      "article_span": "В июне 2024 года инженерная группа IETF выпустила информационный технический документ RFC 9576 об архитектуре Privacy Pass за авторством Алекса Дэвидсона, Джаны Айенгар и Кристофера Вуда[8]. Модель разделяет четыре роли: клиент, сайт, аттестатор и эмитент токенов[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "fact",
+      "risk": "low",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Internet Engineering Task Force (IETF) RFC: 9576 Category: Informational Published: June 2024",
+          "locator": "RFC header",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "A. Davidson",
+          "locator": "RFC header, Authors",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "J. Iyengar",
+          "locator": "RFC header, Authors",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "C. A. Wood",
+          "locator": "RFC header, Authors",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "The Privacy Pass architecture consists of four logical entities -- Client, Origin, Issuer, and Attester -- that work in concert for token redemption and issuance.",
+          "locator": "Section 3, Architecture",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "role": "value"
+        },
+        {
+          "value": "9576",
+          "role": "value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "9fd34b65d225b4b8e16f153a41907ae452e3af2999ec66cc469d978eb7090433",
+        "evidence": "9fbbbec017ee8a44ce9f9a3ca829be02e24b0c121b4ed0136a4011e01627a5ad",
+        "sources": {
+          "8": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "beat": "B5",
+      "text": "Аттестатор проверяет свойства клиента, эмитент выпускает одноразовый криптографический токен со свойством слепоты (не видя запроса сайта), а сайт не может связать токен с моментом выдачи.",
+      "article_span": "Аттестатор подтверждает свойства клиента, например прохождение теста или доверенное устройство, а эмитент выпускает криптографический токен (одноразовый пропуск) со свойством слепоты, не видя деталей запроса сайта[8]. Сайт проверяет подлинность (например, подпись или сверку ключом эмитента) и одноразовость пропуска, не связывая его при разделении ролей и защите сетевого адреса с моментом выдачи и личностью посетителя[8].",
+      "source_ids": [
+        8
+      ],
+      "kind": "fact",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "Client attestation can be done via proof of solving a CAPTCHA, checking device or hardware attestation validity, etc.",
+          "locator": "Section 3.1, Overview",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "Unconditional input secrecy. The issuance protocol MUST NOT reveal anything about the Client's private input, including the challenge and nonce, to the Attester or Issuer, regardless of the hardness assumptions of the underlying cryptographic protocol(s). This property is sometimes also referred to as blindness.",
+          "locator": "Section 3.5, Issuance Protocol",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "This token is sent only once in reaction to a challenge",
+          "locator": "Section 3.1, Overview",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        },
+        {
+          "source_id": 8,
+          "quote": "a given token cannot be linked to the protocol interaction where that token was initially issued.",
+          "locator": "Section 1, Introduction",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "e6f98839fa92cdd0b60a75ec7b15337270f6ba0fdb797f083ab581e6b9890d2f",
+        "evidence": "896f12db87140f86db84a3902011bca2b71d3d253f8c140551dc8d903d8d8fef",
+        "sources": {
+          "8": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "beat": "B6",
+      "text": "Чтобы не допускать дискриминации клиентов без аппаратной аттестации, эмитент может доверять и CAPTCHA-аттестаторам, из-за чего стойкость токена ограничивается самым слабым из способов проверки.",
+      "article_span": "эмитенту может понадобиться доверять и запасным аттестаторам вроде обычной капчи",
+      "source_ids": [
+        8
+      ],
+      "kind": "caveat",
+      "risk": "medium",
+      "evidence": [
+        {
+          "source_id": 8,
+          "quote": "to disallow discriminatory behavior between Clients with and without device attestation support, an Issuer may wish to support Attesters that support CAPTCHA-based attestation. This means that the overall attestation value of a Privacy Pass token is bound by the difficulty in spoofing or bypassing either one of these attestation procedures.",
+          "locator": "Section 5.1, Discriminatory Treatment",
+          "snapshot": "sources/source-08.html",
+          "sha256": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "independent-reviewer",
+      "reviewed_at": "2026-12-28T08:39:42Z",
+      "hashes": {
+        "article": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194",
+        "claim": "0d77e51e35f1959c81818ee8d148e6257f929eb334813ca2d201f3ad5d527598",
+        "evidence": "eb0923f01e1ba5e38e4f6ee439d5211ce6e3f64d713220356572b10c62b1a7bd",
+        "sources": {
+          "8": "6070dcabef857222361ea995fd8e45919f872c7aeb5084c963191d13e45b626b"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.83,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-28T08:57:03Z",
+      "revision": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "revision": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "independent-reviewer",
+      "checked_at": "2026-12-28T08:46:19Z",
+      "revision": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "6e0a8d2001a27fe40561479b6b5182e658a96c02414dbcb10dcd42b484333194"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  },
+  "slug": "why-captchas-ask-for-crosswalks-and-how-i-am-not-a-robot-works",
+  "section": "dev",
+  "title_idea": "Как кнопка «Я не робот» отличает человека от бота ещё до картинок со светофорами?",
+  "myth": false,
+  "key_facts": [
+    "В мае 2003 года на конференции EUROCRYPT 2003 Луис фон Ан, Мануэль Блум, Николас Хоппер и Джон Лэнгфорд из Университета Карнеги — Меллон формализовали понятие CAPTCHA (Completely Automated Public Turing test to tell Computers and Humans Apart): любой алгоритм, способный стабильно проходить такой тест, должен решать трудную нерешённую задачу искусственного интеллекта.",
+    "В сентябре 2008 года команда Луиса фон Ана представила в журнале Science (PMID 18703711) систему reCAPTCHA, превратившую ввод искажённых слов в оцифровку старых книг и архива The New York Times: за счёт пар из контрольного и нераспознанного OCR слова пользователи расшифровали 440 млн слов (примерно 17 600 книг) с точностью 99,1% — на уровне профессиональных расшифровщиков.",
+    "В декабре 2013 года исследователи Google (Иэн Гудфеллоу, Ярослав Булатов, Джулиан Ибарз, Саша Арну и Винай Шет, arXiv:1312.6082) обучили глубокую свёрточную нейросеть читать многозначные номера домов со снимков Street View: точность превысила 96% на целых номерах и достигла 97,84% на отдельных цифрах в наборе SVHN, а на самой сложной категории искажённого текста reCAPTCHA модель показала 99,8% точности. Оговорка: такая точность достигалась на синтетических текстовых искажениях при заданном пороге, однако этого хватило, чтобы искажённый текст перестал надёжно отсекать ботов.",
+    "3 декабря 2014 года Винай Шет объявил в блоге безопасности Google запуск API «No CAPTCHA reCAPTCHA» с одной галочкой «I'm not a robot». За ней работает движок анализа риска (Advanced Risk Analysis), оценивающий поведение до, во время и после клика: в первую неделю более 60% трафика WordPress и более 80% трафика Humble Bundle проходили проверку без текстовой капчи, а при подозрении система запрашивала дополнительное задание (например, выбор картинок).",
+    "Исследование Супханни Сивакорн, Иасонаса Полакиса и Ангелоса Керомитиса (Колумбийский университет, 2016) показало, что решение движка сильно зависит от репутации cookie: если бот девять дней накапливал обычную историю обращений к сервисам Google, он проходил галочку одним кликом. Их автоматическая система на базе глубокого обучения также решила 70,78% графических reCAPTCHA Google и 83,5% графических капч Facebook. Оговорка: результаты относятся к архитектуре 2016 года и не раскрывают закрытые современные сигналы Google.",
+    "В октябре 2018 года Google выпустил reCAPTCHA v3, полностью убрав галочку и картинки из типового сценария: сервис незаметно оценивает взаимодействие с сайтом и возвращает числовой балл от 0.0 (очень вероятно бот) до 1.0 (очень вероятно человек). Документация Google предлагает начинать с порога 0.5 и вместо жёсткой блокировки настраивать реакцию на стороне сайта (например, дополнительную проверку или двухфакторный вход).",
+    "По оценке Cloudflare из анонса Turnstile (28 сентября 2022 года), человечество тратит на капчи около 500 человеко-лет каждый день. Бесплатная альтернатива Turnstile запускает набор неинтрузивных фоновых проверок браузера и поддерживает Apple Private Access Tokens, а стандарт IETF Privacy Pass (RFC 9576, июнь 2024 года, Алекс Дэвидсон, Джана Айенгар, Кристофер Вуд) разделяет клиента, аттестатора, эмитента и сайт, позволяя подтверждать прохождение проверки анонимными несвязываемыми токенами без межсайтового отслеживания."
+  ],
+  "meta": {
+    "question": "Как кнопка «Я не робот» отличает человека от бота ещё до картинок со светофорами?",
+    "answer": "Проверка проходит ещё до щелчка: скрипт оценивает браузер, файлы cookie и контекст сеанса с помощью анализа риска, а картинки появляются лишь при сомнениях. Более новые системы вроде Turnstile и Privacy Pass стараются делать то же без cookie и отслеживания между сайтами.",
+    "form": "Хронологический разбор механизма (от идеи к атакам и современным протоколам)",
+    "opening": "Второе лицо («ты»): клик по пустому квадратику «Я не робот» без единой картинки со светофорами",
+    "ending": "Архитектурное ограничение RFC 9576 (риск дискриминации и прочность по самой слабой двери) и открытый вопрос"
+  }
+}
