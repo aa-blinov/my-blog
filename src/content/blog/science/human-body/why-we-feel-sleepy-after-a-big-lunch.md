@@ -1,0 +1,61 @@
+---
+title: "Почему после плотного обеда так неудержимо клонит в сон и правда ли кровь «отливает от мозга»?"
+date: 2026-12-29T01:35:00Z
+draft: false
+summary: "Кровоток в общей сонной артерии после калорийной еды остаётся стабильным и даже немного растёт. Послеобеденная сонливость связана с суточными часами, сигналами пищеварения и, вероятно, глюкозой с быстрыми углеводами."
+myth: true
+quality_status: diagnostic
+quality_read: 6.5
+quality_share: 5.33
+quality_checked_at: "2026-12-29T01:47:56+00:00"
+---
+
+«Не берись за дела сразу после обеда: вся кровь ушла в желудок, мозгу нечем думать».
+
+На деле кровь от головы не отливает. Это распространённая байка, которая противоречит базовому правилу физиологии: мозг держит кровоснабжение в приоритете в самых разных состояниях<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15488646" data-tip="Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)" aria-label="Источник 1: Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)">[1]</a></span>. Измерение на крупной артерии шеи после калорийной еды спада не нашло, только небольшой рост<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:14569828" data-tip="Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)" aria-label="Источник 2: Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)">[2]</a></span>.
+
+## Откуда взялась версия про «отток крови»
+
+Если пойти по следу этой фразы назад, всплывает любопытная пустота. В 2004 году Кимберли Базар, А. Джун Юн и Патрик Ли писали, что объяснение про перераспределение крови широко укоренилось, хотя идёт вразрез с известным принципом приоритетного кровоснабжения мозга<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15488646" data-tip="Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)" aria-label="Источник 1: Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)">[1]</a></span>.
+
+Годом раньше, в 2003 году, Бернхард Мартин Айке с коллегами прямо отметили: эту расхожую версию никто и никогда научно не доказывал<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:14569828" data-tip="Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)" aria-label="Источник 2: Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)">[2]</a></span>. Автора самой фразы эти работы не называют, зато понятно, почему она кажется правдоподобной.
+
+Кровоток в кишечнике после еды действительно взлетает. В 2024 году Томас Хартвиг Сибнер и коллеги из Копенгагена с помощью МРТ проверили 17 молодых (до 30 лет) и 17 здоровых добровольцев старше 50 лет после жидкой еды примерно на 400 ккал<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11018827/" data-tip="Siebner T. H. et al. Scientific Reports (2024)" aria-label="Источник 3: Siebner T. H. et al. Scientific Reports (2024)">[3]</a></span>.
+
+В верхней брыжеечной артерии, питающей кишечник, средний поток вырос с 0.41 л/мин до 1.1 л/мин у молодых и до 1.11 л/мин у старшей группы; медиана времени до пика составила 28.8 и 30.2 минуты<span class="ref-run"><a class="ref" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11018827/" data-tip="Siebner T. H. et al. Scientific Reports (2024)" aria-label="Источник 3: Siebner T. H. et al. Scientific Reports (2024)">[3]</a></span>. Это почти втрое больше, чем натощак, и заметной разницы между возрастными группами не нашлось.
+
+Если сравнить тело с дачным водопроводом от одного узкого крана, кажется очевидным: открыл шланг на грядку, и в доме упал напор. Только кровообращение устроено сложнее. Даже при нагрузке, когда большой поток уходит к мышцам, мозг всё равно получает свою долю<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15488646" data-tip="Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)" aria-label="Источник 1: Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)">[1]</a></span>.
+
+## Что показал прибор на сонной артерии
+
+В 2003 году группа Айке решила проверить миф напрямую<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:14569828" data-tip="Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)" aria-label="Источник 2: Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)">[2]</a></span>. Учёные измерили ультразвуком кровоток в общей сонной артерии у 20 здоровых добровольцев до и после калорийной еды. Примерно 70 процентов этого потока идёт во внутреннюю сонную артерию, которая напрямую снабжает мозг.
+
+Результат вышел обратным народной формуле. Медианный суммарный поток через обе сонные артерии статистически значимо вырос с 756.0 до 832.4 мл/мин, в правой с 362.0 до 401.5 мл/мин, а в левой с 384.5 до 414.5 мл/мин<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:14569828" data-tip="Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)" aria-label="Источник 2: Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)">[2]</a></span>. Это прибавка примерно на десятую часть.
+
+Вместе с потоком участился и пульс: с 66 до 76 ударов в минуту, хотя заметной связи между этими двумя сдвигами авторы не нашли<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:14569828" data-tip="Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)" aria-label="Источник 2: Eicke B. M., Seidel E., Krummenauer F. Journal of Neuroimaging (2003)">[2]</a></span>. Выборка небольшая и оценивалась артерия на шее, но авторы пришли к ясному выводу: версия о нехватке крови для всего мозга после еды не объясняет усталость.
+
+## Почему всё-таки тянет в сон
+
+Настоящую сонливость после обеда складывают сразу несколько механизмов. Первый сидит вообще за пределами тарелки: это внутренние часы. В 2005 году исследователь сна Тимоти Монк описал дневной спад работоспособности и рост сонливости, который у части людей совпадает с часами после обеда<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15892914" data-tip="Monk T. H. Clinics in Sports Medicine (2005)" aria-label="Источник 4: Monk T. H. Clinics in Sports Medicine (2005)">[4]</a></span>.
+
+Этот провал случается, даже если человек пропустил обед и понятия не имеет, который час<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15892914" data-tip="Monk T. H. Clinics in Sports Medicine (2005)" aria-label="Источник 4: Monk T. H. Clinics in Sports Medicine (2005)">[4]</a></span>. Монк допускает, что спад связан с циклом длиной 12 часов в биологических часах, и отмечает, что высокоуглеводный обед его усиливает.
+
+Второй слой связан с самой твёрдой едой. В 1997 году команда Орра провела два опыта, по десять здоровых мужчин в каждом: еду давали в пять вечера, а скорость засыпания замеряли полисомнографией (приборами, которые записывают стадии сна)<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:9284488" data-tip="Orr W. C. et al. Physiology &amp; Behavior (1997)" aria-label="Источник 5: Orr W. C. et al. Physiology &amp; Behavior (1997)">[5]</a></span>.
+
+Твёрдая еда статистически значимо ускорила засыпание по сравнению с таким же объёмом воды, а вот жидкая такого эффекта не дала<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:9284488" data-tip="Orr W. C. et al. Physiology &amp; Behavior (1997)" aria-label="Источник 5: Orr W. C. et al. Physiology &amp; Behavior (1997)">[5]</a></span>. Разницы между жирной, углеводной и смешанной пищей в этих маленьких группах не нашли.
+
+По гипотезе Базар с коллегами, сигналы от пищеварения через блуждающий нерв и гормоны оси кишечник-мозг могут менять работу центров сна в мозге<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:15488646" data-tip="Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)" aria-label="Источник 1: Bazar K. A., Yun A. J., Lee P. Y. Medical Hypotheses (2004)">[1]</a></span>.
+
+Третий механизм работает на уровне отдельных клеток бодрствования. В 2006 году Денис Бурдаков с коллегами описали в журнале Neuron на орексиновых нейронах мышей, как глюкоза приглушает эти клетки, потерю которых связывают с нарколепсией<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:16731510" data-tip="Burdakov D. et al. Neuron (2006)" aria-label="Источник 6: Burdakov D. et al. Neuron (2006)">[6]</a></span>.
+
+Калиевые каналы в оболочке этих клеток (крошечные ворота для ионов) реагируют даже на колебания глюкозы, сопоставимые с обычными сдвигами между приёмами пищи, и гасят активность нейронов<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:16731510" data-tip="Burdakov D. et al. Neuron (2006)" aria-label="Источник 6: Burdakov D. et al. Neuron (2006)">[6]</a></span>. Это клеточный механизм из лаборатории на мышах: он показывает возможный путь, а поведение человека после обеда проверяют отдельные опыты.
+
+## Как вмешиваются быстрые углеводы
+
+Углеводная пища повышает в плазме крови концентрацию триптофана, предшественника серотонина<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:17284739" data-tip="Afaghi A., O'Connor H., Chow C. M. AJCN (2007)" aria-label="Источник 7: Afaghi A., O'Connor H., Chow C. M. AJCN (2007)">[7]</a></span>. В 2007 году Ахмад Афаги, Хелен О’Коннор и Чин Мои Чоу дали двенадцати здоровым мужчинам от 18 до 35 лет одинаковые по калорийности порции риса на 3212 кДж, почти целиком углеводные (90.4 процента энергии). Это около 770 ккал.
+
+В разные вечера в случайном порядке участники пробовали оба варианта: рис Mahatma с низким гликемическим индексом (показателем скорости подъёма сахара в крови) 50 и жасминовый рис с высоким индексом 109<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:17284739" data-tip="Afaghi A., O'Connor H., Chow C. M. AJCN (2007)" aria-label="Источник 7: Afaghi A., O'Connor H., Chow C. M. AJCN (2007)">[7]</a></span>. Когда рис ели за 4 часа до обычного сна, жасминовый сократил среднее время засыпания с 17.5 до 9.0 минуты при заметном разбросе значений.
+
+Правда, проверяли здесь засыпание вечером перед обычным сном, и группа была совсем небольшой. Самая странная деталь всплыла со временем подачи еды: когда участники съедали тот же жасминовый рис за 4 часа до обычного времени сна, они засыпали за 9.0 минуты, быстрее, чем после такой же порции за 1 час до сна (14.6 минуты)<span class="ref-run"><a class="ref" href="https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&amp;resultType=core&amp;query=EXT_ID:17284739" data-tip="Afaghi A., O'Connor H., Chow C. M. AJCN (2007)" aria-label="Источник 7: Afaghi A., O'Connor H., Chow C. M. AJCN (2007)">[7]</a></span>.
+
+Кровь от мозга после обеда не отливает: замер на общей сонной артерии показал даже небольшой прирост потока. Послеобеденная сонливость складывается из естественного дневного спада бодрости и сигналов от твёрдой пищи через пищеварительный тракт, а при высокоуглеводном обеде может усиливаться ещё и за счёт глюкозы с быстрыми углеводами.

@@ -1,0 +1,2008 @@
+{
+  "article": "src/content/blog/dev/why-deleting-a-file-doesnt-actually-erase-it.md",
+  "revision": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему удалённый файл на самом деле не исчезает с диска и почему SSD ведёт себя иначе, чем жёсткий диск?",
+  "answer": "Обычное удаление убирает только запись о файле и помечает место свободным. На жёстком диске данные ждут перезаписи (обычно хватает одного прохода по всему диску), а на SSD ими управляют контроллер, FTL, TRIM и выравнивание износа, поэтому перед продажей нужны полная команда очистки или заранее включённое шифрование.",
+  "form": "under-the-hood",
+  "opening": "Вопрос в лоб",
+  "ending": "Практический вывод с ответом на исходный вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Вопрос в лоб, корзина и запись в каталоге",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "target_words": 75,
+      "status": "kept"
+    },
+    {
+      "id": "B2",
+      "purpose": "Механизм unlink() без затёртой метафоры",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "target_words": 85,
+      "status": "kept"
+    },
+    {
+      "id": "B3",
+      "purpose": "Жёсткий диск в прямой хронологии: 1996 -> 2008/2014 -> 2025",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ],
+      "target_words": 230,
+      "status": "kept"
+    },
+    {
+      "id": "B4",
+      "purpose": "SSD и FTL: опыты 2011 года с оговоркой о давности и стандарте 2025 года",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22"
+      ],
+      "target_words": 380,
+      "status": "kept"
+    },
+    {
+      "id": "B5",
+      "purpose": "TRIM, интерфейс vs чипы, выравнивание износа и сложные ФС",
+      "claim_ids": [
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ],
+      "target_words": 280,
+      "status": "kept"
+    },
+    {
+      "id": "B6",
+      "purpose": "Практическая очистка перед продажей и прямой вывод",
+      "claim_ids": [
+        "C30",
+        "C31",
+        "C32",
+        "C33",
+        "C34"
+      ],
+      "target_words": 240,
+      "status": "kept"
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Data remanence, Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Data_remanence",
+      "locator": "Causes / On magnetic media / On solid-state drives",
+      "snapshot": "sources/source-07.html",
+      "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413",
+      "text_snapshot": "sources/source-07.html.txt",
+      "text_sha256": "4c646ac39beddb56e233b1dfb7c3f0a2055eaea5d596369d41dc19526ec345dd",
+      "downloaded_at": "2026-12-29T01:31:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Linux Programmer's Manual: unlink(2)",
+      "url": "https://man7.org/linux/man-pages/man2/unlink.2.html",
+      "locator": "DESCRIPTION",
+      "snapshot": "sources/source-01.html",
+      "sha256": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "e7cf68551108c70ec31940945b457a9c5879e92b2a3b11befaa8cfd458d8794e",
+      "downloaded_at": "2026-12-29T01:31:13+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Gutmann (1996): Secure Deletion of Data from Magnetic and Solid-State Memory",
+      "url": "https://www.cs.auckland.ac.nz/~pgut001/pubs/secure_del.html",
+      "locator": "Magnetic Media / Epilogue",
+      "snapshot": "sources/source-02.html",
+      "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "4a93ffba3f5bd06e4ec7e13537f42a915c33425424cb6c9a1ce0ad077b16d286",
+      "downloaded_at": "2026-12-29T01:31:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 4,
+      "title": "NIST SP 800-88 Rev. 2 (2025): Guidelines for Media Sanitization",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-88r2.pdf",
+      "locator": "Clear / Purge / Appendix A",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "6d8265fad0101fd030413ff848ac3a6ced68cf3290cc652c88fcd94f66e9fc58",
+      "downloaded_at": "2026-12-29T01:31:28+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Wei et al. (USENIX FAST '11): Reliably Erasing Data From Flash-Based Solid State Drives",
+      "url": "https://www.usenix.org/events/fast11/tech/full_papers/Wei.pdf",
+      "locator": "Abstract / Section 2 / Section 5",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "833246b0a689ae8e96445ad8ae1ed157024484d0da99ceeca842f44c8d77e5ac",
+      "downloaded_at": "2026-12-29T01:31:29+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 6,
+      "title": "Trim (computing), Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Trim_(computing)",
+      "locator": "Overview / Operation / Disadvantages",
+      "snapshot": "sources/source-05.html",
+      "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "b3aad95bafb5ee5b12fe097b88e69814d5eac4c37ce24511701c65d9f962dd75",
+      "downloaded_at": "2026-12-29T01:31:29+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    },
+    {
+      "id": 7,
+      "title": "Wear leveling, Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wear_leveling",
+      "locator": "Overview / Types",
+      "snapshot": "sources/source-06.html",
+      "sha256": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4",
+      "text_snapshot": "sources/source-06.html.txt",
+      "text_sha256": "609b5f1e54e2a90833874b8c5cdab7507bc6cfd38a4cc460c4521a175bdafe4c",
+      "downloaded_at": "2026-12-29T01:31:29+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Обычно удалённые байты остаются на носителе, пока ОС не займёт место новыми данными.",
+      "article_span": "Чаще всего они остаются на накопителе, пока операционная система или сам диск не займут это место новыми данными[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "the contents of the file—the actual data—remain on the storage medium . The data will remain there until the operating system reuses the space for new data.",
+          "locator": "Causes",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "cd84d45b921875091e63472569177494d4f5ba880bb2422c762a947aefd82fc3",
+        "evidence": "abfaaf8736b9c914f43c75f1d15ca6506f87d776bcf95a01f2d38bcba98ec5bc",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Перенос в корзину обычно перемещает файл в отдельную область для возможного возврата.",
+      "article_span": "Перенос в корзину обычно лишь складывает файл в отдельную папку, чтобы его можно было вернуть[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Instead, the file is moved to a holding area (i.e. the \"trash\"), making it easy for the user to undo a mistake.",
+          "locator": "Causes",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "f16a73a777451ed6d9910189f660680cb5284186f0caad5fd4b34d496722abdd",
+        "evidence": "3a4d112adb5c1eb8b7ec354bafae18ded144ff81ef8fd8a8aad4ea301b54df73",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "При обычном удалении ОС убирает запись о файле из каталога файловой системы и оставляет содержимое на носителе.",
+      "article_span": "Настоящее удаление начинается позже: система стирает запись о файле из каталога файловой системы и оставляет его содержимое лежать на носителе[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Instead, they simply remove the file's entry from the file system directory because this requires less work and is therefore faster, and the contents of the file—the actual data—remain on the storage medium .",
+          "locator": "Causes",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "b480301f24abac4a14a7d51f524c5a8825c02590931444d7528d561ea069c0fc",
+        "evidence": "be2eacca9c3f06b1a52e3801f2f73d3f3d09b8407d171774b1734e1383245c0a",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В Linux имя файла удаляется системным вызовом unlink().",
+      "article_span": "В Linux за удаление имени файла отвечает системный вызов `unlink()`[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "unlink () deletes a name from the filesystem.",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-01.html",
+          "sha256": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "798af52b51a7ff8c5d97e447f8920a4165e9ecc84557168d559ed9995fdac52b",
+        "evidence": "6b5251bd7a316f9f7a54ee45834d18228403d151b4bdfb634a1e01eb05456e83",
+        "sources": {
+          "2": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Пока существует другая ссылка или открытый процесс, файл остаётся в системе.",
+      "article_span": "Пока на те же данные указывает хотя бы ещё одно имя (жёсткая ссылка) или файл держит открытым запущенная программа, система хранит содержимое[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "If that name was the last link to a file and no processes have the file open, the file is deleted and the space it was using is made available for reuse.",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-01.html",
+          "sha256": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        },
+        {
+          "source_id": 2,
+          "quote": "If the name was the last link to a file but any processes still have the file open, the file will remain in existence until the last file descriptor referring to it is closed.",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-01.html",
+          "sha256": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "c41948e66b5d8a8fb311eba8efc196eec96c197cf5d20d4c2a4b9b799b47a429",
+        "evidence": "b8ee89deabdfb5da32046a84b5d440f069a4ff728a79f4cad0c5a08786459629",
+        "sources": {
+          "2": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "После удаления последней ссылки и закрытия файла программами его место становится доступным для повторной записи.",
+      "article_span": "Как только последняя ссылка исчезает и программы закрывают файл, его место помечается доступным для повторной записи[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "If that name was the last link to a file and no processes have the file open, the file is deleted and the space it was using is made available for reuse.",
+          "locator": "DESCRIPTION",
+          "snapshot": "sources/source-01.html",
+          "sha256": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "d588c915a587baf6756f61cc547349624fa0368872a942469563ddc13d64a071",
+        "evidence": "10a639eff48f8021516fce301936b49ac5f0e3e54c99e49522aa581d2ff18bf9",
+        "sources": {
+          "2": "db08f1cab8c96a8f91e83ebeea12ca7c78e4e45f354d66e58d89c367986d9141"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В 1996 году Питер Гутман из Оклендского университета описал магнитную силовую микроскопию следов по краям дорожки и 35 проходов перезаписи.",
+      "article_span": "В 1996 году Питер Гутман из Оклендского университета предположил, что магнитная силовая микроскопия могла бы ловить следы прошлых записей по краям дорожки, и предложил 35 проходов перезаписи под разные схемы кодирования тех лет[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Peter Gutmann Department of Computer Science University of Auckland pgut001@cs.auckland.ac.nz This paper was first published in the Sixth USENIX Security Symposium Proceedings, San Jose, California, July 22-25, 1996.",
+          "locator": "Header",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        },
+        {
+          "source_id": 3,
+          "quote": "use of magnetic force microscopy for the analysis of magnetic media",
+          "locator": "Section 1",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        },
+        {
+          "source_id": 3,
+          "quote": "remnant magnetization at the track edges",
+          "locator": "Section 2",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        },
+        {
+          "source_id": 3,
+          "quote": "35-pass overwrite technique described in it",
+          "locator": "Epilogue",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1996",
+          "unit": "",
+          "context": "Год публикации работы Гутмана"
+        },
+        {
+          "value": "35",
+          "unit": "",
+          "context": "Число проходов перезаписи"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "48506dad7268998b72d1b249c87c92c4bdd6a0e6a86650aba77f94dcff5caa8d",
+        "evidence": "9061e6e2cc637b4be56cc43320204d70e6e121295af4369f48d9549ab6abc362",
+        "sources": {
+          "3": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В эпилоге Гутман назвал слепое применение всех 35 проходов к более новым дискам заклинанием вуду.",
+      "article_span": "Позже сам Гутман добавил эпилог и назвал слепое применение всех 35 проходов к более новым дискам заклинанием вуду[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "some people have treated the 35-pass overwrite technique described in it more as a kind of voodoo incantation to banish evil spirits",
+          "locator": "Epilogue",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        },
+        {
+          "source_id": 3,
+          "quote": "As a result, they advocate applying the voodoo to PRML and EPRML drives even though it will have no more effect than a simple scrubbing with random data.",
+          "locator": "Epilogue",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "35",
+          "unit": "",
+          "context": "35 проходов перезаписи"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "bb256638ddb5d3f13bfb9f1b6ce77f80e5ac835d678e8863d9c90a5441b3331f",
+        "evidence": "8092b7517eb30767e7ff833d44594c86b367adb519f90a2f46989c88a434335f",
+        "sources": {
+          "3": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Для современных плотных дисков с перпендикулярной записью Гутман счёл снятие читаемого образа через MFM почти безнадёжным.",
+      "article_span": "Для плотных пластин с перпендикулярной записью он признал попытку снять читаемый образ таким микроскопом почти безнадёжной[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Any modern drive will most likely be a hopeless task, what with ultra-high densities and use of perpendicular recording I don't see how MFM would even get a usable image",
+          "locator": "Further Epilogue",
+          "snapshot": "sources/source-02.html",
+          "sha256": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "7389f682e6db8261330e9fc4df0cc14c7ddedf14184a0fefca01ba8ef1cba990",
+        "evidence": "e6fae63554734978306378602fbc1121c95f366bc4913bbb7b8de7168de0e809",
+        "sources": {
+          "3": "03066b1a936efacc7d5ef41124c3e19e2516a683b96c4aa2c497285bbc7372e8"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Анализ Wright et al. (2008) и NIST SP 800-88 Rev. 1 (2014) сходятся в том, что для обычных магнитных дисков обычно хватает одного прохода перезаписи нулями.",
+      "article_span": "Анализ Крейга Райта с соавторами (2008) и редакция стандарта NIST SP 800-88 Rev. 1 (2014) сходились в том, что для обычных магнитных дисков обычно хватает одного прохода перезаписи, например нулями[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "NIST Special Publication 800-88 Rev. 1 (p. 7): \"For storage devices containing magnetic media, a single overwrite pass with a fixed pattern such as binary zeros typically hinders recovery of data even if state of the art laboratory techniques are applied to attempt to retrieve the data.\"",
+          "locator": "Feasibility of recovering overwritten data",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "An analysis by Wright et al. of recovery techniques, including magnetic force microscopy, also concludes that a single wipe is all that is required for modern drives.",
+          "locator": "Feasibility of recovering overwritten data",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "Wright, Craig; Kleiman, Dave ; Shyaam, Sundhar R.S. (December 2008)",
+          "locator": "References [9]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "Kissel, Richard; Regenscheid, Andrew; Scholl, Matthew; Stine, Kevin (December 2014).",
+          "locator": "References [8]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2008",
+          "unit": "",
+          "context": "Год публикации анализа Wright et al."
+        },
+        {
+          "value": "800",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 1"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 1"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 1"
+        },
+        {
+          "value": "2014",
+          "unit": "",
+          "context": "Год публикации NIST SP 800-88 Rev. 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "a56b1d5689c3be7dee8681c9076f2012d346935f492d727349e5b030d969717b",
+        "evidence": "bf0e6fe95b628fa627663de568972b3a1d5a110eb5986ceae28c8593849613d3",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В сентябре 2025 года вышел NIST SP 800-88 Rev. 2, уточнивший, что Clear не требует многократной перезаписи, и определивший Clear, Purge и Destroy.",
+      "article_span": "В сентябре 2025 года вышел обновлённый стандарт NIST SP 800-88 Rev. 2[4]. Он прямо уточнил, что на уровне базовой очистки (Clear) многократная перезапись не требуется, и описал три уровня: Clear (перезапись доступной области), Purge (спецкоманды диска, удаление ключа шифрования или подходящее размагничивание магнитных дисков) и Destroy (физическое уничтожение)[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "NIST SP 800-88r2 Guidelines for Media Sanitization September 2025",
+          "locator": "Title page",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "The “clear” method was clarified such that multi-pass overwrite is not needed.",
+          "locator": "Appendix D",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Three different sanitization methods are defined to sanitize media: clear (see Sec. 3.1.1), purge (see Sec. 3.1.2), and destroy (see Sec. 3.1.3).",
+          "locator": "Section 3.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "dedicated, standardized device sanitize commands",
+          "locator": "Section 3.1.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "cryptographic erase",
+          "locator": "Section 3.1.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Degaussing potentially renders a magnetic ISM purged when the strength of the degausser is carefully matched to the ISM coercivity.",
+          "locator": "Section 3.1.2, footnote 6",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Год выхода NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "800",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "ef29836c27866b56a3ff06d78cf0847755d6d8c0aa132938edae47121fd079aa",
+        "evidence": "a97119618c4bf81314fbd8167ca8bfd76583595edc8164b13e55008e2b7e5041",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "NIST SP 800-88 Rev. 2 предостерегает от переноса перезаписи HDD на SSD с резервной памятью.",
+      "article_span": "При этом авторы стандарта предупреждают: привычные методы с жёстких дисков плохо подходят для SSD[4]. В твердотельных накопителях есть дополнительная скрытая память (резервная область сверх видимого объёма), и обычная перезапись туда не добирается[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For certain ISM (e.g., SSDs with overprovisioning), such practices should be avoided as very little confidentiality protection is achieved.",
+          "locator": "Section 3.1.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Some types of ISM can contain more physical storage than the user addressable capacity (e.g., overprovisioning)",
+          "locator": "Section 2.3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "the device cannot support directly addressing all areas in which sensitive data has been stored using the native read and write interface.",
+          "locator": "Section 3.1.1",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "e2a9e24e38b70f019b6e95448424e736be11d2de87a649fd68de556f6d2fd482",
+        "evidence": "fa9adf33a90750b33118adf40a74f1ba8c733391fd6f6f44198fd1c4ab7ba1d3",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Во флеш-памяти запись идёт по страницам (1 -> 0), а стирание возможно только блоками, обычно 64-256 страниц.",
+      "article_span": "Запись идёт страницами и меняет биты только с единиц на нули, а стирание возможно лишь целыми блоками, обычно по 64-256 страниц[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Program operations apply mands. Users can logically sanitize an entire hard drive to pages and can only change 1s to 0s. Erase operations or an individual file by overwriting all or part of the apply to blocks and set all the bits in a block to 1.",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "64-256 pages in a block (see Table 5).",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Минимум страниц в блоке"
+        },
+        {
+          "value": "256",
+          "unit": "",
+          "context": "Максимум страниц в блоке"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "013c90c56f311c4767fbfdd0e43461d30a4e309720c233d43fc71b5bd0a44d2d",
+        "evidence": "7fe0f3270f0ce66fb434a040d49a5dbb9c2beea46408e678bfafea32996eb75c",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "FTL при обновлении сектора записывает новые данные на другую страницу и обновляет карту соответствий.",
+      "article_span": "При обновлении сектора контроллер пишет новую версию на свободную страницу и правит карту[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Instead, to modify a sector, the FTL will write the new 10 contents for the sector to another location and update the 8 map so that the new data appears at the target LBA.",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "38e8096938cca561d2bcbd9b65e0e3bede2b20ad29f392810ee57f887e1b0d8c",
+        "evidence": "8c5bfb0c9193b9abb1a4922535539b817886a747589b34dc4105a0f78b294d85",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В 2011 году Вэй с соавторами из UC San Diego изучили 12 ранних SSD (включая три USB-накопителя) и читали байты через плату за $1000 Ming the Merciless.",
+      "article_span": "Как это выглядит внутри реального диска, показало исследование Майкла Вэя с соавторами из Калифорнийского университета в Сан-Диего (2011)[5]. Авторы разобрали 12 ранних SSD (включая три съёмных USB-накопителя) и читали сырые байты прямо с ножек чипов через самодельную плату за $1000 по прозвищу Ming the Merciless[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Michael Wei∗ , Laura M. Grupp∗ , Frederick E. Spada† , Steven Swanson∗ ∗ Department of Computer Science and Engineering, University of California, San Diego",
+          "locator": "Header",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "We collected 12 different SSDs",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "USB mass storage device does not support ATA security [30]",
+          "locator": "Table 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "Figure 2: Ming the Merciless Our custom FPGA-based",
+          "locator": "Figure 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "It cost their logical capacity. Figure 1 demonstrates the exis- $1000 to build",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 1,
+          "quote": "Michael Wei; Laura M. Grupp; Frederick E. Spada; Steven Swanson (February 2011). \"Reliably Erasing Data From Flash-Based Solid State Drives\"",
+          "locator": "References [11]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2011",
+          "unit": "",
+          "context": "Год публикации Wei et al."
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Количество изученных SSD"
+        },
+        {
+          "value": "1000",
+          "unit": "$",
+          "context": "Стоимость платы Ming the Merciless"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "31d8b0fd912da0a7b8e236014fc083fd95d9e0250f194cd91bcd0d36d3f252f2",
+        "evidence": "2820a3d94b7be93bf6fa8ae78ea2e80b384f9f61102bff69291382af56c4b4f5",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6",
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Проверенные SSD содержали от 6% до 25% дополнительной физической памяти сверх заявленной ёмкости.",
+      "article_span": "В проверенных дисках нашлось от 6% до 25% скрытой физической памяти сверх заявленной ёмкости[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The SSDs we tested contain between 6 and from the flash is not difficult. Figure 2 shows the FPGA- 25% more physical flash storage than they advertise as",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "%",
+          "context": "Минимум резервной памяти"
+        },
+        {
+          "value": "25",
+          "unit": "%",
+          "context": "Максимум резервной памяти"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "28aa8c8e09f8c8a1e1320725520806906cf153369da39a3ee091145a31c272c8",
+        "evidence": "8c6343157ca80d074de5d159664b1e6062cc9c80b5ccebf5dc2b65bdb5933c2c",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "После записи 1000 мелких файлов внутри одного SSD осталось до 16 старых копий некоторых из них.",
+      "article_span": "После создания 1000 мелких файлов внутри одного испытанного SSD осталось до 16 старых копий некоторых из них[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We created 1000 small",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "The SSD contained up to 16 stale",
+          "locator": "Section 2.2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Количество созданных мелких файлов"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Максимум старых копий файла"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "7ac585bdeee9dd0ba9c053565132b28deac7307dd277c33ed99f30fa0677320c",
+        "evidence": "5a00f4e7becd50fef92fcadb2e4b375c96a82fbe54d098bc70f95de766109bc9",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Все 13 протоколов перезаписи отдельных файлов провалились: по сводке 4%-75%, в таблице 3 от 0.01% до 75.7%.",
+      "article_span": "Все 13 проверенных протоколов перезаписи отдельных файлов провалились[5]. В тексте отчёта авторы приводят общий остаток на SATA SSD от 4% до 75%, хотя в подробной таблице по отдельным методам значения шли от 0.01% (при многопроходных схемах) до 75.7% (при псевдослучайных данных)[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We test 13 protocols",
+          "locator": "Section 3.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "single-file overwrite sanitization protocols failed 4 Erasing files (Table 3): between 4% and 75% of the files’ contents",
+          "locator": "Section 3.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "US DoD 5220.22-M (7) [11] 0.01 - 4.1%",
+          "locator": "Table 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "RCMP TSSIT OPS-II [26] 0.01 - 9.0%",
+          "locator": "Table 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "Pseudorandom Data [14] 6.16 - 75.7%",
+          "locator": "Table 3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Число протоколов"
+        },
+        {
+          "value": "4",
+          "unit": "%",
+          "context": "Минимум в сводке авторов"
+        },
+        {
+          "value": "75",
+          "unit": "%",
+          "context": "Максимум в сводке авторов"
+        },
+        {
+          "value": "0.01",
+          "unit": "%",
+          "context": "Минимум в Table 3"
+        },
+        {
+          "value": "75.7",
+          "unit": "%",
+          "context": "Максимум в Table 3"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "2f2f69c2b96cdd84fa343507227714578d31fdb1f056b0c4ece576008d08c3f6",
+        "evidence": "03d00cbb0aaf69a95035f728855ce85084cc5d0945e2302ed98cf5673ebef0e8",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На Drive C после заполнения мелкими и крупными файлами, удаления мелких и 100 перезаписей свободного места осталось 79% (19 800 МБ) и 87% (20 МБ).",
+      "article_span": "На диске Drive C они заполнили память мелкими и крупными файлами, удалили мелкие и 100 раз перезаписали свободное пространство, однако внутри сохранилось 79% удалённых данных при 19 800 МБ свободного места и 87% при 20 МБ[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "with small (4 KB) and large files (512 KB+). Then, we",
+          "locator": "Section 3.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "deleted all the small files and overwrote the free space",
+          "locator": "Section 3.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "C (SSD) 100× 20 MB 87%",
+          "locator": "Table 4",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "C 100× 19,800 MB 79%",
+          "locator": "Table 4",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Число перезаписей свободного места"
+        },
+        {
+          "value": "79",
+          "unit": "%",
+          "context": "Остаток при 19 800 МБ свободного места"
+        },
+        {
+          "value": "19",
+          "unit": "тыс. МБ",
+          "context": "Тысячная часть объёма 19 800 МБ"
+        },
+        {
+          "value": "800",
+          "unit": "МБ",
+          "context": "Сотни в объёме 19 800 МБ"
+        },
+        {
+          "value": "87",
+          "unit": "%",
+          "context": "Остаток при 20 МБ свободного места"
+        },
+        {
+          "value": "20",
+          "unit": "МБ",
+          "context": "Объём свободного места"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "aeb94f9350248274b028b95f55264588dc5266a5bbbd30da40bcfc1c3eb0225c",
+        "evidence": "63ceab08a044d3c49a6bebab8c5f90e5a767bf78ea2a45eb46bdcda97b6dfdde",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Из семи SSD с проверяемой ATA ERASE UNIT надёжно отработали 4; два честно сообщали об ошибке без сброса прошивки, а Drive B рапортовал об успехе, оставив данные.",
+      "article_span": "Из семи SATA SSD с доступной проверкой команды `ERASE UNIT` надёжно её выполнили только четыре[5]. Два честно сообщили о сбое (без свежего сброса прошивки они стирали лишь первый логический блок), а Drive B отчитался об успехе, оставив все данные и файловую систему доступными[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Of the remain- in each column indicates the number of passes needed to ing seven, only four executed the “ERASE UNIT” com- erase data on the drive. Drives G through I encrypt, so mand reliably.",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "UNIT command from working unless the drive firmware",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "was recently reset, otherwise the command would only",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "erase the first LBA. However, they accurately reported",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "Drive B’s behavior is the most disturbing: it reported techniques. that sanitization was successful, but all the data remained intact. In fact, the filesystem was still mountable.",
+          "locator": "Section 3.2.1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "ee13e8dfd3032c4aa8c0ddcd1f3593f24eefb7bcfefc4f56572d39a03e930bea",
+        "evidence": "2f9f3e6f419afb9f38d0256c5be71820c61e26b363844003fb98eb4763ab896d",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Размагничиватель для HDD оставил данные целыми на семи отдельных флеш-чипах (SLC, MLC, TLC).",
+      "article_span": "Размагничиватель для жёстких дисков тоже не помог: на семи отдельных флеш-чипах (однобитных SLC, двухбитных MLC и трёхбитных TLC) сильное поле не стёрло записанную информацию[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We used seven chips",
+          "locator": "Section 3.2.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "(marked with † in Table 5) that covered SLC, MLC and",
+          "locator": "Section 3.2.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "TLC (triple-level cell)",
+          "locator": "Section 3.2.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "In all cases, the ernment standards, as well as commercial software de- data remained intact.",
+          "locator": "Section 3.2.3",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "5bb1df69bb44619c1499338534b107f09e2a582db552177ca079a38f60ccc9fc",
+        "evidence": "57faa84391c56095b9622218f3caa6221ab9e63b68cff4e49482c06e15d87c7d",
+        "sources": {
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "NIST SP 800-88 Rev. 2 предупреждает, что встроенные команды нужно проверять и одинаковые названия на разных интерфейсах могут работать по-разному.",
+      "article_span": "Но и стандарт NIST SP 800-88 Rev. 2 (2025) снова напоминает о доверии: встроенные команды нужно проверять, ведь одинаковые названия на разных интерфейсах порой работают по-разному[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "NIST SP 800-88r2 Guidelines for Media Sanitization September 2025",
+          "locator": "Title page",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "the commands on two different interfaces may be the same, but they could perform very different sanitization operations). It is also important to verify the functionality of commands",
+          "locator": "Appendix B",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "800",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Год выхода NIST SP 800-88 Rev. 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "2a5fcf4b473a79b901e6cefc158242bf6c4d9dceff476f40965acfff881305e8",
+        "evidence": "b7b84eba6bab8b7f8b61ee3aeb8139d73bb14773d47b47141571890a134cfe8e",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Команда TRIM имеет разные названия в других интерфейсах (например, UNMAP в SCSI).",
+      "article_span": "Дело в команде TRIM (в других интерфейсах у неё свои названия)[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "TRIM in the ATA command set , and UNMAP in the SCSI command set",
+          "locator": "Lead",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "b8c03febb4fefa241a1c587571da0ffece53ea0bd12fca0ff342e1059a88672c",
+        "evidence": "423ec060881fa8c4b5e231f9258b7f3f76a77a1d4680ee17865856df24f78077",
+        "sources": {
+          "6": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "После удаления ОС сообщает диску об освободившихся блоках; без этого перезапись запускает цикл read-erase-modify-write.",
+      "article_span": "После удаления файла система подсказывает диску, какие блоки больше не нужны[6]. Без этой подсказки запись поверх старых данных запускает медленный цикл: контроллер копирует весь блок в кэш, стирает блок во флеш-памяти, правит нужную страницу в кэше и записывает блок обратно[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "allows an operating system to inform a storage medium which blocks of data are no longer considered to be \"in use\" and therefore can be erased internally.",
+          "locator": "Lead",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 6,
+          "quote": "an overwrite will initiate a read-erase-modify-write cycle: [ 7 ] [ 12 ] the contents of the entire block are stored in cache, then the entire block is erased from the SSD, then the overwritten page(s) is written into the cached block, and only then can the entire updated block be written to the flash medium.",
+          "locator": "Background",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "312becb5e2853225e0d0d9f4f7e163a6b2686383845ebe6dce14dfd574edd7c2",
+        "evidence": "c4e7c085e7bdf48a1961f21997c735d4c91ae99a48b35bfd6e4db7b9b6b31edf",
+        "sources": {
+          "6": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Режимы DRAT/RZAT заставляют интерфейс возвращать предсказуемые данные или нули, пока байты ещё короткое время могут лежать во флеш-памяти.",
+      "article_span": "В некоторых режимах после TRIM контроллер обязан при чтении освобождённого адреса возвращать предсказуемый ответ или нули, однако короткое время прежние байты могут ещё лежать внутри чипа[6].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "Deterministic TRIM (DRAT): All read commands to the LBA after a TRIM shall return the same data, or become determinate.",
+          "locator": "ATA",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Deterministic Read Zero after TRIM (RZAT): All read commands to the LBA after a TRIM shall return zero.",
+          "locator": "ATA",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 6,
+          "quote": "For a very brief time, the data could still reside on the flash internally.",
+          "locator": "Operation",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "59aa84d5431edb9542564d30d827f9b2e7c6c2ea3b550fd67436621bb6256b8a",
+        "evidence": "d00e9f1b38b617ff2e295e93009bebb69fd6b9a3b214e2444cc509f13224779e",
+        "sources": {
+          "6": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "После TRIM и сборщика мусора восстановление затруднено или невозможно в зависимости от прошивки; Wei et al. (2011) отмечают, что TRIM не даёт надёжных гарантий безопасности.",
+      "article_span": "Затем за эти блоки берётся фоновая очистка (сборщик мусора), после чего восстановление становится трудным или невозможным, хотя точный исход зависит от прошивки[6]. Авторы исследования 2011 года предупреждали, что сама по себе команда TRIM не даёт надёжных гарантий безопасности данных[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6,
+        5,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "After the TRIM command is issued and garbage collection has taken place, recovery of deleted or corrupted data can be difficult or impossible, depending on the drive's firmware implementation of the command.",
+          "locator": "Operation",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 5,
+          "quote": "informs drive that a range of LBAs is no longer in use, but this does not",
+          "locator": "Section 3.3, footnote 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "have any reliable effect on data security.",
+          "locator": "Section 3.3, footnote 2",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 1,
+          "quote": "Michael Wei; Laura M. Grupp; Frederick E. Spada; Steven Swanson (February 2011). \"Reliably Erasing Data From Flash-Based Solid State Drives\"",
+          "locator": "References [11]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2011",
+          "unit": "",
+          "context": "Год исследования Wei et al."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "41113b035c52afcb36908b55adc29731931a2f4fc2fec1aca60e08a7f9e69c4b",
+        "evidence": "accf4ea0017174541adbc40294092db50f9f5ee9093915fbf2400e233059128e",
+        "sources": {
+          "6": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6",
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6",
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Ресурс многих потребительских блоков оценивают в 3 000-5 000 циклов; в таблице Wei et al. (2011) для SLC указан ресурс 100 000 циклов, для MLC (где данные есть) 5 000-10 000.",
+      "article_span": "Ресурс флеш-блока ограничен: для многих потребительских ячеек называют порядок 3 000-5 000 циклов стирания, хотя всё зависит от типа памяти[7]. В таблице Вэя с соавторами для однобитных чипов SLC указан ресурс 100 000 циклов, а для двухбитных MLC (где данные есть) 5 000-10 000[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "This is usually around 3,000/5,000 cycles",
+          "locator": "Rationale",
+          "snapshot": "sources/source-06.html",
+          "sha256": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4"
+        },
+        {
+          "source_id": 5,
+          "quote": "E-SLC8†∗ 100,000",
+          "locator": "Table 5",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "B-MLC32-4∗ 5,000",
+          "locator": "Table 5",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 5,
+          "quote": "A-MLC16∗ 10,000",
+          "locator": "Table 5",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "тыс.",
+          "context": "Тысячная часть 3 000 циклов"
+        },
+        {
+          "value": "000",
+          "unit": "",
+          "context": "Разряд тысяч в 3 000 / 5 000 / 10 000 / 100 000"
+        },
+        {
+          "value": "5",
+          "unit": "тыс.",
+          "context": "Тысячная часть 5 000 циклов"
+        },
+        {
+          "value": "100",
+          "unit": "тыс.",
+          "context": "Тысячная часть 100 000 циклов (SLC)"
+        },
+        {
+          "value": "10",
+          "unit": "тыс.",
+          "context": "Тысячная часть 10 000 циклов (MLC)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "8652a06384903e8435a185fe9623ea8783e5a3582c85929c9eb64e02a5b20ccb",
+        "evidence": "6d44195383dd04cfa35ede9863774faad77c5d5b7012309d26de88e4d3983324",
+        "sources": {
+          "7": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4",
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Выравнивание износа распределяет записи; статическое переносит и неизменяемые блоки; из-за переезда блока перезапись может промахнуться мимо старой копии.",
+      "article_span": "Чтобы блоки старели равномерно, контроллер распределяет новые записи по всему диску[7]. При статическом выравнивании он периодически перекладывает и неизменяемые блоки, освобождая свежие ячейки для других данных[7]. Поэтому между первой записью и попыткой перезаписи блок успевает переехать, оставляя прежнюю копию в стороне[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        7,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 7,
+          "quote": "Wear leveling algorithms distribute writes more evenly across the entire device, so no block is used more often than others.",
+          "locator": "Lead",
+          "snapshot": "sources/source-06.html",
+          "sha256": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4"
+        },
+        {
+          "source_id": 7,
+          "quote": "Static wear leveling works the same as dynamic wear leveling except the static blocks that do not change are periodically moved so that these low usage cells are able to be used by other data.",
+          "locator": "Static wear leveling",
+          "snapshot": "sources/source-06.html",
+          "sha256": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4"
+        },
+        {
+          "source_id": 1,
+          "quote": "Wear leveling can also defeat data erasure, by relocating blocks between the time when they are originally written and the time when they are overwritten.",
+          "locator": "Complications / Advanced storage systems",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "d759c9ecfa8fff4c881e7cd878324d2b5fe13caee59e3bf63baf697402e43b8a",
+        "evidence": "900b1c3c5f19f9781930a13133524cdee777562346f5a61f9b7c8ad839913350",
+        "sources": {
+          "7": "ceaba7408a4534ac2e22566a762ffafc371dd3198d47e1ac23c310c8727c6aa4",
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Журналирование, copy-on-write, RAID и перенос сбойных блоков могут оставлять копии вне основного адреса файла.",
+      "article_span": "Журнал операций (запись правок сначала в отдельную область), копирование при записи (новая версия ложится на новое место), дисковые массивы с дублированием и перенос сбойных секторов оставляют копии вне основного адреса файла[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "journaling file systems increase the integrity of data by recording write operations in multiple locations",
+          "locator": "Complications / Advanced storage systems",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "Some file systems also implement copy-on-write",
+          "locator": "Complications / Advanced storage systems",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "technologies such as RAID",
+          "locator": "Complications / Advanced storage systems",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 1,
+          "quote": "relocated bad block tables",
+          "locator": "Complications / Inaccessible media areas",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "544595892bd94085c40007bad9a8fcb40c429d6bacfb6703c51a10f50f78b27f",
+        "evidence": "f93ecca1018f2f12071ab030dbe9f830edf9a60297c4c78b338c1c17ccce76f3",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "NIST SP 800-88 Rev. 2 рекомендует очищать весь носитель целиком, поскольку выборочная очистка может пропустить резервные и перенесённые области.",
+      "article_span": "Когда же диск уходит другому человеку, NIST SP 800-88 Rev. 2 советует очищать устройство целиком, поскольку выборочное затирание файлов легко пропускает хвосты в резервных и перенесённых областях[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "NIST SP 800-88r2 Guidelines for Media Sanitization September 2025",
+          "locator": "Title page",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Due to the difficulty of reliably ensuring that partial ISM sanitization effectively addresses all sensitive data, sanitization of the whole ISM is preferred to partial ISM sanitization whenever possible.",
+          "locator": "Section 4.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "remapped bad blocks or overprovisioning",
+          "locator": "Section 4.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "800",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "NIST SP 800-88 Rev. 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "79dce6eada1ba9d075ab2bd00c1364581d5697fc86b7a31b80611397e8ad507d",
+        "evidence": "7a8f123edfd7ccf7918a955392da8433502cdbd51bbf2247af8b58fcd3bd80e5",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "Для обычного HDD хватает одного прохода перезаписи (Clear); для особо чувствительных данных используют подходящее размагничивание или уничтожение.",
+      "article_span": "Для обычного жёсткого диска на уровне Clear достаточно одного прохода перезаписи по всей доступной области[1][4]. При работе с очень чувствительными данными переходят к размагничиванию, подобранному под магнитную стойкость пластин, или к физическому уничтожению[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "a single overwrite pass with a fixed pattern such as binary zeros typically hinders recovery of data",
+          "locator": "Feasibility of recovering overwritten data",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        },
+        {
+          "source_id": 4,
+          "quote": "The “clear” method was clarified such that multi-pass overwrite is not needed.",
+          "locator": "Appendix D",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Degaussing potentially renders a magnetic ISM purged when the strength of the degausser is carefully matched to the ISM coercivity.",
+          "locator": "Section 3.1.2, footnote 6",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "6f1fd77aa13e7add462934f8f829bafd5cb3b6c4032eed706285c0f55294d155",
+        "evidence": "38a11c8c316e2a739553edc52654072f018164b70d72cb5e0c78e29b3c62cd70",
+        "sources": {
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413",
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "Для SSD используют Purge-команды или криптостирание при условии, что данные не хранились незашифрованными и копии ключа не остались снаружи.",
+      "article_span": "На SSD лучше опираться на встроенную команду очистки всего накопителя (уровень Purge) либо на криптостирание, то есть уничтожение ключа шифрования[4]. У криптостирания есть важное условие: оно работает лишь тогда, когда данные с самого начала писались зашифрованными, а копии ключа не сохранились где-то снаружи[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "dedicated, standardized device sanitize commands",
+          "locator": "Section 3.1.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "As a pre-condition for using CE, ISO/IEC 27040 [15] specifies that no sensitive data has previously been stored 10 on the ISM in plaintext form (i.e., not encrypted) as CE can only sanitize keys related to encrypted data.",
+          "locator": "Section 3.2.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Sanitization using CE should not be trusted on ISM that have been backed up or escrowed unless the organization has a high level of confidence regarding how and where the keys were stored and managed outside of the ISM.",
+          "locator": "Section 3.2.2",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "037a7cd4d945aeb497f06790dd10caf91ba2572dbf6f375ad939d9857aebac89",
+        "evidence": "0318d0f0210a345e723b4a601b764b895034725b6379083ecfebd88f81510b99",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "text": "Windows не шлёт TRIM на FAT32 и exFAT, аппаратные RAID (на 2017) обычно не поддерживали TRIM, через UASP в Windows 8+ передаётся аналог TRIM (UNMAP), а съёмные USB-накопители в исследовании 2011 года не поддерживали ATA security.",
+      "article_span": "Windows не отправляет его на разделы FAT32 и exFAT, и многие аппаратные дисковые массивы (по обзору на 2017 год) его тоже не пропускали[6]. Через более новый протокол UASP в Windows 8 и свежее аналог TRIM уже передаётся[6]. А вот команды безопасности ATA в исследовании 2011 года не поддерживали съёмные USB-накопители[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        6,
+        5,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 6,
+          "quote": "However, Windows does not support TRIM on exFAT or the older FAT/FAT32 filesystems.",
+          "locator": "Operating system support",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 6,
+          "quote": "As of January 2017 [ update ] , support for the TRIM command is not implemented in most hardware-based RAID technologies.",
+          "locator": "RAID issues",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 5,
+          "quote": "USB mass storage device does not support ATA security [30]",
+          "locator": "Table 1",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6"
+        },
+        {
+          "source_id": 6,
+          "quote": "Windows 8 and later Windows operating systems support the unmap command for devices that use the SCSI driver stack, including USB Attached SCSI Protocol (UASP).",
+          "locator": "Operating system support",
+          "snapshot": "sources/source-05.html",
+          "sha256": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6"
+        },
+        {
+          "source_id": 1,
+          "quote": "Michael Wei; Laura M. Grupp; Frederick E. Spada; Steven Swanson (February 2011). \"Reliably Erasing Data From Flash-Based Solid State Drives\"",
+          "locator": "References [11]",
+          "snapshot": "sources/source-07.html",
+          "sha256": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "",
+          "context": "FAT32"
+        },
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Дата обзора по RAID в Wikipedia"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Windows 8"
+        },
+        {
+          "value": "2011",
+          "unit": "",
+          "context": "Год исследования Wei et al."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "8bdf31d72d67e3673dcb86776125f76e1b30bad3803699432eca3160e408ecff",
+        "evidence": "fc10d21229c9660d13516149365994f322221e77445016d26d5736149c818652",
+        "sources": {
+          "6": "1f4d850e46133f44cb46c9b03bd1edb375f7266429dfd5795944c6d124d034a6",
+          "5": "0ca20b3c9a9bc22477743f5a7ee0471758bcde3a050becc84f99a5e77ddee5f6",
+          "1": "3336634a2e4569006ed2d3a1359ea8c98c04054d52aee1fb59ca6b7bf3c63413"
+        }
+      }
+    },
+    {
+      "id": "C34",
+      "text": "Для сломанного диска остаётся Destroy; изгиб или сверление могут оставить читаемые фрагменты.",
+      "article_span": "Если же накопитель сломан и команды ему не отправить, остаётся уровень Destroy[4]. NIST предупреждает, что простой изгиб или отверстие от сверла повреждают носитель лишь частично и могут оставить фрагменты для лабораторного чтения[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The application of destructive techniques may be the only option when the ISM fails or is obsolete",
+          "locator": "Section 3.1.3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        },
+        {
+          "source_id": 4,
+          "quote": "Techniques like bending, cutting, or some emergency procedures (e.g., shooting or drilling a hole through a storage device) may only partly damage the ISM, leaving portions of it accessible using state-of-the-art laboratory techniques.",
+          "locator": "Section 3.1.3",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-29T02:03:18+00:00",
+      "hashes": {
+        "article": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7",
+        "claim": "dcfa02ca2d3a0cc3ac5d1442d475a3548df59b4ed44aaa29eb165dd084a5f0bf",
+        "evidence": "88893261f6676760851a2a618440bfc4803012ec7cfac8061113e14e094a22fd",
+        "sources": {
+          "4": "39bb805c72723ed74f08e5806cd8463ca2554a62abb4f97b9d19c0398a8a7c55"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.5,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-29T02:05:11+00:00",
+      "revision": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "revision": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-29T02:03:18+00:00",
+      "revision": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7"
+    },
+    "links": {
+      "status": "pass",
+      "revision": "399df2a576209b07074b255cbe73164c5dd9ca46d6e056f4887d02b767e151a7"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
