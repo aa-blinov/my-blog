@@ -49,7 +49,7 @@ export function archiveCategoryLabel(entry: BlogEntry, seriesTitles: Record<stri
       const series = seriesTitles[path];
       return mapped !== path && series ? [section, series] : [series ?? section];
     })
-    .join(' / ');
+    .join(' → ');
 }
 
 /** Encode cover path compactly: 0=none, 1=.svg, 2=.webp, or full path fallback. */
