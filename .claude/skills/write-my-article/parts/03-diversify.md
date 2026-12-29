@@ -5,7 +5,7 @@
 ## 1. Снять отпечатки
 
 ```bash
-python3 .claude/skills/write-my-article/scripts/fingerprint.py <секция> -n 8
+python3 .claude/skills/write-my-article/scripts/fingerprint.py <секция> -n 8 --include-drafts
 ```
 
 Секция это папка внутри `src/content/blog/`, например `science/mind`. Без аргумента смотрит весь блог. Скрипт печатает по последним статьям, чем они открываются, есть ли поворот «так почему», как кончаются, сколько заголовков и слов, и помечает повтор, если одно значение держит половину строк.

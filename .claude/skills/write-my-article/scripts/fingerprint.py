@@ -2,7 +2,7 @@
 """Отпечатки последних статей: чем открываются, как держат вторую фразу, чем кончаются, сколько заголовков.
 
 Нужен, чтобы новая статья не повторяла форму соседних. Эвристики грубые, это сигнал, приговор по нему не выносят.
-Запуск: fingerprint.py [папка-секции-относительно-src/content/blog] [-n 8]
+Запуск: fingerprint.py [папка-секции-относительно-src/content/blog] [-n 8] [--include-drafts]
 """
 import os
 import re
@@ -61,6 +61,10 @@ def ending(last):
 
 def main():
     args = sys.argv[1:]
+    include_drafts = False
+    if "--include-drafts" in args:
+        include_drafts = True
+        args.remove("--include-drafts")
     n = 8
     if "-n" in args:
         i = args.index("-n")
@@ -72,7 +76,8 @@ def main():
         if f.name.startswith("about-"):
             continue
         t = f.read_text(encoding="utf-8")
-        if front(t, "draft") == "true":
+        is_draft = front(t, "draft") == "true"
+        if is_draft and not include_drafts:
             continue
         paras = [clean(p) for p in re.split(r"\n\s*\n", body_of(t)) if clean(p) and not p.lstrip().startswith(("#", "```", "|", "<"))]
         if len(paras) < 3:
@@ -81,7 +86,7 @@ def main():
         rows.append(
             dict(
                 date=front(t, "date")[:10],
-                name=f.relative_to(ROOT).as_posix().removesuffix(".md"),
+                name=f.relative_to(ROOT).as_posix().removesuffix(".md") + (" [draft]" if is_draft else ""),
                 open=opening(sents(paras[0])[0], " ".join(sents(paras[0])[1:2])),
                 pivot=pivot(paras),
                 end=ending(sents(paras[-1])[-1]),

@@ -348,10 +348,256 @@ def test_publish_batch_rollback_and_success():
             assert article_flow.check_state(root, article_flow.load_flow(root, "batch-two")) == []
 
 
+def test_rehash_apply_quality_voice_and_targeted_reader():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            flow = make_ready(root, "cli-test")
+            article = article_flow.article_path(root, flow)
+            brief = article_flow.brief_path(root, flow)
+            rdir = article_flow.reader_dir(root, flow)
+
+            res = article_flow.voice_check_flow(root, "cli-test", run_humanizer=False)
+            assert res["errors"] == [], res["errors"]
+
+            original = article.read_text(encoding="utf-8")
+            article.write_text(original + "\nТире — нельзя!\n", encoding="utf-8")
+            bad_res = article_flow.voice_check_flow(root, "cli-test", run_humanizer=False)
+            assert bad_res["errors"], "expected voice errors"
+            article.write_text(original, encoding="utf-8")
+
+            rev = article_flow.rehash_flow(root, "cli-test")
+            assert rev == hashlib.sha256(article.read_bytes()).hexdigest()
+
+            article_flow.write_json(rdir / "report.json", {
+                "protocol": "reader-v2",
+                "calibrated": False,
+                "articles": [{
+                    "article": "science/test/cli-test",
+                    "read_mean": 7.4,
+                    "share_mean": 6.2,
+                    "warnings": [],
+                }],
+            })
+            applied = article_flow.apply_quality_flow(root, "cli-test")
+            assert applied["read"] == 7.4 and applied["share"] == 6.2
+            assert applied["approved_by"] is None
+            assert any("approved_by" in e for e in article_flow.check_state(root, article_flow.load_flow(root, "cli-test")))
+            article_flow.approve_flow(root, "cli-test", approved_by="author")
+            assert article_flow.check_state(root, article_flow.load_flow(root, "cli-test")) == []
+
+            article_flow.advance(root, "cli-test", "reader")
+            try:
+                article_flow.run_reader(root, "cli-test", personas=["phone"], mode="full")
+            except ValueError as exc:
+                assert "первый прогон" in str(exc), str(exc)
+            else:
+                raise AssertionError("targeted reader allowed without prior full round")
+
+            (rdir / "answers-novice-a.json").write_text("{}", encoding="utf-8")
+            article_flow.run_reader(root, "cli-test", model="test-model", personas=["phone", "skeptic"], mode="full")
+            manifest = article_flow.read_json(rdir / ".manifest.json")
+            assert manifest["rechecked_personas"] == ["phone", "skeptic"]
+            assert manifest["model"] == "test-model"
+            assert (rdir / "packet-phone-01-a.md").exists()
+            assert (rdir / "packet-skeptic-01-b.md").exists()
+            assert not (rdir / "packet-editor-01-a.md").exists()
+
+
+def test_v3_decoupled_flow_cli_chain():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            flow = article_flow.init_flow(root, "v3-chain", "science/test")
+            article_flow.advance(root, "v3-chain", "research")
+            work = article_flow.flow_path(root, "v3-chain").parent
+            brief = article_flow.brief_path(root, flow)
+            sources_dir = brief.parent / "sources"
+            sources_dir.mkdir(parents=True)
+            snippets = [
+                "Survey of 2,320 adults showed 63.66% stumbled briefly after an escalator stopped working. " * 4,
+                "Laboratory force-plate measurements showed posture adjustment lasts around 3.7 seconds. " * 4,
+                "Researchers observed motor anticipation overrides visual confirmation on the first step. " * 4,
+            ]
+            brief_data = article_flow.read_json(brief)
+            brief_data["sources"] = []
+            for idx, txt in enumerate(snippets, 1):
+                hf = sources_dir / f"s{idx}.html"
+                tf = sources_dir / f"s{idx}.html.txt"
+                hf.write_text(f"<html><body>{txt}</body></html>", encoding="utf-8")
+                tf.write_text(txt, encoding="utf-8")
+                brief_data["sources"].append({
+                    "id": idx,
+                    "title": f"Src {idx}",
+                    "url": f"https://example.org/{idx}",
+                    "snapshot": f"sources/s{idx}.html",
+                    "sha256": hashlib.sha256(hf.read_bytes()).hexdigest(),
+                    "text_snapshot": f"sources/s{idx}.html.txt",
+                    "text_sha256": hashlib.sha256(tf.read_bytes()).hexdigest(),
+                    "status": "unverified",
+                })
+            article_flow.write_json(brief, brief_data)
+
+            article_flow.write_json(work / "evidence-pack.json", {
+                "reader_stake": "Понять, почему ноги спотыкаются на стоящем эскалаторе.",
+                "second_turn": "Глаза видят остановку, но моторная программа не отменяется.",
+                "why_link": "64% людей чувствуют лёгкий толчок на первой ступени.",
+                "quotes": [
+                    {"id": "Q1", "source_id": 1, "quote": "2,320 adults showed 63.66% stumbled briefly after an escalator stopped working.", "locator": "Results", "limits": "опрос"},
+                    {"id": "Q2", "source_id": 2, "quote": "posture adjustment lasts around 3.7 seconds.", "locator": "Results", "limits": "лаборатория"},
+                    {"id": "Q3", "source_id": 3, "quote": "motor anticipation overrides visual confirmation on the first step.", "locator": "Discussion", "limits": "малая выборка"},
+                ],
+            })
+            ev = article_flow.evidence_flow(root, "v3-chain")
+            assert ev["quotes"] == 3 and (work / "evidence-pack.md").exists()
+
+            article_flow.advance(root, "v3-chain", "draft", title="Эскалатор")
+            article = article_flow.article_path(root, flow)
+            article.write_text(
+                '---\ntitle: "Эскалатор"\ndate: 2026-12-29T00:00:00Z\ndraft: true\n---\n\n'
+                "## Первая ступень\n\n"
+                "Из 2 300 опрошенных 64% слегка споткнулись на остановившемся эскалаторе [Q1].\n\n"
+                "## Баланс\n\n"
+                "Поправка позы занимает примерно 3,7 секунды [Q2].\n\n"
+                "## Вывод\n\n"
+                "Моторное ожидание перебивает зрительную картинку на первом шаге [Q3].\n",
+                encoding="utf-8",
+            )
+            comp = article_flow.compile_brief_flow(root, "v3-chain")
+            assert comp["chips"] == 3 and comp["claims"] == 3
+            vc = article_flow.voice_check_flow(root, "v3-chain", run_humanizer=False, record=True)
+            assert vc["errors"] == [] and vc["recorded_brief"] is not None
+
+            rp = article_flow.review_pack_flow(root, "v3-chain", window=120)
+            assert rp["missing_quotes"] == 0 and (work / "review-pack.md").exists()
+
+            bdata = article_flow.read_json(brief)
+            for s in bdata["sources"]:
+                s["status"] = "verified"
+            for c in bdata["claims"]:
+                c["status"] = "supported"
+            article_flow.write_json(brief, bdata)
+            article_flow.approve_review_flow(root, "v3-chain", reviewer="independent-reviewer")
+            article_flow.advance(root, "v3-chain", "review")
+
+            article_flow.run_reader(root, "v3-chain", model="test-lean")
+            rdir = article_flow.reader_dir(root, flow)
+            assert (rdir / "packet-critic-01-b.md").exists()
+            assert not (rdir / "packet-phone-01-a.md").exists()
+
+            backup = work / "r1-backup.md"
+            backup.write_bytes(article.read_bytes())
+            cdir = article_flow.run_compare(root, "v3-chain", old_file=backup, mode="lean", model="test-lean")
+            assert (cdir / ".compare-manifest.json").exists()
+
+            article_flow.write_json(rdir / "report.json", {
+                "protocol": "reader-v2",
+                "mode": "lean",
+                "calibrated": False,
+                "articles": [{
+                    "article": "science/test/v3-chain",
+                    "read_mean": 7.5,
+                    "share_mean": 6.8,
+                    "warnings": [],
+                }],
+            })
+            aq = article_flow.apply_quality_flow(root, "v3-chain")
+            assert aq["approved_by"] is None
+            article_flow.approve_flow(root, "v3-chain", approved_by="author")
+            write_valid_cover(root, "v3-chain")
+            article_flow.advance(root, "v3-chain", "ready")
+            assert article_flow.check_state(root, article_flow.load_flow(root, "v3-chain")) == []
+
+
+def test_discover_flow():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        with patch.object(article_flow, "ROOT", root), patch.object(article_flow, "SKILL", SKILL):
+            article_flow.init_flow(root, "disc-test", "science/mind")
+            article_flow.advance(root, "disc-test", "research")
+            long_abs = "A " * 260 + "end."
+            sample_payload = {
+                "query": "broken escalator phenomenon",
+                "sources_used": ["europepmc", "pubmed", "openalex"],
+                "source_results": {"europepmc": 2, "pubmed": 1},
+                "errors": {"openalex": "HTTP 429"},
+                "total": 3,
+                "papers": [
+                    {
+                        "paper_id": "PMID:1",
+                        "title": "Broken escalator study",
+                        "authors": "Reynolds RF, Bronstein AM",
+                        "abstract": long_abs,
+                        "doi": "10.1000/ABC",
+                        "published_date": "2003-01-01T00:00:00",
+                        "pdf_url": "",
+                        "url": "https://doi.org/10.1000/abc",
+                        "source": "pubmed",
+                        "citations": 10,
+                        "extra": "{'citation_count': 12, 'is_open_access': False}",
+                    },
+                    {
+                        "paper_id": "PMC12345",
+                        "title": "Broken escalator study",
+                        "authors": "Reynolds RF, Bronstein AM",
+                        "abstract": long_abs,
+                        "doi": "https://doi.org/10.1000/abc",
+                        "published_date": "2003-05-01T00:00:00",
+                        "pdf_url": "https://europepmc.org/articles/PMC12345?pdf=render",
+                        "url": "https://europepmc.org/article/PMC/PMC12345",
+                        "source": "europepmc",
+                        "citations": 0,
+                        "extra": "{'citation_count': 42, 'is_open_access': True, 'pmcid': 'PMC12345'}",
+                    },
+                    {
+                        "paper_id": "PMID:2",
+                        "title": "Paywalled follow-up",
+                        "authors": "Doe J",
+                        "abstract": "Short abstract.",
+                        "doi": "10.1000/xyz",
+                        "published_date": "2022-01-01T00:00:00",
+                        "pdf_url": "",
+                        "url": "https://doi.org/10.1000/xyz",
+                        "source": "crossref",
+                        "citations": 5,
+                        "extra": "{}",
+                    },
+                ],
+            }
+            fake_proc = subprocess.CompletedProcess(
+                args=[],
+                returncode=0,
+                stdout=json.dumps(sample_payload),
+                stderr="OpenAlex search failed with status 429\n",
+            )
+            with (
+                patch.object(article_flow, "_find_paper_search_bin", return_value="/fake/paper-search"),
+                patch.object(article_flow.subprocess, "run", return_value=fake_proc) as mock_run,
+            ):
+                info = article_flow.discover_flow(root, "disc-test", "broken escalator phenomenon")
+
+            called_cmd = mock_run.call_args.args[0]
+            assert called_cmd[0] == "/fake/paper-search"
+            assert "--source-timeout" in called_cmd and "--sort" in called_cmd
+            assert info["count"] == 2 and info["with_pdf"] == 1
+            cand_json = article_flow.read_json(Path(info["json"]))
+            assert cand_json["count"] == 2
+            assert cand_json["papers"][0]["pdf_url"].startswith("https://europepmc.org/")
+            assert cand_json["papers"][1]["title"] == "Paywalled follow-up"
+            md = Path(info["md"]).read_text(encoding="utf-8")
+            assert "[PDF, OA, PMC12345]" in md
+            assert "цит.: 42" in md
+            assert "openalex: HTTP 429" in md
+            assert "…" in md and "end." not in md
+
+
 if __name__ == "__main__":
     test_init_and_guards()
     test_publish_rollback_and_success()
     test_feedback_and_new_article_guard()
     test_cover_required_for_ready_and_publish()
     test_publish_batch_rollback_and_success()
+    test_rehash_apply_quality_voice_and_targeted_reader()
+    test_discover_flow()
+    test_v3_decoupled_flow_cli_chain()
     print("article flow: ok")

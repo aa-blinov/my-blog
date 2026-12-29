@@ -3,47 +3,37 @@ name: write-my-article
 description: "Написать статью для блога aa-blinov в его авторском голосе: из транскрипции (надиктовка, запись звонка, поток мыслей) или из темы и вопроса. Ведёт по шагам, подбирает форму рассказа под материал и следит, чтобы статьи не повторяли друг друга по началу, структуре и концу. Использовать, когда просят «новую статью», «напиши статью», «сделай статью для блога», «сделай статью из транскрипции», «напиши в моём стиле», «оформи надиктовку в пост», «статья для блога», «write my article», «напиши научпоп про…»."
 ---
 
-# Статья в моём стиле
+# Статья в моём стиле (v3, разделённый конвейер)
 
-Статья это одна мысль, рассказанная формой, которую выбирает материал. Одинаковая форма у соседних статей считается браком так же, как выдуманный факт: читатель за три текста учится угадывать четвёртый, и блог превращается в конвейер.
+Статья это одна мысль, рассказанная формой, которую выбирает материал. Одинаковая форма у соседних статей считается браком так же, как выдуманный факт.
 
-Ориентир научпопа: энциклопедия Ликума «Всё обо всём». Вопрос из жизни, понятный ответ, удивление, много хороших источников. Он сильнее любой формы: см. `parts/vse-obo-vsem.md`, читать его для любого научпопа до выбора формы.
+Ориентир научпопа: энциклопедия Ликума «Всё обо всём» (`parts/vse-obo-vsem.md`). Голос в `blinov-voice`, источники в `blog-sources`, вычитка в `blog-humanize`, независимая проверка в `blog-review`. Репозиторий блога: `$BLOG_REPO`, по умолчанию `/home/ubuntu/pet/my-blog`.
 
-Скилл держит порядок работы. Каждый шаг лежит в своём файле в `parts/`, открывать его надо, когда дошёл до шага, раньше незачем. Правила голоса в `blinov-voice`, источники в `blog-sources`, вычитка в `blog-humanize`, факты и ссылки в `blog-review`. Если `blinov-voice` и этот скилл расходятся по началу и концу, для начала и конца действует этот скилл: `blinov-voice` описывает голос и форму не задаёт.
+## Порядок v3
 
-Репозиторий блога: `$BLOG_REPO`, по умолчанию `/home/ubuntu/pet/my-blog`. Нет папки, спросить путь.
-
-## Порядок
-
-| Шаг | Что делаем | Файл |
+| Шаг | Роль / действие | Файл / команда |
 |---|---|---|
-| 0 | Завести поток: сырьё, `flow.json` и `brief.json` | `parts/00-flow.md`, `scripts/article_flow.py` |
-| 1 | Вытащить из сырья одну мысль и факты, заполнить созданный `brief.json` | `parts/01-extract.md` |
-| 2 | Определить тип и объём | `parts/02-type.md` |
-| 3 | Снять отпечатки соседей и выбрать форму, начало и конец, которых там не было | `parts/03-diversify.md`, затем один файл из `parts/forms/` |
-| 3а | Для научпопа сверить выбор с ориентиром «Всё обо всём» | `parts/vse-obo-vsem.md` |
-| 4 | Проверить, что тема интересна и пересказываема, написать заголовок | `parts/04-interest.md` |
-| 4а | Добор материала: три-четыре разных живых опыта с годом и действием, иначе добрать источники или отложить тему | `parts/08-what-wins.md` |
-| 5 | Написать черновик в `draft: true` по выбранной форме и голосу `blinov-voice` | выбранная форма, затем тест после черновика из `parts/08-what-wins.md` |
-| 6 | Источники по `blog-sources`, скачать снимки рядом со статьёй через `scripts/source_archive.py` | `templates/brief.json` |
-| 7 | Самопроверка, оформление файла и линтер чипов | `parts/05-checks.md`, `scripts/article_lint.py` |
-| 8 | Humanizer, потом `blog-review`; обновить статусы claims, проверку `review` и хеши ревизии в `brief.json` | `blog-humanize`, `blog-review` |
-| 9 | Два раздельных прохода reader v2 на полном тексте. Получить диагностику и явное решение автора; до человеческой калибровки не превращать баллы в порог аудитории | `parts/reader-round-v2.md`, `scripts/reader_round.py critics-v2` |
-| 9а | Обложка SVG `960×540` (`16:9`) по типовому промпту (обязательный шаг перед `ready` и `publish`): выбрать метафору, нарисовать без текста, проверить через `scripts/pack-cover.py --svg-stdin` и `--verify-svg`, посмотреть глазами; Markdown и хеши `flow.json` / `brief.json` не меняются | `parts/09-cover.md`, `docs/visual-identity.md`, `scripts/pack-cover.py` |
-| 10 | `article_flow.py publish`: publish gate, финализация и сборка; Git commit и push только по явной просьбе | `parts/06-publish.md`, `scripts/article_flow.py` |
+| 0 | Завести поток (`input.md`, `flow.json`, `brief.json`) | `parts/00-flow.md`, `npm run flow -- init <slug> --section <секция>` |
+| 1–4а | **Researcher**: сначала собрать OA-кандидатов почти бесплатно через `discover` (`paper-search-mcp` CLI) или MCP `paper-search-mcp` (`search_papers`, `search_pubmed`, `search_arxiv` и т. д.), выбрать 3–6 лучших открытых источников (лишнее в `dropped_sources`), скачать снимки (`source_archive.py`), заполнить `evidence-pack.json` (`reader_stake`, `second_turn`, `why_link`, дословные `Q1..Qk` с обязательными `limits`), провалидировать | `parts/01-extract.md`, `parts/02-type.md`, `parts/04-interest.md`, `parts/08-what-wins.md`, `npm run flow -- discover <slug> --query "<en query>"`, `npm run flow -- evidence <slug>` |
+| 5 | **Writer (чистый контекст)**: получает только `evidence-pack.md`, `fingerprint.py --include-drafts` и короткие правила (`05-checks.md`, `08-what-wins.md`, выбранная форма). Собирает 2 плана, пишет с тегами `[Q#]` | `parts/03-diversify.md`, `parts/forms/`, `parts/openings-endings.md` |
+| 6 | Автокомпиляция: `[Q#]` → HTML-чипы `[N]`, `claims`, `beats`, `numbers` (с авто-подстановкой `source_value`), перенос неиспользуемых источников в `dropped_sources`, `rehash` | `npm run flow -- compile-brief <slug>` |
+| 7 | Проверка чипов, голоса, мобильной читабельности и humanizer-ru; запись статуса `humanizer` при отсутствии ошибок | `parts/05-checks.md`, `npm run flow -- voice-check <slug> --record` |
+| 8 | **Параллельно**: (а) `review-pack` + независимый **Reviewer** (сверяет `±500`-знаковые окна, ставит `verified`/`supported`, если правил прозу — повторяет `voice-check --record`, затем `approve-review`); (б) обложка SVG `960×540` | `npm run flow -- review-pack <slug>`, `npm run flow -- approve-review <slug> --reviewer <имя>`, `parts/09-cover.md` |
+| 9 | **Lean Reader v2** (4 агента: `novice`/`dev`/`sharer` Pass A, `critic` Pass B до 5 дефектов). `checklist_flags` считает только явные `no`. При настоящем `high` или `share < 5.5` / `read < 6.5` — одна ограниченная правка (≤+10% слов), независимое повторное ревью и слепой `compare --old-file` (оставляем R2 только при `consistent_new > consistent_old`) | `parts/reader-round-v2.md`, `npm run flow -- reader <slug>`, `npm run flow -- compare <slug> --old-file <r1>` |
+| 9а | Запись диагностики (без авто-`approved_by`) и отдельное явное одобрение автора, переход в `ready` | `npm run flow -- apply-quality <slug>`, `npm run flow -- approve <slug>`, `npm run flow -- advance <slug> ready` |
+| 10 | `publish` или `publish-batch` (только по явной просьбе автора); Git commit/push отдельно | `parts/06-publish.md` |
 
-Пропускать humanizer, ревью, обложку и publish gate нельзя: без правил humanizer текст не отдавать, без ревью в блог попадает непроверенное, без валидной обложки в `public/covers/<секция>/<slug>.svg` (или legacy `.webp`) конвейер `article_flow.py` блокирует `ready` и `publish`, без gate публикация блокируется. `drafts/articles/<slug>/flow.json` хранит состояние потока и историю решений; article не создаётся и не публикуется вручную. `brief.json` хранится в `src/content/blog/<секция>/_sources/<slug>/`, снимки источников лежат там же в `sources/` и не попадают в Git. Обновлять снимки нужно до ревью: `python3 .claude/skills/write-my-article/scripts/source_archive.py <brief.json> --refresh`.
+## Инварианты целостности
 
-`brief.json` это исполняемый контракт: 3-6 beats, атомарные claims с точным `article_span`, evidence quote и локатором, числовые кортежи и хеши статьи, claim, evidence и снимков. Баллы видны прямо во frontmatter статьи: `quality_score` из массового аудита, `quality_read` и `quality_share` из полного замера, `quality_status`, `quality_checked_at`. Gate сверяет их с brief.json, проверяет двунаправленную связь, числа, актуальность `quality`, `humanizer`, `review` и внешних ссылок по ревизии статьи. До человеческой калибровки `quality` имеет статус `diagnostic`, `calibrated: false` и явное `approved_by: author`; это решение автора, а не прогноз аудитории. Статус `pass` требует `calibrated: true`. Составной claim, число без отдельного evidence, отсутствие `blog-review` или непройденный quality блокируют публикацию. Сборка и внутренние ссылки проверяются после снятия черновика, потому что `draft: true` исключает статью из маршрутов.
+- Любая правка прозы (не считая `quality_*` и `draft`) меняет `content_revision`. При `rehash` проверки `review`, `humanizer` и `quality` сбрасываются в `pending`.
+- `apply-quality` оставляет `approved_by: null`, пока не вызван явный `approve` (или `--approve`).
+- `approve-review` требует `verified` у всех источников и `supported` у всех `claims`.
+- Обложка `public/covers/<секция>/<slug>.svg` проверяется через `scripts/pack-cover.py --verify-svg` и просматривается глазами; Markdown и хеши не меняет.
 
 ## В ответе
 
-1. Путь к файлу, тип, секция, путь к `brief.json` и `drafts/articles/<slug>/flow.json`.
-2. Какая форма выбрана, чем открывается и чем кончается, и одной строкой, чем это отличается от последних статей секции (по отпечаткам).
-3. Текст статьи целиком.
-4. Что из сырья сознательно выброшено и что осталось на другие статьи.
-5. Факты, которые автору стоит проверить, если остались.
-6. Строка `Чистота: было N, стало M` из humanizer, итог ревью, краткий результат reader v2 и результат publish gate.
-7. Путь к обложке `public/covers/<секция>/<slug>.svg`, выбранная визуальная метафора и итог `scripts/pack-cover.py --verify-svg`.
-
-Короткие мысли, не тянущие на статью, идут в ленту через `write-my-note`.
+1. Путь к файлу, тип, секция, `brief.json` и `flow.json`.
+2. Форма, начало и конец (и чем отличаются от соседей по отпечаткам).
+3. Кратко `reader_stake`, `second_turn`, `why_link` и что ушло в `dropped_sources`.
+4. Результат `voice-check`/humanizer, независимого ревью, Reader v2 (`lean`/`full`), `compare` (если был) и publish gate.
+5. Путь к обложке SVG, метафора и итог `pack-cover.py --verify-svg`.

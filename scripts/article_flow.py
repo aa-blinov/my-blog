@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Конвейер статьи: идея -> исследование -> черновик -> ревью -> reader -> готово -> публикация."""
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -198,10 +199,14 @@ def create_draft(root, flow, title):
     return path
 
 
-def gate_errors(root, flow, require_quality=True, require_snapshots=True):
+def _skill_scripts():
     scripts = str(SKILL / "scripts")
     if scripts not in sys.path:
         sys.path.insert(0, scripts)
+
+
+def gate_errors(root, flow, require_quality=True, require_snapshots=True):
+    _skill_scripts()
     from publish_gate import gate
 
     return gate(
@@ -210,6 +215,402 @@ def gate_errors(root, flow, require_quality=True, require_snapshots=True):
         require_quality=require_quality,
         require_snapshots=require_snapshots,
     )
+
+
+def rehash_flow(root, slug):
+    flow = load_flow(root, slug)
+    article = article_path(root, flow)
+    brief = brief_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from brief_sync import rehash
+
+    return rehash(article, brief)
+
+
+DEFAULT_DISCOVER_SOURCES = "openalex,europepmc,pmc,pubmed,arxiv,crossref,semantic"
+DEFAULT_ACADEMIC_EMAIL = "iam@blinovcorp.ru"
+
+
+def _find_paper_search_bin():
+    candidates = [
+        os.environ.get("PAPER_SEARCH_BIN"),
+        shutil.which("paper-search"),
+        str(Path.home() / ".local" / "bin" / "paper-search"),
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return str(candidate)
+    raise ValueError(
+        "не найден CLI paper-search (ожидается в PATH, PAPER_SEARCH_BIN или ~/.local/bin/paper-search)"
+    )
+
+
+def _parse_extra_meta(extra):
+    if isinstance(extra, dict):
+        return extra
+    if isinstance(extra, str) and extra.strip().startswith("{"):
+        try:
+            parsed = ast.literal_eval(extra)
+            if isinstance(parsed, dict):
+                return parsed
+        except (ValueError, SyntaxError):
+            return {}
+    return {}
+
+
+def _extract_json_payload(raw_stdout):
+    text = (raw_stdout or "").strip()
+    if not text:
+        raise ValueError("paper-search вернул пустой ответ")
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        for opener, closer in (("{", "}"), ("[", "]")):
+            start = text.find(opener)
+            end = text.rfind(closer)
+            if start != -1 and end > start:
+                try:
+                    return json.loads(text[start : end + 1])
+                except json.JSONDecodeError:
+                    continue
+    raise ValueError("не удалось распарсить JSON-ответ paper-search")
+
+
+def _normalize_doi(doi):
+    if not doi:
+        return ""
+    value = str(doi).strip().lower()
+    for prefix in ("https://doi.org/", "http://doi.org/", "doi:"):
+        if value.startswith(prefix):
+            value = value[len(prefix) :].strip()
+    return value
+
+
+def _citation_count(paper, extra):
+    raw_main = paper.get("citations") or paper.get("cited_by_count") or 0
+    raw_extra = extra.get("citation_count") or 0
+    try:
+        val_main = int(raw_main)
+    except (TypeError, ValueError):
+        val_main = 0
+    try:
+        val_extra = int(raw_extra)
+    except (TypeError, ValueError):
+        val_extra = 0
+    return max(val_main, val_extra)
+
+
+def _paper_year(paper):
+    year = paper.get("year")
+    if year:
+        return str(year)
+    pub = str(paper.get("published_date") or "").strip()
+    return pub[:4] if len(pub) >= 4 and pub[:4].isdigit() else "—"
+
+
+def _truncate_text(text, limit=450):
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(clean) <= limit:
+        return clean
+    return clean[: limit - 1].rstrip() + "…"
+
+
+def _format_candidates_md(query, sources, sort, papers, source_errors=None):
+    lines = [
+        "# Кандидаты источников",
+        "",
+        f"- **query**: `{query}`",
+        f"- **sources**: `{sources}`",
+        f"- **sort**: `{sort}`",
+        f"- **уникальных работ**: {len(papers)}",
+    ]
+    if source_errors:
+        if isinstance(source_errors, dict):
+            err_text = "; ".join(f"{k}: {v}" for k, v in source_errors.items())
+        elif isinstance(source_errors, list):
+            err_text = "; ".join(str(item) for item in source_errors)
+        else:
+            err_text = str(source_errors)
+        lines.append(f"- **ошибки источников (частичные результаты сохранены)**: {err_text}")
+    lines.extend(["", "## Отобранный список", ""])
+    if not papers:
+        lines.append("Подходящие работы не найдены. Попробуй другой запрос или расширь `--sources`.")
+        lines.append("")
+        return "\n".join(lines)
+
+    for idx, entry in enumerate(papers, 1):
+        extra = entry["_extra"]
+        title = re.sub(r"\s+", " ", str(entry.get("title") or "Без названия")).strip()
+        year = _paper_year(entry)
+        source = entry.get("source") or "—"
+        cites = entry["_citations"]
+        doi = entry.get("doi") or ""
+        url = entry.get("url") or ""
+        pdf_url = entry.get("pdf_url") or ""
+        authors = _truncate_text(entry.get("authors") or "", limit=120)
+        oa = extra.get("is_open_access")
+        pmcid = extra.get("pmcid") or ""
+        flags = []
+        if pdf_url:
+            flags.append("PDF")
+        if oa is True:
+            flags.append("OA")
+        if pmcid:
+            flags.append(str(pmcid))
+        flag_str = f" [{', '.join(flags)}]" if flags else ""
+        lines.append(f"{idx}. **{title}** ({year}, `{source}`, цит.: {cites}){flag_str}")
+        if authors:
+            lines.append(f"   - Авторы: {authors}")
+        if doi:
+            lines.append(f"   - DOI: `{doi}`")
+        if pdf_url:
+            lines.append(f"   - PDF: {pdf_url}")
+        if url and url != pdf_url:
+            lines.append(f"   - URL: {url}")
+        abstract = _truncate_text(entry.get("abstract") or "", limit=450)
+        if abstract:
+            lines.append(f"   - Аннотация: {abstract}")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def discover_flow(
+    root,
+    slug,
+    query,
+    sources=DEFAULT_DISCOVER_SOURCES,
+    max_results=5,
+    sort="citations",
+    timeout=15.0,
+):
+    flow = load_flow(root, slug)
+    if flow["state"] not in ("idea", "research", "draft"):
+        raise ValueError("discover запускается из состояния idea, research или draft")
+    query = (query or "").strip()
+    if not query:
+        raise ValueError("для discover нужен непустой --query")
+
+    bin_path = _find_paper_search_bin()
+    env = os.environ.copy()
+    env.setdefault("PAPER_SEARCH_MCP_UNPAYWALL_EMAIL", DEFAULT_ACADEMIC_EMAIL)
+    env.setdefault("PAPER_SEARCH_MCP_OPENALEX_EMAIL", DEFAULT_ACADEMIC_EMAIL)
+
+    cmd = [
+        bin_path,
+        "search",
+        query,
+        "-s",
+        sources,
+        "-n",
+        str(max_results),
+        "--sort",
+        sort,
+        "--source-timeout",
+        str(timeout),
+    ]
+    proc = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()[:500]
+        raise ValueError(f"paper-search завершился с кодом {proc.returncode}: {detail}")
+
+    payload = _extract_json_payload(proc.stdout)
+    if isinstance(payload, dict):
+        raw_papers = payload.get("papers") or payload.get("results") or []
+        source_errors = payload.get("errors") or {}
+    elif isinstance(payload, list):
+        raw_papers = payload
+        source_errors = {}
+    else:
+        raise ValueError("неожиданный формат ответа paper-search")
+
+    # Дедупликация по DOI или нормализованному заголовку; сохраняем версию с PDF/OA и более полными данными.
+    deduped = {}
+    ordered_keys = []
+    for paper in raw_papers:
+        if not isinstance(paper, dict):
+            continue
+        extra = _parse_extra_meta(paper.get("extra"))
+        doi_key = _normalize_doi(paper.get("doi"))
+        title_key = re.sub(r"\s+", " ", str(paper.get("title") or "").strip().lower())
+        key = f"doi:{doi_key}" if doi_key else f"title:{title_key}"
+        if not title_key and not doi_key:
+            continue
+
+        item = dict(paper)
+        item["_extra"] = extra
+        item["_citations"] = _citation_count(paper, extra)
+        has_pdf = bool(item.get("pdf_url"))
+        rank = (
+            1 if has_pdf else 0,
+            1 if extra.get("is_open_access") else 0,
+            1 if item.get("abstract") else 0,
+            item["_citations"],
+        )
+        if key not in deduped:
+            deduped[key] = (rank, item)
+            ordered_keys.append(key)
+        elif rank > deduped[key][0]:
+            deduped[key] = (rank, item)
+
+    unique = [deduped[key][1] for key in ordered_keys]
+    unique.sort(
+        key=lambda item: (
+            1 if item.get("pdf_url") else 0,
+            1 if item["_extra"].get("is_open_access") else 0,
+            item["_citations"],
+        ),
+        reverse=True,
+    )
+
+    clean_papers = [
+        {k: v for k, v in item.items() if not k.startswith("_")}
+        for item in unique
+    ]
+    work = flow_path(root, slug).parent
+    out_json = work / "candidates.json"
+    out_md = work / "candidates.md"
+    write_json(
+        out_json,
+        {
+            "query": query,
+            "sources": sources,
+            "sort": sort,
+            "generated_at": now(),
+            "errors": source_errors,
+            "count": len(clean_papers),
+            "papers": clean_papers,
+        },
+    )
+    out_md.write_text(
+        _format_candidates_md(query, sources, sort, unique, source_errors=source_errors),
+        encoding="utf-8",
+    )
+    with_pdf = sum(1 for item in unique if item.get("pdf_url"))
+    return {
+        "count": len(unique),
+        "with_pdf": with_pdf,
+        "json": str(out_json),
+        "md": str(out_md),
+    }
+
+
+def evidence_flow(root, slug):
+    flow = load_flow(root, slug)
+    work = flow_path(root, slug).parent
+    pack = work / "evidence-pack.json"
+    out_md = work / "evidence-pack.md"
+    brief = brief_path(root, flow)
+    if not pack.exists():
+        raise ValueError(f"нет evidence-pack.json: {pack}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from evidence_pack import verify_pack
+
+    errors, info = verify_pack(pack, brief, out_md_path=out_md)
+    if errors:
+        raise ValueError("; ".join(errors))
+    return info
+
+
+def compile_brief_flow(root, slug):
+    flow = load_flow(root, slug)
+    work = flow_path(root, slug).parent
+    pack = work / "evidence-pack.json"
+    article = article_path(root, flow)
+    brief = brief_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    if not pack.exists():
+        raise ValueError(f"нет evidence-pack.json: {pack}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from evidence_pack import compile_brief
+
+    return compile_brief(article, pack, brief)
+
+
+def review_pack_flow(root, slug, window=500):
+    flow = load_flow(root, slug)
+    work = flow_path(root, slug).parent
+    pack = work / "evidence-pack.json"
+    out_md = work / "review-pack.md"
+    article = article_path(root, flow)
+    brief = brief_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from evidence_pack import build_review_pack
+
+    return build_review_pack(
+        article, brief, out_md, pack_path=pack if pack.exists() else None, window=window
+    )
+
+
+def approve_review_flow(root, slug, reviewer="blog-reviewer"):
+    flow = load_flow(root, slug)
+    article = article_path(root, flow)
+    brief = brief_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from brief_sync import approve_review
+
+    return approve_review(article, brief, reviewer=reviewer)
+
+
+def apply_quality_flow(root, slug, approve=False):
+    flow = load_flow(root, slug)
+    if flow["state"] not in ("reader", "ready"):
+        raise ValueError("apply-quality запускается из состояния reader или ready")
+    report = reader_dir(root, flow) / "report.json"
+    if not report.exists():
+        raise ValueError(f"нет отчёта reader v2: {report}")
+    _skill_scripts()
+    from brief_sync import apply_quality
+
+    return apply_quality(
+        article_path(root, flow),
+        brief_path(root, flow),
+        report,
+        blog_root=root / "src" / "content" / "blog",
+        approve=approve,
+    )
+
+
+def approve_flow(root, slug, approved_by="author"):
+    flow = load_flow(root, slug)
+    article = article_path(root, flow)
+    brief = brief_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    if not brief.exists():
+        raise ValueError(f"нет brief.json: {flow['brief']}")
+    _skill_scripts()
+    from brief_sync import approve_quality
+
+    return approve_quality(article, brief, approved_by=approved_by)
+
+
+def voice_check_flow(root, slug, run_humanizer=True, record=False):
+    flow = load_flow(root, slug)
+    article = article_path(root, flow)
+    if not article.exists():
+        raise ValueError(f"нет статьи: {flow['article']}")
+    record_brief = brief_path(root, flow) if record else None
+    _skill_scripts()
+    from brief_sync import voice_check
+
+    return voice_check(article, repo_root=root, run_humanizer=run_humanizer, record_brief=record_brief)
 
 
 def check_state(root, flow, state=None, require_snapshots=True):
@@ -276,30 +677,71 @@ def advance(root, slug, target, title=None, note=None):
     return flow
 
 
-def run_reader(root, slug, model=None):
+def run_reader(root, slug, model=None, personas=None, mode="lean"):
     flow = load_flow(root, slug)
     if flow["state"] not in ("review", "reader"):
         raise ValueError("reader round запускается из состояния review или reader")
     errors = check_state(root, flow, "review")
     if errors:
         raise ValueError("; ".join(errors))
+    rdir = reader_dir(root, flow)
+    if personas is not None:
+        has_prior = any(rdir.glob("answers-*-a.json")) or any(rdir.glob("answers-*-b.json"))
+        if not has_prior:
+            raise ValueError("для --personas нужен завершённый полный первый прогон (нет answers-*.json)")
     article = str(Path(flow["article"]).relative_to("src/content/blog").with_suffix(""))
     env = os.environ.copy()
+    env["BLOG_REPO"] = str(root)
     if model:
         env["READER_MODEL"] = model
-    subprocess.run(
-        [sys.executable, str(SKILL / "scripts" / "reader_round.py"), "critics-v2", str(reader_dir(root, flow)), article],
-        cwd=root,
-        env=env,
-        check=True,
-    )
-    if not (reader_dir(root, flow) / ".manifest.json").exists():
+    cmd = [
+        sys.executable,
+        str(SKILL / "scripts" / "reader_round.py"),
+        "critics-v2",
+        str(rdir),
+        article,
+        "--mode",
+        mode,
+    ]
+    if personas is not None:
+        cmd.extend(["--personas", ",".join(personas)])
+    subprocess.run(cmd, cwd=root, env=env, check=True)
+    if not (rdir / ".manifest.json").exists():
         raise ValueError("reader_round.py не создал .manifest.json")
     if flow["state"] == "review":
-        flow["history"].append({"at": now(), "from": "review", "state": "reader", "note": "собраны пакеты reader v2"})
+        flow["history"].append({"at": now(), "from": "review", "state": "reader", "note": f"собраны пакеты reader v2 ({mode})"})
         flow["state"] = "reader"
         save_flow(root, flow)
     return flow
+
+
+def run_compare(root, slug, rev=None, old_file=None, model=None, mode="lean"):
+    flow = load_flow(root, slug)
+    if flow["state"] not in ("reader", "ready"):
+        raise ValueError("compare запускается из состояния reader или ready")
+    if not rev and not old_file:
+        raise ValueError("для compare нужен --rev или --old-file")
+    article = str(Path(flow["article"]).relative_to("src/content/blog").with_suffix(""))
+    cdir = flow_path(root, slug).parent / "compare"
+    env = os.environ.copy()
+    env["BLOG_REPO"] = str(root)
+    if model:
+        env["READER_MODEL"] = model
+    cmd = [
+        sys.executable,
+        str(SKILL / "scripts" / "reader_round.py"),
+        "compare",
+        str(cdir),
+    ]
+    if old_file:
+        cmd.extend([article, "--old-file", str(Path(old_file).resolve())])
+    else:
+        cmd.extend([rev, article])
+    cmd.extend(["--mode", mode])
+    subprocess.run(cmd, cwd=root, env=env, check=True)
+    if not (cdir / ".compare-manifest.json").exists():
+        raise ValueError("reader_round.py не создал .compare-manifest.json")
+    return cdir
 
 
 def publish(root, slug):
@@ -474,6 +916,53 @@ def main(argv=None):
     reader = sub.add_parser("reader", help="собрать пакеты reader v2")
     reader.add_argument("slug")
     reader.add_argument("--model", help="модель для manifest")
+    reader.add_argument("--mode", choices=("lean", "full"), default="lean", help="режим: lean (4 агента, по умолчанию) или full (12)")
+    reader.add_argument("--personas", help="точечная перепроверка линз через запятую (например, phone,skeptic)")
+
+    compare_parser = sub.add_parser("compare", help="собрать слепое pairwise-сравнение A/B и B/A")
+    compare_parser.add_argument("slug")
+    compare_parser.add_argument("--rev", help="git-ревизия старой версии")
+    compare_parser.add_argument("--old-file", help="путь к файлу старой версии черновика")
+    compare_parser.add_argument("--model", help="модель для manifest")
+    compare_parser.add_argument("--mode", choices=("lean", "full"), default="lean", help="режим: lean (3 линзы) или full (6)")
+
+    discover_parser = sub.add_parser("discover", help="найти OA-кандидатов через paper-search CLI (candidates.json/.md)")
+    discover_parser.add_argument("slug")
+    discover_parser.add_argument("--query", required=True, help="поисковый запрос (обычно на английском)")
+    discover_parser.add_argument("--sources", default=DEFAULT_DISCOVER_SOURCES)
+    discover_parser.add_argument("--max-results", type=int, default=5)
+    discover_parser.add_argument("--sort", choices=("relevance", "citations", "date"), default="citations")
+    discover_parser.add_argument("--timeout", type=float, default=15.0)
+
+    evidence_parser = sub.add_parser("evidence", help="проверить evidence-pack.json и собрать evidence-pack.md")
+    evidence_parser.add_argument("slug")
+
+    compile_parser = sub.add_parser("compile-brief", help="скомпилировать [Q#] в чипы, собрать claims/beats и сделать rehash")
+    compile_parser.add_argument("slug")
+
+    review_pack_parser = sub.add_parser("review-pack", help="собрать компактный review-pack.md с окнами источников")
+    review_pack_parser.add_argument("slug")
+    review_pack_parser.add_argument("--window", type=int, default=500)
+
+    approve_review_parser = sub.add_parser("approve-review", help="подтвердить ревью после проверки источников и claims")
+    approve_review_parser.add_argument("slug")
+    approve_review_parser.add_argument("--reviewer", default="blog-reviewer")
+
+    rehash_parser = sub.add_parser("rehash", help="пересчитать revision и хеши brief.json")
+    rehash_parser.add_argument("slug")
+
+    apply_quality_parser = sub.add_parser("apply-quality", help="перенести баллы reader v2 во frontmatter и brief.json")
+    apply_quality_parser.add_argument("slug")
+    apply_quality_parser.add_argument("--approve", action="store_true", help="сразу поставить approved_by=author")
+
+    approve_parser = sub.add_parser("approve", help="явно одобрить quality (diagnostic/exception) в brief.json")
+    approve_parser.add_argument("slug")
+    approve_parser.add_argument("--by", default="author")
+
+    voice_parser = sub.add_parser("voice-check", help="проверить чипы, голос, мобильный формат и humanizer-ru")
+    voice_parser.add_argument("slug")
+    voice_parser.add_argument("--no-humanizer", action="store_true", help="пропустить скан humanizer-ru")
+    voice_parser.add_argument("--record", action="store_true", help="записать pass/score humanizer в brief.json при отсутствии ошибок")
 
     publish_parser = sub.add_parser("publish", help="финализировать и собрать сайт; без git push")
     publish_parser.add_argument("slug")
@@ -534,8 +1023,74 @@ def main(argv=None):
                 raise ValueError("; ".join(errors))
             print(f"{flow['slug']}: {flow['state']} — проверки пройдены")
         elif args.command == "reader":
-            flow = run_reader(ROOT, args.slug, args.model)
-            print(f"{flow['slug']}: {flow['state']}; пакеты в {flow['reader_dir']}")
+            personas = (
+                [p.strip() for p in args.personas.split(",") if p.strip()]
+                if args.personas is not None
+                else None
+            )
+            flow = run_reader(ROOT, args.slug, args.model, personas=personas, mode=args.mode)
+            print(f"{flow['slug']}: {flow['state']} ({args.mode}); пакеты в {flow['reader_dir']}")
+        elif args.command == "compare":
+            cdir = run_compare(ROOT, args.slug, rev=args.rev, old_file=args.old_file, model=args.model, mode=args.mode)
+            print(f"{args.slug}: compare ({args.mode}); пакеты в {cdir.relative_to(ROOT).as_posix()}")
+        elif args.command == "discover":
+            info = discover_flow(
+                ROOT,
+                args.slug,
+                args.query,
+                sources=args.sources,
+                max_results=args.max_results,
+                sort=args.sort,
+                timeout=args.timeout,
+            )
+            print(
+                f"{args.slug}: discover OK (count={info['count']}, with_pdf={info['with_pdf']}, "
+                f"md={info['md']})"
+            )
+        elif args.command == "evidence":
+            info = evidence_flow(ROOT, args.slug)
+            print(f"{args.slug}: evidence OK (sources={info['sources']}, quotes={info['quotes']}, md={info['out_md']})")
+        elif args.command == "compile-brief":
+            info = compile_brief_flow(ROOT, args.slug)
+            print(
+                f"{args.slug}: compile-brief OK (chips={info['chips']}, sources={info['sources_kept']}, "
+                f"dropped={info['sources_dropped']}, claims={info['claims']}, beats={info['beats']}, "
+                f"rev={info['revision'][:12]})"
+            )
+        elif args.command == "review-pack":
+            info = review_pack_flow(ROOT, args.slug, window=args.window)
+            print(
+                f"{args.slug}: review-pack OK (claims={info['claims']}, "
+                f"unchipped_flagged={info['unchipped_flagged']}, missing_quotes={info['missing_quotes']}, "
+                f"md={info['out_md']})"
+            )
+        elif args.command == "approve-review":
+            res = approve_review_flow(ROOT, args.slug, reviewer=args.reviewer)
+            print(
+                f"{args.slug}: approve-review OK (reviewer={res['reviewer']}, "
+                f"sources={res['sources']}, claims={res['claims']})"
+            )
+        elif args.command == "rehash":
+            revision = rehash_flow(ROOT, args.slug)
+            print(f"{args.slug}: rehash OK (revision={revision[:12]})")
+        elif args.command == "apply-quality":
+            res = apply_quality_flow(ROOT, args.slug, approve=args.approve)
+            print(
+                f"{args.slug}: apply-quality OK (read={res['read']}, share={res['share']}, "
+                f"approved_by={res['approved_by']}, checked_at={res['checked_at']})"
+            )
+        elif args.command == "approve":
+            res = approve_flow(ROOT, args.slug, approved_by=args.by)
+            print(f"{args.slug}: approve OK (status={res['status']}, approved_by={res['approved_by']})")
+        elif args.command == "voice-check":
+            res = voice_check_flow(ROOT, args.slug, run_humanizer=not args.no_humanizer, record=args.record)
+            _skill_scripts()
+            from brief_sync import _print_voice_result
+
+            _print_voice_result(res)
+            if res["errors"]:
+                raise ValueError("voice-check не пройден")
+            print(f"{args.slug}: voice-check OK")
         elif args.command == "publish":
             flow = publish(ROOT, args.slug)
             print(f"{flow['slug']}: {flow['state']}; статья готова, git push делается отдельно")

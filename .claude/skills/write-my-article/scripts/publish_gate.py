@@ -5,14 +5,190 @@ import html
 import json
 import re
 import sys
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, ROUND_HALF_UP
 from pathlib import Path
 
 from article_lint import CHIP_RE, lint
 
 REQUIRED_CHECKS = ("quality", "humanizer", "review", "links")
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
+NUM_TOKEN_RE = re.compile(
+    r"(?:(?<!\d)(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)|(?<![\w.])\.\d+)(?!\d)"
+)
+THOUSANDS_SPACE_RE = re.compile(r"^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$")
+THOUSANDS_COMMA_RE = re.compile(r"^\d{1,3}(?:,\d{3})+(?:\.\d+)?$")
 FRONT_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
 DRAFT_RE = re.compile(r"(?m)^draft:[ \t]*(true|false)[ \t]*$")
+VOLATILE_FRONT_KEYS = (
+    "quality_status",
+    "quality_read",
+    "quality_share",
+    "quality_checked_at",
+    "draft",
+)
+VOLATILE_LINE_RE = re.compile(
+    r"^(?:" + "|".join(re.escape(key) for key in VOLATILE_FRONT_KEYS) + r"):[ \t]*"
+)
+
+
+def content_revision(article_path):
+    """Хеш содержимого статьи без служебных полей quality_* и draft."""
+    raw = Path(article_path).read_text(encoding="utf-8")
+    front = FRONT_RE.match(raw)
+    if not front:
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    kept_lines = [
+        line for line in front.group(1).splitlines()
+        if not VOLATILE_LINE_RE.match(line)
+    ]
+    normalized = "---\n" + "\n".join(kept_lines) + "\n---\n" + raw[front.end():]
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def number_variants(raw):
+    """Нормализует запись числа между русской и английской локалями."""
+    raw = str(raw).strip()
+    if not raw:
+        return set()
+    compact = re.sub(r"[ \u00a0\u202f]", "", raw)
+    variants = {compact}
+    if compact.startswith(".") and len(compact) > 1 and compact[1:].isdigit():
+        variants.add("0" + compact)
+    elif THOUSANDS_SPACE_RE.match(raw):
+        variants.add(compact.replace(",", "."))
+    elif THOUSANDS_COMMA_RE.match(compact):
+        variants.add(compact.replace(",", ""))
+        if compact.count(",") == 1 and "." not in compact:
+            variants.add(compact.replace(",", "."))
+    else:
+        variants.add(compact.replace(",", "."))
+    return variants
+
+
+def extract_number_tokens(text):
+    return [match.group(0) for match in NUM_TOKEN_RE.finditer(text)]
+
+
+def _decimal_candidates(raw):
+    out = []
+    for variant in number_variants(raw):
+        if "," in variant:
+            continue
+        try:
+            out.append(Decimal(variant))
+        except InvalidOperation:
+            continue
+    return out
+
+
+def _trailing_zeros_int(value):
+    n = abs(int(value))
+    if n == 0:
+        return 0
+    zeros = 0
+    while n % 10 == 0:
+        zeros += 1
+        n //= 10
+    return zeros
+
+
+def _valid_rounding(prose_raw, source_raw):
+    """Разрешает честное математическое округление без выдуманной точности и обнуления."""
+    prose_cands = _decimal_candidates(prose_raw)
+    source_cands = _decimal_candidates(source_raw)
+    for p in prose_cands:
+        for s in source_cands:
+            p_exp = p.as_tuple().exponent
+            s_exp = s.as_tuple().exponent
+            if not isinstance(p_exp, int) or not isinstance(s_exp, int):
+                continue
+            if p_exp < s_exp:
+                continue
+            if p == s:
+                return True
+            if p == 0 and s != 0:
+                continue
+            step = Decimal(1).scaleb(p_exp)
+            if (
+                s.quantize(step, rounding=ROUND_HALF_UP) == p
+                or s.quantize(step, rounding=ROUND_HALF_EVEN) == p
+            ):
+                return True
+            if p_exp == 0 and abs(p) >= 100 and p == p.to_integral_value():
+                tz = _trailing_zeros_int(p)
+                for z in range(1, tz + 1):
+                    c_step = Decimal(1).scaleb(z)
+                    if c_step <= abs(s) / Decimal(10) and (
+                        s.quantize(c_step, rounding=ROUND_HALF_UP) == p
+                        or s.quantize(c_step, rounding=ROUND_HALF_EVEN) == p
+                    ):
+                        return True
+    return False
+
+
+def check_claim_numbers(claim_id, span, numbers, evidence_quotes, allow_legacy=True):
+    """Проверяет числа claim с учётом локали и контролируемого округления через source_value."""
+    span_clean = re.sub(r"\[\d+\]", "", span)
+    decl_vals = [str(number.get("value", "")).strip() for number in numbers]
+    decl_nonempty = [value for value in decl_vals if value]
+    decl_var_sets = [number_variants(value) for value in decl_nonempty]
+    src_vals = [str(number.get("source_value") or "").strip() for number in numbers]
+    has_source_value = any(src_vals)
+
+    quote_vars = set()
+    for quote in evidence_quotes:
+        for token in extract_number_tokens(quote):
+            quote_vars |= number_variants(token)
+
+    # Режим 1: локаль + контролируемое округление (source_value -> value).
+    grouped_tokens = extract_number_tokens(span_clean)
+    grouped_var_sets = [number_variants(token) for token in grouped_tokens]
+    mode1_span_ok = (
+        all(any(sv & dv for dv in decl_var_sets) for sv in grouped_var_sets)
+        and all(any(dv & sv for sv in grouped_var_sets) for dv in decl_var_sets)
+        and len(decl_vals) == len(decl_nonempty)
+    )
+    rounding_errors = []
+    quote_errors = []
+    for value, src_value, variants in zip(decl_vals, src_vals, [number_variants(v) for v in decl_vals]):
+        if not value:
+            continue
+        if src_value:
+            src_variants = number_variants(src_value)
+            if not (src_variants & quote_vars):
+                quote_errors.append(f"{claim_id}: исходное число {src_value} не найдено в evidence quotes")
+            if not _valid_rounding(value, src_value):
+                rounding_errors.append(
+                    f"{claim_id}: число {value} не является корректным округлением {src_value}"
+                )
+        elif not (variants & quote_vars):
+            quote_errors.append(f"{claim_id}: число {value} не найдено в evidence quotes")
+
+    if mode1_span_ok and not rounding_errors and not quote_errors:
+        return []
+
+    if allow_legacy and not has_source_value:
+        # Режим 2: обратная совместимость со старыми briefs (например, «1 799» как "1" и "799").
+        old_span = {match.group(0).replace(",", ".") for match in NUMBER_RE.finditer(span_clean)}
+        old_decl = {value.replace(",", ".") for value in decl_vals}
+        if (
+            old_span == old_decl
+            and all(not value or value in span for value in decl_vals)
+            and all(not value or any(value in quote for quote in evidence_quotes) for value in decl_vals)
+        ):
+            return []
+
+    errors = []
+    if not mode1_span_ok:
+        errors.append(
+            f"{claim_id}: числа article_span {sorted(grouped_tokens)} не совпадают с numbers {sorted(decl_vals)}"
+        )
+    for value, variants in zip(decl_nonempty, decl_var_sets):
+        if not any(variants & sv for sv in grouped_var_sets):
+            errors.append(f"{claim_id}: число {value} отсутствует в article_span")
+    errors.extend(quote_errors)
+    errors.extend(rounding_errors)
+    return errors
 
 
 def normalize(text):
@@ -45,8 +221,11 @@ def gate(article_path, brief_path, require_quality=True, require_snapshots=True)
     raw_article = article_path.read_text(encoding="utf-8")
     article = normalize(plain_article(raw_article))
     revision = hashlib.sha256(article_path.read_bytes()).hexdigest()
+    crev = content_revision(article_path)
     if data.get("revision") != revision:
         errors.append("revision в brief.json не совпадает с хешем статьи")
+    if data.get("content_revision") is not None and data.get("content_revision") != crev:
+        errors.append("content_revision в brief.json не совпадает с хешем текста статьи")
 
     checks = data.get("checks", {})
     for name in REQUIRED_CHECKS:
@@ -61,6 +240,8 @@ def gate(article_path, brief_path, require_quality=True, require_snapshots=True)
             errors.append(f"проверка {name} не прошла")
         if check.get("revision") != revision:
             errors.append(f"проверка {name} относится к другой ревизии статьи")
+        if check.get("content_revision") is not None and check.get("content_revision") != crev:
+            errors.append(f"проверка {name} относится к другому тексту статьи (content_revision)")
 
     review = checks.get("review", {})
     if review.get("status") == "pass" and (not review.get("reviewer") or not review.get("checked_at")):
@@ -193,16 +374,7 @@ def gate(article_path, brief_path, require_quality=True, require_snapshots=True)
                 evidence_quotes.append(quote)
 
         numbers = claim.get("numbers", [])
-        span_numbers = {match.group(0).replace(",", ".") for match in NUMBER_RE.finditer(re.sub(r"\[\d+\]", "", span))}
-        declared_numbers = {str(number.get("value", "")).replace(",", ".") for number in numbers}
-        if span_numbers != declared_numbers:
-            errors.append(f"{claim_id}: числа article_span {sorted(span_numbers)} не совпадают с numbers {sorted(declared_numbers)}")
-        for number in numbers:
-            value = str(number.get("value", ""))
-            if value and value not in span:
-                errors.append(f"{claim_id}: число {value} отсутствует в article_span")
-            if value and not any(value in quote for quote in evidence_quotes):
-                errors.append(f"{claim_id}: число {value} не найдено в evidence quotes")
+        errors.extend(check_claim_numbers(claim_id, span, numbers, evidence_quotes))
 
         hashes = claim.get("hashes", {})
         if hashes.get("article") != revision:
@@ -246,6 +418,8 @@ def finalize(article_path, brief_path):
     updated = raw[: front.start(1)] + head + raw[front.end(1) :]
     revision = hashlib.sha256(updated.encode("utf-8")).hexdigest()
     data["revision"] = revision
+    if "content_revision" in data:
+        data["content_revision"] = content_revision(article_path)
     for claim in data.get("claims", []):
         claim.setdefault("hashes", {})["article"] = revision
     for name in REQUIRED_CHECKS:

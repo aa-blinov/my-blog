@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PERSONAS = ["novice", "phone", "skeptic", "dev", "editor", "sharer"]
+LEAN_PASS_A = ["novice", "dev", "sharer"]
+LEAN_PASS_B = ["critic"]
 REPO = Path(os.environ.get("BLOG_REPO", "/home/ubuntu/pet/my-blog"))
 PROTOCOL_VERSION = "reader-v2"
 ROLE_LENSES = {
@@ -30,6 +32,7 @@ ROLE_LENSES = {
     "dev": "Практик: вода, механизм, полезность, красивости вместо содержания.",
     "editor": "Редактор: повторяющиеся приёмы, штампы, однотипные заходы и финалы.",
     "sharer": "Пересылающий: фраза для чата, повод поделиться, запоминающийся факт.",
+    "critic": "Строгий редактор-скептик: доказательства, оговорки, подмена корреляции причиной, повторяющиеся приёмы и плотные места с телефона; назови не больше 5 самых важных конкретных дефектов.",
 }
 CHECKLIST = [
     ("question_clear", "После вступления можно назвать вопрос, на который отвечает текст"),
@@ -152,49 +155,132 @@ def _protocol_hash():
     return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
-def critics_v2(out, arts):
+SKEPTIC_BOUNDARY_NOTE = (
+    "\nГраница литературы: честно названное в тексте ограничение источника или метода "
+    "(препринт, опыты на животных, открытая аннотация, отсутствие прямого РКИ на людях) "
+    "не считается high-дефектом, если вывод статьи не выходит за эту границу; ставь high "
+    "только за подмену корреляции причиной, необоснованное обобщение, искажение цифры/выборки "
+    "или скрытое ограничение.\n"
+)
+
+
+def _normalize_mode(mode):
+    if mode not in ("full", "lean"):
+        raise ValueError(f"неизвестный режим: {mode!r}; допустимы: lean, full")
+    return mode
+
+
+def _normalize_personas(personas, allowed=None):
+    allowed = list(PERSONAS if allowed is None else allowed)
+    if personas is None:
+        return list(allowed)
+    cleaned = [p.strip() for p in personas if p and p.strip()]
+    if not cleaned:
+        raise ValueError("список --personas пуст")
+    unknown = [p for p in cleaned if p not in allowed]
+    if unknown:
+        raise ValueError(f"неизвестные линзы: {', '.join(unknown)}; допустимы: {', '.join(allowed)}")
+    return [p for p in allowed if p in cleaned]
+
+
+def critics_v2(out, arts, personas=None, mode="full"):
+    mode = _normalize_mode(mode)
     out.mkdir(parents=True, exist_ok=True)
+    if mode == "lean":
+        pass_a_all = list(LEAN_PASS_A)
+        pass_b_all = list(LEAN_PASS_B)
+        allowed = pass_a_all + pass_b_all
+    else:
+        pass_a_all = list(PERSONAS)
+        pass_b_all = list(PERSONAS)
+        allowed = list(PERSONAS)
+
+    target_personas = _normalize_personas(personas, allowed=allowed)
+    target_a = [p for p in pass_a_all if p in target_personas]
+    target_b = [p for p in pass_b_all if p in target_personas]
+
+    if personas is not None:
+        # Удаляем только ответы перепроверяемых линз, чтобы не смешать их со свежими пакетами.
+        for persona in target_personas:
+            for suffix in ("a", "b"):
+                stale = out / f"answers-{persona}-{suffix}.json"
+                if stale.exists():
+                    stale.unlink()
+
     records = [_article_record(article) for article in arts]
     manifest = {
         "protocol": PROTOCOL_VERSION,
+        "mode": mode,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "calibrated": False,
-        "panel": "одна модель, шесть линз; не выборка читателей",
+        "panel": (
+            "одна модель, 4-агентный lean-пакет (3 Pass A + 1 critic Pass B); не выборка читателей"
+            if mode == "lean"
+            else "одна модель, шесть линз; не выборка читателей"
+        ),
         "model": os.environ.get("READER_MODEL", "unspecified"),
         "protocol_sha256": _protocol_hash(),
         "articles": [{k: v for k, v in record.items() if k != "body"} for record in records],
-        "personas": PERSONAS,
+        "personas": allowed,
+        "pass_a_personas": pass_a_all,
+        "pass_b_personas": pass_b_all,
         "passes": ["a", "b"],
     }
+    if personas is not None:
+        manifest["rechecked_personas"] = target_personas
     _write_json(out / ".manifest.json", manifest)
 
-    for persona in PERSONAS:
-        for index, record in enumerate(records, 1):
-            article = record["article"]
-            title = record["title"]
-            body = record["body"]
+    for index, record in enumerate(records, 1):
+        article = record["article"]
+        title = record["title"]
+        body = record["body"]
+
+        for persona in target_a:
+            if mode == "lean":
+                fmt_a = (
+                    f'{{"article":"{article}","read":0,"share":0,'
+                    '"would_finish":"yes|no|unsure","reason":"короткая причина с цитатой",'
+                    '"evidence_span":"точный фрагмент текста"}'
+                )
+                note_a = "`would_finish` — бинарное намерение, `unsure` разрешён."
+            else:
+                fmt_a = (
+                    f'{{"article":"{article}","read":0,"share":0,'
+                    '"would_finish":"yes|no|unsure","would_share":"yes|no|unsure",'
+                    '"reason":"короткая причина с цитатой","evidence_span":"точный фрагмент текста"}'
+                )
+                note_a = "`would_finish` и `would_share` — бинарные намерения, `unsure` разрешён."
             pass_a = f"""# Reader v2 — Pass A — {persona}
 
 Ты одна линза одной модели, а не человек и не независимый читатель. Не оценивай автора, происхождение текста, целевой порог и чужие оценки. Прочитай полный текст и верни только JSON.
 
 Линза: {ROLE_LENSES[persona]}
 
-Шкалы `read` и `share` остаются диагностическими 0–10 для преемственности. Опоры: 0 — закрыл бы сразу; 3 — вряд ли дочитаю; 5 — дочитаю из вежливости; 7 — дочитаю с интересом; 10 — захочется пересказать. `would_finish` и `would_share` — бинарные намерения, `unsure` разрешён.
+Шкалы `read` и `share` остаются диагностическими 0–10 для преемственности. Опоры: 0 — закрыл бы сразу; 3 — вряд ли дочитаю; 5 — дочитаю из вежливости; 7 — дочитаю с интересом; 10 — захочется пересказать. {note_a}
 
 Формат:
-{{"article":"{article}","read":0,"share":0,"would_finish":"yes|no|unsure","would_share":"yes|no|unsure","reason":"короткая причина с цитатой","evidence_span":"точный фрагмент текста"}}
+{fmt_a}
 
 ==================== СТАТЬЯ: «{title}» ====================
 
 {body}
 """
+            (out / f"packet-{persona}-{index:02d}-a.md").write_text(pass_a, encoding="utf-8")
+
+        for persona in target_b:
+            extra_note = SKEPTIC_BOUNDARY_NOTE if persona in ("skeptic", "critic") else ""
+            issues_cap = (
+                " Назови не больше 5 самых важных конкретных дефектов в `issues`."
+                if mode == "lean"
+                else ""
+            )
             pass_b = f"""# Reader v2 — Pass B — {persona}
 
 Ты одна линза одной модели. Прочитай полный текст, не видя оценок Pass A. Не оценивай автора, происхождение текста и целевой порог. Верни только JSON.
 
 Линза: {ROLE_LENSES[persona]}
-
-Чеклист: каждый пункт `yes / no / unsure`, рядом обязателен точный `span`. `issues` содержит только конкретные дефекты с цитатой и severity `high / medium / low`. `repeat_device` — узнаваемый приём соседних статей, если он есть.
+{extra_note}
+Чеклист: каждый пункт `yes / no / unsure`, рядом обязателен точный `span`. `issues` содержит только конкретные дефекты с цитатой и severity `high / medium / low`.{issues_cap} `repeat_device` — узнаваемый приём соседних статей, если он есть.
 
 Формат:
 {{"article":"{article}","checklist":{{"question_clear":{{"answer":"yes|no|unsure","span":"..."}},"terms_clear":{{"answer":"yes|no|unsure","span":"..."}},"thread_held":{{"answer":"yes|no|unsure","span":"..."}},"middle_concrete":{{"answer":"yes|no|unsure","span":"..."}},"claims_supported":{{"answer":"yes|no|unsure","span":"..."}},"promise_paid":{{"answer":"yes|no|unsure","span":"..."}},"ending_lands":{{"answer":"yes|no|unsure","span":"..."}},"share_phrase":{{"answer":"yes|no|unsure","span":"..."}}}},"issues":[{{"severity":"high|medium|low","span":"...","issue":"..."}}],"best_phrase":"...","repeat_device":"...","confidence":"high|medium|low"}}
@@ -203,23 +289,31 @@ def critics_v2(out, arts):
 
 {body}
 """
-            (out / f"packet-{persona}-{index:02d}-a.md").write_text(pass_a, encoding="utf-8")
             (out / f"packet-{persona}-{index:02d}-b.md").write_text(pass_b, encoding="utf-8")
 
-    _write_json(out / "answer-template-a.json", {
+    tmpl_a = {
         "article": arts[0], "read": 0, "share": 0, "would_finish": "unsure",
-        "would_share": "unsure", "reason": "", "evidence_span": "",
-    })
+        "reason": "", "evidence_span": "",
+    }
+    if mode != "lean":
+        tmpl_a["would_share"] = "unsure"
+    _write_json(out / "answer-template-a.json", tmpl_a)
     _write_json(out / "answer-template-b.json", {
         "article": arts[0],
         "checklist": {key: {"answer": "unsure", "span": ""} for key, _ in CHECKLIST},
         "issues": [], "best_phrase": "", "repeat_device": "", "confidence": "low",
     })
-    print(f"reader-v2: {len(records)} статей, {len(PERSONAS)} линз, Pass A/Pass B раздельно; manifest: {out}/.manifest.json")
+    print(
+        f"reader-v2 ({mode}): {len(records)} статей, Pass A ({', '.join(target_a) or '-'}), "
+        f"Pass B ({', '.join(target_b) or '-'}); manifest: {out}/.manifest.json"
+    )
 
 
 def critics_v2_report(out):
     manifest = json.loads((out / ".manifest.json").read_text(encoding="utf-8"))
+    mode = manifest.get("mode", "full")
+    expected_a = manifest.get("pass_a_personas", manifest.get("personas", PERSONAS))
+    expected_b = manifest.get("pass_b_personas", manifest.get("personas", PERSONAS))
     articles = [item["article"] for item in manifest["articles"]]
     answers_a = {}
     answers_b = {}
@@ -232,6 +326,7 @@ def critics_v2_report(out):
             for row in rows:
                 target.setdefault(row["article"], []).append((persona, row))
 
+    flag_threshold = 1 if mode == "lean" else 3
     results = []
     for article in articles:
         a_rows = answers_a.get(article, [])
@@ -251,17 +346,29 @@ def critics_v2_report(out):
             if row.get("repeat_device"):
                 repeats.append({"persona": persona, "device": row["repeat_device"]})
         warnings = []
-        if len(a_rows) != len(PERSONAS):
-            warnings.append(f"Pass A: {len(a_rows)} из {len(PERSONAS)} линз")
-        if len(b_rows) != len(PERSONAS):
-            warnings.append(f"Pass B: {len(b_rows)} из {len(PERSONAS)} линз")
+        if len(a_rows) != len(expected_a):
+            warnings.append(f"Pass A: {len(a_rows)} из {len(expected_a)} линз")
+        if len(b_rows) != len(expected_b):
+            warnings.append(f"Pass B: {len(b_rows)} из {len(expected_b)} линз")
+        # Считаем только явные "no", чтобы "unsure" не провоцировал раздувающие переписывания.
+        checklist_flags = [
+            {"key": key, "yes": counts["yes"], "no": counts["no"], "unsure": counts["unsure"]}
+            for key, counts in checklist.items()
+            if counts["no"] >= flag_threshold
+        ]
+        would_share = (
+            None
+            if mode == "lean"
+            else {value: sum(row.get("would_share") == value for _, row in a_rows) for value in ("yes", "no", "unsure")}
+        )
         results.append({
             "article": article,
             "read_mean": _mean(read_values),
             "share_mean": _mean(share_values),
             "would_finish": {value: sum(row.get("would_finish") == value for _, row in a_rows) for value in ("yes", "no", "unsure")},
-            "would_share": {value: sum(row.get("would_share") == value for _, row in a_rows) for value in ("yes", "no", "unsure")},
+            "would_share": would_share,
             "checklist": checklist,
+            "checklist_flags": checklist_flags,
             "issues": issues,
             "repeat_devices": repeats,
             "warnings": warnings,
@@ -269,15 +376,32 @@ def critics_v2_report(out):
 
     report = {
         "protocol": manifest["protocol"],
+        "mode": mode,
         "calibrated": False,
         "note": "Диагностика одной модели, не прогноз дочитывания или пересылки аудиторией.",
         "articles": results,
     }
+    if manifest.get("rechecked_personas"):
+        report["rechecked_personas"] = manifest["rechecked_personas"]
+        report["mixed_revisions"] = True
     _write_json(out / "report.json", report)
-    lines = ["# Reader v2: диагностика", "", report["note"], ""]
+    lines = ["# Reader v2: диагностика", "", report["note"], f"Режим: `{mode}`.", ""]
+    if report.get("rechecked_personas"):
+        lines.append(
+            f"Точечная перепроверка линз: {', '.join(report['rechecked_personas'])} "
+            "(mixed_revisions=true: остальные ответы могли быть сняты на прошлой редакции)."
+        )
+        lines.append("")
     for item in results:
         lines.append(f"## {item['article']}")
-        lines.append(f"read={item['read_mean']}, share={item['share_mean']}; finish={item['would_finish']}; share intent={item['would_share']}")
+        share_text = "n/a (lean)" if item["would_share"] is None else str(item["would_share"])
+        lines.append(f"read={item['read_mean']}, share={item['share_mean']}; finish={item['would_finish']}; share intent={share_text}")
+        if item["checklist_flags"]:
+            summary = ", ".join(
+                f"{f['key']} (yes={f['yes']}, no={f['no']}, unsure={f['unsure']})"
+                for f in item["checklist_flags"]
+            )
+            lines.append(f"Консенсус-флаги чеклиста (≥{flag_threshold} no): {summary}")
         if item["warnings"]:
             lines.append("Неполный пакет: " + "; ".join(item["warnings"]))
         for issue in item["issues"]:
@@ -292,14 +416,21 @@ def critics_v2_report(out):
     return report
 
 
-def compare(out, rev, arts):
+def compare(out, rev, arts, old_file=None, mode="full"):
+    mode = _normalize_mode(mode)
     out.mkdir(parents=True, exist_ok=True)
+    compare_personas = list(LEAN_PASS_A) if mode == "lean" else list(PERSONAS)
+    if old_file is not None and len(arts) != 1:
+        raise ValueError("--old-file поддерживается только для одной статьи")
     pairs = []
     for article in arts:
-        old_raw = subprocess.check_output(
-            ["git", "-C", str(REPO), "show", f"{rev}:src/content/blog/{article}.md"],
-            text=True,
-        )
+        if old_file is not None:
+            old_raw = Path(old_file).read_text(encoding="utf-8")
+        else:
+            old_raw = subprocess.check_output(
+                ["git", "-C", str(REPO), "show", f"{rev}:src/content/blog/{article}.md"],
+                text=True,
+            )
         new_path = REPO / "src" / "content" / "blog" / f"{article}.md"
         new_raw = new_path.read_text(encoding="utf-8")
         title, old_body = plain(old_raw, full=True)
@@ -313,31 +444,45 @@ def compare(out, rev, arts):
             "new_sha256": hashlib.sha256(new_path.read_bytes()).hexdigest(),
         })
 
-    key = {persona: {} for persona in PERSONAS}
-    for persona in PERSONAS:
+    key = {persona: {} for persona in compare_personas}
+    for persona in compare_personas:
         for order in ("ab", "ba"):
             new_label = "A" if order == "ab" else "Б"
-            parts = [f"# Reader v2 — compare — {persona} — {order.upper()}\n\nТы одна линза одной модели. Сравни две полные версии одного текста вслепую. Не знаешь, какая версия старая, и не видишь чужие оценки. Верни только JSON списком.\n\nЛинза: {ROLE_LENSES[persona]}\n\nФормат каждого элемента: {{\"article\":\"...\",\"choice\":\"A|Б|tie\",\"improved_span\":\"точный фрагмент выигравшей версии или пустая строка при tie\",\"reason\":\"короткая причина\"}}\n"]
+            sample_article = pairs[0]["article"] if pairs else "..."
+            parts = [
+                f"# Reader v2 — compare — {persona} — {order.upper()}\n\n"
+                "Ты одна линза одной модели. Сравни две полные версии одного текста вслепую. "
+                "Не знаешь, какая версия старая, и не видишь чужие оценки. Верни только JSON списком.\n\n"
+                f"Линза: {ROLE_LENSES[persona]}\n\n"
+                f'Формат каждого элемента (в поле "article" укажи точный ID из заголовка пары, например "{sample_article}", а НЕ название статьи): '
+                f'{{"article":"{sample_article}","choice":"A|Б|tie","improved_span":"точный фрагмент выигравшей версии или пустая строка при tie","reason":"короткая причина"}}\n'
+            ]
             key[persona][order] = []
             for pair in pairs:
                 first, second = (pair["new"], pair["old"]) if order == "ab" else (pair["old"], pair["new"])
                 key[persona][order].append({"article": pair["article"], "new": new_label})
-                parts.append(f"\n\n==================== СТАТЬЯ: «{pair['title']}» ====================\n\n----- ВЕРСИЯ A -----\n\n{first}\n\n----- ВЕРСИЯ Б -----\n\n{second}\n")
+                parts.append(f"\n\n==================== СТАТЬЯ [{pair['article']}]: «{pair['title']}» ====================\n\n----- ВЕРСИЯ A -----\n\n{first}\n\n----- ВЕРСИЯ Б -----\n\n{second}\n")
             (out / f"packet-{persona}-{order}.md").write_text("".join(parts), encoding="utf-8")
 
     manifest = {
         "protocol": PROTOCOL_VERSION,
+        "mode": mode,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "calibrated": False,
-        "old_revision": rev,
+        "old_revision": None if old_file is not None else rev,
+        "old_file": str(old_file) if old_file is not None else None,
         "model": os.environ.get("READER_MODEL", "unspecified"),
         "protocol_sha256": _protocol_hash(),
-        "panel": "одна модель, шесть линз; не выборка читателей",
+        "panel": (
+            "одна модель, 3 lean-линзы (novice, dev, sharer); не выборка читателей"
+            if mode == "lean"
+            else "одна модель, шесть линз; не выборка читателей"
+        ),
         "articles": [
             {k: v for k, v in pair.items() if k not in ("old", "new")}
             for pair in pairs
         ],
-        "personas": PERSONAS,
+        "personas": compare_personas,
         "orders": ["ab", "ba"],
     }
     _write_json(out / ".compare-manifest.json", manifest)
@@ -345,7 +490,7 @@ def compare(out, rev, arts):
     _write_json(out / "answer-template.json", [{
         "article": arts[0], "choice": "tie", "improved_span": "", "reason": "",
     }])
-    print(f"reader-v2 compare: {len(pairs)} статей, {len(PERSONAS)} линз, A/B и B/A; ключ: {out}/.compare-key.json")
+    print(f"reader-v2 compare ({mode}): {len(pairs)} статей, {len(compare_personas)} линз, A/B и B/A; ключ: {out}/.compare-key.json")
 
 
 def _choice_to_side(choice, new_label):
@@ -359,9 +504,15 @@ def _choice_to_side(choice, new_label):
 def compare_report(out):
     key = json.loads((out / ".compare-key.json").read_text(encoding="utf-8"))
     manifest = json.loads((out / ".compare-manifest.json").read_text(encoding="utf-8"))
+    personas = manifest.get("personas", PERSONAS)
     articles = [item["article"] for item in manifest["articles"]]
+    title_to_slug = {
+        item["title"]: item["article"]
+        for item in manifest["articles"]
+        if item.get("title")
+    }
     answers = {}
-    for persona in PERSONAS:
+    for persona in personas:
         for order in ("ab", "ba"):
             path = out / f"answers-{persona}-{order}.json"
             if not path.exists():
@@ -370,13 +521,23 @@ def compare_report(out):
             if isinstance(rows, dict):
                 rows = [rows]
             for row in rows:
-                answers[(persona, order, row["article"])] = row
+                raw_art = row.get("article")
+                if raw_art in articles:
+                    art_key = raw_art
+                elif raw_art in title_to_slug:
+                    art_key = title_to_slug[raw_art]
+                elif len(articles) == 1:
+                    # Защита от старых/ручных ответов, где модель записала заголовок вместо slug.
+                    art_key = articles[0]
+                else:
+                    art_key = raw_art
+                answers[(persona, order, art_key)] = row
 
     results = []
     for article in articles:
         counts = {"consistent_new": 0, "consistent_old": 0, "flip": 0, "tie_or_mixed": 0, "missing": 0}
         details = []
-        for persona in PERSONAS:
+        for persona in personas:
             row_ab = answers.get((persona, "ab", article))
             row_ba = answers.get((persona, "ba", article))
             if not row_ab or not row_ba:
@@ -441,11 +602,65 @@ if __name__ == "__main__":
     elif cmd == "decode" and len(rest) == 2:
         decode(Path(rest[0]).expanduser(), rest[1])
     elif cmd == "critics-v2" and len(rest) >= 2:
-        critics_v2(Path(rest[0]).expanduser(), rest[1:])
+        personas_opt = None
+        mode_opt = "full"
+        positional = []
+        idx = 0
+        while idx < len(rest):
+            if rest[idx] == "--personas" and idx + 1 < len(rest):
+                personas_opt = [p.strip() for p in rest[idx + 1].split(",") if p.strip()]
+                idx += 2
+            elif rest[idx].startswith("--personas="):
+                personas_opt = [p.strip() for p in rest[idx].split("=", 1)[1].split(",") if p.strip()]
+                idx += 1
+            elif rest[idx] == "--mode" and idx + 1 < len(rest):
+                mode_opt = rest[idx + 1]
+                idx += 2
+            elif rest[idx].startswith("--mode="):
+                mode_opt = rest[idx].split("=", 1)[1]
+                idx += 1
+            else:
+                positional.append(rest[idx])
+                idx += 1
+        if len(positional) < 2:
+            raise SystemExit("usage: reader_round.py critics-v2 <каталог> <статья>... [--mode lean|full] [--personas p1,p2]")
+        critics_v2(Path(positional[0]).expanduser(), positional[1:], personas=personas_opt, mode=mode_opt)
     elif cmd == "critics-v2-report" and len(rest) == 1:
         critics_v2_report(Path(rest[0]).expanduser())
     elif cmd == "compare" and len(rest) >= 3:
-        compare(Path(rest[0]).expanduser(), rest[1], rest[2:])
+        old_file_opt = None
+        mode_opt = "full"
+        positional = []
+        idx = 0
+        while idx < len(rest):
+            if rest[idx] == "--old-file" and idx + 1 < len(rest):
+                old_file_opt = rest[idx + 1]
+                idx += 2
+            elif rest[idx].startswith("--old-file="):
+                old_file_opt = rest[idx].split("=", 1)[1]
+                idx += 1
+            elif rest[idx] == "--mode" and idx + 1 < len(rest):
+                mode_opt = rest[idx + 1]
+                idx += 2
+            elif rest[idx].startswith("--mode="):
+                mode_opt = rest[idx].split("=", 1)[1]
+                idx += 1
+            else:
+                positional.append(rest[idx])
+                idx += 1
+        if old_file_opt is not None:
+            if len(positional) == 2:
+                out_dir, arts = positional[0], positional[1:]
+                rev = None
+            elif len(positional) >= 3:
+                out_dir, rev, arts = positional[0], positional[1], positional[2:]
+            else:
+                raise SystemExit("usage: reader_round.py compare <каталог> [<rev>] <статья>... [--old-file <путь>] [--mode lean|full]")
+        else:
+            if len(positional) < 3:
+                raise SystemExit("usage: reader_round.py compare <каталог> <старая-ревизия> <статья>... [--old-file <путь>] [--mode lean|full]")
+            out_dir, rev, arts = positional[0], positional[1], positional[2:]
+        compare(Path(out_dir).expanduser(), rev, arts, old_file=old_file_opt, mode=mode_opt)
     elif cmd == "compare-report" and len(rest) == 1:
         compare_report(Path(rest[0]).expanduser())
     else:

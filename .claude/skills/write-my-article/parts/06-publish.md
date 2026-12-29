@@ -15,7 +15,7 @@ git commit -m "post: <заголовок статьи>"
 git push origin master
 ```
 
-`article_flow.py publish` сначала запускает gate на черновике, затем меняет только `draft: true` на `draft: false`, обновляет ревизию в brief и хешах, повторно запускает gate и после этого выполняет `npm run check`, `npm run build` и `npm run check:links`. Если любая проверка падает, статья и brief возвращаются в исходное состояние, поток остаётся `ready`. Не менять `draft` вручную и не публиковать старым `publish_gate.py --finalize` в обход flow.
+`article_flow.py publish` (или `npm run flow -- publish-batch <slug1> <slug2> ...` для нескольких готовых статей за одну сборку) сначала запускает gate на черновике, затем меняет только `draft: true` на `draft: false`, обновляет ревизию в brief и хешах, повторно запускает gate и после этого выполняет `npm run check`, `npm run build` и `npm run check:links`. Если любая проверка падает, статья и brief возвращаются в исходное состояние, поток остаётся `ready`. Не менять `draft` вручную и не публиковать старым `publish_gate.py --finalize` в обход flow.
 
 До финализации статья остаётся в `draft: true`. Humanizer, `blog-review` и внешние ссылки уже проверены. До человеческой калибровки проверка `quality` имеет статус `diagnostic`, `calibrated: false` и явное `approved_by: author`; после калибровки допустим `pass` с `calibrated: true`, а `exception` остаётся явным исключением автора. Каждая обязательная проверка в `brief.json` содержит `revision` текущей статьи; хеши статьи, claims, evidence и снимков совпадают.
 

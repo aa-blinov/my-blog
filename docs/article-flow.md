@@ -1,21 +1,21 @@
 # Article production flow
 
 Every new article moves through one explicit state machine. The source of truth is
-`drafts/articles/<slug>/flow.json`; the article, its claim map and reader report are
-linked from that file. The flow is deliberately human-gated: automation checks
-artifacts and consistency, while the author decides whether the text is worth
-publishing.
+`drafts/articles/<slug>/flow.json`; the article, its evidence pack, claim map,
+review pack and reader report are linked from that file. The flow is deliberately
+human-gated: automation checks artifacts and consistency, while the author decides
+whether the text is worth publishing.
 
 ## States
 
 | State | Meaning | Required artifacts |
 | --- | --- | --- |
 | `idea` | Raw material has been captured | `input.md`, `brief.json` |
-| `research` | Sources and claims are being collected | `input.md`, `brief.json` |
-| `draft` | The article exists as a draft | `draft: true` article |
-| `review` | Humanizer, factual review and external links passed | Current `brief.json` revisions |
-| `reader` | Reader v2 packets have been generated | `.manifest.json` in `reader/` |
-| `ready` | Reader report exists, cover SVG is valid and the author approved the text | `report.json`, `quality: diagnostic`, `public/covers/<section>/<slug>.svg` (or legacy `.webp`) |
+| `research` | Sources downloaded and `evidence-pack.json` validated | `input.md`, `brief.json`, `evidence-pack.json` / `.md` |
+| `draft` | Clean-context draft exists (`[Q#]` compiled via `compile-brief`) | `draft: true` article |
+| `review` | Humanizer, independent factual review and external links passed | Current `revision` + `content_revision` in `brief.json` |
+| `reader` | Reader v2 packets have been generated (`lean` 4-agent default or `full` 12) | `.manifest.json` in `reader/` |
+| `ready` | Reader report exists, cover SVG is valid and quality is explicitly approved | `report.json`, `quality: diagnostic`, `approved_by: author`, valid cover |
 | `published` | The article was finalized and the site build passed | `draft: false`, valid cover, passing publish gate |
 | `archived` | The idea or article is no longer active | Flow history explains why |
 
@@ -23,32 +23,50 @@ Transitions are guarded. `draft -> ready`, `review -> published` and similar
 shortcuts are rejected. Publication is a separate command and never runs
 `git push` automatically.
 
-## Commands
+## Commands (v3 decoupled pipeline)
 
 Run from the repository root:
 
 ```bash
 # Capture raw material and create the claim-map skeleton.
 npm run flow -- init <slug> --section <section> [--source <file>]
-
-# Show one flow or the whole queue.
 npm run flow -- status [slug]
 
-# Move to the next state after doing the work described by the skill.
+# Research stage: build zero-token OA shortlist via paper-search-mcp CLI, then verify quotes.
+npm run flow -- discover <slug> --query "<en query>" [--sources ...] [--max-results 5] [--sort citations]
+npm run flow -- evidence <slug>
+
+# Writer stage: compile inline [Q#] tags into [N] chips, claims, beats, numbers & hashes.
+npm run flow -- compile-brief <slug>
+
+# Check chips, voice rules, mobile format and humanizer-ru; optionally record pass/score.
+npm run flow -- voice-check <slug> [--no-humanizer] [--record]
+
+# Review stage: build ±500-char source windows, verify, then approve review explicitly.
+npm run flow -- review-pack <slug> [--window 500]
+npm run flow -- approve-review <slug> [--reviewer blog-reviewer]
+
+# Recompute SHA-256 revision/content_revision (resets review/humanizer/quality if prose changed).
+npm run flow -- rehash <slug>
+
+# Transitions.
 npm run flow -- advance <slug> research
 npm run flow -- advance <slug> draft --title "Заголовок"
 npm run flow -- advance <slug> review
 
-# Generate full-text Reader v2 packets.
-npm run flow -- reader <slug> --model <model>
+# Generate full-text Reader v2 packets (default --mode lean: 3 Pass A + 1 critic Pass B).
+npm run flow -- reader <slug> [--mode lean|full] [--personas p1,p2] [--model <model>]
 
-# After the reader report and explicit author approval.
+# Blind pairwise A/B and B/A comparison against a git revision or an uncommitted backup file.
+npm run flow -- compare <slug> (--old-file <path> | --rev <rev>) [--mode lean|full] [--model <model>]
+
+# Copy diagnostic Reader v2 scores (approved_by stays null until explicit approve).
+npm run flow -- apply-quality <slug> [--approve]
+npm run flow -- approve <slug> [--by author]
 npm run flow -- advance <slug> ready
 
 # Finalize draft:false, run the publish gate, astro check, build and link check.
 npm run flow -- publish <slug>
-
-# Finalize multiple ready articles in one shared astro check, build and link check.
 npm run flow -- publish-batch <slug1> <slug2> ...
 
 # Record aggregate post-publication data.
@@ -59,25 +77,16 @@ npm run flow -- feedback <slug> --views 100 --depth-25 80 --depth-50 60 \
 `publish` restores the article and `brief.json` if any build check fails. Commit
 and push remain explicit manual steps.
 
-## CI contract
+## Integrity and CI contract
 
-`npm run test:flow` runs the state-machine, publish-gate and Reader v2 tests.
-`npm run check:flow` validates every `flow.json`, including local source snapshots.
-CI runs `validate-all --no-snapshots`: source snapshots are intentionally ignored
-by Git, so CI checks their metadata and hashes without requiring the local files.
-CI also runs `check-new` against the pull-request base or previous push: a newly
-added article without a flow, a flow that has not reached `ready`, or a missing
-or invalid editorial cover under `public/covers/<section>/<slug>.{svg,webp}`
-fails the check. Finally, CI verifies the generated offline books via
-`python3 scripts/test_build_books.py --dist dist`.
-
-Reader packets are local artifacts and are ignored by Git. The manifest, answers,
-report, feedback and flow history stay with the article so the decision can be
-audited later.
-
-## Relationship to the writing skill
-
-`write-my-article` owns the creative and factual workflow. `article_flow.py` owns
-state, artifact presence and publication mechanics. The skill must not bypass the
-flow: a new article starts with `flow init`, and publication ends with
-`flow publish` followed by an explicit Git commit and push.
+- `content_revision` hashes the article after stripping only volatile frontmatter
+  keys (`quality_status`, `quality_read`, `quality_share`, `quality_checked_at`,
+  `draft`). Legacy `brief.json` files without `content_revision` remain valid.
+- Editing prose after review/humanizer/quality resets those checks to `pending`
+  on the next `rehash` until re-checked and re-approved.
+- `npm run test:flow` runs the state-machine, publish-gate, evidence-pack,
+  integrity and Reader v2 tests.
+- `npm run check:flow` validates every `flow.json`, including local source snapshots.
+- CI runs `validate-all --no-snapshots` and `check-new`, verifies editorial covers
+  under `public/covers/<section>/<slug>.{svg,webp}`, and checks offline books via
+  `python3 scripts/test_build_books.py --dist dist`.
