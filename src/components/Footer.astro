@@ -1,6 +1,5 @@
 ---
 import { SITE, BASE } from '../config';
-import { getCollection } from 'astro:content';
 import SiteViews from './SiteViews.astro';
 
 interface Props {
@@ -8,31 +7,32 @@ interface Props {
 }
 
 const { showViews } = Astro.props;
-const year = new Date().getFullYear();
-// Ссылки на ленту появляются вместе с первой заметкой
-const hasNotes = (await getCollection('notes')).some((n) => !n.data.draft);
 ---
 <footer class="site-footer">
   <small>
     <span class="footer-line">
-      <a href={SITE.github} target="_blank" rel="noopener noreferrer me" aria-label="GitHub, откроется в новой вкладке">GitHub</a>
-      <a href={SITE.telegram} target="_blank" rel="noopener noreferrer me" aria-label="Telegram, откроется в новой вкладке">Telegram</a>
-      <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer me" aria-label="LinkedIn, откроется в новой вкладке">LinkedIn</a>
-      <a href={`${BASE}blog/`}>Архив</a>
-      <a href={`${BASE}book/`} class="footer-book-link">
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 2.5h7.5A2 2 0 0 1 12.5 4.5v9H4.5a1.5 1.5 0 0 0-1.5 1.5z" />
-          <path d="M3 13.5a1.5 1.5 0 0 1 1.5-1.5h8" />
-        </svg>
-        Скачать книгой
-      </a>
-      {hasNotes && <a href={`${BASE}notes/`}>Заметки</a>}
-      <a href={`${BASE}random/`}>Случайная</a>
-      <a href={`${BASE}rss.xml`}>RSS</a>
-      {hasNotes && <a href={`${BASE}notes.xml`}>RSS заметок</a>}
-      <a href={`${BASE}txt`}>TXT</a>
+      <span class="footer-group">
+        <a href={SITE.github} target="_blank" rel="noopener noreferrer me" aria-label="GitHub, откроется в новой вкладке">GitHub</a>
+        <span class="footer-sep" aria-hidden="true">-</span>
+        <a href={SITE.telegram} target="_blank" rel="noopener noreferrer me" aria-label="Telegram, откроется в новой вкладке">Telegram</a>
+        <span class="footer-sep" aria-hidden="true">-</span>
+        <a href={SITE.linkedin} target="_blank" rel="noopener noreferrer me" aria-label="LinkedIn, откроется в новой вкладке">LinkedIn</a>
+      </span>
+      <span class="footer-sep footer-sep--group" aria-hidden="true">-</span>
+      <span class="footer-group">
+        <a href={`${BASE}book/`} class="footer-book-link">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 2.5h7.5A2 2 0 0 1 12.5 4.5v9H4.5a1.5 1.5 0 0 0-1.5 1.5z" />
+            <path d="M3 13.5a1.5 1.5 0 0 1 1.5-1.5h8" />
+          </svg>
+          Скачать книгой
+        </a>
+        <span class="footer-sep" aria-hidden="true">-</span>
+        <a href={`${BASE}random/`}>Случайная</a>
+        <span class="footer-sep" aria-hidden="true">-</span>
+        <a href={`${BASE}rss.xml`}>RSS</a>
+      </span>
     </span>
-    <span class="footer-line footer-copy">{year} © {SITE.author}</span>
   </small>
   {showViews && <SiteViews />}
 </footer>

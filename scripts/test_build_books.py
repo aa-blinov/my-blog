@@ -38,9 +38,12 @@ def check_pdf(pdf_path: Path, render_dir: Path | None) -> None:
 
     # Verify Cyrillic + Latin + digits + punctuation extracted cleanly from representative pages
     verso_txt = doc[1].get_text()
-    for must in ("Наука, ИИ, тело и код", "170 × 240 мм", "MIT", "blinov.monster"):
+    for must in ("Об издании", "Автор:", "Редакция от ", "blinov.monster"):
         assert must in verso_txt, f"Title verso missing {must!r}: {verso_txt[:300]!r}"
-    assert not re.search(r"Редакция:\s*\d{4}-\d{2}-\d{2}", verso_txt), f"Title verso still uses ISO date: {verso_txt[:300]!r}"
+    for forbidden in ("170 × 240 мм", "Лицензия", "Темы:"):
+        assert forbidden not in verso_txt, f"Title verso should not contain {forbidden!r}: {verso_txt[:300]!r}"
+    assert not re.search(r"\d+\s+сери[яий]", verso_txt), f"Title verso should not contain series count: {verso_txt[:300]!r}"
+    assert not re.search(r"Редакция(?::|\s+от)\s+\d{4}-\d{2}-\d{2}", verso_txt), f"Title verso still uses ISO date: {verso_txt[:300]!r}"
 
     toc_txt = doc[2].get_text()
     for must in ("Оглавление", "Часть 1", "Физика вокруг"):

@@ -176,13 +176,19 @@ Present now, confirmed by the code:
   holds the light/dark theme switcher («Тёплая бумага» / «Тёплый вечер»,
   stored in `theme-v2`, defaulting to `prefers-color-scheme`), the five font
   sizes (`font-size-v2`), and on mobile the archive and notes links.
-  «Случайная» lives in the shared site footer alongside `Архив` (giving every
-  page one-tap access to the archive on mobile) and keeps its animated `[Б]` logo
-  shuffle transition on `/random/`, skippable on tap or `Escape`/`Enter`/`Space`. Every
-  theme and font choice is applied inline before the first paint.
+  «Случайная» lives in the shared site footer alongside `GitHub`, `Telegram`,
+  `LinkedIn`, «Скачать книгой», and `RSS` (`Архив` stays in the header, and
+  `Заметки` lives in the header, `Aa`, and home when published) and keeps its
+  animated `[Б]` logo shuffle transition on `/random/`, skippable on tap or
+  `Escape`/`Enter`/`Space`. Every theme and font choice is applied inline before
+  the first paint.
 - The home page opens with a concise one-line byline naming the author and role
-  («Александр Блинов, CTO в EORA…») and a compact topic strip (`ИИ`,
-  `Разработка`, `Научпоп`, `Мифы`, `Серии`, `Книга` with live counts), followed
+  («Александр Блинов, CTO в EORA…») and a compact topic strip on desktop
+  (`ИИ`, `Разработка`, `Научпоп`, `Мифы`, `Серии` with live counts, no `Книга`).
+  On mobile (`<=640px`), that strip collapses into a native `<details>` «Разделы»
+  disclosure on the same row as the «Статьи» heading (or right-aligned above the
+  hero card when a series is newest), opening a 5-row menu with counts and no
+  horizontal swipe, followed
   by a featured hero card when the newest article belongs to a multi-part series
   (with its 16:9 editorial cover from `public/covers/`, a `Серия (N частей)`
   pastel pill, a primary «Начать читать» CTA to part 1, and an expandable parts
@@ -244,8 +250,8 @@ Present now, confirmed by the code:
   non-breaking spaces, clean reading text without distracting inline links or
   source lists, balanced title verso, and a closing author colophon), Markdown,
   EPUB 3, and FB2.zip.
-- The shared footer links to `/txt`, a plain-text index for `curl` and terminal
-  readers. Every published article exposes its plain-text version at
+- `/txt` remains a plain-text index for `curl` and terminal readers (not linked
+  from the footer so it stays compact). Every published article exposes its plain-text version at
   `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the
   document head (no visible `TXT` link inside the article header's metadata
   line). The index lists all published articles by date and links to their text
@@ -256,12 +262,15 @@ Present now, confirmed by the code:
 - The notes feed at `/notes/`: one file per note
   at `src/content/notes/YYYY-MM-DD-HHMM.md`, frontmatter of `date` and `draft`
   only, an anchor for every note, and up to the latest three on the home page.
-- Two feeds: `/rss.xml` for the articles, `/notes.xml` for the notes, with
-  `rel=alternate` links in the head of the page and a line in the footer.
-  The article feed carries the full rendered text of each item, with relative
-  links rewritten to absolute ones, and drops the intro file of a folder that
-  holds no article. Such a folder has no page on the site either, so an empty
-  section never reaches the sitemap.
+- Two feeds: `/rss.xml` for the articles (linked in the footer and `<head>`),
+  `/notes.xml` for the notes (with `rel=alternate` in the `<head>` when a note
+  is published). Both feeds cap output to the 30 newest entries and include
+  `<lastBuildDate>` and `<atom:link rel="self">`. The article feed carries the
+  full rendered HTML text of each item, fills missing `<description>` values via
+  `articleSummary`, rewrites relative links to absolute ones, and drops the
+  intro file of a folder that holds no article (keeping `/rss.xml` around
+  ~0.8 MB for reliable aggregator parsing). Such a folder has no page on the
+  site either, so an empty section never reaches the sitemap.
 - Series: a folder whose files carry `part`, with `about-<folder>.md` giving
   the name and the intro. In the series contents, consecutive parts with
   the same optional `partGroup` sit under that heading. The chapter order

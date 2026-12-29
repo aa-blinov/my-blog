@@ -857,57 +857,32 @@ def book_monogram_svg(size: int = 64) -> str:
 def build_book_cover_jpg(articles_count: int, series_count: int, cache_dir: Path) -> Path:
     import weasyprint
 
-    dst = cache_dir / f"book-cover-v2-{articles_count}-{series_count}.jpg"
+    dst = cache_dir / f"book-cover-v5-{articles_count}-{series_count}.jpg"
     if dst.exists() and dst.stat().st_size > 0:
         return dst
     year = datetime.now(timezone.utc).year
-    meta_line = f"{articles_count} {plural_ru(articles_count, 'статья', 'статьи', 'статей')} - {series_count} {plural_ru(series_count, 'серия', 'серии', 'серий')} - {year}"
     cover_html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
     {font_css_block()}
     @page {{ size: 225mm 320mm; margin: 0; }}
     * {{ box-sizing: border-box; }}
     html, body {{ margin: 0; padding: 0; width: 225mm; height: 320mm; background: {BOOK_COVER_BG}; color: {BOOK_COVER_INK}; }}
-    .wrap {{ position: relative; width: 225mm; height: 320mm; padding: 14mm; display: flex; flex-direction: column; justify-content: space-between; }}
-    .frame {{ flex: 1 1 auto; border: 0.75pt solid {BOOK_COVER_BORDER}; border-radius: 3mm; padding: 14mm 15mm 12mm; display: flex; flex-direction: column; justify-content: space-between; }}
-    .top {{ display: flex; align-items: center; justify-content: space-between; }}
-    .brand-left {{ display: flex; align-items: center; gap: 5mm; }}
-    .brand {{ font: 700 10.5pt {FONT_MONO}; color: {BOOK_COVER_INK}; letter-spacing: 0.03em; }}
-    .edition {{ font: 400 8.5pt {FONT_MONO}; color: {BOOK_COVER_MUTED}; letter-spacing: 0.06em; text-transform: uppercase; }}
-    .art {{ margin: 8mm -2mm 4mm; text-align: center; }}
+    .wrap {{ width: 225mm; height: 320mm; padding: 20mm 20mm 18mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }}
+    .top {{ width: 100%; display: flex; justify-content: flex-start; }}
+    .center {{ width: 100%; margin-bottom: 8mm; }}
+    .art {{ width: 176mm; margin: 0 auto 10mm; }}
     .art svg {{ width: 100%; height: auto; display: block; }}
-    .title-block {{ text-align: center; margin: 2mm 0 6mm; }}
-    h1 {{ font: 700 38pt/1.08 {FONT_SERIF}; margin: 0 0 6mm; color: {BOOK_COVER_INK}; }}
-    .sub {{ font: 400 14pt/1.45 {FONT_SANS}; color: {BOOK_COVER_MUTED}; margin: 0 auto; max-width: 145mm; }}
-    .pills {{ margin-top: 6mm; text-align: center; }}
-    .pill {{ display: inline-block; padding: 1.5mm 4mm; border-radius: 999pt; font: 600 8.5pt {FONT_SANS}; margin: 0 1.4mm; }}
-    .bottom {{ display: flex; justify-content: space-between; align-items: baseline; border-top: 0.75pt solid {BOOK_COVER_BORDER}; padding-top: 6mm; }}
-    .author {{ font: 600 11.5pt {FONT_SANS}; color: {BOOK_COVER_INK}; }}
-    .meta {{ font: 400 9pt {FONT_MONO}; color: {BOOK_COVER_MUTED}; }}
-    .bar {{ position: absolute; left: 0; right: 0; bottom: 0; height: 6mm; background: {BOOK_COVER_ACCENT}; }}
+    h1 {{ font: 700 40pt/1.08 {FONT_SERIF}; letter-spacing: -0.015em; margin: 0 0 6mm; color: {BOOK_COVER_INK}; }}
+    .sub {{ font: 400 14.5pt/1.45 {FONT_SANS}; color: {BOOK_COVER_MUTED}; margin: 0; }}
+    .year {{ font: 400 9.5pt {FONT_MONO}; color: {BOOK_COVER_MUTED}; letter-spacing: 0.1em; }}
     </style></head><body>
     <div class="wrap">
-      <div class="frame">
-        <div class="top">
-          <div class="brand-left">{book_monogram_svg(66)}<div class="brand">blinov.monster</div></div>
-          <div class="edition">Издание {year}</div>
-        </div>
+      <div class="top">{book_monogram_svg(56)}</div>
+      <div class="center">
         <div class="art">{book_cover_illustration_svg()}</div>
-        <div class="title-block">
-          <h1>Блог Александра<br/>Блинова</h1>
-          <p class="sub">Наука, ИИ, тело и код</p>
-          <div class="pills">
-            <span class="pill" style="background:#e3f2f6;color:#1b6b7f;">Научпоп</span>
-            <span class="pill" style="background:#e6f2e4;color:#2b6a2e;">ИИ</span>
-            <span class="pill" style="background:#fbf0dc;color:#8a5610;">Разработка</span>
-            <span class="pill" style="background:#f9e6df;color:#9a3b1f;">Мифы</span>
-          </div>
-        </div>
-        <div class="bottom">
-          <div class="author">{html.escape(BOOK_AUTHOR)}</div>
-          <div class="meta">{html.escape(meta_line)}</div>
-        </div>
+        <h1>Блог Александра<br/>Блинова</h1>
+        <p class="sub">{html.escape(BOOK_TAGLINE)}</p>
       </div>
-      <div class="bar"></div>
+      <div class="year">{year}</div>
     </div>
     </body></html>"""
     pdf_bytes = weasyprint.HTML(string=cover_html).write_pdf()
@@ -1243,12 +1218,11 @@ def build_epub_book(
     # Colophon (title verso)
     edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     col_html = (
-        f'<h1>{html.escape(BOOK_TITLE)}</h1>'
-        f'<p>{html.escape(BOOK_TAGLINE)}.</p>'
-        f'<p class="meta">Автор: {html.escape(BOOK_AUTHOR)} - blinov.monster</p>'
-        f'<p class="meta">Редакция: {html.escape(edition_date_ru)} - '
+        f'<h1>Об издании</h1>'
+        f'<p class="meta">Автор: {html.escape(BOOK_AUTHOR)}</p>'
+        f'<p class="meta">Редакция от {html.escape(edition_date_ru)} - '
         f'{total_arts} {plural_ru(total_arts, "статья", "статьи", "статей")} - '
-        f'{series_count} {plural_ru(series_count, "серия", "серии", "серий")} - {format_total_time_ru(total_min)} чтения</p>'
+        f'{format_total_time_ru(total_min)} чтения</p>'
         f'<p>{apply_ru_typography("В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников, интерактивные карты и свежие правки доступны на blinov.monster.", is_html=False)}</p>'
     )
     manifest_items.append(("colophon", "colophon.xhtml", "application/xhtml+xml", ""))
@@ -2331,12 +2305,9 @@ def render_pdf_book(
         body {{ margin: 0; font-family: {FONT_SANS}; color: #242320; }}
         .cover-wrap {{ page: cover; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; overflow: hidden; }}
         .cover-wrap img {{ display: block; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; object-fit: cover; }}
-        .colophon {{ break-before: page; min-height: 198mm; display: flex; flex-direction: column; justify-content: space-between; padding-top: 12mm; }}
+        .colophon {{ break-before: page; min-height: 198mm; display: flex; flex-direction: column; justify-content: space-between; padding-top: 8mm; }}
         .colophon-top {{ max-width: 124mm; }}
-        .colophon-brand {{ display: flex; align-items: center; gap: 4.5mm; margin-bottom: 18mm; }}
-        .colophon-domain {{ font: 700 9.5pt {FONT_MONO}; color: #2b3542; letter-spacing: 0.03em; }}
-        .colophon h1 {{ font: 700 23pt/1.15 {FONT_SERIF}; color: #141413; margin: 0 0 3.5mm; }}
-        .colophon .tagline {{ font: 400 11pt/1.45 {FONT_SANS}; color: #6b6860; margin: 0 0 9mm; }}
+        .colophon h1 {{ font: 700 18pt/1.2 {FONT_SERIF}; color: #141413; margin: 0 0 7mm; }}
         .colophon p {{ font: 400 9.4pt/1.6 {FONT_SANS}; color: #4d4942; margin: 0 0 3.5mm; }}
         .colophon .stats {{ max-width: 124mm; padding-top: 5.5mm; border-top: 0.7pt solid #d6cebc; font: 400 8.4pt/1.72 {FONT_MONO}; color: #6b6860; }}
         .toc-wrap {{ break-before: page; }}
@@ -2362,21 +2333,14 @@ def render_pdf_book(
         <div class="cover-wrap"><img src="{book_cover_jpg.resolve().as_uri()}" alt="{html.escape(BOOK_TITLE)}" /></div>
         <section class="colophon">
           <div class="colophon-top">
-            <div class="colophon-brand">{book_monogram_svg(44)}<span class="colophon-domain">blinov.monster</span></div>
-            <h1>{html.escape(BOOK_TITLE)}</h1>
-            <p class="tagline">{html.escape(BOOK_TAGLINE)}</p>
+            <h1>Об издании</h1>
             <p>{html.escape(verso_note_1)}</p>
             <p>{html.escape(verso_note_2)}</p>
           </div>
           <div class="stats">
             Автор: {html.escape(BOOK_AUTHOR)}<br/>
-            Редакция: {html.escape(edition_date_ru)}<br/>
-            Статей: {total_arts}<br/>
-            Серий и курсов: {series_count}<br/>
-            Время чтения: {format_total_time_ru(total_min)}<br/>
-            Формат: 170 × 240 мм<br/>
-            Лицензия: MIT<br/>
-            Сайт: blinov.monster
+            Объём: {total_arts} {plural_ru(total_arts, 'статья', 'статьи', 'статей')}, {format_total_time_ru(total_min)} чтения<br/>
+            Редакция от {html.escape(edition_date_ru)}
           </div>
         </section>
         <section class="toc-wrap">

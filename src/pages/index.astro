@@ -62,6 +62,13 @@ const devCount = publishedArticles.filter((e) => e.id.startsWith('dev/')).length
 const scienceCount = publishedArticles.filter((e) => e.id.startsWith('science/')).length;
 const mythsCount = publishedArticles.filter((e) => e.data.myth).length;
 const seriesCount = series.length;
+const topicLinks = [
+  { href: `${BASE}blog/ai/`, label: 'ИИ', count: aiCount },
+  { href: `${BASE}blog/dev/`, label: 'Разработка', count: devCount },
+  { href: `${BASE}blog/science/`, label: 'Научпоп', count: scienceCount },
+  { href: `${BASE}blog/science/myths/`, label: 'Мифы', count: mythsCount },
+  { href: `${BASE}blog/#archive-topics-heading`, label: 'Серии', count: seriesCount },
+];
 
 const entryData = homeEntry
   ? {
@@ -75,12 +82,9 @@ const entryData = homeEntry
   <p class="home-byline"><strong class="home-byline-name">Александр Блинов</strong>, CTO в <a href="https://eora.ru/" target="_blank" rel="noopener noreferrer">EORA</a> и ведущий разработчик в <a href="https://nstu.ru/" target="_blank" rel="noopener noreferrer">НГТУ</a>. Разбираюсь, как устроены код, ИИ, тело и мир вокруг, и записываю сюда.</p>
 
   <nav class="home-topics" aria-label="Разделы блога">
-    <a class="home-topic-link" href={`${BASE}blog/ai/`}><span class="home-topic-pill">ИИ <span class="home-topic-count">{aiCount}</span></span></a>
-    <a class="home-topic-link" href={`${BASE}blog/dev/`}><span class="home-topic-pill">Разработка <span class="home-topic-count">{devCount}</span></span></a>
-    <a class="home-topic-link" href={`${BASE}blog/science/`}><span class="home-topic-pill">Научпоп <span class="home-topic-count">{scienceCount}</span></span></a>
-    <a class="home-topic-link" href={`${BASE}blog/science/myths/`}><span class="home-topic-pill">Мифы <span class="home-topic-count">{mythsCount}</span></span></a>
-    <a class="home-topic-link" href={`${BASE}blog/#archive-topics-heading`}><span class="home-topic-pill">Серии <span class="home-topic-count">{seriesCount}</span></span></a>
-    <a class="home-topic-link" href={`${BASE}book/`}><span class="home-topic-pill">Книга</span></a>
+    {topicLinks.map((item) => (
+      <a class="home-topic-link" href={item.href}><span class="home-topic-pill">{item.label} <span class="home-topic-count">{item.count}</span></span></a>
+    ))}
   </nav>
 
   <section
@@ -93,41 +97,79 @@ const entryData = homeEntry
     data-shown-count={initialPostCount}
   >
     {heroSeries ? (
-      <article class="home-hero">
-        {heroCover && (
-          <a class="hero-media" href={`${BASE}blog/${heroSeries.parts[0].id}/`} tabindex="-1" aria-hidden="true">
-            <img src={heroCover} alt="" loading="eager" decoding="async" />
-          </a>
-        )}
-        <div class="hero-body">
-          <div class="hero-meta">
-            <span class:list={['topic-chip', `topic-chip--${topicTone(heroTopic)}`]}>
-              Серия ({heroSeries.parts.length} {plural(heroSeries.parts.length, 'часть', 'части', 'частей')})
-            </span>
-            <span class="hero-time">{heroMinutes} {plural(heroMinutes, 'минута', 'минуты', 'минут')}</span>
-          </div>
-          <h1 class="hero-title"><a href={`${BASE}blog/${heroSeries.folder}/`}>{heroSeries.title}</a></h1>
-          {heroSummary && <p class="hero-lead">{heroSummary}</p>}
-          <div class="hero-actions">
-            <a class="hero-cta" href={`${BASE}blog/${heroSeries.parts[0].id}/`}>Начать читать <Arrow /></a>
-            <details class="hero-parts-details">
-              <summary class="hero-all-toggle">Все части <span class="hero-chevron" aria-hidden="true"><Icon name="chevron-right" /></span></summary>
-              <ol class="hero-parts-list">
-                {heroSeries.parts.map((part) => (
-                  <li>
-                    <a href={`${BASE}blog/${part.id}/`}>
-                      <span class="hero-part-num">{part.data.part && part.data.part < 10 ? `0${part.data.part}` : part.data.part}</span>
-                      <span>{part.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </div>
+      <>
+        <div class="feed-head feed-head--hero">
+          <details class="home-topics-mobile">
+            <summary class="topics-toggle">
+              <span class="topics-toggle-pill">
+                Разделы
+                <span class="topics-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
+              </span>
+            </summary>
+            <nav class="topics-menu" aria-label="Разделы блога">
+              {topicLinks.map((item) => (
+                <a class="topics-menu-link" href={item.href}>
+                  <span>{item.label}</span>
+                  <span class="topics-menu-count">{item.count}</span>
+                </a>
+              ))}
+            </nav>
+          </details>
         </div>
-      </article>
+        <article class="home-hero">
+          {heroCover && (
+            <a class="hero-media" href={`${BASE}blog/${heroSeries.parts[0].id}/`} tabindex="-1" aria-hidden="true">
+              <img src={heroCover} alt="" loading="eager" decoding="async" />
+            </a>
+          )}
+          <div class="hero-body">
+            <div class="hero-meta">
+              <span class:list={['topic-chip', `topic-chip--${topicTone(heroTopic)}`]}>
+                Серия ({heroSeries.parts.length} {plural(heroSeries.parts.length, 'часть', 'части', 'частей')})
+              </span>
+              <span class="hero-time">{heroMinutes} {plural(heroMinutes, 'минута', 'минуты', 'минут')}</span>
+            </div>
+            <h1 class="hero-title"><a href={`${BASE}blog/${heroSeries.folder}/`}>{heroSeries.title}</a></h1>
+            {heroSummary && <p class="hero-lead">{heroSummary}</p>}
+            <div class="hero-actions">
+              <a class="hero-cta" href={`${BASE}blog/${heroSeries.parts[0].id}/`}>Начать читать <Arrow /></a>
+              <details class="hero-parts-details">
+                <summary class="hero-all-toggle">Все части <span class="hero-chevron" aria-hidden="true"><Icon name="chevron-right" /></span></summary>
+                <ol class="hero-parts-list">
+                  {heroSeries.parts.map((part) => (
+                    <li>
+                      <a href={`${BASE}blog/${part.id}/`}>
+                        <span class="hero-part-num">{part.data.part && part.data.part < 10 ? `0${part.data.part}` : part.data.part}</span>
+                        <span>{part.data.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </div>
+          </div>
+        </article>
+      </>
     ) : (
-      <h1 class="section-heading">Статьи</h1>
+      <div class="feed-head">
+        <h1 class="section-heading">Статьи</h1>
+        <details class="home-topics-mobile">
+          <summary class="topics-toggle">
+            <span class="topics-toggle-pill">
+              Разделы
+              <span class="topics-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
+            </span>
+          </summary>
+          <nav class="topics-menu" aria-label="Разделы блога">
+            {topicLinks.map((item) => (
+              <a class="topics-menu-link" href={item.href}>
+                <span>{item.label}</span>
+                <span class="topics-menu-count">{item.count}</span>
+              </a>
+            ))}
+          </nav>
+        </details>
+      </div>
     )}
 
     <p class="feed-status needs-js sr-only" role="status" aria-live="polite"></p>
@@ -342,6 +384,22 @@ const entryData = homeEntry
 
     announce();
   }
+
+  const topicsMobile = document.querySelector<HTMLDetailsElement>('.home-topics-mobile');
+  if (topicsMobile) {
+    document.addEventListener('click', (event) => {
+      if (topicsMobile.open && event.target instanceof Node && !topicsMobile.contains(event.target)) {
+        topicsMobile.open = false;
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && topicsMobile.open) {
+        if (topicsMobile.contains(document.activeElement)) topicsMobile.querySelector('summary')?.focus();
+        topicsMobile.open = false;
+      }
+    });
+  }
 </script>
 
 <style>
@@ -399,6 +457,156 @@ const entryData = homeEntry
   }
 
   .home-topics a.home-topic-link:hover .home-topic-count {
+    color: currentColor;
+  }
+
+  .feed-head--hero,
+  .home-topics-mobile {
+    display: none;
+  }
+
+  .home-topics-mobile {
+    position: relative;
+    flex: none;
+    margin: 0;
+  }
+
+  .home-topics-mobile[open] {
+    z-index: 20;
+  }
+
+  .topics-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--app-touch-target);
+    margin: -6px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .topics-toggle::-webkit-details-marker,
+  .topics-toggle::after {
+    display: none;
+  }
+
+  .topics-toggle:focus-visible {
+    outline: none;
+  }
+
+  .topics-toggle:focus-visible .topics-toggle-pill {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+  }
+
+  .home-topics-mobile[open] > summary::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: color-mix(in srgb, var(--pico-contrast) 14%, transparent);
+  }
+
+  :global(html[data-theme="dark"]) .home-topics-mobile[open] > summary::before {
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .topics-toggle-pill {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 30px;
+    padding: 0 0.72rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 999px;
+    background: var(--pico-code-background-color);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color var(--app-transition), color var(--app-transition);
+  }
+
+  .topics-toggle:hover .topics-toggle-pill,
+  .home-topics-mobile[open] .topics-toggle-pill {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .topics-chevron {
+    display: inline-flex;
+    color: var(--pico-muted-color);
+    transform: rotate(90deg);
+    transition: transform var(--app-transition), color var(--app-transition);
+  }
+
+  .topics-chevron :global(.icon) {
+    width: 0.85em;
+    height: 0.85em;
+  }
+
+  .home-topics-mobile[open] .topics-chevron {
+    transform: rotate(-90deg);
+    color: currentColor;
+  }
+
+  .topics-toggle:hover .topics-chevron {
+    color: currentColor;
+  }
+
+  .topics-menu {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: 0;
+    min-width: 210px;
+    max-width: calc(100vw - var(--app-page-gutter-start) - var(--app-page-gutter-end));
+    display: flex;
+    flex-direction: column;
+    padding: 0.35rem;
+    background: var(--app-surface-raised);
+    border: 1px solid color-mix(in srgb, var(--pico-contrast) 24%, transparent);
+    outline: 3px solid var(--pico-background-color);
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .topics-menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: var(--app-touch-target);
+    padding-inline: 0.65rem;
+    border-radius: 7px;
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--app-transition), background-color var(--app-transition);
+  }
+
+  .topics-menu-link:hover {
+    color: var(--pico-primary);
+    background: var(--pico-code-background-color);
+  }
+
+  .topics-menu-count {
+    color: var(--pico-muted-color);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  .topics-menu-link:hover .topics-menu-count {
     color: currentColor;
   }
 
@@ -664,25 +872,33 @@ const entryData = homeEntry
 
   @media (max-width: 640px) {
     .home-byline {
-      margin-bottom: 0.65rem;
+      margin-bottom: 1rem;
       font-size: 0.84rem;
     }
 
     .home-topics {
-      column-gap: 0.35rem;
-      row-gap: 0;
-      margin: -0.25rem 0 0.75rem;
+      display: none;
     }
 
-    .home-topics a.home-topic-link {
-      min-height: var(--app-touch-target);
-      margin-block: -4px;
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: var(--app-spacing);
     }
 
-    .home-topic-pill {
-      height: 28px;
-      padding-inline: 0.64rem;
-      font-size: 0.76rem;
+    .feed-head .section-heading {
+      margin-bottom: 0;
+    }
+
+    .feed-head--hero {
+      justify-content: flex-end;
+      margin-bottom: 0.55rem;
+    }
+
+    .home-topics-mobile {
+      display: block;
     }
 
     .home-hero {
