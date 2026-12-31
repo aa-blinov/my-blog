@@ -1,0 +1,1490 @@
+{
+  "article": "src/content/blog/ai/what-happens-between-sending-a-prompt-and-the-first-token.md",
+  "revision": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+  "content_revision": "3a62f1098ad2abb13f0159de084628c78dbb1d2157bb0d5390eb1e5df7229eeb",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Что происходит между отправкой сообщения в ChatGPT и появлением первого токена?",
+  "answer": "Пауза перед первой буквой ответа (TTFT) складывается из целого конвейера: текст режется на числовые токены (BPE), проходит через роутер моделей и фильтры безопасности, ждёт своей очереди в непрерывном батчинге и попадает в вычислительно тяжёлую фазу prefill, где модель параллельно просчитывает весь промпт и строит KV-кэш. Если срабатывает кэш префикса, большую часть prefill пропускают, а у рассуждающих моделей до первого видимого слова добавляется ещё скрытая цепочка размышлений.",
+  "reader_stake": "Читатель перестаёт смешивать задержку перед началом ответа (TTFT) и скорость его печатания по строкам (TPOT/TBT), понимает, почему короткий вопрос в длинном чате или к думающей модели иногда «зависает», и видит, где именно провайдер экономит секунды (кэш промпта, чанки, разделение узлов), а где тратит их на роутер и модерацию.",
+  "second_turn": "Кажется логичным ускорить старт, просто смешав новые запросы с уже печатающимися в общем батче или заранее закэшировав старые сообщения. На практике фазы мешают друг другу физически (compute-bound prefill останавливает чужой memory-bound decode на секунды), разделение фаз на разные GPU заставляет пересылать гигабайты KV-кэша, а повторное использование KV-состояний ломается от малейшего сдвига позиции текста и раздувается до гигабайтов на каждый документ.",
+  "why_link": "Вот почему чат-бот иногда молчит секунды перед первой буквой, а потом выстреливает абзац пулемётом: считать весь вопрос и печатать по одному токену — две физически разные работы для видеокарты.",
+  "dropped_sources": [
+    {
+      "title": "Patel et al. (2024) — Splitwise: Efficient Generative LLM Inference Using Phase Splitting (ISCA 2024, arXiv:2311.18677v2)",
+      "url": "https://arxiv.org/html/2311.18677v2",
+      "reason": "Дублирует разбор разделения фаз prefill и decode из DistServe и Sarathi-Serve, где формулировки и метрики TTFT/TBT оказались плотнее для структуры статьи."
+    },
+    {
+      "title": "Kwon et al. (2023) — Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP 2023, arXiv:2309.06180v1)",
+      "url": "https://arxiv.org/html/2309.06180v1",
+      "reason": "Исключена ради лимита в 5 источников: детали блочного аллокатора KV-памяти лежат глубже пользовательского пути первого токена, а итерационный батчинг уже покрыт в Sarathi-Serve."
+    },
+    {
+      "title": "Zheng et al. (2024) — SGLang: Efficient Execution of Structured Language Model Programs (arXiv:2312.07104v2)",
+      "url": "https://arxiv.org/html/2312.07104v2",
+      "reason": "Исключена в пользу Prompt Cache (arXiv:2311.04934v2): в аннотации и оценке SGLang упор сделан на пропускную способность (throughput), тогда как Prompt Cache напрямую измеряет снижение TTFT."
+    },
+    {
+      "title": "Markov et al. (2023) — A Holistic Approach to Undesired Content Detection in the Real World (AAAI 2023, arXiv:2208.03274v2)",
+      "url": "https://arxiv.org/html/2208.03274v2",
+      "reason": "Фокусируется на таксономии и обучении модерационных моделей, а актуальный контур роутера и модерации именно внутри ChatGPT/GPT-5 описан в GPT-5 System Card."
+    },
+    {
+      "title": "Sennrich, Haddow, Birch (2016) — Neural Machine Translation of Rare Words with Subword Units (arXiv:1508.07909)",
+      "url": "https://arxiv.org/html/1508.07909",
+      "reason": "Классическая работа по BPE для машинного перевода заменена на официальную документацию OpenAI tiktoken, которая прямо описывает токенизатор ChatGPT (o200k_base) и приводит замер скорости."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Сцена читателя",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Кто встречает твой вопрос на входе?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему просчёт вопроса и печать ответа мешают друг другу?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Как экономят секунды и почему думающие модели молчат дольше?",
+      "claim_ids": [
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Что скрывает мигающий курсор?",
+      "claim_ids": [
+        "C30",
+        "C31"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Agrawal et al. (2024) — Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3)",
+      "tip": "Agrawal et al., Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3): итерационный батчинг, паузы decode из-за prefill и chunked-prefills",
+      "url": "https://arxiv.org/html/2403.02310v3",
+      "locator": "Abstract, Sections 2.2, 2.5, 3.1, 3.2, 4.1–4.2",
+      "snapshot": "sources/source-03.html",
+      "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "523f96637c28d0ba537148990b6da40391f65b1ec24e7827ccebf9deb9a2f23d",
+      "downloaded_at": "2026-12-31T10:30:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Zhong et al. (2024) — DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving (OSDI 2024, arXiv:2401.09670v3)",
+      "tip": "Zhong et al., DistServe (OSDI 2024, arXiv:2401.09670v3): метрики TTFT и TPOT, compute-bound prefill vs memory-bound decode и пересылка KV-кэша",
+      "url": "https://arxiv.org/html/2401.09670v3",
+      "locator": "Sections 1, 2.1–2.3, 3.3, 6.2–6.3",
+      "snapshot": "sources/source-04.html",
+      "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "606b0023127138abdadc63e8093339e3fe95a5418e1ddf2954914133b297d3ec",
+      "downloaded_at": "2026-12-31T10:30:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00"
+    },
+    {
+      "id": 3,
+      "title": "OpenAI tiktoken README — Fast BPE tokeniser for OpenAI models",
+      "tip": "OpenAI, официальный репозиторий tiktoken: BPE-токенизатор o200k_base, ~4 байта на токен и замер скорости на 1 ГБ текста",
+      "url": "https://raw.githubusercontent.com/openai/tiktoken/main/README.md",
+      "locator": "README.md (Performance, What is BPE anyway?)",
+      "snapshot": "sources/source-01.txt",
+      "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a",
+      "text_snapshot": "sources/source-01.txt.txt",
+      "text_sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a",
+      "downloaded_at": "2026-12-31T10:30:27+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00"
+    },
+    {
+      "id": 4,
+      "title": "OpenAI (2025/2026) — GPT-5 System Card (arXiv:2601.03267v2)",
+      "tip": "OpenAI, GPT-5 System Card (arXiv:2601.03267v2): роутер в реальном времени, Moderation API, классификаторы безопасности и скрытая цепочка рассуждений",
+      "url": "https://arxiv.org/html/2601.03267v2",
+      "locator": "Section 1 Introduction & Section 2 Model Data and Training",
+      "snapshot": "sources/source-02.html",
+      "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "9433c1f3d342cbe5b934a78b75eedc8d3cf27251ae62d28dec8d7788534590c8",
+      "downloaded_at": "2026-12-31T10:30:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Gim et al. (2024) — Prompt Cache: Modular Attention Reuse for Low-Latency Inference (MLSys 2024, arXiv:2311.04934v2)",
+      "tip": "Gim et al., Prompt Cache (MLSys 2024, arXiv:2311.04934v2): повторное использование KV-состояний, ускорение TTFT и ограничение позиционного кодирования",
+      "url": "https://arxiv.org/html/2311.04934v2",
+      "locator": "Abstract, Sections 1, 2.2, 5.2, 5.5",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "a41dfd010b0620707dd9a962566dab59b9f86b92a05ce7be8bfe5d9d09be1e1d",
+      "downloaded_at": "2026-12-31T10:30:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Пауза до первой буквы и пауза между соседними токенами при печати считаются разными метриками: ожидание старта инженеры зовут TTFT (время до первого токена).",
+      "article_span": "Пауза до первой буквы и пауза между соседними токенами при печати считаются разными метриками: ожидание старта инженеры зовут TTFT (время до первого токена)[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For a given request, TTFT measures the latency of generating the first output token from the moment a request arrives in the system. This metric reflects the initial responsiveness of the model. TBT on the other hand measures the interval between the generation of consecutive output tokens of a request, and affects the overall perceived fluidity of the response. When system is under load, low throughput can lead to large scheduling delays and consequently higher TTFT.",
+          "locator": "Section 2.4 Performance Metrics",
+          "limits": "Рецензируемая статья Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3). Определение TTFT отсчитывается от прихода запроса в движок инференса, без учёта клиентской сети, браузера и внешних прокси-сервисов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        },
+        {
+          "source_id": 2,
+          "quote": "an LLM service’s latency is uniquely measured by two key metrics: the time to first token (TTFT), which is the duration of the prefill phase, and the time per output token (TPOT), which represents the average time taken to generate a token for each request (except for the first token) 1 1 1 The overall request latency equals TTFT plus TPOT times the number of generated tokens in the decoding phase.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья DistServe (OSDI 2024, arXiv:2401.09670v3). Упрощённая формула не выделяет отдельно время на клиентскую сеть, токенизацию и внешние проверки безопасности.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "bed74858d4d8ffb4fc22b5a4e5f48955f4961a2c331fa9eb2fc4e5690f289070",
+        "evidence": "0ce3f7246475d31fc89ad9dead87ead658dc1d29825e18f0597d419857111395",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4",
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "До первого символа запрос проходит нарезку на числа, выбор модели, очередь и просчёт всего текста сообщения.",
+      "article_span": "До первого символа запрос проходит нарезку на числа[3], выбор модели[4], очередь[1] и просчёт всего текста сообщения[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        4,
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Language models don't see text like you and I, instead they see a sequence of numbers (known as tokens). Byte pair encoding (BPE) is a way of converting text into tokens. It has a couple desirable properties: 1) It's reversible and lossless, so you can convert tokens back into the original text 2) It works on arbitrary text, even text that is not in the tokeniser's training data 3) It compresses the text: the token sequence is shorter than the bytes corresponding to the original text. On average, in practice, each token corresponds to about 4 bytes.",
+          "locator": "README.md, section What is BPE anyway?",
+          "limits": "Официальный README open-source библиотеки OpenAI tiktoken (снимок 2026-12-31). Оценка «около 4 байт на токен» дана как практическое среднее без указания языка; на кириллице и редких скриптах соотношение байтов и токенов может отличаться.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        },
+        {
+          "source_id": 4,
+          "quote": "GPT - 5 is a unified system with a smart and fast model that answers most questions, a deeper reasoning model for harder problems, and a real - time router that quickly decides which model to use based on conversation type, complexity, tool needs, and explicit intent (for example, if you say “think hard about this” in the prompt).",
+          "locator": "Section 1 Introduction",
+          "limits": "Официальная карточка системы OpenAI GPT-5 (выпущена 13 августа 2025 г., arXiv:2601.03267v2 от 1 мая 2026 г.). Описывает архитектуру роутера качественно и не раскрывает его задержку в миллисекундах или внутренние пороги переключения.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        },
+        {
+          "source_id": 1,
+          "quote": "For a given request, TTFT measures the latency of generating the first output token from the moment a request arrives in the system. This metric reflects the initial responsiveness of the model. TBT on the other hand measures the interval between the generation of consecutive output tokens of a request, and affects the overall perceived fluidity of the response. When system is under load, low throughput can lead to large scheduling delays and consequently higher TTFT.",
+          "locator": "Section 2.4 Performance Metrics",
+          "limits": "Рецензируемая статья Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3). Определение TTFT отсчитывается от прихода запроса в движок инференса, без учёта клиентской сети, браузера и внешних прокси-сервисов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        },
+        {
+          "source_id": 2,
+          "quote": "an LLM service’s latency is uniquely measured by two key metrics: the time to first token (TTFT), which is the duration of the prefill phase, and the time per output token (TPOT), which represents the average time taken to generate a token for each request (except for the first token) 1 1 1 The overall request latency equals TTFT plus TPOT times the number of generated tokens in the decoding phase.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья DistServe (OSDI 2024, arXiv:2401.09670v3). Упрощённая формула не выделяет отдельно время на клиентскую сеть, токенизацию и внешние проверки безопасности.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "f93d79fe98be293cac3c3f25f09025fc6e9458ad14917c9d677ff3159084033a",
+        "evidence": "c123843753e71e87804ac624880ea14b71868bc89615695782b77391de05c8b9",
+        "sources": {
+          "3": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a",
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d",
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4",
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Отдельно система применяет фильтры безопасности, а у рассуждающих моделей перед ответом может добавляться скрытая цепочка мыслей.",
+      "article_span": "Отдельно система применяет фильтры безопасности[4], а у рассуждающих моделей перед ответом может добавляться скрытая цепочка мыслей[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We also employ a combination of our Moderation API and safety classifiers to help prevent the use of harmful or sensitive content, including explicit materials such as sexual content involving a minor.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Упоминается именно в разделе фильтрации данных и защиты системы; документ не публикует, какие проверки выполняются синхронно до старта генерации, какие параллельно и сколько миллисекунд они занимают.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        },
+        {
+          "source_id": 4,
+          "quote": "OpenAI reasoning models, including gpt-5-thinking, gpt-5-thinking-mini, and gpt-5-thinking-nano, are trained to reason through reinforcement learning. These models are trained to think before they answer: they can produce a long internal chain of thought before responding to the user.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Указывает на длинную внутреннюю цепочку рассуждений до видимого ответа пользователю, но не задаёт её типичную длину в токенах или секундах.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "89c83b5650b2c9aa7d99781b15defb8f86059346714c1589c0b088615a7326c5",
+        "evidence": "92135e98191d1440cac1fd93a00ee8ae36811805cf2974d99e1ecda089cf44e4",
+        "sources": {
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Сначала текст превращается в числа, потому что языковые модели видят именно числовые токены.",
+      "article_span": "Сначала текст превращается в числа, потому что языковые модели видят именно числовые токены[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Language models don't see text like you and I, instead they see a sequence of numbers (known as tokens). Byte pair encoding (BPE) is a way of converting text into tokens. It has a couple desirable properties: 1) It's reversible and lossless, so you can convert tokens back into the original text 2) It works on arbitrary text, even text that is not in the tokeniser's training data 3) It compresses the text: the token sequence is shorter than the bytes corresponding to the original text. On average, in practice, each token corresponds to about 4 bytes.",
+          "locator": "README.md, section What is BPE anyway?",
+          "limits": "Официальный README open-source библиотеки OpenAI tiktoken (снимок 2026-12-31). Оценка «около 4 байт на токен» дана как практическое среднее без указания языка; на кириллице и редких скриптах соотношение байтов и токенов может отличаться.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "ad43e58fad66aa16ab05465fa93140b3ff2c5924dcbbb2fd900e59c427b20730",
+        "evidence": "a440ad38ea469da70dfa9f477e15028cd40b79f6a12a8840143d2a5b475d3cc4",
+        "sources": {
+          "3": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Метод кодирования BPE переводит текст в более короткую последовательность токенов без потерь: исходную строку можно восстановить обратно, он переваривает любой произвольный текст,",
+      "article_span": "Метод кодирования BPE переводит текст в более короткую последовательность токенов без потерь: исходную строку можно восстановить обратно, он переваривает любой произвольный текст, и один токен в среднем равен примерно 4 байтам[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Language models don't see text like you and I, instead they see a sequence of numbers (known as tokens). Byte pair encoding (BPE) is a way of converting text into tokens. It has a couple desirable properties: 1) It's reversible and lossless, so you can convert tokens back into the original text 2) It works on arbitrary text, even text that is not in the tokeniser's training data 3) It compresses the text: the token sequence is shorter than the bytes corresponding to the original text. On average, in practice, each token corresponds to about 4 bytes.",
+          "locator": "README.md, section What is BPE anyway?",
+          "limits": "Официальный README open-source библиотеки OpenAI tiktoken (снимок 2026-12-31). Оценка «около 4 байт на токен» дана как практическое среднее без указания языка; на кириллице и редких скриптах соотношение байтов и токенов может отличаться.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: Language models don't see text like you and I, instead they see a sequence of numbers (known as tokens). Byte pair encod"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "a7eed58325d5d4ac2c625affa11fca4ccb6d7009b599eb5a24dd93c2dafc4bbc",
+        "evidence": "a440ad38ea469da70dfa9f477e15028cd40b79f6a12a8840143d2a5b475d3cc4",
+        "sources": {
+          "3": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На скорость этого шага влияет и сам токенизатор: открытая библиотека OpenAI `tiktoken` в замерах разработчиков на 1 ГБ текста с кодировкой GPT-2 работала в 3-6 раз быстрее сопостав",
+      "article_span": "На скорость этого шага влияет и сам токенизатор: открытая библиотека OpenAI `tiktoken` в замерах разработчиков на 1 ГБ текста с кодировкой GPT-2 работала в 3-6 раз быстрее сопоставимого open-source токенизатора[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "`tiktoken` is between 3-6x faster than a comparable open source tokeniser: ![image](https://raw.githubusercontent.com/openai/tiktoken/main/perf.svg) Performance measured on 1GB of text using the GPT-2 tokeniser, using `GPT2TokenizerFast` from `tokenizers==0.13.2`, `transformers==4.24.0` and `tiktoken==0.2.0`.",
+          "locator": "README.md, section Performance",
+          "limits": "Замер относится к tiktoken==0.2.0 против GPT2TokenizerFast (tokenizers==0.13.2, transformers==4.24.0) на 1 ГБ текста с кодировкой GPT-2, а не к современным продакшн-кластерам OpenAI с o200k_base.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q2: `tiktoken` is between 3-6x faster than a comparable open source tokeniser: ![image](https://raw.githubusercontent.com/op"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q2: `tiktoken` is between 3-6x faster than a comparable open source tokeniser: ![image](https://raw.githubusercontent.com/op"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q2: `tiktoken` is between 3-6x faster than a comparable open source tokeniser: ![image](https://raw.githubusercontent.com/op"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q2: `tiktoken` is between 3-6x faster than a comparable open source tokeniser: ![image](https://raw.githubusercontent.com/op"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "f67221266f0a616fbc78a117bd4d9c1a7ff5b785f1888de5afeab8df7b02442b",
+        "evidence": "8f47215a7296303d4730b242d27357082080a383a1f6795f78fd99bfd5b3a308",
+        "sources": {
+          "3": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В карточке системы GPT-5 OpenAI описывает роутер реального времени: он выбирает между быстрой моделью и глубоким рассуждением по типу беседы, сложности, нужным инструментам и прямо",
+      "article_span": "В карточке системы GPT-5 OpenAI описывает роутер реального времени: он выбирает между быстрой моделью и глубоким рассуждением по типу беседы, сложности, нужным инструментам и прямому намёку вроде просьбы подумать получше[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "GPT - 5 is a unified system with a smart and fast model that answers most questions, a deeper reasoning model for harder problems, and a real - time router that quickly decides which model to use based on conversation type, complexity, tool needs, and explicit intent (for example, if you say “think hard about this” in the prompt).",
+          "locator": "Section 1 Introduction",
+          "limits": "Официальная карточка системы OpenAI GPT-5 (выпущена 13 августа 2025 г., arXiv:2601.03267v2 от 1 мая 2026 г.). Описывает архитектуру роутера качественно и не раскрывает его задержку в миллисекундах или внутренние пороги переключения.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q3: GPT - 5 is a unified system with a smart and fast model that answers most questions, a deeper reasoning model for harder"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "5081af55e987aebd70b638651c431bbd6e979c38ce5aa76f9aad5c697b4018cb",
+        "evidence": "165b24fbcdcfd00d5d8220b42bc17cea61f39405f0151895bb9fe783efd9a5ac",
+        "sources": {
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Кроме того, для отсеивания вредоносного или чувствительного контента OpenAI описывает комбинацию Moderation API и классификаторов безопасности.",
+      "article_span": "Кроме того, для отсеивания вредоносного или чувствительного контента OpenAI описывает комбинацию Moderation API и классификаторов безопасности[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We also employ a combination of our Moderation API and safety classifiers to help prevent the use of harmful or sensitive content, including explicit materials such as sexual content involving a minor.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Упоминается именно в разделе фильтрации данных и защиты системы; документ не публикует, какие проверки выполняются синхронно до старта генерации, какие параллельно и сколько миллисекунд они занимают.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "a92aaa2cdb2c4fbe05e9067407853e97ac867d2cc3af32686f54888848df2183",
+        "evidence": "34366ee68af9beaf456713fa6389975ff12ac0b389344cd69d6bec247e045610",
+        "sources": {
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Цифры ниже взяты из открытых научных статей и замеров на исследовательских стендах, а метрика TTFT там отсчитывается от прихода запроса в движок, без клиентской сети и браузера.",
+      "article_span": "Цифры ниже взяты из открытых научных статей и замеров на исследовательских стендах, а метрика TTFT там отсчитывается от прихода запроса в движок, без клиентской сети и браузера[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For a given request, TTFT measures the latency of generating the first output token from the moment a request arrives in the system. This metric reflects the initial responsiveness of the model. TBT on the other hand measures the interval between the generation of consecutive output tokens of a request, and affects the overall perceived fluidity of the response. When system is under load, low throughput can lead to large scheduling delays and consequently higher TTFT.",
+          "locator": "Section 2.4 Performance Metrics",
+          "limits": "Рецензируемая статья Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3). Определение TTFT отсчитывается от прихода запроса в движок инференса, без учёта клиентской сети, браузера и внешних прокси-сервисов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        },
+        {
+          "source_id": 2,
+          "quote": "an LLM service’s latency is uniquely measured by two key metrics: the time to first token (TTFT), which is the duration of the prefill phase, and the time per output token (TPOT), which represents the average time taken to generate a token for each request (except for the first token) 1 1 1 The overall request latency equals TTFT plus TPOT times the number of generated tokens in the decoding phase.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья DistServe (OSDI 2024, arXiv:2401.09670v3). Упрощённая формула не выделяет отдельно время на клиентскую сеть, токенизацию и внешние проверки безопасности.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "4919d4fa723e58eeed9b4522042ef0bdccbf14a9d3d2ac8473c298b35b66cd03",
+        "evidence": "0ce3f7246475d31fc89ad9dead87ead658dc1d29825e18f0597d419857111395",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4",
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На длинном запросе фаза prefill упирается в вычислительную мощность: для модели на 13 миллиардов параметров уже 512 токенов почти полностью загружают вычисления на серверной видеок",
+      "article_span": "На длинном запросе фаза prefill упирается в вычислительную мощность: для модели на 13 миллиардов параметров уже 512 токенов почти полностью загружают вычисления на серверной видеокарте NVIDIA A100[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B LLM, computing the prefill of a 512-token sequence makes an A100 near compute-bound (see § 3.1 ). In contrast, despite processing only one new token per step, the decoding phase incurs a similar level of I/O to the prefill phase, making it constrained by the GPU’s memory bandwidth. During both phases, intermediate states, known as KV caches [ 32 ] , are generated at each token position, which are needed again in later decoding steps. To avoid recomputing them, they are saved in GPU memory.",
+          "locator": "Section 2.1 LLM Inference",
+          "limits": "DistServe (OSDI 2024). Пример с 13B-моделью и последовательностью в 512 токенов измерен на NVIDIA A100; для коротких промптов или более быстрых/медленных по памяти ускорителей граница compute-bound сдвигается.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q12: When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B L"
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q12: When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B L"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q12: When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B L"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "74556732017af5792a28f40a454a9d15961c01c1e633fa25fac7f39796ffbe81",
+        "evidence": "f1b977d0cae050cb2d9caa8a352c86ac14ea4fd6052ee8c9678ceef1b47a4e04",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Фаза decode берёт за шаг лишь один новый токен, но прогоняет похожий объём чтения и записи, поэтому её ограничивает скорость памяти.",
+      "article_span": "Фаза decode берёт за шаг лишь один новый токен, но прогоняет похожий объём чтения и записи, поэтому её ограничивает скорость памяти[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B LLM, computing the prefill of a 512-token sequence makes an A100 near compute-bound (see § 3.1 ). In contrast, despite processing only one new token per step, the decoding phase incurs a similar level of I/O to the prefill phase, making it constrained by the GPU’s memory bandwidth. During both phases, intermediate states, known as KV caches [ 32 ] , are generated at each token position, which are needed again in later decoding steps. To avoid recomputing them, they are saved in GPU memory.",
+          "locator": "Section 2.1 LLM Inference",
+          "limits": "DistServe (OSDI 2024). Пример с 13B-моделью и последовательностью в 512 токенов измерен на NVIDIA A100; для коротких промптов или более быстрых/медленных по памяти ускорителей граница compute-bound сдвигается.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "a2610a95e984d18eecb0459c97009d47e6b6c8382987f9f92abf53a9e3e359ee",
+        "evidence": "f1b977d0cae050cb2d9caa8a352c86ac14ea4fd6052ee8c9678ceef1b47a4e04",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Эти состояния внимания (KV-кэш) складывают в видеопамять, чтобы обходиться без повторного пересчёта.",
+      "article_span": "Эти состояния внимания (KV-кэш) складывают в видеопамять, чтобы обходиться без повторного пересчёта[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When dealing with user prompts that are not brief, the prefill step tends to be compute-bound. For instance, for a 13B LLM, computing the prefill of a 512-token sequence makes an A100 near compute-bound (see § 3.1 ). In contrast, despite processing only one new token per step, the decoding phase incurs a similar level of I/O to the prefill phase, making it constrained by the GPU’s memory bandwidth. During both phases, intermediate states, known as KV caches [ 32 ] , are generated at each token position, which are needed again in later decoding steps. To avoid recomputing them, they are saved in GPU memory.",
+          "locator": "Section 2.1 LLM Inference",
+          "limits": "DistServe (OSDI 2024). Пример с 13B-моделью и последовательностью в 512 токенов измерен на NVIDIA A100; для коротких промптов или более быстрых/медленных по памяти ускорителей граница compute-bound сдвигается.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "3620b8a5107f29dab629cb5d1d80cb9937f7221b0ac4b40c14a7e51336364453",
+        "evidence": "f1b977d0cae050cb2d9caa8a352c86ac14ea4fd6052ee8c9678ceef1b47a4e04",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В разобранных командой Sarathi-Serve движках вроде Orca и vLLM так и делали: пакет обновлялся на каждой итерации, причём приоритет часто отдавали именно новым prefill.",
+      "article_span": "В разобранных командой Sarathi-Serve движках вроде Orca и vLLM так и делали: пакет обновлялся на каждой итерации, причём приоритет часто отдавали именно новым prefill[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Orca [ 75 ] introduced iteration-level batching wherein requests can dynamically enter or exit a batch at the granularity of individual iterations. Iteration-level batching improves throughput by avoiding inefficiencies of request-level batching systems. Orca and several other recent systems like vLLM [ 23 ] combine iteration-level batching with prefill-prioritizing scheduling wherein they eagerly schedule the prefill phase of one or more requests first i.e., whenever GPU memory becomes available. This way, prefill-prioritizing schedulers have better throughput because computing prefills first allows subsequent decodes to operate at high batch sizes. However, prioritizing prefills leads to high latency because it interferes with ongoing decodes. Since prefills can take arbitrarily long time depending on the lengths of the given prompts, prefill-prioritizing schedulers lead to an undesirable phenomenon that we refer to as generation stalls in this paper. For example, 1(a) shows that a generation stall in vLLM can last over several seconds.",
+          "locator": "Section 2.5 Scheduling Policies for LLM Inference",
+          "limits": "Sarathi-Serve (OSDI 2024). Наблюдение про паузы «в несколько секунд» относится к конфигурации vLLM с приоритетом prefill в опытах авторов (рис. 1a); конкретные значения зависят от модели, железа и длины входящих промптов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "b108a2da9c72c439c568d2881fe0077beaa6991d735d39af5df803bd498bba25",
+        "evidence": "3dc548f7466c657a98f147f311537241d6b9a267c915cb42fd0565c17c920a3c",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На практике это ломает плавность чтения: тяжёлый prefill мешает текущим decode, и в опытах команды Sarathi-Serve пауза в печати у vLLM растягивалась на несколько секунд.",
+      "article_span": "На практике это ломает плавность чтения: тяжёлый prefill мешает текущим decode, и в опытах команды Sarathi-Serve пауза в печати у vLLM растягивалась на несколько секунд[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Orca [ 75 ] introduced iteration-level batching wherein requests can dynamically enter or exit a batch at the granularity of individual iterations. Iteration-level batching improves throughput by avoiding inefficiencies of request-level batching systems. Orca and several other recent systems like vLLM [ 23 ] combine iteration-level batching with prefill-prioritizing scheduling wherein they eagerly schedule the prefill phase of one or more requests first i.e., whenever GPU memory becomes available. This way, prefill-prioritizing schedulers have better throughput because computing prefills first allows subsequent decodes to operate at high batch sizes. However, prioritizing prefills leads to high latency because it interferes with ongoing decodes. Since prefills can take arbitrarily long time depending on the lengths of the given prompts, prefill-prioritizing schedulers lead to an undesirable phenomenon that we refer to as generation stalls in this paper. For example, 1(a) shows that a generation stall in vLLM can last over several seconds.",
+          "locator": "Section 2.5 Scheduling Policies for LLM Inference",
+          "limits": "Sarathi-Serve (OSDI 2024). Наблюдение про паузы «в несколько секунд» относится к конфигурации vLLM с приоритетом prefill в опытах авторов (рис. 1a); конкретные значения зависят от модели, железа и длины входящих промптов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "6e650c382da9f75e798cc7ac1639e575ecf6478012d328b18bc39aab8e92cc7f",
+        "evidence": "3dc548f7466c657a98f147f311537241d6b9a267c915cb42fd0565c17c920a3c",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Под нагрузкой растёт и очередь, удлиняя ожидание первой буквы.",
+      "article_span": "Под нагрузкой растёт и очередь, удлиняя ожидание первой буквы[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For a given request, TTFT measures the latency of generating the first output token from the moment a request arrives in the system. This metric reflects the initial responsiveness of the model. TBT on the other hand measures the interval between the generation of consecutive output tokens of a request, and affects the overall perceived fluidity of the response. When system is under load, low throughput can lead to large scheduling delays and consequently higher TTFT.",
+          "locator": "Section 2.4 Performance Metrics",
+          "limits": "Рецензируемая статья Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3). Определение TTFT отсчитывается от прихода запроса в движок инференса, без учёта клиентской сети, браузера и внешних прокси-сервисов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "7e87c2d9ccaa87a23f976889d7568aebd21ed55d4d564fae51e4db372bafcccf",
+        "evidence": "ac69e34107a1c1333151ee9b9cc21af4cfa103771b4e554ff9988a8ae8eba8fe",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Тем более длинные запросы тут норма: медиана промпта в открытом наборе диалогов `openchat_sharegpt4` составляла 1 730 токенов, а в `arxiv_summarization` равнялась 7 059 токенам.",
+      "article_span": "Тем более длинные запросы тут норма: медиана промпта в открытом наборе диалогов `openchat_sharegpt4` составляла 1 730 токенов, а в `arxiv_summarization` равнялась 7 059 токенам[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 2 shows that the median prompt size in openchat_sharegpt4 and arxiv_summarization datasets is 1730 and 7059 respectively. Combining these long prefills with decode iterations would lead to high TBT latency. To tackle this challenge, we present a technique called chunked-prefills which allows computing large prefills in small chunks across several iterations.",
+          "locator": "Section 4.1 Chunked-prefills",
+          "limits": "Sarathi-Serve (OSDI 2024). Медианы 1730 и 7059 токенов получены на открытых датасетах openchat_sharegpt4 и arxiv_summarization; они иллюстрируют порядок длин, а не распределение реальных запросов в ChatGPT.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q8: Table 2 shows that the median prompt size in openchat_sharegpt4 and arxiv_summarization datasets is 1730 and 7059 respec"
+        },
+        {
+          "value": "1 730",
+          "unit": "",
+          "context": "Q8: Table 2 shows that the median prompt size in openchat_sharegpt4 and arxiv_summarization datasets is 1730 and 7059 respec"
+        },
+        {
+          "value": "7 059",
+          "unit": "",
+          "context": "Q8: Table 2 shows that the median prompt size in openchat_sharegpt4 and arxiv_summarization datasets is 1730 and 7059 respec"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "b8e345c44113b60e156eb1444c2ed41ced27f15e3aed4dffc20b19ceea1963b5",
+        "evidence": "9205183308c83dadfe811ad6b424fb602771493a5bba585db11b8cbc10703f9e",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Но тогда приходится пересылать KV-кэш: по расчёту авторов DistServe для старой плотной модели OPT-66B, один запрос на 512 токенов даёт около 1,13 ГБ кэша.",
+      "article_span": "Но тогда приходится пересылать KV-кэш: по расчёту авторов DistServe для старой плотной модели OPT-66B, один запрос на 512 токенов даёт около 1,13 ГБ кэша[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a single 512-token request on OPT-66B is approximately 1.13GB. Assuming an average arrival rate of 10 rps, we need to transfer 11.3GB data per second—or equivalently 90Gbps bandwidth to render the overhead invisible.",
+          "locator": "Section 3.3 Practical Problems",
+          "limits": "DistServe (OSDI 2024). Расчёт сделан для старой плотной архитектуры OPT-66B без современных оптимизаций вроде GQA/MLA; у более новых моделей объём KV-кэша на токен может быть значительно ниже.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q13: Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a "
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q13: Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a "
+        },
+        {
+          "value": "1,13",
+          "unit": "",
+          "context": "Q13: Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "cf929f42e93921d2630560e8d00d868649b2b9cf272bdfc4eeb8bd661c3dd684",
+        "evidence": "b8554604ae470885525839bb8b78d31db850653501a26676aa31681ff97ea301",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "При потоке 10 запросов в секунду это требует сети примерно на 90 Гбит/с.",
+      "article_span": "При потоке 10 запросов в секунду это требует сети примерно на 90 Гбит/с[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a single 512-token request on OPT-66B is approximately 1.13GB. Assuming an average arrival rate of 10 rps, we need to transfer 11.3GB data per second—or equivalently 90Gbps bandwidth to render the overhead invisible.",
+          "locator": "Section 3.3 Practical Problems",
+          "limits": "DistServe (OSDI 2024). Расчёт сделан для старой плотной архитектуры OPT-66B без современных оптимизаций вроде GQA/MLA; у более новых моделей объём KV-кэша на токен может быть значительно ниже.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q13: Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a "
+        },
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q13: Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "11fe554ae34eaeba5921aa6add7bf26cb3db1819087ac7de06aaa7fb4e5bafc0",
+        "evidence": "b8554604ae470885525839bb8b78d31db850653501a26676aa31681ff97ea301",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Это расчётная оценка для старой архитектуры при постоянной пересылке кэша.",
+      "article_span": "Это расчётная оценка для старой архитектуры при постоянной пересылке кэша[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Transferring KV caches from prefill to decoding instances incurs notable overheads. For example, the KV cache size of a single 512-token request on OPT-66B is approximately 1.13GB. Assuming an average arrival rate of 10 rps, we need to transfer 11.3GB data per second—or equivalently 90Gbps bandwidth to render the overhead invisible.",
+          "locator": "Section 3.3 Practical Problems",
+          "limits": "DistServe (OSDI 2024). Расчёт сделан для старой плотной архитектуры OPT-66B без современных оптимизаций вроде GQA/MLA; у более новых моделей объём KV-кэша на токен может быть значительно ниже.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "3a6a8b5e92db86ea04593e7f5fd74365796f7c7b772b0c01a22ecb8d4ab41b03",
+        "evidence": "b8554604ae470885525839bb8b78d31db850653501a26676aa31681ff97ea301",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "На стенде DistServe с ограниченной межсерверной сетью для модели OPT-175B авторы специально размещали соответствующие экземпляры prefill и decode внутри одного узла, используя быст",
+      "article_span": "На стенде DistServe с ограниченной межсерверной сетью для модели OPT-175B авторы специально размещали соответствующие экземпляры prefill и decode внутри одного узла, используя быструю внутреннюю шину NVLink[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In fact, even for OPT-175B, the KV Cache transmission only accounts for less than 0.1% of the total latency. Even by examining the CDF of the absolute transmission time shown in Figure 10 (b) , we observe that over 95% of requests experience a delay of less than 30ms, despite our testbed having only limited cross-node bandwidth.",
+          "locator": "Section 6.3 Latency Breakdown",
+          "limits": "DistServe (OSDI 2024). Результат получен на тестовом стенде авторов (OPT-175B, датасет ShareGPT) при специальном алгоритме размещения экземпляров внутри узла (§4.2); на загруженных межсерверных сетях и длинных контекстах пересылка KV-кэша растёт.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "175",
+          "unit": "",
+          "context": "Q14: In fact, even for OPT-175B, the KV Cache transmission only accounts for less than 0.1% of the total latency. Even by exa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "79128ee3e609081abe08e19076cfc30cdb01c0b033c0d6cbb593027338560e77",
+        "evidence": "fd5120418f256de41f07a2b71c0b30329a124ddd7e078d169e7ed5434375093f",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "При таком размещении передача кэша занимала меньше 0,1% общего времени.",
+      "article_span": "При таком размещении передача кэша занимала меньше 0,1% общего времени[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In fact, even for OPT-175B, the KV Cache transmission only accounts for less than 0.1% of the total latency. Even by examining the CDF of the absolute transmission time shown in Figure 10 (b) , we observe that over 95% of requests experience a delay of less than 30ms, despite our testbed having only limited cross-node bandwidth.",
+          "locator": "Section 6.3 Latency Breakdown",
+          "limits": "DistServe (OSDI 2024). Результат получен на тестовом стенде авторов (OPT-175B, датасет ShareGPT) при специальном алгоритме размещения экземпляров внутри узла (§4.2); на загруженных межсерверных сетях и длинных контекстах пересылка KV-кэша растёт.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,1",
+          "unit": "",
+          "context": "Q14: In fact, even for OPT-175B, the KV Cache transmission only accounts for less than 0.1% of the total latency. Even by exa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "543e9198670384419c91ce474928d63c9daf1a92cc648023d4dc547c3727f697",
+        "evidence": "fd5120418f256de41f07a2b71c0b30329a124ddd7e078d169e7ed5434375093f",
+        "sources": {
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Внутри одного движка проблему решают проще: Sarathi-Serve режет длинный prefill на небольшие чанки и вплетает их в шаги печати.",
+      "article_span": "Внутри одного движка проблему решают проще: Sarathi-Serve режет длинный prefill на небольшие чанки и вплетает их в шаги печати[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 2 shows that the median prompt size in openchat_sharegpt4 and arxiv_summarization datasets is 1730 and 7059 respectively. Combining these long prefills with decode iterations would lead to high TBT latency. To tackle this challenge, we present a technique called chunked-prefills which allows computing large prefills in small chunks across several iterations.",
+          "locator": "Section 4.1 Chunked-prefills",
+          "limits": "Sarathi-Serve (OSDI 2024). Медианы 1730 и 7059 токенов получены на открытых датасетах openchat_sharegpt4 и arxiv_summarization; они иллюстрируют порядок длин, а не распределение реальных запросов в ChatGPT.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "dc16fad3d8edac5dfb6acdd01255a14db30f6d290c1dbf7fa76d4415f48dfe45",
+        "evidence": "9205183308c83dadfe811ad6b424fb602771493a5bba585db11b8cbc10703f9e",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "На модели Yi-34B даже с мелким чанком в 512 токенов перерасход времени prefill оставался в пределах примерно 25%, а при бюджете в 2 048 токенов почти исчезал.",
+      "article_span": "На модели Yi-34B даже с мелким чанком в 512 токенов перерасход времени prefill оставался в пределах примерно 25%, а при бюджете в 2 048 токенов почти исчезал[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Figure 14 shows how much overhead chunking adds in Yi-34B – on overall prefill runtime. As expected, smaller chunks introduce higher overhead as shown by the gradually decreasing bar heights in Figure 14 . However, even with the smallest chunk size of 512, we observe a moderate overhead of at most ∼ \\sim 25%. Whereas with the larger token budget of 2048, chunked prefills have almost negligible overhead.",
+          "locator": "Section 5.4.1 Overhead of chunked-prefills",
+          "limits": "Sarathi-Serve (OSDI 2024). Накладные расходы измерены для модели Yi-34B (TP-2) относительно запуска без разбиения на чанки; на других моделях и тензорном параллелизме величина сдвигается.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q9: Figure 14 shows how much overhead chunking adds in Yi-34B – on overall prefill runtime. As expected, smaller chunks intr"
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q9: Figure 14 shows how much overhead chunking adds in Yi-34B – on overall prefill runtime. As expected, smaller chunks intr"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q9: Figure 14 shows how much overhead chunking adds in Yi-34B – on overall prefill runtime. As expected, smaller chunks intr"
+        },
+        {
+          "value": "2 048",
+          "unit": "",
+          "context": "Q9: Figure 14 shows how much overhead chunking adds in Yi-34B – on overall prefill runtime. As expected, smaller chunks intr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "a136779791577f72c6408621cb16fb7acd5925a2dc0080d67ccc2bc25ee428cc",
+        "evidence": "499415e858194570cf69affc2a92162cb9bc64321d46770deb4dae12b16e8e5b",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В опытах авторов Prompt Cache на длинных задачах LongBench (инференс на видеокартах) такой приём сокращал задержку до первого токена в 1,5-3 раза при хранении кэша в оперативной па",
+      "article_span": "В опытах авторов Prompt Cache на длинных задачах LongBench (инференс на видеокартах) такой приём сокращал задержку до первого токена в 1,5-3 раза при хранении кэша в оперативной памяти CPU и в 5-10 раз в видеопамяти GPU[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We observe significant TTFT latency reductions across all datasets and GPUs, ranging from 1.5 × \\times to 3 × \\times when using CPU memory, and from 5 × 5\\times to 10 × \\times when employing GPU memory.",
+          "locator": "Section 5.2.1 GPU Inference Latency",
+          "limits": "Prompt Cache (MLSys 2024). Измерено на задачах LongBench со средней длиной около 5K токенов на трёх GPU (RTX 4090, A40, A100) и моделях Llama2/MPT/Falcon; в реальном проде результат зависит от доли попаданий в кэш и места хранения модулей (GPU vs CPU). В статье также отмечена тяжёлая цена памяти для старых моделей (до 2,5 ГБ на 1K токенов у Llama 70B в FP16).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,5",
+          "unit": "",
+          "context": "Q16: We observe significant TTFT latency reductions across all datasets and GPUs, ranging from 1.5 × \\times to 3 × \\times whe"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: We observe significant TTFT latency reductions across all datasets and GPUs, ranging from 1.5 × \\times to 3 × \\times whe"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q16: We observe significant TTFT latency reductions across all datasets and GPUs, ranging from 1.5 × \\times to 3 × \\times whe"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q16: We observe significant TTFT latency reductions across all datasets and GPUs, ranging from 1.5 × \\times to 3 × \\times whe"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "c4cc44ff049bd16c94a5490f9993b37252496f2ded2af61bd70ab7a61a1fc087",
+        "evidence": "68dcf32c527ca1e487b0ba790389bf000259d6f143def2cea17598b97cf88d27",
+        "sources": {
+          "5": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Трансформер запоминает, на каком по счёту месте стоит каждый токен: эту привязку называют позиционным кодированием.",
+      "article_span": "Трансформер запоминает, на каком по счёту месте стоит каждый токен: эту привязку называют позиционным кодированием[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "First, attention states are position-dependent due to the positional encoding in Transformers. Thus, the attention states of a text segment can only be reused if the segment appears at the same position.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья Prompt Cache (MLSys 2024, arXiv:2311.04934v2). Схема требует явного соблюдения позиций модулей в промпте; современные системы prefix caching решают это строгим совпадением префикса с самого начала последовательности.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "b47de4c12ca296191e4c799aeeb42de1f4e0dbe8d97435355726fbd9a95cf727",
+        "evidence": "5edd9cda47d8685d547ce9adcd284c4cf56b3c75dbd9540650bd7e3621583d97",
+        "sources": {
+          "5": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Из-за неё готовые состояния внимания подходят только фрагменту, который снова оказался ровно на той же позиции.",
+      "article_span": "Из-за неё готовые состояния внимания подходят только фрагменту, который снова оказался ровно на той же позиции[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "First, attention states are position-dependent due to the positional encoding in Transformers. Thus, the attention states of a text segment can only be reused if the segment appears at the same position.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья Prompt Cache (MLSys 2024, arXiv:2311.04934v2). Схема требует явного соблюдения позиций модулей в промпте; современные системы prefix caching решают это строгим совпадением префикса с самого начала последовательности.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "13ccddeebdb3a7cddc74ac5f801aa4bfd17fc6d67f43492f74591c2114d3a99d",
+        "evidence": "5edd9cda47d8685d547ce9adcd284c4cf56b3c75dbd9540650bd7e3621583d97",
+        "sources": {
+          "5": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Без специальной схемы позиций стоит сдвинуть начало диалога или поправить пару слов сверху, и считать этот участок приходится заново.",
+      "article_span": "Без специальной схемы позиций стоит сдвинуть начало диалога или поправить пару слов сверху, и считать этот участок приходится заново[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "First, attention states are position-dependent due to the positional encoding in Transformers. Thus, the attention states of a text segment can only be reused if the segment appears at the same position.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья Prompt Cache (MLSys 2024, arXiv:2311.04934v2). Схема требует явного соблюдения позиций модулей в промпте; современные системы prefix caching решают это строгим совпадением префикса с самого начала последовательности.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "371860e688b49461bc0db513c98103b85713f53d30e59833439ac9d765381ad2",
+        "evidence": "5edd9cda47d8685d547ce9adcd284c4cf56b3c75dbd9540650bd7e3621583d97",
+        "sources": {
+          "5": "c09b6efde86ff541aafca21372124bfa1d677164afcd31de4bd7b327d4278cb1"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Модели линейки `gpt-5-thinking` (включая версии mini и nano) обучены через обучение с подкреплением сперва думать: перед ответом пользователю они могут построить длинную внутреннюю",
+      "article_span": "Модели линейки `gpt-5-thinking` (включая версии mini и nano) обучены через обучение с подкреплением сперва думать: перед ответом пользователю они могут построить длинную внутреннюю цепочку рассуждений[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "OpenAI reasoning models, including gpt-5-thinking, gpt-5-thinking-mini, and gpt-5-thinking-nano, are trained to reason through reinforcement learning. These models are trained to think before they answer: they can produce a long internal chain of thought before responding to the user.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Указывает на длинную внутреннюю цепочку рассуждений до видимого ответа пользователю, но не задаёт её типичную длину в токенах или секундах.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q5: OpenAI reasoning models, including gpt-5-thinking, gpt-5-thinking-mini, and gpt-5-thinking-nano, are trained to reason t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "5d246986fbb5347bded6d4b6934eba8066095976b9f4de740ac142869885778d",
+        "evidence": "31ee9d915257a06a720a149506f5e93c2814c5164a21d05de49c680b0997fa9c",
+        "sources": {
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Текста ответа на экране ещё нет, хотя видеокарта в эту секунду уже генерирует скрытые токены для самой себя.",
+      "article_span": "Текста ответа на экране ещё нет, хотя видеокарта в эту секунду уже генерирует скрытые токены для самой себя[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "OpenAI reasoning models, including gpt-5-thinking, gpt-5-thinking-mini, and gpt-5-thinking-nano, are trained to reason through reinforcement learning. These models are trained to think before they answer: they can produce a long internal chain of thought before responding to the user.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Указывает на длинную внутреннюю цепочку рассуждений до видимого ответа пользователю, но не задаёт её типичную длину в токенах или секундах.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "d7c2c461575da0c81ac2feadd8a95d7647f1bacb73598434eda7849cbe29588c",
+        "evidence": "31ee9d915257a06a720a149506f5e93c2814c5164a21d05de49c680b0997fa9c",
+        "sources": {
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "За ней идут нарезка текста, роутер, очередь, просчёт всего контекста, а у думающих моделей ещё и скрытые рассуждения.",
+      "article_span": "За ней идут нарезка текста, роутер, очередь, просчёт всего контекста, а у думающих моделей ещё и скрытые рассуждения[3][4][1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        4,
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Language models don't see text like you and I, instead they see a sequence of numbers (known as tokens). Byte pair encoding (BPE) is a way of converting text into tokens. It has a couple desirable properties: 1) It's reversible and lossless, so you can convert tokens back into the original text 2) It works on arbitrary text, even text that is not in the tokeniser's training data 3) It compresses the text: the token sequence is shorter than the bytes corresponding to the original text. On average, in practice, each token corresponds to about 4 bytes.",
+          "locator": "README.md, section What is BPE anyway?",
+          "limits": "Официальный README open-source библиотеки OpenAI tiktoken (снимок 2026-12-31). Оценка «около 4 байт на токен» дана как практическое среднее без указания языка; на кириллице и редких скриптах соотношение байтов и токенов может отличаться.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a"
+        },
+        {
+          "source_id": 4,
+          "quote": "GPT - 5 is a unified system with a smart and fast model that answers most questions, a deeper reasoning model for harder problems, and a real - time router that quickly decides which model to use based on conversation type, complexity, tool needs, and explicit intent (for example, if you say “think hard about this” in the prompt).",
+          "locator": "Section 1 Introduction",
+          "limits": "Официальная карточка системы OpenAI GPT-5 (выпущена 13 августа 2025 г., arXiv:2601.03267v2 от 1 мая 2026 г.). Описывает архитектуру роутера качественно и не раскрывает его задержку в миллисекундах или внутренние пороги переключения.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        },
+        {
+          "source_id": 4,
+          "quote": "OpenAI reasoning models, including gpt-5-thinking, gpt-5-thinking-mini, and gpt-5-thinking-nano, are trained to reason through reinforcement learning. These models are trained to think before they answer: they can produce a long internal chain of thought before responding to the user.",
+          "locator": "Section 2 Model Data and Training",
+          "limits": "Карточка системы OpenAI GPT-5 (2025/2026). Указывает на длинную внутреннюю цепочку рассуждений до видимого ответа пользователю, но не задаёт её типичную длину в токенах или секундах.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d"
+        },
+        {
+          "source_id": 1,
+          "quote": "For a given request, TTFT measures the latency of generating the first output token from the moment a request arrives in the system. This metric reflects the initial responsiveness of the model. TBT on the other hand measures the interval between the generation of consecutive output tokens of a request, and affects the overall perceived fluidity of the response. When system is under load, low throughput can lead to large scheduling delays and consequently higher TTFT.",
+          "locator": "Section 2.4 Performance Metrics",
+          "limits": "Рецензируемая статья Sarathi-Serve (OSDI 2024, arXiv:2403.02310v3). Определение TTFT отсчитывается от прихода запроса в движок инференса, без учёта клиентской сети, браузера и внешних прокси-сервисов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        },
+        {
+          "source_id": 2,
+          "quote": "an LLM service’s latency is uniquely measured by two key metrics: the time to first token (TTFT), which is the duration of the prefill phase, and the time per output token (TPOT), which represents the average time taken to generate a token for each request (except for the first token) 1 1 1 The overall request latency equals TTFT plus TPOT times the number of generated tokens in the decoding phase.",
+          "locator": "Section 1 Introduction",
+          "limits": "Рецензируемая статья DistServe (OSDI 2024, arXiv:2401.09670v3). Упрощённая формула не выделяет отдельно время на клиентскую сеть, токенизацию и внешние проверки безопасности.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "edf092c291e79fc0e6c625e1e37d2479a9d67eb860440e147347e3013a45d4b1",
+        "evidence": "34e9547fb0b58bed9fdb8dae459ac8a29e45ac7ba2d8a30a355903dc07b1b237",
+        "sources": {
+          "3": "3e6cf1c4d6df2d4b9fc3d9a09d8e68a3734f4dd4d0a11341abd3a7c62256bc2a",
+          "4": "e5877afbbe1068c9267b92c276babdee8382ca2e2cc524abc3d788d847f4144d",
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4",
+          "2": "6a026577132d18b5ce60554fee75d773026a4cb4dd2586015b4fbb3614d4c556"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "В замерах Sarathi-Serve для Mistral-7B на одной A100 из-за низкой загрузки вычислений при печати линейные операции для одного токена в фазе decode стоили почти столько же, сколько",
+      "article_span": "В замерах Sarathi-Serve для Mistral-7B на одной A100 из-за низкой загрузки вычислений при печати линейные операции для одного токена в фазе decode стоили почти столько же, сколько для 128 токенов, просчитанных разом в фазе prefill[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Prefill and decode time with different input sizes for Mistral-7B running on single A100 GPU. Linear layers contribute to the majority of runtime in both prefill and decode phases. Due to the low arithmetic intensity in decode batches, the cost of linear operation for 1 decode token is nearly same as 128 prefill tokens.",
+          "locator": "Section 3.1 Cost Analysis of Prefill and Decode, Figure 4 caption",
+          "limits": "Sarathi-Serve (OSDI 2024). Замер выполнен для Mistral-7B на одной видеокарте NVIDIA A100; точное соотношение (1 к 128) меняется вместе с архитектурой модели, размером батча и характеристиками GPU.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q10: Prefill and decode time with different input sizes for Mistral-7B running on single A100 GPU. Linear layers contribute t"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q10: Prefill and decode time with different input sizes for Mistral-7B running on single A100 GPU. Linear layers contribute t"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q10: Prefill and decode time with different input sizes for Mistral-7B running on single A100 GPU. Linear layers contribute t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:38:56+00:00",
+      "hashes": {
+        "article": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+        "claim": "252665822ab97ec42d449ed385160169ef449013bb1eadd5fce8de0aaf8facf3",
+        "evidence": "1474ac2752654f844aa6cec0fd3d36879bb2be1f59a45718e1096b8583e0ca5b",
+        "sources": {
+          "1": "8d8f3f50455cdacab8a7c2afdfb034b984203251944fa0200dcd0b88c3aa10e4"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:40:08+00:00",
+      "revision": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+      "content_revision": "3a62f1098ad2abb13f0159de084628c78dbb1d2157bb0d5390eb1e5df7229eeb",
+      "approved_at": "2026-12-31T10:40:08+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T10:38:50+00:00",
+      "revision": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+      "content_revision": "3a62f1098ad2abb13f0159de084628c78dbb1d2157bb0d5390eb1e5df7229eeb"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:38:56+00:00",
+      "revision": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+      "content_revision": "3a62f1098ad2abb13f0159de084628c78dbb1d2157bb0d5390eb1e5df7229eeb"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:38:56+00:00",
+      "revision": "f402228abe6570395b9ed5c021156127a673dab3a88d29209bfc1d63dca3c67b",
+      "content_revision": "3a62f1098ad2abb13f0159de084628c78dbb1d2157bb0d5390eb1e5df7229eeb"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

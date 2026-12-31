@@ -1,0 +1,1065 @@
+{
+  "article": "src/content/blog/mgmt/how-to-measure-developer-value-when-lines-of-code-mean-nothing.md",
+  "revision": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+  "content_revision": "2601de68c95ea6d9c438c677bf6bc62b6937441b9fe3b7660c27abd5cf3b9e74",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как определить стоимость разработчика, если количество написанного кода ничего не говорит?",
+  "answer": "Ценность разработчика нельзя измерить числом строк, коммитов или токенов: при превращении в цель любой удобный счётчик ломается по закону Гудхарта, а даже без манипуляций слабо связан с пользой. Вместо индивидуального рейтинга по объёму текста команды оценивают системные результаты поставки и стабильности (DORA), сочетают несколько измерений работы (SPACE) и используют метрики как обратную связь, а не как дубинку.",
+  "reader_stake": "Читатель поймёт, почему требование «покажи сколько строк или коммитов ты сделал» наказывает тех, кто удаляет лишний код и помогает коллегам, и получит честный набор ориентиров вместо фальшивого KPI.",
+  "second_turn": "Даже если убрать рейтинги, премии и сознательную накрутку (то есть выключить закон Гудхарта), простой счётчик активности всё равно почти ничего не говорит об индивидуальной пользе: в телеметрии JetBrains при близком числе коммитов расход токенов различался в 39–240 раз, а в опросе BNY Mellon 86% довольных инструментом соседствовали с тем, что около 60% не видели экономии даже одного часа.",
+  "why_link": "Скинуть тимлиду или менеджеру в чат, когда он снова предложит сравнивать разработчиков по числу коммитов, строк кода или потраченных токенов.",
+  "dropped_sources": [
+    {
+      "title": "Forsgren N., Storey M.-A., Maddila C., Zimmermann T., Houck B., Butler J. (2021). The SPACE of Developer Productivity. ACM Queue 19(1):20-48",
+      "url": "https://queue.acm.org/detail.cfm?id=3454124",
+      "reason": "HTTP 403 (Cloudflare) для автоматической архивации; положения SPACE подтверждаются через доступные рецензируемые статьи Chen et al. (2026) и Agarwal et al. (2026)."
+    },
+    {
+      "title": "Noda A., Storey M.-A., Forsgren N., Greiler M. (2023). DevEx: What Actually Drives Productivity. ACM Queue 21(2)",
+      "url": "https://queue.acm.org/detail.cfm?id=3595878",
+      "reason": "HTTP 403 (Cloudflare) для автоматической архивации."
+    },
+    {
+      "title": "Sadowski C., Zimmermann T. (2019). Rethinking Productivity in Software Engineering. Apress / Springer",
+      "url": "https://link.springer.com/content/pdf/10.1007/978-1-4842-4221-6.pdf",
+      "reason": "Springer отдаёт страницу проверки JS (Client Challenge, 3 КБ) вместо PDF; прямая ссылка на OAPEN вернула 404."
+    },
+    {
+      "title": "Manheim D., Garrabrant S. (2019). Categorizing Variants of Goodhart's Law. arXiv:1803.04585v2",
+      "url": "https://arxiv.org/html/1803.04585v2",
+      "reason": "Вместо раннего препринта выбран рецензируемый синтез того же автора в Patterns (2023, PMC10591122), где напрямую упомянуты строки кода и обратная связь в организациях."
+    },
+    {
+      "title": "Kaul S., Nhu K., Eissayou J., Eser I., Borup V. (2025). SPACEX: Exploring metrics with the SPACE model for developer productivity. arXiv:2511.20955",
+      "url": "https://arxiv.org/html/2511.20955",
+      "reason": "Препринт с более узким майнингом open-source репозиториев; вместо него взяты исследование ICSE-SEIP '26 (BNY Mellon) и кейс CMU/JetBrains."
+    },
+    {
+      "title": "DORA’s software delivery performance metrics (web guide)",
+      "url": "https://dora.dev/guides/dora-metrics/",
+      "reason": "Краткая справочная страница; заменён полным первичным эмпирическим отчётом Accelerate State of DevOps Report 2019 (PDF)."
+    },
+    {
+      "title": "Thomas R.L., Uminsky D. (2022). Reliance on metrics is a fundamental challenge for AI. Patterns, PMC9122957",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9122957/",
+      "reason": "Фокус на рекомендательных системах и ИИ-моделях, слабее связан с метриками инженерной работы, чем Manheim (2023)."
+    }
+  ],
+  "form": "two-ways-one-task",
+  "opening": "Сцена читателя",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Подход первый: считать строки и коммиты",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Поворот: счётчик врёт даже без накрутки",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Подход второй: смотреть на систему и несколько осей",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Andy Hertzfeld (1982). -2000 Lines Of Code. Folklore.org",
+      "tip": "Энди Херцфельд (1982) — воспоминание о Билле Аткинсоне и записи -2000 строк кода в Apple Lisa",
+      "url": "https://www.folklore.org/Negative_2000_Lines_Of_Code.html",
+      "locator": "Full essay",
+      "snapshot": "sources/source-01.html",
+      "sha256": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "6dd0416ccfff1d9a3d0ae8967f5da935b349709a86ca7048ce469731fef85a94",
+      "downloaded_at": "2026-12-31T10:43:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Manheim D. (2023). Building less-flawed metrics: Understanding and creating better measurement and incentive systems. Patterns, 4(10):100842",
+      "tip": "Manheim (2023), Patterns — закон Гудхарта и проектирование менее уязвимых метрик и стимулов",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10591122/",
+      "locator": "Full text (PMC10591122)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "6e2f46acad7042b3372310a76439fb1f05db77b7aad6713eca639761726ef6df",
+      "downloaded_at": "2026-12-31T10:43:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Forsgren N., Smith D., Humble J., Frazelle J. (2019). Accelerate State of DevOps Report 2019. DORA / Google Cloud",
+      "tip": "DORA (2019) — отчёт Accelerate State of DevOps, более 31 000 респондентов",
+      "url": "https://dora.dev/research/2019/dora-report/2019-dora-accelerate-state-of-devops-report.pdf",
+      "locator": "Full PDF report",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "bfd379df88ccaaa753bd404ef16a9b26ccad6b943a166eb20d4fb2ae8b377c1f",
+      "downloaded_at": "2026-12-31T10:43:55+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Chen V., He J., Williams B., Valentino J., Talwalkar A. (2026). Beyond the Commit: Developer Perspectives on Productivity with AI Coding Assistants. arXiv:2602.03593",
+      "tip": "Chen et al. (2026), arXiv:2602.03593 — исследование продуктивности в BNY Mellon (ICSE-SEIP 26)",
+      "url": "https://arxiv.org/html/2602.03593",
+      "locator": "Full HTML preprint",
+      "snapshot": "sources/source-04.html",
+      "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "f38a12ba7636d6bebe66c58ef5799cad3ee733cf994ef6873bbf4ef3dae8a7d6",
+      "downloaded_at": "2026-12-31T10:43:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Agarwal S., Lvova O., Sergeyuk A., Serova A., Bryksin T., Zimmermann T., Vasilescu B. (2026). The AI Era's Lines of Code? A Case Study on What an Engineer's Token Spend Measures. arXiv:2611.13396",
+      "tip": "Agarwal et al. (2026), arXiv:2611.13396 — кейс CMU и JetBrains о расходе токенов как новых строках кода",
+      "url": "https://arxiv.org/html/2611.13396",
+      "locator": "Full HTML preprint",
+      "snapshot": "sources/source-05.html",
+      "sha256": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "8de1cc7a85daea19b9f39614b1e4dec196a4d74e7b0a14bcaa2817df96b7ecb9",
+      "downloaded_at": "2026-12-31T10:43:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В начале 1982 года часть менеджеров Apple Lisa, торопившейся выпустить систему за полгода, обязала инженеров по пятницам сдавать форму с числом написанных за неделю строк.",
+      "article_span": "В начале 1982 года часть менеджеров Apple Lisa, торопившейся выпустить систему за полгода, обязала инженеров по пятницам сдавать форму с числом написанных за неделю строк[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In early 1982, the Lisa software team was trying to buckle down for the big push to ship the software within the next six months. Some of the managers decided that it would be a good idea to track the progress of each individual engineer in terms of the amount of code that they wrote from week to week. They devised a form that each engineer was required to submit every Friday, which included a field for the number of lines of code that were written that week.",
+          "locator": "Paragraph 1 (February 1982)",
+          "limits": "Личное воспоминание участника команды Apple Lisa (1982), не контролируемое эмпирическое исследование; приводится как первичный исторический случай с единичной командой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1982",
+          "unit": "",
+          "context": "Q1: In early 1982, the Lisa software team was trying to buckle down for the big push to ship the software within the next si"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "8d99831cd8b6a342fcd8bc4e24ea5983cde6617443a5d472065a2bb66eba8996",
+        "evidence": "693b4a0a8f5ae4f9b13324b87e9f0a4c0e7568e53f8f39df27af22bf1b1e2970",
+        "sources": {
+          "1": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Удобство очевидно: посчитать строки проще, чем понять, хорошо ли код работает.",
+      "article_span": "Удобство очевидно: посчитать строки проще, чем понять, хорошо ли код работает[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "If the goals of a system are incoherent, or are poorly understood, it will be difficult for any metric to capture them. For example, it is easier to measure lines of code written by a programmer than it is to judge how well the code performs.",
+          "locator": "Section: Desiderata (Coherence)",
+          "limits": "Качественный концептуальный пример автора (Perspective, 2023) без численной проверки; показывает саму проблему подмены качества легко измеряемым суррогатом.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "80dc6c0ac66c10fa8e5fcd16031ef09cbd0f9682934d51af218df813c280e5ab",
+        "evidence": "ad553e017b0ef4a974ca624260a4c2d9259ba5c1f8079badc6b110ddff45c032",
+        "sources": {
+          "2": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Он переписал движок расчёта областей в QuickDraw на более простом и общем алгоритме: операции ускорились почти в шесть раз, а попутно удалось сэкономить около 2 000 строк.",
+      "article_span": "Он переписал движок расчёта областей в QuickDraw на более простом и общем алгоритме: операции ускорились почти в шесть раз, а попутно удалось сэкономить около 2 000 строк[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "He recently was working on optimizing Quickdraw's region calculation machinery, and had completely rewritten the region engine using a simpler, more general algorithm which, after some tweaking, made region operations almost six times faster. As a by-product, the rewrite also saved around 2,000 lines of code.",
+          "locator": "Paragraph 3 (February 1982)",
+          "limits": "Анекдотический первичный отчёт об одном инженере (Билле Аткинсоне) и одном компоненте (QuickDraw); оценка «почти в шесть раз быстрее» и «около 2 000 строк» дана автором по памяти без опубликованных бенчмарков.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 000",
+          "unit": "",
+          "context": "Q2: He recently was working on optimizing Quickdraw's region calculation machinery, and had completely rewritten the region "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "d44c9fa1e10db8aecac2ff849a182cfcd680d809d8abe215bf7fae1114669ebc",
+        "evidence": "5fc337c7a5b4044e4e3b1476799b918322018f4c2607b843eadb9ce9cd128c74",
+        "sources": {
+          "1": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В пятничной графе он поставил минус 2 000, и спустя пару недель менеджеры перестали требовать с него форму.",
+      "article_span": "В пятничной графе он поставил минус 2 000, и спустя пару недель менеджеры перестали требовать с него форму[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When he got to the lines of code part, he thought about it for a second, and then wrote in the number: -2000. I'm not sure how the managers reacted to that, but I do know that after a couple more weeks, they stopped asking Bill to fill out the form, and he gladly complied.",
+          "locator": "Paragraphs 4-5 (February 1982)",
+          "limits": "Личное воспоминание Энди Херцфельда; автор прямо оговаривает, что не знает точной реакции менеджеров, и фиксирует лишь отказ требовать форму с Билла через пару недель.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 000",
+          "unit": "",
+          "context": "Q3: When he got to the lines of code part, he thought about it for a second, and then wrote in the number: -2000. I'm not su"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "8d3b10767ec2c2a5e07dd06396d8f112d5cd3c9dcdfd957a7809d95dc9e841b5",
+        "evidence": "b8006a64d097ab4576ca23edf9692cd4e5cbc87fdc567c1c584136cfa7bef272",
+        "sources": {
+          "1": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В пересказе Кейта Хоскинса правило Кэмпбелла и Гудхарта звучит коротко: мера, которая стала целью, перестаёт быть хорошей мерой.",
+      "article_span": "В пересказе Кейта Хоскинса правило Кэмпбелла и Гудхарта звучит коротко: мера, которая стала целью, перестаёт быть хорошей мерой[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Both Campbell and Goodhart identified an important failure mode for measurement, which was later paraphrased by Keith Hoskins as “every measure which becomes a target becomes a bad measure.”",
+          "locator": "Introduction",
+          "limits": "Обзорно-концептуальная статья (Perspective в журнале Patterns, 2023), без собственной экспериментальной выборки; приведён популярный пересказ Кейта Хоскинса, а не исходные формулировки Кэмпбелла и Гудхарта.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "671db46f116dc524bc1c5b2253ca4e8d5cf490088496affac2ff36028205bc1a",
+        "evidence": "21e574c634da6bcfdc4ebbce7fa78999ef65237abfcfe2326b95c65dd5a05057",
+        "sources": {
+          "2": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В отчёте DORA предупреждают о том же: свести продуктивность к строкам кода, стори-поинтам или закрытым багам значит навредить общим целям команды.",
+      "article_span": "В отчёте DORA предупреждают о том же: свести продуктивность к строкам кода, стори-поинтам или закрытым багам значит навредить общим целям команды[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "metric such as lines of code, story points, or bugs closed; doing so results in unintended consequences that sacrifice the overall goals of the team.",
+          "locator": "How Do We Improve Productivity?, p. 56 (продолжение фразы «Productivity cannot be captured with a simple…»)",
+          "limits": "Управленческая позиция отчёта DORA 2019 года на основе опросной программы (выпуск 2019 — почти 1 000 респондентов); не отделяет вклад отдельных ролей, фокус — на целях команды.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "bea4fb24e6f6c1ca1dc4536b219267fd97eae7eeffb7f8bc81c59fc095ea457b",
+        "evidence": "2f6836f414cbd5a2247c133ed118247b7df7a18c67afb8718ec3dc390bca8f09",
+        "sources": {
+          "3": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Например, команда может отказывать соседям в помощи, чтобы не уронить свою скорость.",
+      "article_span": "Например, команда может отказывать соседям в помощи, чтобы не уронить свою скорость[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For example, teams may refuse to help others because it would negatively impact their velocity, even if their help is important to achieve organizational goals.",
+          "locator": "How Do We Improve Productivity?, p. 56",
+          "limits": "Иллюстративный пример из отчёта DORA 2019 года (p. 56), описывающий типовой побочный эффект локальной метрики скорости; частота такого поведения в выборке не приведена.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "e5b7309b385d33de39d6d1b7f59d20642a28dce3f4f0074dfdcd7df1439f94b5",
+        "evidence": "12aaa6082edc1a36fc6d40bcfea79d61b839841678bc8eec8946583cd9824d45",
+        "sources": {
+          "3": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В BNY Mellon собрали 2989 ответов разработчиков и провели 11 интервью об ИИ-ассистентах.",
+      "article_span": "В BNY Mellon собрали 2989 ответов разработчиков и провели 11 интервью об ИИ-ассистентах[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "At BNY Mellon, we conduct a survey with 2989 developer responses and 11 in-depth interviews. Our findings demonstrate that a multifaceted approach is needed to measure AI productivity impacts:",
+          "locator": "Abstract (arXiv:2602.03593, ICSE-SEIP '26)",
+          "limits": "Исследование проведено внутри одной крупной финансовой компании (BNY Mellon) и касается GitHub Copilot; перенос выводов на другие компании, языки и агентные инструменты требует осторожности.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2989",
+          "unit": "",
+          "context": "Q12: At BNY Mellon, we conduct a survey with 2989 developer responses and 11 in-depth interviews. Our findings demonstrate th"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q12: At BNY Mellon, we conduct a survey with 2989 developer responses and 11 in-depth interviews. Our findings demonstrate th"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "a4aca90b5a04ebb78217259e35af6a28a9b1e5e9540d286428d670a0d2a17c2b",
+        "evidence": "0f7e4198c0ae97ec28cb99bd56c6be7d66b7ab5249e6b16e58bea4ed12e787d8",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Довольны инструментом или очень довольны оказались 86% ответивших на эти вопросы инженеров.",
+      "article_span": "Довольны инструментом или очень довольны оказались 86% ответивших на эти вопросы инженеров[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On one hand, we find that most engineers are satisfied with their experience: 86% are either satisfied or very satisfied (Figure 1 left).",
+          "locator": "Section 4.1, RQ1 (n=2898)",
+          "limits": "Самоотчёт разработчиков одной компании (подвыборка 2 898 ответивших на вопросы об удовлетворённости и экономии времени); субъективная удовлетворённость не равна измеренному бизнес-эффекту.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "86",
+          "unit": "",
+          "context": "Q13: On one hand, we find that most engineers are satisfied with their experience: 86% are either satisfied or very satisfied"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "90f09e61a7adb16391445a4188c272b4ea5c81c10179424a1097262fc63bc466",
+        "evidence": "7359404947f3674cc80a89b3013dc231f4e835bac92fad13b97242d663131f4f",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Но большинство, около 60%, оценили экономию времени меньше чем в один час в неделю.",
+      "article_span": "Но большинство, около 60%, оценили экономию времени меньше чем в один час в неделю[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On the other hand, we find that a majority of engineers (around 60%) report less than one hour of time savings (Figure 1 middle)—this is well below the average reported number by other companies of similar sizes, according to DX.",
+          "locator": "Section 4.1, RQ1 (n=2898)",
+          "limits": "Оценка экономии времени — самоотчёт сотрудников BNY Mellon в конкретной фазе внедрения GitHub Copilot; сравнение с другими компаниями взято со ссылкой на внешний бенчмарк DX.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: On the other hand, we find that a majority of engineers (around 60%) report less than one hour of time savings (Figure 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "685248d442d786ff7487d5b34b180d449c39aae996ef0d8e9a694e72682e0983",
+        "evidence": "00431f3eb6d40c7e2333ac6727b9b10a219257256e48dffcf7a00486b3cfc1b6",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На данных JetBrains пять недель сверяли, сколько токенов тратят в кодинг-агентах 404 инженера и сколько коммитов они делают, плюс разобрали опрос 412 сотрудников.",
+      "article_span": "На данных JetBrains пять недель сверяли, сколько токенов тратят в кодинг-агентах 404 инженера и сколько коммитов они делают, плюс разобрали опрос 412 сотрудников[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company survey of 412 employees. We find that token spend varied mostly between engineers, and which engineers spent the most stayed largely the same over the five weeks. Among weeks with similar commit counts, the 90th percentile of spend was 39 to 240 times the 10th. Within an engineer, doubling spend was associated with about 10% more commits.",
+          "locator": "Abstract (arXiv:2611.13396v1, Nov 2026)",
+          "limits": "Препринт (arXiv, ноябрь 2026, до рецензирования в журнале); данные за 5 недель одной компании (JetBrains), наблюдательная связь без рандомизации — авторы прямо предупреждают, что это не причинный эффект от введения целевого показателя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "404",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        },
+        {
+          "value": "412",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "52ce413e25684577b6aa4b4db88280bb1f737f6ad9b841bd4214c042356b5667",
+        "evidence": "0e2aeba7d1831f0989fdfaf348ef695d4b02a4026558f9f999c752eb2ebc4341",
+        "sources": {
+          "5": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Те, кто тратил больше всех, почти не менялись все пять недель.",
+      "article_span": "Те, кто тратил больше всех, почти не менялись все пять недель[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company survey of 412 employees. We find that token spend varied mostly between engineers, and which engineers spent the most stayed largely the same over the five weeks. Among weeks with similar commit counts, the 90th percentile of spend was 39 to 240 times the 10th. Within an engineer, doubling spend was associated with about 10% more commits.",
+          "locator": "Abstract (arXiv:2611.13396v1, Nov 2026)",
+          "limits": "Препринт (arXiv, ноябрь 2026, до рецензирования в журнале); данные за 5 недель одной компании (JetBrains), наблюдательная связь без рандомизации — авторы прямо предупреждают, что это не причинный эффект от введения целевого показателя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "50091703878992c38f8c2e16ce789a0c79bae38914b2dfbc8c7a1b256ddcff9b",
+        "evidence": "0e2aeba7d1831f0989fdfaf348ef695d4b02a4026558f9f999c752eb2ebc4341",
+        "sources": {
+          "5": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В неделях с близким числом коммитов 90-й процентиль расхода оказывался в 39-240 раз выше 10-го.",
+      "article_span": "В неделях с близким числом коммитов 90-й процентиль расхода оказывался в 39-240 раз выше 10-го[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company survey of 412 employees. We find that token spend varied mostly between engineers, and which engineers spent the most stayed largely the same over the five weeks. Among weeks with similar commit counts, the 90th percentile of spend was 39 to 240 times the 10th. Within an engineer, doubling spend was associated with about 10% more commits.",
+          "locator": "Abstract (arXiv:2611.13396v1, Nov 2026)",
+          "limits": "Препринт (arXiv, ноябрь 2026, до рецензирования в журнале); данные за 5 недель одной компании (JetBrains), наблюдательная связь без рандомизации — авторы прямо предупреждают, что это не причинный эффект от введения целевого показателя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        },
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        },
+        {
+          "value": "240",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "d34bb14316a421b6876d761e59de0b808752d7864175937b0c43a774af11443e",
+        "evidence": "0e2aeba7d1831f0989fdfaf348ef695d4b02a4026558f9f999c752eb2ebc4341",
+        "sources": {
+          "5": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "У одного и того же инженера удвоение трат шло рядом с прибавкой коммитов лишь примерно на 10%.",
+      "article_span": "У одного и того же инженера удвоение трат шло рядом с прибавкой коммитов лишь примерно на 10%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company survey of 412 employees. We find that token spend varied mostly between engineers, and which engineers spent the most stayed largely the same over the five weeks. Among weeks with similar commit counts, the 90th percentile of spend was 39 to 240 times the 10th. Within an engineer, doubling spend was associated with about 10% more commits.",
+          "locator": "Abstract (arXiv:2611.13396v1, Nov 2026)",
+          "limits": "Препринт (arXiv, ноябрь 2026, до рецензирования в журнале); данные за 5 недель одной компании (JetBrains), наблюдательная связь без рандомизации — авторы прямо предупреждают, что это не причинный эффект от введения целевого показателя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q16: We link five weeks of token usage in coding agents to the commits of 404 engineers at JetBrains, and analyze a company s"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "b7207d383ad2707494dd65f009c9938c9f0e4a60530dda0522a157fe23ff8adf",
+        "evidence": "0e2aeba7d1831f0989fdfaf348ef695d4b02a4026558f9f999c752eb2ebc4341",
+        "sources": {
+          "5": "53dae00e4ae7eb8c6477bcf6db4d354072f7b5ecf3421b4a914cc64c2a54d867"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В BNY Mellon сотрудники сами оценивали свой опыт с GitHub Copilot, а случай Apple Lisa держится на воспоминании одного участника.",
+      "article_span": "В BNY Mellon сотрудники сами оценивали свой опыт с GitHub Copilot[4], а случай Apple Lisa держится на воспоминании одного участника[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On the other hand, we find that a majority of engineers (around 60%) report less than one hour of time savings (Figure 1 middle)—this is well below the average reported number by other companies of similar sizes, according to DX.",
+          "locator": "Section 4.1, RQ1 (n=2898)",
+          "limits": "Оценка экономии времени — самоотчёт сотрудников BNY Mellon в конкретной фазе внедрения GitHub Copilot; сравнение с другими компаниями взято со ссылкой на внешний бенчмарк DX.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        },
+        {
+          "source_id": 1,
+          "quote": "In early 1982, the Lisa software team was trying to buckle down for the big push to ship the software within the next six months. Some of the managers decided that it would be a good idea to track the progress of each individual engineer in terms of the amount of code that they wrote from week to week. They devised a form that each engineer was required to submit every Friday, which included a field for the number of lines of code that were written that week.",
+          "locator": "Paragraph 1 (February 1982)",
+          "limits": "Личное воспоминание участника команды Apple Lisa (1982), не контролируемое эмпирическое исследование; приводится как первичный исторический случай с единичной командой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "b3c52be2d53b4e95b7c2c931be2d9257432f6d0fde7b09cbdcee62f5bea3e185",
+        "evidence": "cbbdf5ae71b1a189d12fa24f728fbe343eb357fee704ba070e0d0f974c6b0561",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb",
+          "1": "1a1268a9c81a3a8bd988c8aa8bfff0848c35ef27898e7154aa40c233df8bca3f"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Авторы отчёта DORA за 2019 год опираются на шесть лет исследований и больше 31 000 ответов, а конкретно в выпуске 2019 года опросили почти 1 000 специалистов из разных отраслей.",
+      "article_span": "Авторы отчёта DORA за 2019 год опираются на шесть лет исследований и больше 31 000 ответов, а конкретно в выпуске 2019 года опросили почти 1 000 специалистов из разных отраслей[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "backed by scientific studies spanning six years with over 31,000 survey responses from working professionals. This year, almost 1,000² individuals from a range of industries around the world added their voices to the 2019 Report.",
+          "locator": "Who Took the Survey?, p. 7",
+          "limits": "Сводная цифра относится к шести годам программы опросов (31 000+ анкет, самоотчёт); конкретно в выпуске 2019 года участвовала почти 1 000 человек (погрешность около 3%), а дизайн — наблюдательный опрос, а не эксперимент.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "",
+          "context": "Q8: backed by scientific studies spanning six years with over 31,000 survey responses from working professionals. This year,"
+        },
+        {
+          "value": "31 000",
+          "unit": "",
+          "context": "Q8: backed by scientific studies spanning six years with over 31,000 survey responses from working professionals. This year,"
+        },
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q8: backed by scientific studies spanning six years with over 31,000 survey responses from working professionals. This year,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "2d17743ea802a993821eb9e7d2b1eeb3a322be51861b3f363802f028335a614a",
+        "evidence": "b97890dd60f9b9fdfc81d0939f0f26325af764e284c0908686e24195b576b36e",
+        "sources": {
+          "3": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Там предлагают пять показателей поставки и эксплуатации, нацеленных на общий результат.",
+      "article_span": "Там предлагают пять показателей поставки и эксплуатации, нацеленных на общий результат[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We call these five measures software delivery and operational (SDO) performance, which focus on system-level outcomes. This helps avoid the common pitfalls of software metrics, which often pit different functions against each other and result in local optimizations at the cost of overall outcomes.",
+          "locator": "How Do We Compare?, p. 15",
+          "limits": "Отчёт DORA 2019 года (Google Cloud); метрики SDO опираются на опросные самоотчёты о командной и системной поставке, а не на прямую телеметрию репозиториев.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "2be8552690e95fb782f1e912d095de5dc7c5f778164483db6f8040c94b56c9a8",
+        "evidence": "65b1c65e11f2272f0586b707c28787c2780a448f01c84cee650289a32ec7a2b9",
+        "sources": {
+          "3": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Такая рамка помогает разным ролям не скатываться в локальную гонку друг против друга в ущерб общему результату.",
+      "article_span": "Такая рамка помогает разным ролям не скатываться в локальную гонку друг против друга в ущерб общему результату[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We call these five measures software delivery and operational (SDO) performance, which focus on system-level outcomes. This helps avoid the common pitfalls of software metrics, which often pit different functions against each other and result in local optimizations at the cost of overall outcomes.",
+          "locator": "How Do We Compare?, p. 15",
+          "limits": "Отчёт DORA 2019 года (Google Cloud); метрики SDO опираются на опросные самоотчёты о командной и системной поставке, а не на прямую телеметрию репозиториев.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "08f0bbad5c4636cd8500d254cad6ec5c09ccb9e8a783cf483efe0b1346e80055",
+        "evidence": "65b1c65e11f2272f0586b707c28787c2780a448f01c84cee650289a32ec7a2b9",
+        "sources": {
+          "3": "a36c6cb290a7d2430f74b7d35306b81e2941bf61966b0de6625965543759bac2"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В BNY Mellon отмечают, что DORA и модель SPACE охватывают лишь часть факторов работы: каждая ловит свой срез.",
+      "article_span": "В BNY Mellon отмечают, что DORA и модель SPACE охватывают лишь часть факторов работы: каждая ловит свой срез[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Existing frameworks like DORA and SPACE capture only part of the productivity factors we identify. DORA emphasizes throughput and stability—measures such as deployment frequency, lead time for changes, and change failure rate—which align closely with our rate of task completion factor ( Factor 3 ). SPACE provides broader coverage: its dimension of efficiency and flow resonates with our reduced friction / cognitive load factor ( Factor 2 ), while its emphasis on collaboration and communication overlaps with our ease of peer review factor ( Factor 4 ).",
+          "locator": "Section 5.2, Comparison to Prior Work",
+          "limits": "Сравнение опирается на 11 полуструктурированных интервью и опрос в одной компании (BNY Mellon) в контексте ИИ-ассистентов; авторы сами оговаривают, что список из шести факторов может быть неполным.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "3eedeb776d4171ff576678c7fe0370c31f25407a244d4b20e5ebf71788385b4e",
+        "evidence": "eb7a139457ec95bac9a4e7987cce3187adec9fdb16846a1720b977ff6f9d2d84",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "DORA следит за скоростью и стабильностью: как часто выходят релизы, сколько идёт изменение до выкладки и как часто выкладка приводит к сбою.",
+      "article_span": "DORA следит за скоростью и стабильностью: как часто выходят релизы, сколько идёт изменение до выкладки и как часто выкладка приводит к сбою[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Existing frameworks like DORA and SPACE capture only part of the productivity factors we identify. DORA emphasizes throughput and stability—measures such as deployment frequency, lead time for changes, and change failure rate—which align closely with our rate of task completion factor ( Factor 3 ). SPACE provides broader coverage: its dimension of efficiency and flow resonates with our reduced friction / cognitive load factor ( Factor 2 ), while its emphasis on collaboration and communication overlaps with our ease of peer review factor ( Factor 4 ).",
+          "locator": "Section 5.2, Comparison to Prior Work",
+          "limits": "Сравнение опирается на 11 полуструктурированных интервью и опрос в одной компании (BNY Mellon) в контексте ИИ-ассистентов; авторы сами оговаривают, что список из шести факторов может быть неполным.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "e5812d92af020e1f1c645d79abbf51ec120a05eb002622f2c65e615081fe2862",
+        "evidence": "eb7a139457ec95bac9a4e7987cce3187adec9fdb16846a1720b977ff6f9d2d84",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "SPACE смотрит шире: учитывает поток и эффективность, что близко к меньшему трению и перегрузу, а ещё сотрудничество и общение, пересекающиеся с удобством код-ревью.",
+      "article_span": "SPACE смотрит шире: учитывает поток и эффективность, что близко к меньшему трению и перегрузу, а ещё сотрудничество и общение, пересекающиеся с удобством код-ревью[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Existing frameworks like DORA and SPACE capture only part of the productivity factors we identify. DORA emphasizes throughput and stability—measures such as deployment frequency, lead time for changes, and change failure rate—which align closely with our rate of task completion factor ( Factor 3 ). SPACE provides broader coverage: its dimension of efficiency and flow resonates with our reduced friction / cognitive load factor ( Factor 2 ), while its emphasis on collaboration and communication overlaps with our ease of peer review factor ( Factor 4 ).",
+          "locator": "Section 5.2, Comparison to Prior Work",
+          "limits": "Сравнение опирается на 11 полуструктурированных интервью и опрос в одной компании (BNY Mellon) в контексте ИИ-ассистентов; авторы сами оговаривают, что список из шести факторов может быть неполным.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "cdec5fdd4074879fe7a2672233d28dda0e0eeb43eeba1551271a152761417ca7",
+        "evidence": "eb7a139457ec95bac9a4e7987cce3187adec9fdb16846a1720b977ff6f9d2d84",
+        "sources": {
+          "4": "920078e88cff82f602c419043ca3c9daf475ff94bab04d8d8b3f4bc850b6a5eb"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Когда идеального числа нет, несколько разных сигналов иногда точнее показывают настоящую цель, даже если каждый в отдельности слабее с ней связан.",
+      "article_span": "Когда идеального числа нет, несколько разных сигналов иногда точнее показывают настоящую цель, даже если каждый в отдельности слабее с ней связан[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Often, no single measure can be found that aligns well with the goal and that is not manipulable. Introducing additional measures into a metric, even if they are individually less well correlated to the goal, can sometimes improve the system overall. In a similar way, multiple different metrics can align with the true goal than any single metric.",
+          "locator": "Section: Improving metrics (Diversification)",
+          "limits": "Теоретико-методологическая рекомендация без указания конкретной формулы для ИТ-команд; автор пишет об общем принципе диверсификации метрик («иногда может улучшить»).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "5f44a44a789b12935121702a5018e0d45b27fe6a2466d1e5202e5c3229df8ff2",
+        "evidence": "9f0d2bdf9375931c1119694274c2918785c4fe71f2f9549f693a45905b2156e9",
+        "sources": {
+          "2": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Измерения при этом не выбрасывают: в большинстве случаев их можно использовать как обратную связь, отдельно от прямых наград.",
+      "article_span": "Измерения при этом не выбрасывают: в большинстве случаев их можно использовать как обратную связь, отдельно от прямых наград[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "However, it is critical not to throw out the measurement baby with the perverse incentives bathwater. In most cases, measurements can be used for evaluation as a feedback mechanism rather than using them as metrics or a direct reward system.",
+          "locator": "Section: Intrinsic limits / Conclusion context",
+          "limits": "Концептуальная статья (Perspective, 2023); тезис относится к управленческим системам в целом и опирается на разбор литературы, а не на РКИ в софтверных компаниях.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:49:06+00:00",
+      "hashes": {
+        "article": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+        "claim": "3e3fcc5155ed348020373fb5831224a027fa19b0c4dd8447b426719c1ed331ef",
+        "evidence": "b87757e5e09af2fd1f08491ad269164b9738bc08e294f9035487f49582f2756e",
+        "sources": {
+          "2": "dfb6fd003644bf60b4332e8db7742ca509b0bc7b7c35541cce3e76e3c6d3c15d"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:50:26+00:00",
+      "revision": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+      "content_revision": "2601de68c95ea6d9c438c677bf6bc62b6937441b9fe3b7660c27abd5cf3b9e74",
+      "approved_at": "2026-12-31T10:50:27+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 97,
+      "checked_at": "2026-12-31T10:48:45+00:00",
+      "revision": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+      "content_revision": "2601de68c95ea6d9c438c677bf6bc62b6937441b9fe3b7660c27abd5cf3b9e74"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:49:06+00:00",
+      "revision": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+      "content_revision": "2601de68c95ea6d9c438c677bf6bc62b6937441b9fe3b7660c27abd5cf3b9e74"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:49:06+00:00",
+      "revision": "102134b259071530b5b142eb9d77e9f238ead9d3b345f814526e06c1d8372f59",
+      "content_revision": "2601de68c95ea6d9c438c677bf6bc62b6937441b9fe3b7660c27abd5cf3b9e74"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

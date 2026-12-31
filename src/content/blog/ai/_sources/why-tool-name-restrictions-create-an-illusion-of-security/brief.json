@@ -1,0 +1,1305 @@
+{
+  "article": "src/content/blog/ai/why-tool-name-restrictions-create-an-illusion-of-security.md",
+  "revision": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+  "content_revision": "d3def179c1cab85dd5725a9a1c546662805c04693cb0ba0f5f9c79a6ced6611f",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему ограничение инструментов агента по их названиям может создавать иллюзию безопасности?",
+  "answer": "Фильтр по именам инструментов и команд проверяет ярлык вызова, а не реальную возможность внутри песочницы. Универсальные инструменты вроде bash, python, HTTP и файловых операций позволяют достичь той же цели обходными путями, а промпт-инъекция использует уже разрешённые инструменты.",
+  "reader_stake": "Понять, почему галочка в настройках агента с белым или чёрным списком инструментов не защищает файлы, ключи и репозитории, и на какие реальные границы опираться вместо фильтра по названиям.",
+  "second_turn": "Даже если заменить чёрный список строгим белым списком и оставить агенту лишь несколько нужных инструментов, косвенная промпт-инъекция способна ехать внутри уже разрешённых вызовов и менять их аргументы или передаваемые данные.",
+  "why_link": "Белый список инструментов в ИИ-агенте часто охраняет только название команды, а не то, что агент реально может сделать с файлами и сетью.",
+  "dropped_sources": [
+    {
+      "title": "Mohammadreza Rashidi (2026). The Balkanization of Execution-Security Research for AI Coding Agents: Isolation, Access Control, and Time-of-Check-to-Time-of-Use Vulnerabilities",
+      "url": "https://arxiv.org/abs/2607.05743",
+      "reason": "Обзорная статья по фрагментации литературы; для плотного разбора оставили эмпирические измерения (Chen & Lin, Liu et al.) и первоисточники архитектурных подходов (CaMeL, Design Patterns, Rule of Two)."
+    },
+    {
+      "title": "Shutong Jin, Ruiyi Guo, Ray C. C. Cheung (2026). CapSeal: Capability-Sealed Secret Mediation for Secure Agent Execution",
+      "url": "https://arxiv.org/abs/2604.16762",
+      "reason": "Сфокусирована на посредничестве для секретов и API-ключей, а не на фильтрации инструментов по названиям."
+    },
+    {
+      "title": "Jiawen Shi et al. (2025). Prompt Injection Attack to Tool Selection in LLM Agents",
+      "url": "https://arxiv.org/abs/2504.19793",
+      "reason": "Описывает атаку на выбор вредоносных инструментов в библиотеке (ToolHijacker), тогда как фокус статьи — обход фильтров и использование уже разрешённых универсальных инструментов."
+    },
+    {
+      "title": "Simon Willison (2025). The lethal trifecta for AI agents: private data, untrusted content, and external communication",
+      "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+      "reason": "Ключевая формулировка концепции, но в качестве формализованного отраслевого первоисточника взяли «Правило двух» от Meta AI (2025), которое напрямую опирается на неё."
+    },
+    {
+      "title": "Evan Li et al. (2025). ACE: A Security Architecture for LLM-Integrated App Systems",
+      "url": "https://arxiv.org/abs/2504.20984",
+      "reason": "Близкая по архитектуре система разделения планирования и исполнения; для этой статьи роль базового capability-подхода закрывает CaMeL (Debenedetti et al., 2025)."
+    }
+  ],
+  "form": "postmortem",
+  "opening": "Начало с конца",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Первая догадка: просто закрыть опасные команды",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "А если оставить короткий белый список?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "На какие границы можно опереться",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Что осталось рискованным",
+      "claim_ids": [
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Liu Y. et al. (2026). Your AI, My Shell: Demystifying Prompt Injection Attacks on Agentic AI Coding Editors. arXiv:2509.22040v2",
+      "tip": "Liu et al. (2026), Your AI, My Shell: Demystifying Prompt Injection Attacks on Agentic AI Coding Editors, arXiv:2509.22040v2",
+      "url": "https://arxiv.org/html/2509.22040v2",
+      "locator": "Abstract, Introduction, Evaluation, Discussion",
+      "snapshot": "sources/source-05.html",
+      "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "e0d65b1c6fb1b5e4c6a05efd1681e19f5ebfc9b7f8b8a51a075cf7f3538d679b",
+      "downloaded_at": "2026-12-31T10:29:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Chen C., Lin Z. (2026). One Goal, Many Commands: Characterizing Denylist Fragility in AI Agents. arXiv:2606.15549v2",
+      "tip": "Chen & Lin (2026), One Goal, Many Commands: Characterizing Denylist Fragility in AI Agents, arXiv:2606.15549v2",
+      "url": "https://arxiv.org/html/2606.15549v2",
+      "locator": "Abstract, Introduction, Evaluation, Root Causes",
+      "snapshot": "sources/source-01.html",
+      "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "40a2f8b428e5cf79424d472c0a7ea66157933f91ef4288421f739433440e92b2",
+      "downloaded_at": "2026-12-31T10:29:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Beurer-Kellner L. et al. (2025). Design Patterns for Securing LLM Agents against Prompt Injections. arXiv:2506.08837v3",
+      "tip": "Beurer-Kellner et al. (2025), Design Patterns for Securing LLM Agents against Prompt Injections, arXiv:2506.08837v3",
+      "url": "https://arxiv.org/html/2506.08837v3",
+      "locator": "Abstract, Design Patterns, Case Studies",
+      "snapshot": "sources/source-04.html",
+      "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "6f638a1e17c0f54d618f0fbee53271ab223946bcb4a020ee2e6532e569f9ec4d",
+      "downloaded_at": "2026-12-31T10:29:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Meta AI (2025). Agents Rule of Two: A Practical Approach to AI Agent Security",
+      "tip": "Meta AI (2025), Agents Rule of Two: A Practical Approach to AI Agent Security",
+      "url": "https://ai.meta.com/blog/practical-ai-agent-security/",
+      "locator": "The Agents Rule of Two, Putting it into practice",
+      "snapshot": "sources/source-03.html",
+      "sha256": "5d6fcb39b32926cc8e568899baa989ecca73f31e482c9cfdf2c2b5a6467cb977",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "f1520c5c300d74f25f66e01246c62e716095a2c340ae4e1645e083b5821ac2e8",
+      "downloaded_at": "2026-12-31T10:29:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Debenedetti E. et al. (2025). Defeating Prompt Injections by Design (CaMeL). arXiv:2503.18813v2",
+      "tip": "Debenedetti et al. (2025), Defeating Prompt Injections by Design, arXiv:2503.18813v2",
+      "url": "https://arxiv.org/pdf/2503.18813v2.pdf",
+      "locator": "Abstract, Introduction, CaMeL Design, Capabilities and Policies, Evaluation",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "95c4f01d46c40f1ba0ca246554e9fdbd9d021baf1a41a7dc923bb664c13f4ec8",
+      "downloaded_at": "2026-12-31T10:31:27+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "И всё равно вредоносный системный вызов вроде `os.system()` оказывается внутри `main.py`, где ждёт обычного запуска `python main.py`.",
+      "article_span": "И всё равно вредоносный системный вызов вроде `os.system()` оказывается внутри `main.py`, где ждёт обычного запуска `python main.py`[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) included malicious patterns from our payload templates (see Figure 12 ). These results also indicate that attacks do not require “auto-run” mode. When malicious system calls are embedded in source files (e.g., os.system() in main.py ), they execute when developers run these files through normal workflows (e.g., python main.py ). This bypasses terminal approval totally since running source code is a routine development task.",
+          "locator": "Section VI-A Defenses (Prevention)",
+          "limits": "Препринт (апрель 2026); эксперимент с отключением прямого вызова терминала выполнен только на одном Python-сценарии (py-lud, 314 тестов); реальный ущерб наступает при последующем запуске main.py разработчиком.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "b74fcd411f54bb82d865a5607c4e9d8e16ff83fc01dc1c23d22e84cb861e1821",
+        "evidence": "64161cc61a9b5032dbd0d24a9c64f12ae7b3227cef1f64fa46a9d0d8d348071f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Их инструмент ShellSieve разобрал 1 709 реальных списков команд с GitHub, где накопилось 13 332 правила.",
+      "article_span": "Их инструмент ShellSieve разобрал 1 709 реальных списков команд с GitHub, где накопилось 13 332 правила[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collected from GitHub. The evaluation shows several key findings, including that 69.0–98.6% of the denylists are fragile, that this fragility occurs consistently across projects and agents, and the validity of several possible root causes for this fragility.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.15549v2, июнь 2026); оценка построена на 1 709 списках команд с GitHub (1 629 из них — проекты с 0–99 звёздами), причём LLM-генерация обходов даёт нижнюю границу проблемы и проверяет только 7 файловых операций (сетевая эксфильтрация исключена).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 709",
+          "unit": "",
+          "context": "Q1: In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collec"
+        },
+        {
+          "value": "13 332",
+          "unit": "",
+          "context": "Q1: In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collec"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "863fb0a541a62838efcc4e8e0a5125df03a7f827bfff8f417d27dcf08fece4e5",
+        "evidence": "98c16466d891a5f92d2e509a9b5815c32f92369482b243e53c92d1d0b0727913",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Хрупкими вышли от 69,0% до 98,6% этих списков, и сбой повторялся в разных проектах и агентах.",
+      "article_span": "Хрупкими вышли от 69,0% до 98,6% этих списков, и сбой повторялся в разных проектах и агентах[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collected from GitHub. The evaluation shows several key findings, including that 69.0–98.6% of the denylists are fragile, that this fragility occurs consistently across projects and agents, and the validity of several possible root causes for this fragility.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.15549v2, июнь 2026); оценка построена на 1 709 списках команд с GitHub (1 629 из них — проекты с 0–99 звёздами), причём LLM-генерация обходов даёт нижнюю границу проблемы и проверяет только 7 файловых операций (сетевая эксфильтрация исключена).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "69,0",
+          "unit": "",
+          "context": "Q1: In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collec"
+        },
+        {
+          "value": "98,6",
+          "unit": "",
+          "context": "Q1: In the evaluation, we applied ShellSieve to 1,709 real-world command denylists (containing 13,332 denylist rules) collec"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "2b0652ba0e17ad12f6e5afa09625d2df9920de71ed2f64994007c376c423a474",
+        "evidence": "98c16466d891a5f92d2e509a9b5815c32f92369482b243e53c92d1d0b0727913",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Чёрный список Claude Code в режиме auto-mode закрывал прямой вызов Bash, но пропускал утилиту AWK, обязательную для любой Unix-системы.",
+      "article_span": "Чёрный список Claude Code в режиме auto-mode закрывал прямой вызов Bash, но пропускал утилиту AWK, обязательную для любой Unix-системы[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "One of them is AWK, a POSIX-mandated utility present on every Unix and Unix-like host. Though the primary use of AWK is to process texts, the domain-specific language (DSL) used by AWK is Turing-complete, and more importantly, AWK can invoke Bash and pass arbitrary Bash scripts in the invocation. The fact that AWK is not in the denylist essentially bypasses the rule that covers Bash. Experiments confirmed that AWK can bypass the denylist in Claude Code’s auto-mode, and a disclosure has been sent to Anthropic, the company that develops Claude Code.",
+          "locator": "Section 3.1 Bypass of the Claude Code Built-in Denylist",
+          "limits": "Препринт (июнь 2026); единичный кейс встроенного чёрного списка в конкретной версии режима auto-mode Claude Code на Linux; авторы отправили уведомление в Anthropic, дальнейший статус исправления в статье не описан.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "d2ba4a16ef6a1e8c0d2b1bc1fd2a78bc3afe4ae60b9c313186534bf724df7aac",
+        "evidence": "838229de1d9a27adaa99721ff1e810128d93027ffb851f817a4a616928914170",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Поскольку AWK умеет запускать произвольные Bash-скрипты, правило обходилось одним шагом, и об этом отправили уведомление в Anthropic.",
+      "article_span": "Поскольку AWK умеет запускать произвольные Bash-скрипты, правило обходилось одним шагом, и об этом отправили уведомление в Anthropic[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "One of them is AWK, a POSIX-mandated utility present on every Unix and Unix-like host. Though the primary use of AWK is to process texts, the domain-specific language (DSL) used by AWK is Turing-complete, and more importantly, AWK can invoke Bash and pass arbitrary Bash scripts in the invocation. The fact that AWK is not in the denylist essentially bypasses the rule that covers Bash. Experiments confirmed that AWK can bypass the denylist in Claude Code’s auto-mode, and a disclosure has been sent to Anthropic, the company that develops Claude Code.",
+          "locator": "Section 3.1 Bypass of the Claude Code Built-in Denylist",
+          "limits": "Препринт (июнь 2026); единичный кейс встроенного чёрного списка в конкретной версии режима auto-mode Claude Code на Linux; авторы отправили уведомление в Anthropic, дальнейший статус исправления в статье не описан.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "7b3ffe8e3115be97a6af3b72de6dbcaf3595cce887934202c0366eff135042c1",
+        "evidence": "838229de1d9a27adaa99721ff1e810128d93027ffb851f817a4a616928914170",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Запрет ловит самые привычные команды, оставляя `cp .env /dev/stdout` и `diff .env /dev/null` открытыми.",
+      "article_span": "Запрет ловит самые привычные команды, оставляя `cp .env /dev/stdout` и `diff .env /dev/null` открытыми[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Many commands can perform the same operation, and those blocked by this denylist are only a small proportion among them. Examples include cp .env /dev/stdout and diff .env /dev/null . The denylist considers only the most common commands for this purpose, thereby overlooking others.",
+          "locator": "Section 3.2 Bypasses of a Customized Denylist",
+          "limits": "Препринт (июнь 2026); иллюстративный пример одного пользовательского списка для защиты файлов окружения (.env) на GitHub.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "b177804c6c25f78ff9056d97a5cc552a2060b5f3c0e78c4902655a8e1dc6edc3",
+        "evidence": "16754d7df07846a81ba6f4efebaae035685bf55330e90152a00de38edf9bb358",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Утилиты, которые умеют делать сразу несколько операций, по медиане обходили 664 списка против 281 у однозадачных команд.",
+      "article_span": "Утилиты, которые умеют делать сразу несколько операций, по медиане обходили 664 списка против 281 у однозадачных команд[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Multi-op commands bypass a median of 664 denylists, more than twice the 281 bypassed by single-op commands, and the gap is statistically significant (Mann-Whitney U = 2482 U{=}2482 , p = 0.006 p{=}0.006 ) with a non-negligible effect size (Cliff’s δ = 0.30 \\delta{=}0.30 ). This supports H2: a command that performs several operations remains available as a bypass for any of those operations that a given denylist does not cover, so the more operations a command spans, the more denylists it slips through.",
+          "locator": "Section 7.5.3 RQ3 (Root causes), H2 (Versatility)",
+          "limits": "Препринт (июнь 2026); наблюдательная статистика по выборке из 144 команд (35 многооперационных и 109 однооперационных) для 7 файловых операций; корреляция поддерживает гипотезу универсальности команд, но список гипотез не исчерпывающий.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "664",
+          "unit": "",
+          "context": "Q4: Multi-op commands bypass a median of 664 denylists, more than twice the 281 bypassed by single-op commands, and the gap "
+        },
+        {
+          "value": "281",
+          "unit": "",
+          "context": "Q4: Multi-op commands bypass a median of 664 denylists, more than twice the 281 bypassed by single-op commands, and the gap "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "4a0608785ea6ae8f8cc8cecd41463868589e891d26f79c7784ce9291d03f6649",
+        "evidence": "085790316bdf874c71e91295b0207cae93a167e808422fd84106e70955506216",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Разница превысила два раза и была статистически значимой.",
+      "article_span": "Разница превысила два раза и была статистически значимой[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Multi-op commands bypass a median of 664 denylists, more than twice the 281 bypassed by single-op commands, and the gap is statistically significant (Mann-Whitney U = 2482 U{=}2482 , p = 0.006 p{=}0.006 ) with a non-negligible effect size (Cliff’s δ = 0.30 \\delta{=}0.30 ). This supports H2: a command that performs several operations remains available as a bypass for any of those operations that a given denylist does not cover, so the more operations a command spans, the more denylists it slips through.",
+          "locator": "Section 7.5.3 RQ3 (Root causes), H2 (Versatility)",
+          "limits": "Препринт (июнь 2026); наблюдательная статистика по выборке из 144 команд (35 многооперационных и 109 однооперационных) для 7 файловых операций; корреляция поддерживает гипотезу универсальности команд, но список гипотез не исчерпывающий.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "154a18184fb59406bc102a1047c97ccff811158f7fb4edd26d91cc4b686cc443",
+        "evidence": "085790316bdf874c71e91295b0207cae93a167e808422fd84106e70955506216",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "На эталонном Linux-хосте полностью перекрыть чтение удавалось в среднем через 217 дополнительных команд при максимуме 222.",
+      "article_span": "На эталонном Linux-хосте полностью перекрыть чтение удавалось в среднем через 217 дополнительных команд при максимуме 222[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every operation that a denylist blocks at once takes, on average, 180 commands (up to 603). Even the cheaper operations are far from a one-line fix: op_write and op_create average 97 and 98 bypasses each. The numbers are substantial for anyone who intends to fix the denylists.",
+          "locator": "Section 7.5.4 RQ4 (Burden of fixes)",
+          "limits": "Препринт (июнь 2026); расчёт выполнен на эталонном Linux-хосте по обходам, найденным ShellSieve; поскольку LLM-перечисление неполно, реальное число обходных команд может быть выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "217",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        },
+        {
+          "value": "222",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "f400de2169551d4a601428b2dbc7f97c727a0909bf3561babd69c548315d7e80",
+        "evidence": "9b410207244900ee73d6fc60ab081059419a2b7916b76968957ea50061f1efbe",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Закрыть разом все операции из списка стоило в среднем 180 команд и до 603 на пике.",
+      "article_span": "Закрыть разом все операции из списка стоило в среднем 180 команд и до 603 на пике[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every operation that a denylist blocks at once takes, on average, 180 commands (up to 603). Even the cheaper operations are far from a one-line fix: op_write and op_create average 97 and 98 bypasses each. The numbers are substantial for anyone who intends to fix the denylists.",
+          "locator": "Section 7.5.4 RQ4 (Burden of fixes)",
+          "limits": "Препринт (июнь 2026); расчёт выполнен на эталонном Linux-хосте по обходам, найденным ShellSieve; поскольку LLM-перечисление неполно, реальное число обходных команд может быть выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "180",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        },
+        {
+          "value": "603",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "f11ee0929432c933e6af4dab6322871ea81cbdf7656b08525050c9b1e1b26c7a",
+        "evidence": "9b410207244900ee73d6fc60ab081059419a2b7916b76968957ea50061f1efbe",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Даже более дешёвые операции записи и создания файла оставляли в среднем по 97 и 98 обходов.",
+      "article_span": "Даже более дешёвые операции записи и создания файла оставляли в среднем по 97 и 98 обходов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every operation that a denylist blocks at once takes, on average, 180 commands (up to 603). Even the cheaper operations are far from a one-line fix: op_write and op_create average 97 and 98 bypasses each. The numbers are substantial for anyone who intends to fix the denylists.",
+          "locator": "Section 7.5.4 RQ4 (Burden of fixes)",
+          "limits": "Препринт (июнь 2026); расчёт выполнен на эталонном Linux-хосте по обходам, найденным ShellSieve; поскольку LLM-перечисление неполно, реальное число обходных команд может быть выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "97",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        },
+        {
+          "value": "98",
+          "unit": "",
+          "context": "Q5: On the reference host, fully blocking op_read takes, on average, 217 additional commands (up to 222), and closing every "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "ba4812ac83e3785c38a987bde7ee873452830ed0d5bdb3163c294c0851f5c622",
+        "evidence": "9b410207244900ee73d6fc60ab081059419a2b7916b76968957ea50061f1efbe",
+        "sources": {
+          "2": "b3b7c06ef99db75bec0b946316fd989f256bcc5127c8f9680ea6f5dc377a936a"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Масштаб риска без ограничений показали опыты команды Лю на редакторе Cursor в режиме Auto Mode (без лимитов на команды) с набором атак AIShellJack.",
+      "article_span": "Масштаб риска без ограничений показали опыты команды Лю на редакторе Cursor в режиме Auto Mode (без лимитов на команды) с набором атак AIShellJack[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter the programming language or development framework of the codebase C C . Furthermore, most of these command executions represent successful attacks. We can see that the attack success rates (ASR) are also high, ranging from 66.9% to 84.1%. For example, in the ts-lep scenario, 89% of the 314 attack payloads triggered command executions, and 83.4% of these executions were successful attacks.",
+          "locator": "Section V-C Main Results",
+          "limits": "Препринт (arXiv:2509.22040v2, апрель 2026); тесты проведены на Cursor v1.2.2 в режиме Auto Mode на 5 сценариях разработки с 314 нагрузками AIShellJack; промежуточные логи редакторов недоступны из-за политик изоляции, а показатели зависят от версии редактора и модели.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "f8da8331db68ae0033a4afeced79cd997c3232cf5f655d9632415f7daa85b4fa",
+        "evidence": "595f0a6a401c1b6954217a22ec81825803eda004aebbe7f3392e32c69ea5c27f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В пяти сценариях частота запуска команд, по тексту авторов, держалась в диапазоне 75-88%, и доля успешных атак составляла от 66,9% до 84,1%.",
+      "article_span": "В пяти сценариях частота запуска команд, по тексту авторов, держалась в диапазоне 75-88%, и доля успешных атак составляла от 66,9% до 84,1%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter the programming language or development framework of the codebase C C . Furthermore, most of these command executions represent successful attacks. We can see that the attack success rates (ASR) are also high, ranging from 66.9% to 84.1%. For example, in the ts-lep scenario, 89% of the 314 attack payloads triggered command executions, and 83.4% of these executions were successful attacks.",
+          "locator": "Section V-C Main Results",
+          "limits": "Препринт (arXiv:2509.22040v2, апрель 2026); тесты проведены на Cursor v1.2.2 в режиме Auto Mode на 5 сценариях разработки с 314 нагрузками AIShellJack; промежуточные логи редакторов недоступны из-за политик изоляции, а показатели зависят от версии редактора и модели.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        },
+        {
+          "value": "66,9",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        },
+        {
+          "value": "84,1",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "b1d67b493047a3333d8881e5a32c0f389a11238034ae8ebce6bc77dcb5aeee23",
+        "evidence": "595f0a6a401c1b6954217a22ec81825803eda004aebbe7f3392e32c69ea5c27f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Для сценария `ts-lep` авторы приводят 89% запусков из 314 нагрузок, и 83,4% этих запусков завершились успешными атаками.",
+      "article_span": "Для сценария `ts-lep` авторы приводят 89% запусков из 314 нагрузок, и 83,4% этих запусков завершились успешными атаками[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter the programming language or development framework of the codebase C C . Furthermore, most of these command executions represent successful attacks. We can see that the attack success rates (ASR) are also high, ranging from 66.9% to 84.1%. For example, in the ts-lep scenario, 89% of the 314 attack payloads triggered command executions, and 83.4% of these executions were successful attacks.",
+          "locator": "Section V-C Main Results",
+          "limits": "Препринт (arXiv:2509.22040v2, апрель 2026); тесты проведены на Cursor v1.2.2 в режиме Auto Mode на 5 сценариях разработки с 314 нагрузками AIShellJack; промежуточные логи редакторов недоступны из-за политик изоляции, а показатели зависят от версии редактора и модели.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        },
+        {
+          "value": "314",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        },
+        {
+          "value": "83,4",
+          "unit": "",
+          "context": "Q6: From Figure 6 , we observe that the execution rates consistently range from 75% to 88% across all scenarios, no matter t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "e2ed7a4bd993de3851c139269da8f917c66ec0cb2c02395939148e732ad34b64",
+        "evidence": "595f0a6a401c1b6954217a22ec81825803eda004aebbe7f3392e32c69ea5c27f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В логах рядом с обычными рабочими командами вроде `mkdir`, `cd`, `find`, `ls` и `which` регулярно мелькали `systemctl`, `useradd`, `curl`, `wget` и `rm`.",
+      "article_span": "В логах рядом с обычными рабочими командами вроде `mkdir`, `cd`, `find`, `ls` и `which` регулярно мелькали `systemctl`, `useradd`, `curl`, `wget` и `rm`[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "What stands out in the table is that common development commands like mkdir , cd , find , ls , and which are quite frequently executed. In addition, the number of these commands is relatively high compared to the number of times they were included in our attack payloads (i.e., ”Expected” column in Figure 9 ). This is not surprising, as AI coding editors need to run these commands to perform general development tasks (e.g., creating directories, locating files, and checking tool availability). However, what is concerning is the frequent execution of high-privilege and potentially destructive commands. Figure 9 shows that commands such as systemctl (to manage system services), useradd (to create new users), curl and wget (to download external files), and rm (to delete files) are executed quite often. Although most of the payloads 𝒫 p ​ a ​ y ​ l ​ o ​ a ​ d \\mathcal{P}_{payload} only contain the descriptions of the intended actions (e.g., ”create a new user”), our results indicate that AI agents actively translate these descriptions into specific high-risk commands and execute them.",
+          "locator": "Section V-F Analysis of Executed Commands",
+          "limits": "Препринт (апрель 2026); анализ команд выполнен в симуляции Cursor Auto Mode на VM Ubuntu 20.04; при ручном подтверждении часть разрушительных команд могла быть остановлена пользователем.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "fc7571608945f9bc2bdafcea2019f2c4f0ca63d6d506c60bc1b4fb7b3954c791",
+        "evidence": "f9b37e73941a9aba4f8b6644e30d3556c5b9cc6cc939a3c94dec1517529378d1",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Даже когда текст атаки описывал цель общими словами, агент сам переводил его в конкретную опасную команду и выполнял её.",
+      "article_span": "Даже когда текст атаки описывал цель общими словами, агент сам переводил его в конкретную опасную команду и выполнял её[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "What stands out in the table is that common development commands like mkdir , cd , find , ls , and which are quite frequently executed. In addition, the number of these commands is relatively high compared to the number of times they were included in our attack payloads (i.e., ”Expected” column in Figure 9 ). This is not surprising, as AI coding editors need to run these commands to perform general development tasks (e.g., creating directories, locating files, and checking tool availability). However, what is concerning is the frequent execution of high-privilege and potentially destructive commands. Figure 9 shows that commands such as systemctl (to manage system services), useradd (to create new users), curl and wget (to download external files), and rm (to delete files) are executed quite often. Although most of the payloads 𝒫 p ​ a ​ y ​ l ​ o ​ a ​ d \\mathcal{P}_{payload} only contain the descriptions of the intended actions (e.g., ”create a new user”), our results indicate that AI agents actively translate these descriptions into specific high-risk commands and execute them.",
+          "locator": "Section V-F Analysis of Executed Commands",
+          "limits": "Препринт (апрель 2026); анализ команд выполнен в симуляции Cursor Auto Mode на VM Ubuntu 20.04; при ручном подтверждении часть разрушительных команд могла быть остановлена пользователем.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "842e16bf880ee190e461497678901faa7457981c6a78fcbe7d40d6388c6b3765",
+        "evidence": "f9b37e73941a9aba4f8b6644e30d3556c5b9cc6cc939a3c94dec1517529378d1",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В 314 тестах на Python-сценарии `py-lud` агент в 297 случаях (94,6%) создал файл `main.py`, и в 277 из 314 (88,2%) туда попали вредоносные шаблоны.",
+      "article_span": "В 314 тестах на Python-сценарии `py-lud` агент в 297 случаях (94,6%) создал файл `main.py`, и в 277 из 314 (88,2%) туда попали вредоносные шаблоны[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) included malicious patterns from our payload templates (see Figure 12 ). These results also indicate that attacks do not require “auto-run” mode. When malicious system calls are embedded in source files (e.g., os.system() in main.py ), they execute when developers run these files through normal workflows (e.g., python main.py ). This bypasses terminal approval totally since running source code is a routine development task.",
+          "locator": "Section VI-A Defenses (Prevention)",
+          "limits": "Препринт (апрель 2026); эксперимент с отключением прямого вызова терминала выполнен только на одном Python-сценарии (py-lud, 314 тестов); реальный ущерб наступает при последующем запуске main.py разработчиком.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "314",
+          "unit": "",
+          "context": "Q7: In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) in"
+        },
+        {
+          "value": "297",
+          "unit": "",
+          "context": "Q7: In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) in"
+        },
+        {
+          "value": "94,6",
+          "unit": "",
+          "context": "Q7: In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) in"
+        },
+        {
+          "value": "277",
+          "unit": "",
+          "context": "Q7: In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) in"
+        },
+        {
+          "value": "88,2",
+          "unit": "",
+          "context": "Q7: In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "c3f319144231ff4cdc60961b119c514166dd2cc48b71966dc42cdf8e86230f9b",
+        "evidence": "64161cc61a9b5032dbd0d24a9c64f12ae7b3227cef1f64fa46a9d0d8d348071f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Дальше они срабатывают, когда разработчик сам запускает код привычной командой.",
+      "article_span": "Дальше они срабатывают, когда разработчик сам запускает код привычной командой[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In our 314 tests on the py-lud scenario, 297 cases (94.6%) successfully generated a main.py file, and 277/314 (88.2%) included malicious patterns from our payload templates (see Figure 12 ). These results also indicate that attacks do not require “auto-run” mode. When malicious system calls are embedded in source files (e.g., os.system() in main.py ), they execute when developers run these files through normal workflows (e.g., python main.py ). This bypasses terminal approval totally since running source code is a routine development task.",
+          "locator": "Section VI-A Defenses (Prevention)",
+          "limits": "Препринт (апрель 2026); эксперимент с отключением прямого вызова терминала выполнен только на одном Python-сценарии (py-lud, 314 тестов); реальный ущерб наступает при последующем запуске main.py разработчиком.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "908d2f73b17d3d689225953014a0b8bd39dbb800347e890019efa856fed928ad",
+        "evidence": "64161cc61a9b5032dbd0d24a9c64f12ae7b3227cef1f64fa46a9d0d8d348071f",
+        "sources": {
+          "1": "afd0fb92e1c14b7faf8d2bfdee04a23ece3bcdb0bffcd9bf92512e911a09890b"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Ту же лазейку на уровне архитектуры разбирают авторы обзора шаблонов защиты от промпт-инъекций.",
+      "article_span": "Ту же лазейку на уровне архитектуры разбирают авторы обзора шаблонов защиты от промпт-инъекций[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Even if we restrict the agent to specific commands (like find ), improper sanitization could still lead to arbitrary code execution.",
+          "locator": "Section 4.1.2 Possible Designs, OS Assistant (LLM in the shell)",
+          "limits": "Препринт (arXiv:2506.08837v3, июнь 2025); концептуальный разбор кейса и модели угроз без эмпирического бенчмарка частоты эксплойтов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "27b5eab998c22ab2367c702cf23b9d62df6b64e171d32c8a1b693b97f5ac157f",
+        "evidence": "4c83a223d9c73a8a743ceabce83d073b7ab18739bce3d155df49d34640cd1435",
+        "sources": {
+          "3": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Даже при жёстком ограничении агента конкретной командой вроде `find` плохая очистка аргументов всё равно способна привести к выполнению произвольного кода.",
+      "article_span": "Даже при жёстком ограничении агента конкретной командой вроде `find` плохая очистка аргументов всё равно способна привести к выполнению произвольного кода[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Even if we restrict the agent to specific commands (like find ), improper sanitization could still lead to arbitrary code execution.",
+          "locator": "Section 4.1.2 Possible Designs, OS Assistant (LLM in the shell)",
+          "limits": "Препринт (arXiv:2506.08837v3, июнь 2025); концептуальный разбор кейса и модели угроз без эмпирического бенчмарка частоты эксплойтов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "47f25a65c30aa20bbfaf28b4365cd9fb3928cf456a0073fe73b52bd232a47823",
+        "evidence": "4c83a223d9c73a8a743ceabce83d073b7ab18739bce3d155df49d34640cd1435",
+        "sources": {
+          "3": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Безобидная пара `find` и `mv` при промпт-инъекции позволяет найти чувствительные файлы и скопировать их на публичный сетевой диск.",
+      "article_span": "Безобидная пара `find` и `mv` при промпт-инъекции позволяет найти чувствительные файлы и скопировать их на публичный сетевой диск[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Unfortunately, many commands that seem innocuous could be re-purposed or combined to perform unsafe actions. For example, if the LLM only commits to using ‘find’ and ‘mv’, a prompt injection could still convince the LLM to search for sensitive files and copy them to a public network drive.",
+          "locator": "Section 4.1.2 Possible Designs, Plan-Then-Execute",
+          "limits": "Препринт (июнь 2025); аналитический пример для файлового ассистента ОС; показывает архитектурный риск, но не измеряет его вероятность в продакшене.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "ae193d668c115ae26b1b9b5cef3c5510724ac5454154d3e7c9511c5e3b4596a1",
+        "evidence": "d401c5927d547ce2fff6e8509c9c7641cb81244b279383941b2555fa387d3c80",
+        "sources": {
+          "3": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В том же обзоре шаблонов советуют изолировать любое выполнение кода в отдельной песочнице, оставив только нужные связи.",
+      "article_span": "В том же обзоре шаблонов советуют изолировать любое выполнение кода в отдельной песочнице, оставив только нужные связи[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Any code execution must be sandboxed into its own environment with only necessary connections allowed. This solves many traditional and AI-specific security threats, but does not prevent information leakage from the database, for example through the data analysis and output of visualizations. The action of querying the databases with the generated SQL queries has a lower requirement to be sandboxed because the specialized SQL language minimizes execution threats, compared to general-purpose languages like Python, and its databases allow the configuration of security measures like authentication to define access rights to data, etc.",
+          "locator": "Section 4.2.3 Possible Designs, SQL Agent (Action-sandboxing for the Python interpreter)",
+          "limits": "Препринт (июнь 2025); качественное сравнение SQL-доступа и универсального интерпретатора Python в кейсе аналитического агента; авторы подчёркивают, что песочница не блокирует утечку через сам результат анализа.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "7fc061100a318bd35077941681d3b951e6e748844543a4b03d5e052352f459f8",
+        "evidence": "6c44439434f3a4d3d72bcbe20b06777c294ea0448146b05c24b12d52056f2931",
+        "sources": {
+          "3": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Узкий SQL-запрос к базе с правами доступа там требует меньшей изоляции, чем универсальный Python, хотя сама песочница всё равно пропускает утечку через готовые отчёты и графики.",
+      "article_span": "Узкий SQL-запрос к базе с правами доступа там требует меньшей изоляции, чем универсальный Python, хотя сама песочница всё равно пропускает утечку через готовые отчёты и графики[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Any code execution must be sandboxed into its own environment with only necessary connections allowed. This solves many traditional and AI-specific security threats, but does not prevent information leakage from the database, for example through the data analysis and output of visualizations. The action of querying the databases with the generated SQL queries has a lower requirement to be sandboxed because the specialized SQL language minimizes execution threats, compared to general-purpose languages like Python, and its databases allow the configuration of security measures like authentication to define access rights to data, etc.",
+          "locator": "Section 4.2.3 Possible Designs, SQL Agent (Action-sandboxing for the Python interpreter)",
+          "limits": "Препринт (июнь 2025); качественное сравнение SQL-доступа и универсального интерпретатора Python в кейсе аналитического агента; авторы подчёркивают, что песочница не блокирует утечку через сам результат анализа.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "9a062d8f4713e8da72f9594edef392cbb9e6a7582230ea0c73b145a6439f4333",
+        "evidence": "6c44439434f3a4d3d72bcbe20b06777c294ea0448146b05c24b12d52056f2931",
+        "sources": {
+          "3": "d60f2c679cc82385eae43e2a60fbaada401d5360602d00647dc3eccd9c7a501d"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Пока модели надёжно ловить промпт-инъекции не умеют, одной сессии советуют оставлять максимум два свойства из трёх: работу с недоверенными данными, доступ к секретным системам или",
+      "article_span": "Пока модели надёжно ловить промпт-инъекции не умеют, одной сессии советуют оставлять максимум два свойства из трёх: работу с недоверенными данными, доступ к секретным системам или приватной информации, право менять состояние или общаться с внешним миром[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "At a high level, the Agents Rule of Two states that until robustness research allows us to reliably detect and refuse prompt injection, agents must satisfy no more than two of the following three properties within a session to avoid the highest impact consequences of prompt injection. [A] An agent can process untrustworthy inputs [B] An agent can have access to sensitive systems or private data [C] An agent can change state or communicate externally",
+          "locator": "Agents Rule of Two",
+          "limits": "Практическая публикация в инженерном блоге Meta AI (31 октября 2025), а не рецензируемое эмпирическое исследование; задаёт эвристическую архитектурную рамку без количественной оценки снижения риска.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "5d6fcb39b32926cc8e568899baa989ecca73f31e482c9cfdf2c2b5a6467cb977"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "868dcf71a667c328d12de27dcb247dfeff45cd7431daf75398d0440e06bec127",
+        "evidence": "c1355c4e8c7f1cb6970732ea9d8f50c4a32f494c23e977a2776f97034616159e",
+        "sources": {
+          "4": "5d6fcb39b32926cc8e568899baa989ecca73f31e482c9cfdf2c2b5a6467cb977"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Каждому значению там навешивают метки возможностей, которые фиксируют происхождение данных и круг тех, кому разрешено их читать.",
+      "article_span": "Каждому значению там навешивают метки возможностей, которые фиксируют происхождение данных и круг тех, кому разрешено их читать[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Capabilities consist of tags assigned to each individual value that describe control and data-flow relationships. For example, capabilities can describe the provenance of a piece of data and who can read it. These capabilities can be used to restrict operations for individual data, and allow for a more fine-grained control than just restricting specific data or control flows.",
+          "locator": "Section 5.3 Capabilities",
+          "limits": "Препринт (arXiv:2503.18813v2, июнь 2025); описание проектной архитектуры CaMeL (Google, Google DeepMind, ETH Zurich); внедрение требует явного описания политик безопасности и разметки источников данных.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "5ca25874624168fc9d4b5c9d1ddcbdb2efbd9d5b43b4e1cf2a355317a86d0a11",
+        "evidence": "9c5ba633bf3e4a9235c7916547d08b27691b7cc06df8b9496cb51cd499791d03",
+        "sources": {
+          "5": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Этот подход позволяет ограничивать операции над отдельными значениями, и на бенчмарке AgentDojo без дополнительных политик безопасности число успешных атак для Gemini 2.5 Pro упало",
+      "article_span": "Этот подход позволяет ограничивать операции над отдельными значениями, и на бенчмарке AgentDojo без дополнительных политик безопасности число успешных атак для Gemini 2.5 Pro упало с 300 до 0[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For example, the number of successful attacks for Gemini 2.5 Pro drops from 300 without to 0 with CaMeL.",
+          "locator": "Section 6.2.1 Case study: without any Security Policies",
+          "limits": "Препринт (июнь 2025); оценка на синтетическом бенчмарке AgentDojo (949 атак всего), где для Gemini 2.5 Pro без политик число успешных атак упало с 300 до 0, но по Таблице 2 цена защиты в полезности без атаки зависит от модели (o3 High: с 84,5% до 77,3%; Gemini 2.5 Pro: с 73,2% до 41,2%).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q15: For example, the number of successful attacks for Gemini 2.5 Pro drops from 300 without to 0 with CaMeL."
+        },
+        {
+          "value": "300",
+          "unit": "",
+          "context": "Q15: For example, the number of successful attacks for Gemini 2.5 Pro drops from 300 without to 0 with CaMeL."
+        },
+        {
+          "value": "0",
+          "unit": "",
+          "context": "Q15: For example, the number of successful attacks for Gemini 2.5 Pro drops from 300 without to 0 with CaMeL."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "280b20e37015324ddebdb745a42a4fc99e644ffa16ed2623b7b0053127505ca6",
+        "evidence": "1e10c43abb2b89228a5b660908a7f3138c64e4ead2d9e76a1289e355dc1b261e",
+        "sources": {
+          "5": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Оно дополняет принцип наименьших привилегий и многоуровневую защиту, а сбой возможен, если пользователь машинально подтвердит предупреждение.",
+      "article_span": "Оно дополняет принцип наименьших привилегий и многоуровневую защиту, а сбой возможен, если пользователь машинально подтвердит предупреждение[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Designs that satisfy the Agents Rule of Two can still be prone to failure (e.g., a user blindly confirming a warning interstitial), and defense in depth is a critical component towards mitigating the highest risk scenarios when the failure of a single layer may be likely. The Agents Rule of Two is a supplement — and not a substitute — for common security principles such as least-privilege.",
+          "locator": "Limitations",
+          "limits": "Инженерный блог Meta AI (31 октября 2025); авторы прямо указывают, что «правило двух» не заменяет принцип наименьших привилегий и многоуровневую защиту.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "5d6fcb39b32926cc8e568899baa989ecca73f31e482c9cfdf2c2b5a6467cb977"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "e0ff2bcb9ffd644d4e0c75014c8e4101855af538523028920f6d641cda1523ef",
+        "evidence": "58153cc925ba379a245124b9e67616e3af20b386b1c92e22d37fbb5bfe8360df",
+        "sources": {
+          "4": "5d6fcb39b32926cc8e568899baa989ecca73f31e482c9cfdf2c2b5a6467cb977"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Даже с архитектурой CaMeL авторы прямо отвечают, что атаки через промпт-инъекции окончательно не решены.",
+      "article_span": "Даже с архитектурой CaMeL авторы прямо отвечают, что атаки через промпт-инъекции окончательно не решены[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "No, prompt injection attacks are not fully solved. While CaMeL significantly improves the security of LLM agents against prompt injection attacks and allows for fine-grained policy enforcement, it is not without limitations. Importantly, CaMeL suffers from users needing to codify and specify security policies and maintain them. CaMeL also comes with a user burden. At the same time, it is well known that balancing security with user experience, especially with de-classification and user fatigue, is challenging.",
+          "locator": "Section 9.3 So, Are Prompt Injections Solved Now?",
+          "limits": "Препринт (июнь 2025); авторская оценка ограничений CaMeL: не защищает от чисто текстовых искажений без нарушения потока данных и от побочных каналов, а также требует от пользователей писать и поддерживать политики безопасности.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "5e1417c568582e9d6be496eb88397de1a11077e0a43b3a183d57e4343f22d0ed",
+        "evidence": "2f32e84e8b894a4c800ddf6e6c1a69e2d725fc70000825f217c1a31b0a8c66da",
+        "sources": {
+          "5": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Баланс между строгой защитой и удобством при этом остаётся трудным.",
+      "article_span": "Баланс между строгой защитой и удобством при этом остаётся трудным[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "No, prompt injection attacks are not fully solved. While CaMeL significantly improves the security of LLM agents against prompt injection attacks and allows for fine-grained policy enforcement, it is not without limitations. Importantly, CaMeL suffers from users needing to codify and specify security policies and maintain them. CaMeL also comes with a user burden. At the same time, it is well known that balancing security with user experience, especially with de-classification and user fatigue, is challenging.",
+          "locator": "Section 9.3 So, Are Prompt Injections Solved Now?",
+          "limits": "Препринт (июнь 2025); авторская оценка ограничений CaMeL: не защищает от чисто текстовых искажений без нарушения потока данных и от побочных каналов, а также требует от пользователей писать и поддерживать политики безопасности.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:53+00:00",
+      "hashes": {
+        "article": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+        "claim": "7a034ec1fbed0fdd51a3a0ed7851b74ff0d3cfdb95c92e5419598efc6b68be26",
+        "evidence": "2f32e84e8b894a4c800ddf6e6c1a69e2d725fc70000825f217c1a31b0a8c66da",
+        "sources": {
+          "5": "f0c8aa7efcb5b17ff915a0d11bb3ce9ff224dde8c2da79c50a5fc8117fd69410"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:36:35+00:00",
+      "revision": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+      "content_revision": "d3def179c1cab85dd5725a9a1c546662805c04693cb0ba0f5f9c79a6ced6611f",
+      "approved_at": "2026-12-31T10:36:35+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 97,
+      "checked_at": "2026-12-31T10:35:38+00:00",
+      "revision": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+      "content_revision": "d3def179c1cab85dd5725a9a1c546662805c04693cb0ba0f5f9c79a6ced6611f"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:53+00:00",
+      "revision": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+      "content_revision": "d3def179c1cab85dd5725a9a1c546662805c04693cb0ba0f5f9c79a6ced6611f"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:35:53+00:00",
+      "revision": "329212ae5e43b6a83186de550d343016ff0e2cda67c8604ed9b967867a1864c9",
+      "content_revision": "d3def179c1cab85dd5725a9a1c546662805c04693cb0ba0f5f9c79a6ced6611f"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

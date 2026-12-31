@@ -1,0 +1,1271 @@
+{
+  "article": "src/content/blog/mgmt/why-two-developers-are-not-twice-as-fast-as-one.md",
+  "revision": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+  "content_revision": "6f04544065c19d2a6afa67d0309141a7a597b8afe9fcfbc897a0944a98554442",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему два разработчика не выполняют задачу вдвое быстрее одного?",
+  "answer": "Потому что время задачи не делится на число рук: его тормозят последовательные куски работы, неразделимое обучение новичка, парные каналы согласования n(n-1)/2 и очередь код-ревью. К тому же даже на больших данных GitHub знак эффекта зависит от методики измерения и структуры совместных правок, а удвоение команды в модели с контролем сети правок снижает среднюю выработку на человека на 22–30%.",
+  "reader_stake": "Читатель перестанет оценивать сроки в «человеко-месяцах» и поймёт, почему срочное усиление опаздывающего проекта часто лишь сдвигает релиз, а также научится критично читать громкие графики про «оптимальный размер команды».",
+  "second_turn": "Закон Брукса и эффект Рингельмана кажутся бесспорными до тех пор, пока не сталкиваются две работы из одного ETH Zürich на GitHub-данных: одна находит исключительно сублинейное падение продуктивности (0% суперлинейности на 58 проектах), другая — почти сплошную синергию (99,32% на 148 проектах). Репликация Гута и Голдмана показывает, что дело прежде всего не в выборке проектов, а в инструментальных смещениях: фильтр p < 0,01 убирает проекты с падением отдачи, а первые дни с импортом старого кода (Front Load Days) раздувают выработку маленьких команд.",
+  "why_link": "Статья находит первоисточник закона Брукса и показывает, почему даже сам автор назвал его «возмутительным упрощением», а потом разбирает, как две научные группы на одном GitHub получили противоположные выводы.",
+  "dropped_sources": [
+    {
+      "title": "Gene M. Amdahl (1967). Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities. AFIPS Vol. 30, pp. 483-485",
+      "url": "https://doi.org/10.1145/1465482.1465560",
+      "reason": "Официальная копия на ACM Digital Library закрыта пейволлом; концепция и асимптотический потолок закона Амдала взяты из открытого разбора Хольтмана и Гюнтера (2008, arXiv:0809.2541)."
+    },
+    {
+      "title": "Ingo Scholtes, Pavlin Mavrodiev, Frank Schweitzer (2016). From Aristotle to Ringelmann: A large-scale analysis of team productivity and coordination in Open Source Software projects",
+      "url": "https://www.sg.ethz.ch/publications/2016/scholtes2016from-aristotle-to/",
+      "reason": "Журнальная статья (Empirical Software Engineering, Springer); её выводы и методика подробно разобраны и воспроизведены в открытых источниках [3] и [4]."
+    },
+    {
+      "title": "Neil J. Gunther (2008). A General Theory of Computational Scalability Based on Rational Functions (arXiv:0808.1431)",
+      "url": "https://arxiv.org/pdf/0808.1431.pdf",
+      "reason": "Более формальное доказательство из теории очередей; вместо него выбран [2] (arXiv:0809.2541), который напрямую связывает USL и закон Амдала с законом Брукса."
+    },
+    {
+      "title": "An Ju, Hitesh Sajnani, Scot Kelly, Kim Herzig (2021). A Case Study of Onboarding in Software Teams: Tasks and Strategies (arXiv:2103.05055)",
+      "url": "https://arxiv.org/html/2103.05055v1",
+      "reason": "Кейс внутри одной компании (Microsoft, опрос 189 разработчиков и 37 менеджеров); не включён ради лимита в 5 основных источников, поскольку налог на обучение уже описан у Брукса [1], а [5] даёт крупную количественную оценку нагрузки на ревью."
+    },
+    {
+      "title": "Moein Owhadi-Kareshk, Sarah Nadi, Julia Rubin (2019). Predicting Merge Conflicts in Collaborative Software Development (arXiv:1907.06274)",
+      "url": "https://arxiv.org/html/1907.06274v1",
+      "reason": "Работа посвящена предсказанию конфликтов слияния (267 657 сценариев), а не масштабированию скорости от размера команды; не включена ради лимита в 5 основных источников."
+    }
+  ],
+  "form": "origin-hunt",
+  "opening": "Чужая фраза",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Откуда выросла эта формула",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что Брукс на самом деле написал",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Парадокс на одних и тех же данных",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где застревает код сегодня",
+      "claim_ids": [
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Frederick P. Brooks, Jr. The Mythical Man-Month: Essays on Software Engineering (Addison-Wesley, 1975, ISBN 0-201-00650-2)",
+      "tip": "Brooks F. P., Jr. — The Mythical Man-Month (Addison-Wesley, 1975), гл. 2 и 8",
+      "url": "https://archive.org/download/MythicalManMonth/Brooks%201974%20The%20Mythical%20Man-Month-%20Essays%20on%20Software%20Engineering%2C%20Anniversary%20Edition%20%282nd%20Edition%29_djvu.txt",
+      "locator": "Chapters 2 & 8 (1975 first edition OCR text, Internet Archive)",
+      "snapshot": "sources/source-01.txt",
+      "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd",
+      "text_snapshot": "sources/source-01.txt.txt",
+      "text_sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd",
+      "downloaded_at": "2026-12-31T10:44:20+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Christoph Gote, Pavlin Mavrodiev, Frank Schweitzer, Ingo Scholtes. Big Data = Big Insights? Operationalising Brooks' Law in a Massive GitHub Data Set (arXiv:2201.04588v1, 2022)",
+      "tip": "Gote C., Mavrodiev P., Schweitzer F., Scholtes I. — Operationalising Brooks Law in a Massive GitHub Data Set (arXiv:2201.04588, 2022)",
+      "url": "https://arxiv.org/html/2201.04588v1",
+      "locator": "Abstract, Sections 1-5, Results and Discussion",
+      "snapshot": "sources/source-03.html",
+      "sha256": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "c829077c50b7a98b00a304755a267779adcdaecd69ead09855720c6c02ed2919",
+      "downloaded_at": "2026-12-31T10:44:20+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Christian Gut, Alfredo Goldman. Revisiting Aristotle vs. Ringelmann: The influence of biases on measuring productivity in Open Source software development (arXiv:2408.04782v1, 2024)",
+      "tip": "Gut C., Goldman A. — Revisiting Aristotle vs. Ringelmann (arXiv:2408.04782, 2024)",
+      "url": "https://arxiv.org/html/2408.04782v1",
+      "locator": "Abstract, Sections 1, 3-5, Threats and Conclusions",
+      "snapshot": "sources/source-04.html",
+      "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "40b2afb6db3fa28aabf1bc2a0ced620353b348910dddb44244f6779d49db7527",
+      "downloaded_at": "2026-12-31T10:44:20+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Xunhui Zhang, Yue Yu, Tao Wang, Ayushi Rastogi, Huaimin Wang. Pull Request Latency Explained: An Empirical Overview (arXiv:2108.09946v1, 2021)",
+      "tip": "Zhang X. et al. — Pull Request Latency Explained: An Empirical Overview (arXiv:2108.09946, 2021)",
+      "url": "https://arxiv.org/html/2108.09946v1",
+      "locator": "Abstract, Sections 2-4, team size context analysis",
+      "snapshot": "sources/source-05.html",
+      "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "d7b86ebca31c964571ba21cccd535b7feda1862b45b6dfc7697c858f9b328720",
+      "downloaded_at": "2026-12-31T10:44:20+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Jim Holtman, Neil J. Gunther. Getting in the Zone for Successful Scalability (arXiv:0809.2541, 2008)",
+      "tip": "Holtman J., Gunther N. J. — Getting in the Zone for Successful Scalability (arXiv:0809.2541, 2008)",
+      "url": "https://arxiv.org/pdf/0809.2541.pdf",
+      "locator": "Sections 1-2, Amdahl's law, USL, and Brooks's law",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "2b431228a7228e254d7303a47baab528c402a9f3b7a300d03c3e1535a9a07fd3",
+      "downloaded_at": "2026-12-31T10:44:20+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "«Добавление людей в опаздывающий софтверный проект заставляет его опаздывать ещё сильнее».",
+      "article_span": "«Добавление людей в опаздывающий софтверный проект заставляет его опаздывать ещё сильнее»[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Oversimplifying outrageously, we state Brooks's Law: Adding manpower to a late software project makes it later.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 25 (1975 1st ed. OCR)",
+          "limits": "Сам Брукс прямо называет формулировку «возмутительным упрощением»; закон касается именно опаздывающих проектов и не утверждает, что добавлять людей вредно на любой стадии.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "54effce6f1c21bb0cba1915b778f7a798a480958de901df944d0677bf3465513",
+        "evidence": "05a82ea13834fbc01e6d7611f29289375c022687ad9c227c715fec126ec201d9",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Но причины потерь ясны: последовательная отладка, парные согласования, а при доборе людей обучение новичка.",
+      "article_span": "Но причины потерь ясны: последовательная отладка[1], парные согласования[1], а при доборе людей обучение новичка[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The bearing of a child takes nine months, no matter how many women are assigned. Many software tasks have this characteristic because of the sequential nature of debugging.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 17 (1975 1st ed. OCR)",
+          "limits": "Аналогия и качественное наблюдение автора о последовательной отладке системного ПО 1960–1970-х, без количественной оценки доли последовательной работы в современных стеках.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "If each part of the task must be separately coordinated with each other part, the effort increases as n(n- 1)/2. Three workers require three times as much pairwise intercommunication as two; four require six times as much as two.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 18 (1975 1st ed. OCR)",
+          "limits": "Верхняя теоретическая оценка для полносвязного графа (каждая часть связана с каждой); в реальных модульных командах не каждый разработчик обязан согласовываться со всеми.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        },
+        {
+          "source_id": 1,
+          "quote": "Each worker must be trained in the technology, the goals of the effort, the overall strategy, and the plan of work. This training cannot be partitioned, so this part of the added effort varies linearly with the number of workers.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 18 (1975 1st ed. OCR)",
+          "limits": "Концептуальная модель Брукса (1975); реальная длительность онбординга сильно зависит от документации, архитектуры и зрелости инструментов, здесь она не измерена эмпирически.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "97a5127fe72291904c1d07703270db14f700bf65f59da3be5daac6fa5370b4c0",
+        "evidence": "af982337ddf88556694d876b9aed84019c238a0a24274278b53f61462b7da655",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "На открытом GitHub удвоение команды при прежней сети правок связано в регрессии со снижением выработки на человека, хотя знак зависел от методики.",
+      "article_span": "На открытом GitHub удвоение команды при прежней сети правок связано в регрессии со снижением выработки на человека[2], хотя знак зависел от методики[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Assuming constant InD and FModR, the regression results suggest that by doubling the size of a development team, we reduce the average productivity of team members by between 22% and 30%.",
+          "locator": "Section 4, Testing Brooks' Law, para [129] (arXiv:2201.04588v1)",
+          "limits": "Наблюдательная регрессия (1 188 наблюдений, препринт arXiv:2201.04588v1), не причинный эксперимент; оценка действует при фиксированных InD и FModR и для метрик по коммитам и коду (разброс 22–30% зависит от выбранной метрики).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        },
+        {
+          "source_id": 3,
+          "quote": "This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Likewise, 55 of 58 projects from Scholtes’ data set showed superlinear scaling if subjected to Sornette’s method. Thus, indicating that selection bias had only a minor influence.",
+          "locator": "Section 7, Conclusion (arXiv:2408.04782v1)",
+          "limits": "Репликация двух конкретных open-source исследований (Sornette et al. и Scholtes et al., препринт SBSE 2024); выводы относятся к методологиям этих двух статей и не доказывают универсальную суперлинейность или сублинейность всех команд.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "9957593f14461f682c3e13d04a4bf712841780068743a19be23aae6347870b7c",
+        "evidence": "65264bdc604b476fac4445259dce0c1da6fddc20afb7c6bffeb36f5967292da0",
+        "sources": {
+          "2": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c",
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "С ростом команды с задержкой pull request сильнее коррелируют и комментарии к коду.",
+      "article_span": "С ростом команды с задержкой pull request сильнее коррелируют и комментарии к коду[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We calculate the median value of project workload ( open_pr_num ) with different team sizes and find that the workload increases a lot with the team size (small: 6, mid: 13, large: 77).",
+          "locator": "Section 3.2.2, Project context: team size (arXiv:2108.09946v1)",
+          "limits": "Корреляционный анализ на GitHub: рост медианы открытых PR (6 для малых ≤4 чел., 13 для средних 5–10, 77 для больших >10) отражает также масштаб и активность репозиториев, а не только причинный эффект размера команды.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "d230d1b5937223a3e0ed4d786cecd13a6738787651e5158252c8643ba77805e3",
+        "evidence": "513fe990124aacdbf57eb55821e66f1797d3c3f2368308d38bf28218539801e8",
+        "sources": {
+          "4": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Их универсальный закон (USL) объединяет закон Амдала при фиксированной задаче и линейное масштабирование Густавсона, где задача растёт вместе с ресурсами.",
+      "article_span": "Их универсальный закон (USL) объединяет закон Амдала при фиксированной задаче и линейное масштабирование Густавсона, где задача растёт вместе с ресурсами[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The universal scalability law (USL) is an analytic model used to quantify application scaling. It is universal because it subsumes Amdahl’s law and Gustafson linearized scaling as special cases.",
+          "locator": "Abstract, p. 1 (arXiv:0809.2541v1)",
+          "limits": "Аналитическая модель и симуляции систем массового обслуживания для вычислительных систем и серверов; перенос на человеческие команды является математической аналогией, а не прямым замером программистов.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "aaabeeea96b1ccecea146de783a03d31bbceb8ae4a2fdcd8c6d9931a9c90420a",
+        "evidence": "672917204ca7cf8c2f58392d7b6081f4bbd5815d68b5afb8adface58bd8a1e84",
+        "sources": {
+          "5": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Когда размер задачи фиксирован, закон Амдала задаёт жёсткий потолок ускорения 1/α, где α означает долю работы, которую приходится делать строго по очереди.",
+      "article_span": "Когда размер задачи фиксирован, закон Амдала задаёт жёсткий потолок ускорения 1/α, где α означает долю работы, которую приходится делать строго по очереди[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "C(N ) ∼ 1/α as N → ∞.",
+          "locator": "Section 2.2, Amdahl's law, p. 2 (arXiv:0809.2541v1)",
+          "limits": "Оригинальная статья Амдала (1967, AFIPS) закрыта пейволлом ACM; формула и потолок 1/α цитируются по препринту Хольтмана и Гюнтера (2008) и предполагают фиксированный размер задачи.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q8: C(N ) ∼ 1/α as N → ∞."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "397d1057544309065369c7e6d0ea4aa59cfc63e9841629cdc0e2e68ce932581b",
+        "evidence": "6d71fdddb1265083cadce5b11a185ca6bd39389f36e2ee8d4155d33b433f7ca4",
+        "sources": {
+          "5": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Хольтман и Гюнтер прямо сравнивают закон Брукса с отрицательной отдачей: добавляешь мощности, а система едет медленнее.",
+      "article_span": "Хольтман и Гюнтер прямо сравнивают закон Брукса с отрицательной отдачей: добавляешь мощности, а система едет медленнее[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Brooks’ law is the analog of the negative ROI mentioned earlier.",
+          "locator": "Section 2.4, Retrograde Scalability, p. 3 (arXiv:0809.2541v1)",
+          "limits": "Концептуальное сопоставление авторов препринта (где N интерпретируется как люди вместо процессоров), а не эмпирическая проверка коэффициентов α и β на командах разработчиков.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "c8396d6819bcddd492d93951bd4b238cafa04a79073b24e970eb67a7cd7a551b",
+        "evidence": "32ccab9fd374465a3f16ddd94393abbff9056d4f578b6b956e356cb401124603",
+        "sources": {
+          "5": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "На деле авторы лишь проводят аналогию между серверной моделью и командой людей.",
+      "article_span": "На деле авторы лишь проводят аналогию между серверной моделью и командой людей[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Brooks’ law is the analog of the negative ROI mentioned earlier.",
+          "locator": "Section 2.4, Retrograde Scalability, p. 3 (arXiv:0809.2541v1)",
+          "limits": "Концептуальное сопоставление авторов препринта (где N интерпретируется как люди вместо процессоров), а не эмпирическая проверка коэффициентов α и β на командах разработчиков.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "6fe7ced186affdd776f159d7514d8b97df62f7478eb0869f157e437dd1742e87",
+        "evidence": "32ccab9fd374465a3f16ddd94393abbff9056d4f578b6b956e356cb401124603",
+        "sources": {
+          "5": "c4a4741a8f0eead3c755dc5826f16d5a5e3e2d2d4c20384d5ff07c56f81620a0"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Саму фразу, которая позже обросла аурой догмы, автор сопроводил прямой оговоркой про «возмутительное упрощение» и отнёс её только к проектам, которые уже опаздывают.",
+      "article_span": "Саму фразу, которая позже обросла аурой догмы, автор сопроводил прямой оговоркой про «возмутительное упрощение» и отнёс её только к проектам, которые уже опаздывают[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Oversimplifying outrageously, we state Brooks's Law: Adding manpower to a late software project makes it later.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 25 (1975 1st ed. OCR)",
+          "limits": "Сам Брукс прямо называет формулировку «возмутительным упрощением»; закон касается именно опаздывающих проектов и не утверждает, что добавлять людей вредно на любой стадии.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "80c4b2c42c32e999ec6aeac73a5c0021349801020406257c279e658434286a14",
+        "evidence": "05a82ea13834fbc01e6d7611f29289375c022687ad9c227c715fec126ec201d9",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Свой разбор Брукс построил вокруг привычной единицы сметы и назвал человеко-месяц опасным и обманчивым мифом, поскольку тот подразумевает, что людей и месяцы можно менять местами.",
+      "article_span": "Свой разбор Брукс построил вокруг привычной единицы сметы и назвал человеко-месяц опасным и обманчивым мифом, поскольку тот подразумевает, что людей и месяцы можно менять местами[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Hence the man-month as a unit for measuring the size of a job is a dangerous and deceptive myth. It implies that men and months are interchangeable.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 16 (1975 1st ed. OCR)",
+          "limits": "Очерк-мемуар на основе опыта управления IBM OS/360 в 1960-х, не контролируемый эксперимент; текст из OCR-скана первого издания 1975 года на Internet Archive.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "cb96f6948de700a6395b35576b4607c9a59b79473f59825736bf8d61f1cf9208",
+        "evidence": "6fbf39c63612061e909f0cdadef33f56a03a49682922e01f72553d9a6b6c0fed",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Во-первых, последовательная работа: вынашивание ребёнка длится девять месяцев независимо от числа женщин, и отладка программ часто ведёт себя так же.",
+      "article_span": "Во-первых, последовательная работа: вынашивание ребёнка длится девять месяцев независимо от числа женщин, и отладка программ часто ведёт себя так же[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The bearing of a child takes nine months, no matter how many women are assigned. Many software tasks have this characteristic because of the sequential nature of debugging.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 17 (1975 1st ed. OCR)",
+          "limits": "Аналогия и качественное наблюдение автора о последовательной отладке системного ПО 1960–1970-х, без количественной оценки доли последовательной работы в современных стеках.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "9ba7b10f8d487a63e68458b1be86ce0987c84e17deb54352a9607ddfbf949db9",
+        "evidence": "b1cfcaced50e00c6bc2f30fe4fddab697110c189d4e8219caa1f3c01025c9da1",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Во-вторых, каждого нового человека нужно научить технологиям, целям и плану, и эту нагрузку нельзя раздробить: она растёт линейно с числом людей.",
+      "article_span": "Во-вторых, каждого нового человека нужно научить технологиям, целям и плану, и эту нагрузку нельзя раздробить: она растёт линейно с числом людей[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Each worker must be trained in the technology, the goals of the effort, the overall strategy, and the plan of work. This training cannot be partitioned, so this part of the added effort varies linearly with the number of workers.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 18 (1975 1st ed. OCR)",
+          "limits": "Концептуальная модель Брукса (1975); реальная длительность онбординга сильно зависит от документации, архитектуры и зрелости инструментов, здесь она не измерена эмпирически.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "2ff53810eaa046892fa1cb22a1953e28181344b1bff57c684f1a0f630d5ba5d2",
+        "evidence": "cde61ab53095467c2f6c6f265cad1229ad745ae1af3dcfa50f7f145c13f26e19",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В-третьих, когда каждую часть системы нужно отдельно согласовывать со всеми остальными, усилия растут как n(n-1)/2: трое требуют в три раза больше парных связей, чем двое, а четвер",
+      "article_span": "В-третьих, когда каждую часть системы нужно отдельно согласовывать со всеми остальными, усилия растут как n(n-1)/2: трое требуют в три раза больше парных связей, чем двое, а четверо в шесть раз больше, чем двое[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "If each part of the task must be separately coordinated with each other part, the effort increases as n(n- 1)/2. Three workers require three times as much pairwise intercommunication as two; four require six times as much as two.",
+          "locator": "Chapter 2, The Mythical Man-Month, p. 18 (1975 1st ed. OCR)",
+          "limits": "Верхняя теоретическая оценка для полносвязного графа (каждая часть связана с каждой); в реальных модульных командах не каждый разработчик обязан согласовываться со всеми.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q4: If each part of the task must be separately coordinated with each other part, the effort increases as n(n- 1)/2. Three w"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q4: If each part of the task must be separately coordinated with each other part, the effort increases as n(n- 1)/2. Three w"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "f771b0da366f43a919f5c082ad155b4735873fae9bbe5511a2acf0f0d4f529d2",
+        "evidence": "6584c89e65c55e766a501b8250a61a2c055aeaf04f9184ebaa8d15e3d59965c1",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Брукс сослался в книге на данные Джоэла Арона по девяти крупным проектам IBM: без учёта поддержки и системного тестирования, когда команды почти не пересекались, выходило 10 000 ин",
+      "article_span": "Брукс сослался в книге на данные Джоэла Арона по девяти крупным проектам IBM: без учёта поддержки и системного тестирования, когда команды почти не пересекались, выходило 10 000 инструкций на человеко-год, при средних связях 5 000, при плотных всего 1 500[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "He divides such systems according to interactions among programmers (and system parts) and finds productivities as follows: Very few interactions Some interactions Many interactions 10,000 instructions per man-year 5,000 1,500",
+          "locator": "Chapter 8, Calling the Shot, Aron's Data, p. 90 (1975 1st ed. OCR)",
+          "limits": "Вторичное цитирование Бруксом данных Джоэла Арона (IBM Gaithersburg) всего по 9 крупным проектам (более 25 программистов и 30 000 инструкций), без учёта поддержки и системного тестирования.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10 000",
+          "unit": "",
+          "context": "Q6: He divides such systems according to interactions among programmers (and system parts) and finds productivities as follo"
+        },
+        {
+          "value": "5 000",
+          "unit": "",
+          "context": "Q6: He divides such systems according to interactions among programmers (and system parts) and finds productivities as follo"
+        },
+        {
+          "value": "1 500",
+          "unit": "",
+          "context": "Q6: He divides such systems according to interactions among programmers (and system parts) and finds productivities as follo"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "ac363a1fc59db3b9cbf3fd98ed0eb4afeb83efe9906653ba4602c597d21dc0f9",
+        "evidence": "dfd0d913f0c547598162f7ce65d4f5dc22e8131ac7fd96422ed6e96d3bed7682",
+        "sources": {
+          "1": "79d6c584b6330cebd6f78f5bd9154bcbdcac720c661146a84d178d83bb1fe3dd"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В выборку вошёл 201 открытый проект, где работали более 100 000 разработчиков и накопилось свыше 3 миллионов коммитов.",
+      "article_span": "В выборку вошёл 201 открытый проект, где работали более 100 000 разработчиков и накопилось свыше 3 миллионов коммитов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As shown in the final column of Table 1 , this yields between 6 and 27 projects for each of the ten strata, resulting in a total of 201 projects with a total of more than 100,000 developers and over 3 million commits",
+          "locator": "Section 2.2, Population validity (arXiv:2201.04588v1)",
+          "limits": "Только open-source проекты с GitHub (из базы GHTorrent, после жёсткой фильтрации неактивных и неколлаборативных репозиториев); перенос на коммерческие штатные команды ограничен.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "201",
+          "unit": "",
+          "context": "Q10: As shown in the final column of Table 1 , this yields between 6 and 27 projects for each of the ten strata, resulting in"
+        },
+        {
+          "value": "100 000",
+          "unit": "",
+          "context": "Q10: As shown in the final column of Table 1 , this yields between 6 and 27 projects for each of the ten strata, resulting in"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q10: As shown in the final column of Table 1 , this yields between 6 and 27 projects for each of the ten strata, resulting in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "f88b7ffd6cf9abb57260eba042b7afcdbc5bc239790915909fba0cc1f8fea444",
+        "evidence": "9c809a332ed42da3937e9b82d88302484f472138ac526372bc02caee18cf7e69",
+        "sources": {
+          "2": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "При неизменной структуре совместных правок модель связывает удвоение команды со снижением средней выработки на участника на 22-30%.",
+      "article_span": "При неизменной структуре совместных правок модель связывает удвоение команды со снижением средней выработки на участника на 22-30%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Assuming constant InD and FModR, the regression results suggest that by doubling the size of a development team, we reduce the average productivity of team members by between 22% and 30%.",
+          "locator": "Section 4, Testing Brooks' Law, para [129] (arXiv:2201.04588v1)",
+          "limits": "Наблюдательная регрессия (1 188 наблюдений, препринт arXiv:2201.04588v1), не причинный эксперимент; оценка действует при фиксированных InD и FModR и для метрик по коммитам и коду (разброс 22–30% зависит от выбранной метрики).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "22",
+          "unit": "",
+          "context": "Q11: Assuming constant InD and FModR, the regression results suggest that by doubling the size of a development team, we redu"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q11: Assuming constant InD and FModR, the regression results suggest that by doubling the size of a development team, we redu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "29dc7af368964d4d8e3b8d270d818579787aef6f696f4512199bfe9bf9905475",
+        "evidence": "1a61965c9a775c0b2950181e373e40dd70f16cd1af84f0cec29fc247e548efc0",
+        "sources": {
+          "2": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Авторы предложили гипотезу парадокса Симпсона: если смешать группы проектов с разной связностью правок, общий тренд способен казаться положительным, хотя внутри каждой группы связь",
+      "article_span": "Авторы предложили гипотезу парадокса Симпсона: если смешать группы проектов с разной связностью правок, общий тренд способен казаться положительным, хотя внутри каждой группы связь остаётся отрицательной[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "This can be viewed as a specific instance of Simpson’s paradox, where the aggregate effect in a sample that combines data from different “groups” of projects—i.e., teams with different mean indegrees—can be positive, even though a negative relationship holds for each group separately.",
+          "locator": "Section 4, Testing Brooks' Law, para [133] (arXiv:2201.04588v1)",
+          "limits": "Авторы формулируют это как объяснительную гипотезу (conjecture) для расхождения прошлых работ; в выборке не контролируются менеджмент, архитектура и домен проекта.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "9589ea4efa1ca0aa5ee91f928798d59cfa3306af9eac3d1b3aad255215299e32",
+        "evidence": "ab4ed634be84e4965a26eb24e175711f52afc7defcd30fb5c4dcad83cf76db63",
+        "sources": {
+          "2": "d7c159f8d700be836f600d3686601accc35a8632007c471b16ce43a1397c681c"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На открытых репозиториях разошлись две работы: метод Сорнетта видел рост быстрее числа людей, метод Шольтеса падение отдачи.",
+      "article_span": "На открытых репозиториях разошлись две работы: метод Сорнетта видел рост быстрее числа людей, метод Шольтеса падение отдачи[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Likewise, 55 of 58 projects from Scholtes’ data set showed superlinear scaling if subjected to Sornette’s method. Thus, indicating that selection bias had only a minor influence.",
+          "locator": "Section 7, Conclusion (arXiv:2408.04782v1)",
+          "limits": "Репликация двух конкретных open-source исследований (Sornette et al. и Scholtes et al., препринт SBSE 2024); выводы относятся к методологиям этих двух статей и не доказывают универсальную суперлинейность или сублинейность всех команд.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "1b8bab5f3b2f76f8a856960b75590951f3cf36e6c2766a1178a2ff0c8ac5887e",
+        "evidence": "c57e4196d4faa83088af81d2dc0bc2d41d538370ad4109b4aed73b7f950ebed0",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Расчёт перевернул итог: метод Шольтеса нашёл падение отдачи в 130 из 159 проектов Сорнетта, метод Сорнетта дал рост быстрее числа людей в 55 из 58 проектов Шольтеса.",
+      "article_span": "Расчёт перевернул итог: метод Шольтеса нашёл падение отдачи в 130 из 159 проектов Сорнетта, метод Сорнетта дал рост быстрее числа людей в 55 из 58 проектов Шольтеса[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Likewise, 55 of 58 projects from Scholtes’ data set showed superlinear scaling if subjected to Sornette’s method. Thus, indicating that selection bias had only a minor influence.",
+          "locator": "Section 7, Conclusion (arXiv:2408.04782v1)",
+          "limits": "Репликация двух конкретных open-source исследований (Sornette et al. и Scholtes et al., препринт SBSE 2024); выводы относятся к методологиям этих двух статей и не доказывают универсальную суперлинейность или сублинейность всех команд.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "130",
+          "unit": "",
+          "context": "Q13: This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Like"
+        },
+        {
+          "value": "159",
+          "unit": "",
+          "context": "Q13: This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Like"
+        },
+        {
+          "value": "55",
+          "unit": "",
+          "context": "Q13: This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Like"
+        },
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q13: This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Like"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "738864b65202137ccd8050366281ca65063f05d775300127d2e882d78fc4fea8",
+        "evidence": "c57e4196d4faa83088af81d2dc0bc2d41d538370ad4109b4aed73b7f950ebed0",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Отбор проектов влиял слабо.",
+      "article_span": "Отбор проектов влиял слабо[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This analysis revealed that 130 of 159 projects from Sornette’s data set scaled sublinearly using Scholtes’ method. Likewise, 55 of 58 projects from Scholtes’ data set showed superlinear scaling if subjected to Sornette’s method. Thus, indicating that selection bias had only a minor influence.",
+          "locator": "Section 7, Conclusion (arXiv:2408.04782v1)",
+          "limits": "Репликация двух конкретных open-source исследований (Sornette et al. и Scholtes et al., препринт SBSE 2024); выводы относятся к методологиям этих двух статей и не доказывают универсальную суперлинейность или сублинейность всех команд.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "4e04dd8e0d2d382d45c3e69fe145871cbae270c95f53a01638ff313414b8ecb9",
+        "evidence": "c57e4196d4faa83088af81d2dc0bc2d41d538370ad4109b4aed73b7f950ebed0",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Стоило убрать один лишь жёсткий фильтр по статистической значимости в методе Сорнетта, и число проектов с падением отдачи выросло с 1 до 14 на данных Сорнетта и с 3 до 16 на данных",
+      "article_span": "Стоило убрать один лишь жёсткий фильтр по статистической значимости в методе Сорнетта, и число проектов с падением отдачи выросло с 1 до 14 на данных Сорнетта и с 3 до 16 на данных Шольтеса[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For Sornette’s data set the number of projects with diseconomies of scale increases from 1 to 14, and for Scholtes’ data set the increase is from 3 to 16 projects.",
+          "locator": "Section 6.1, Sornette's p-value filter, Table 3 (arXiv:2408.04782v1)",
+          "limits": "Сравнение касается только удаления фильтра p < 0,01 при расчёте среднего β в методе Sornette et al. (на 148 и 58 проектах); влияние окна наблюдения (Front Load Days) оценивается в отдельном разделе 6.2.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q14: For Sornette’s data set the number of projects with diseconomies of scale increases from 1 to 14, and for Scholtes’ data"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q14: For Sornette’s data set the number of projects with diseconomies of scale increases from 1 to 14, and for Scholtes’ data"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q14: For Sornette’s data set the number of projects with diseconomies of scale increases from 1 to 14, and for Scholtes’ data"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q14: For Sornette’s data set the number of projects with diseconomies of scale increases from 1 to 14, and for Scholtes’ data"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "20107605e1b9e207162c1bde18ea33f5457768cff580e1276fa11ea3287773f0",
+        "evidence": "a337311305b2699760ae4f18566ce3b19e1edac651712212ad279281afa14451",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Отдельно авторы разбирают первые дни проекта (Front Load Days).",
+      "article_span": "Отдельно авторы разбирают первые дни проекта (Front Load Days)[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "if the first days of a project, denoted as Front Load Days , are removed from the regression analysis.",
+          "locator": "Section 6.2, Scholtes' time window selection (arXiv:2408.04782v1)",
+          "limits": "Репликация конкретного метода Scholtes et al. на open-source проектах GitHub; эффект оценивается исключением начальных дней истории коммитов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "bfd8a92e8301121b9200bfeeeefc3fb04afa26b0017a2f6269e4dd997556d784",
+        "evidence": "2e80c4b2802204c9886412291c16658b2cf969c23e19bfb339e8803534e381be",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "По одному из их объяснений, импорт ранее написанного кода в этот период может искусственно завышать выработку маленьких команд.",
+      "article_span": "По одному из их объяснений, импорт ранее написанного кода в этот период может искусственно завышать выработку маленьких команд[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "One possible explanation for this bias could be code imports during the first days of publication on GitHub. A developer or a team of developers may already have engaged in significant, non-measurable work before publishing the first commit. This work remains invisible until its inclusion via code imports after the project’s launch. Since the early stages of a project tend to involve fewer developers, imports potentially generate artificial spikes of team output, which correlate with small team sizes, and thus lead to a negative bias for the regression analysis.",
+          "locator": "Section 6.2, Scholtes' time window selection (arXiv:2408.04782v1)",
+          "limits": "Гипотетическое объяснение авторов (one possible explanation / potentially), а не прямое измерение доли импортированного кода во всех репозиториях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "85bb629d50d4833f92bfcb2944e92a659df892da0a77a722e6a714313817ec58",
+        "evidence": "be245864ab0e8a354092af0e26ac1897e7fca9fe667713c8132a2856c07bbf47",
+        "sources": {
+          "3": "3879da3a82dd7a3bf6b53568c87671e87e1ab72970bff3ee8871a451e4fa2879"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Итоговый массив охватил 3 347 937 pull request из 11 230 проектов.",
+      "article_span": "Итоговый массив охватил 3 347 937 pull request из 11 230 проектов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The final dataset offers a total of 3,347,937 pull requests from 11,230 projects.",
+          "locator": "Section 2.2, Data collecting (arXiv:2108.09946v1)",
+          "limits": "Наблюдательный датасет GitHub на основе дампа GHTorrent от 1 июня 2019 года (6 языков программирования); закрытые корпоративные процессы ревью и слияния в него не входят.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3 347 937",
+          "unit": "",
+          "context": "Q15: The final dataset offers a total of 3,347,937 pull requests from 11,230 projects."
+        },
+        {
+          "value": "11 230",
+          "unit": "",
+          "context": "Q15: The final dataset offers a total of 3,347,937 pull requests from 11,230 projects."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "cc55cce9bce53811b80d8a0e39c23499bc549c47d45bbd1bfeaa424d2822ad12",
+        "evidence": "e0f8897c34117b65be09ac0cfac47d6d00dc5cc1e69137179108ec96a3e08dd5",
+        "sources": {
+          "4": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "С ростом команды на число комментариев к коду приходится всё большая доля разницы в сроках ожидания: с 4,2% до 15,8%.",
+      "article_span": "С ростом команды на число комментариев к коду приходится всё большая доля разницы в сроках ожидания: с 4,2% до 15,8%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We calculate the median value of project workload ( open_pr_num ) with different team sizes and find that the workload increases a lot with the team size (small: 6, mid: 13, large: 77).",
+          "locator": "Section 3.2.2, Project context: team size (arXiv:2108.09946v1)",
+          "limits": "Корреляционный анализ на GitHub: рост медианы открытых PR (6 для малых ≤4 чел., 13 для средних 5–10, 77 для больших >10) отражает также масштаб и активность репозиториев, а не только причинный эффект размера команды.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4,2",
+          "unit": "",
+          "context": "Q16: For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We ca"
+        },
+        {
+          "value": "15,8",
+          "unit": "",
+          "context": "Q16: For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We ca"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "447d88be1361d68400ed469581bdbbf1f0a4f53021bc2fb9a1cfd473a839bf13",
+        "evidence": "513fe990124aacdbf57eb55821e66f1797d3c3f2368308d38bf28218539801e8",
+        "sources": {
+          "4": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Малыми считали команды до 4 человек, средними больше 4 и до 10, большими свыше 10.",
+      "article_span": "Малыми считали команды до 4 человек, средними больше 4 и до 10, большими свыше 10[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Project context: team size small ( t ​ e ​ a ​ m ​ _ ​ s ​ i ​ z ​ e ≤ 4 team\\_size\\leq 4 ), medium ( 4 < t ​ e ​ a ​ m ​ _ ​ s ​ i ​ z ​ e ≤ 10 4<team\\_size\\leq 10 ), and large ( t ​ e ​ a ​ m ​ _ ​ s ​ i ​ z ​ e > 10 team\\_size>10 ).",
+          "locator": "Section 2.3 / Context VII, Project context: team size (arXiv:2108.09946v1)",
+          "limits": "Пороговые границы размера команды, заданные авторами для открытых проектов GitHub из дампа GHTorrent; не универсальная классификация команд.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q19: Project context: team size small ( t ​ e ​ a ​ m ​ _ ​ s ​ i ​ z ​ e ≤ 4 team\\_size\\leq 4 ), medium ( 4 < t ​ e ​ a ​ m "
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q19: Project context: team size small ( t ​ e ​ a ​ m ​ _ ​ s ​ i ​ z ​ e ≤ 4 team\\_size\\leq 4 ), medium ( 4 < t ​ e ​ a ​ m "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "5bb47c18c05482363e2a7c369559d0d3fd2c46d6c16ba428bc7955a68bc28bd6",
+        "evidence": "ddfde9aaf0d1b39f554ac9550d13e488bd77bd9f75897459141c284beb35b50f",
+        "sources": {
+          "4": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "По медиане одновременно открыты 6, 13 и 77 pull request.",
+      "article_span": "По медиане одновременно открыты 6, 13 и 77 pull request[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We calculate the median value of project workload ( open_pr_num ) with different team sizes and find that the workload increases a lot with the team size (small: 6, mid: 13, large: 77).",
+          "locator": "Section 3.2.2, Project context: team size (arXiv:2108.09946v1)",
+          "limits": "Корреляционный анализ на GitHub: рост медианы открытых PR (6 для малых ≤4 чел., 13 для средних 5–10, 77 для больших >10) отражает также масштаб и активность репозиториев, а не только причинный эффект размера команды.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q16: For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We ca"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q16: For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We ca"
+        },
+        {
+          "value": "77",
+          "unit": "",
+          "context": "Q16: For factor num_code_comments , the explained variance increases from 4.2% to 15.8% with the increase of team size. We ca"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:55:35+00:00",
+      "hashes": {
+        "article": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+        "claim": "fd374b68171eb25d51ee8861e0a9d1f68f50dabfd15071c27471734518b4df66",
+        "evidence": "513fe990124aacdbf57eb55821e66f1797d3c3f2368308d38bf28218539801e8",
+        "sources": {
+          "4": "7963f6d045f293465bb8da1f5ae66154b7db9032d4f4e5dd507353c66955c1c1"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.33,
+      "share": 5.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:56:36+00:00",
+      "revision": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+      "content_revision": "6f04544065c19d2a6afa67d0309141a7a597b8afe9fcfbc897a0944a98554442",
+      "approved_at": "2026-12-31T10:56:36+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T10:54:11+00:00",
+      "revision": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+      "content_revision": "6f04544065c19d2a6afa67d0309141a7a597b8afe9fcfbc897a0944a98554442"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:55:35+00:00",
+      "revision": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+      "content_revision": "6f04544065c19d2a6afa67d0309141a7a597b8afe9fcfbc897a0944a98554442"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:55:35+00:00",
+      "revision": "1cb8ae4970799c2c5531ef73b04b252948b9bdb4f481e1e5030acaaf4a049b28",
+      "content_revision": "6f04544065c19d2a6afa67d0309141a7a597b8afe9fcfbc897a0944a98554442"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

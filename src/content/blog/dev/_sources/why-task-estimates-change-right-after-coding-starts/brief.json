@@ -1,0 +1,1302 @@
+{
+  "article": "src/content/blog/dev/why-task-estimates-change-right-after-coding-starts.md",
+  "revision": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+  "content_revision": "8a0ea9cf2b411bc1b02af4b4a27c691313806c7d56a8c513bd3820f12b659b35",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему оценка задачи меняется сразу после начала разработки?",
+  "answer": "Пока открыта только карточка в трекере, оценка опирается на неполную постановку и не видит скрытых связей в коде. Как только работа начинается, всплывают неучтённые правки объёма и трение унаследованных модулей, из-за чего разброс сроков остаётся широким, а оценки приходится пересматривать.",
+  "reader_stake": "Читатель поймёт, почему уплывшая после первого коммита оценка — не всегда ошибка разработчика или каприз заказчика, и какие скрытые факторы проверять до обещания срока.",
+  "second_turn": "Интуитивно кажется, что модель «конуса неопределённости» всё объясняет: работа пошла, и разброс начал сужаться. Но крупные проверки показывают, что конус может сужаться математически даже при ухудшении оценки остатка, story points слабо связаны с реальным временем, а часть команд просто замораживает цифру в трекере, скрывая настоящий сдвиг.",
+  "why_link": "Короткий разбор с эмпирическими цифрами, который можно скинуть тимлиду или менеджеру в ответ на «почему задача на два дня поплыла уже в первый день, вы же только открыли код».",
+  "dropped_sources": [
+    {
+      "title": "Todd Little, Schedule Estimation and Uncertainty Surrounding the Cone of Uncertainty (IEEE Software 23(3):48–53, 2006)",
+      "url": "https://doi.org/10.1109/MS.2006.82",
+      "reason": "Закрыт пейволлом IEEE Xplore; его исходный датасет по Landmark Graphics напрямую перепроверен и расширен в открытом источнике [1] (Eveleens & Verhoef, 2009)."
+    },
+    {
+      "title": "Xin Xia et al., Measuring Program Comprehension: A Large-Scale Field Study with Professionals (IEEE TSE 44(10):951–976, 2018)",
+      "url": "https://doi.org/10.1109/TSE.2017.2734091",
+      "reason": "Закрыт пейволлом IEEE Xplore; страница репозитория InK@SMU вернула JS-заглушку (212 байт) вместо PDF. Цитируется вторично в [4]."
+    },
+    {
+      "title": "Marcelo Cataldo, Audris Mockus, Jeffrey A. Roberts, & James D. Herbsleb, Software Dependencies, Work Dependencies, and Their Impact on Failures (IEEE TSE 35(6):864–878, 2009)",
+      "url": "https://doi.org/10.1109/TSE.2009.42",
+      "reason": "Закрыт пейволлом IEEE Xplore; открытая прямая ссылка на полный текст PDF не найдена."
+    },
+    {
+      "title": "Alistair G. Sutcliffe & Pete Sawyer, Requirements Elicitation: Towards the Unknown Unknowns (IEEE RE, 2013)",
+      "url": "https://doi.org/10.1109/RE.2013.6636709",
+      "reason": "Закрыт пейволлом IEEE Xplore; концептуальный обзор по инженерии требований без прямых замеров изменения оценок задач."
+    },
+    {
+      "title": "Jirat Pasuksmit, Patanamon Thongtanunam, & Shanika Karunasekera, A Systematic Literature Review on Reasons and Approaches for Accurate Effort Estimations in Agile (ACM CSUR / arXiv:2405.01569, 2024)",
+      "url": "https://arxiv.org/abs/2405.01569",
+      "reason": "Избыточно рядом с двумя первичными эмпирическими работами той же группы ([2] и [5]), уже включёнными в подборку."
+    },
+    {
+      "title": "Kartik Gupta, Measuring the Impact of Technical Debt on Development Effort in Software Projects (arXiv:2502.16277, 2025)",
+      "url": "https://arxiv.org/pdf/2502.16277",
+      "reason": "Более узкий препринт (92 КБ PDF); уступает по масштабу и качеству данных исследованию 39 коммерческих кодовых баз [4]."
+    },
+    {
+      "title": "Simeon Tverdal et al., Technical Debt Friction for Maintenance Prioritization: An Industrial Multi-Case Study (arXiv:2607.01850, 2026)",
+      "url": "https://arxiv.org/html/2607.01850v1",
+      "reason": "Пересекается по авторам (Tornhill, Borg) с [4] и сфокусирован на приоритизации рефакторинга, а не на разбросе времени выполнения задач."
+    },
+    {
+      "title": "Vali Tawosi, Rebecca Moussa, & Federica Sarro, Agile Effort Estimation: Have We Solved the Problem Yet? Insights From A Replication Study (arXiv:2201.05401, 2022)",
+      "url": "https://arxiv.org/abs/2201.05401",
+      "reason": "Репликация ML-модели Deep-SE, а не прямой эмпирический замер расхождения человеческих оценок с фактом, как в [3]."
+    }
+  ],
+  "form": "question-ladder",
+  "opening": "Вопрос в лоб",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Как часто оценка едет после старта спринта?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Разве конус неопределённости не должен сразу сузить разброс?",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему story points слабо сходятся со временем?",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что именно вскрывает работа над задачей?",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Что проверить до того, как обещать срок?",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Pasuksmit, Thongtanunam, & Karunasekera, Story points changes in agile iterative development: An empirical study and a prediction approach (Empirical Software Engineering, 2022)",
+      "tip": "Pasuksmit, Thongtanunam & Karunasekera, Story points changes in agile iterative development (EMSE, 2022)",
+      "url": "https://link.springer.com/content/pdf/10.1007/s10664-022-10192-9.pdf",
+      "locator": "Abstract (p. 1), Section 1 (p. 3), Section 4.1 (p. 25), Section 4.3 (p. 31), Section 6 (p. 38)",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "f4edd481784cf47e42bca933650bccb6760389278fbdf1deb1b52037d366a0db",
+      "downloaded_at": "2026-12-31T10:44:01+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Eveleens & Verhoef, Quantifying IT Forecast Quality (Science of Computer Programming, 2009)",
+      "tip": "Eveleens & Verhoef, Quantifying IT Forecast Quality (Science of Computer Programming, 2009)",
+      "url": "https://www.cs.vu.nl/~x/cone/cone.pdf",
+      "locator": "Section 1 (p. 935), Section 3.2 (p. 943), Section 5 (p. 955), Table 4 (p. 968)",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "2812c61f035530a754e8b188117811656d385af712b6d261a7c1a9a7eff4be1d",
+      "downloaded_at": "2026-12-31T10:44:00+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Pasuksmit, Thongtanunam, & Karunasekera, Towards Just-Enough Documentation for Agile Effort Estimation: What Information Should Be Documented? (arXiv:2107.02420, 2021)",
+      "tip": "Pasuksmit, Thongtanunam & Karunasekera, Towards Just-Enough Documentation for Agile Effort Estimation (arXiv:2107.02420, 2021)",
+      "url": "https://arxiv.org/pdf/2107.02420",
+      "locator": "Abstract (p. 1), Section IV-C (RQ2, pp. 6–7), Table III, Section VII",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "caeedbc906104c13b55bc1fb59746f51d80ac0f50005e7787589c0c087f392f5",
+      "downloaded_at": "2026-12-31T10:44:02+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Tawosi, Moussa, & Sarro, On the Relationship Between Story Points and Development Effort in Agile Open-Source Software (ESEM, 2022)",
+      "tip": "Tawosi, Moussa & Sarro, On the Relationship Between Story Points and Development Effort (ESEM, 2022)",
+      "url": "https://solar.cs.ucl.ac.uk/pdf/tawosi2022esem.pdf",
+      "locator": "Abstract (p. 1), Section 3.4, Section 4.3, Section 6 (p. 11)",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "474db7246ad4c4b6630f007c6437ef94d40165c9c5b86e71698ad90bff8a00f6",
+      "downloaded_at": "2026-12-31T10:44:01+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Tornhill & Borg, Code Red: The Business Impact of Code Quality — A Quantitative Study of 39 Proprietary Production Codebases (TechDebt, 2022; arXiv:2203.04374)",
+      "tip": "Tornhill & Borg, Code Red: The Business Impact of Code Quality (TechDebt, 2022; arXiv:2203.04374)",
+      "url": "https://arxiv.org/html/2203.04374v1",
+      "locator": "Abstract, Section 2.1, Section 5.1–5.4 (Tables 2–3), Section 6",
+      "snapshot": "sources/source-04.html",
+      "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "70fa5e801f5e775caa7275c5e144e359b8a9c8b47d5a5006955db089ee8906f1",
+      "downloaded_at": "2026-12-31T10:44:02+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В анализе Jira семи open-source проектов Пасуксмит, Тонгтанунам и Карунасекера разобрали 19 349 задач.",
+      "article_span": "В анализе Jira семи open-source проектов Пасуксмит, Тонгтанунам и Карунасекера разобрали 19 349 задач[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Through the analyses based on 19,349 work items spread across seven open-source projects, we find that on aver- age, 10% of the work items have SP changes. These work items typically have SP value increased by 58%-100% relative to the initial SP value when they were assigned to a sprint.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рецензируемая статья (EMSE, 2022), майнинг Jira в 7 open-source проектах (19 349 задач). В тексте учитываются только явно записанные в Jira изменения story points после назначения в спринт; коммерческие команды и устные пересмотры без правки поля в выборку не попадают.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19 349",
+          "unit": "",
+          "context": "Q5: Through the analyses based on 19,349 work items spread across seven open-source projects, we find that on aver- age, 10%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "c354f48b92a4e953b05be75163ba6793e468da4f51d5e5f0566a933fd421ad20",
+        "evidence": "0df1c223d3494e079d345f30c8798eb8baa05829f10db164c5c4932271e1a470",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В среднем у 10% из них story points (условные баллы сложности) менялись уже после попадания в спринт.",
+      "article_span": "В среднем у 10% из них story points (условные баллы сложности) менялись уже после попадания в спринт[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Through the analyses based on 19,349 work items spread across seven open-source projects, we find that on aver- age, 10% of the work items have SP changes. These work items typically have SP value increased by 58%-100% relative to the initial SP value when they were assigned to a sprint.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рецензируемая статья (EMSE, 2022), майнинг Jira в 7 open-source проектах (19 349 задач). В тексте учитываются только явно записанные в Jira изменения story points после назначения в спринт; коммерческие команды и устные пересмотры без правки поля в выборку не попадают.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q5: Through the analyses based on 19,349 work items spread across seven open-source projects, we find that on aver- age, 10%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "2baeeab2bfd153cc6cf1f2b2f3389d069d6b6c7e6b5344ae697e36cdd99b160d",
+        "evidence": "0df1c223d3494e079d345f30c8798eb8baa05829f10db164c5c4932271e1a470",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "При росте оценки медианная прибавка по проектам составляла 58-100% от первой цифры.",
+      "article_span": "При росте оценки медианная прибавка по проектам составляла 58-100% от первой цифры[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changing size of increased SP is ranging from 58% to 100% relative to the SP value when the work item was assigned to a sprint. For example, XD-1503 aimed to refactor the duplicate code.12 However, the SP of this work item was changed from 1 to 10 (i.e., the changing size of 1,000%). The developer also noted that the refactoring task is more complicated than expected.",
+          "locator": "Section 4.1 (RQ1), p. 25",
+          "limits": "Изменение с 1 до 10 SP (+1 000% в формулировке статьи; строго говоря, рост в 10 раз или на 900% сверх исходной единицы) — единичный показательный пример рефакторинга (XD-1503), а не типичный случай; медианный рост по проектам составляет 58–100%, а доля задач с ростом колеблется от 8% (UG) до 82% (TI).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "6354b28b86005026c25921cd7678d62799b8650acfbbe08353506b42793c45be",
+        "evidence": "c56f2176c4b8552b7f39f08125484061af1529f92fc582cc2c9cf2a1a5f0f697",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Медиана времени до изменения гуляла по проектам от 1,8 до 16,9 дня после назначения в спринт, а медианный срок до закрытия таких задач составлял от 8 до 100,8 дня.",
+      "article_span": "Медиана времени до изменения гуляла по проектам от 1,8 до 16,9 дня после назначения в спринт, а медианный срок до закрытия таких задач составлял от 8 до 100,8 дня[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to a sprint. We also find that these work items took 8(UG)-100.8(TI) days since they were assigned to a sprint to arrive at the close sta- tus.13 These findings suggest that a work item typically has SP change few days after being assigned to a sprint.",
+          "locator": "Section 4.1 (RQ1), p. 25",
+          "limits": "Медиана времени от назначения задачи в спринт (используется как прокси момента планирования, потому что точная дата спринт-планирования в Jira отсутствует) до изменения SP; от 1,8 до 16,9 дня — это разброс медиан по 7 open-source проектам.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,8",
+          "unit": "",
+          "context": "Q7: We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to"
+        },
+        {
+          "value": "16,9",
+          "unit": "",
+          "context": "Q7: We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q7: We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to"
+        },
+        {
+          "value": "100,8",
+          "unit": "",
+          "context": "Q7: We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "5839249fdac1986e76a9066bbd0abdd45f82823b9cac900c10ee541305331516",
+        "evidence": "ac3ee3ae826f0d872e0b0f5287effe27bfe9a38b8bdb65e13b35b1021d31004f",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Сдвиг идёт в обе стороны: доля выросших оценок среди изменённых разбегалась от 8% до 82%, значит в части проектов большинство правок снижало цифру.",
+      "article_span": "Сдвиг идёт в обе стороны: доля выросших оценок среди изменённых разбегалась от 8% до 82%, значит в части проектов большинство правок снижало цифру[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changing size of increased SP is ranging from 58% to 100% relative to the SP value when the work item was assigned to a sprint. For example, XD-1503 aimed to refactor the duplicate code.12 However, the SP of this work item was changed from 1 to 10 (i.e., the changing size of 1,000%). The developer also noted that the refactoring task is more complicated than expected.",
+          "locator": "Section 4.1 (RQ1), p. 25",
+          "limits": "Изменение с 1 до 10 SP (+1 000% в формулировке статьи; строго говоря, рост в 10 раз или на 900% сверх исходной единицы) — единичный показательный пример рефакторинга (XD-1503), а не типичный случай; медианный рост по проектам составляет 58–100%, а доля задач с ростом колеблется от 8% (UG) до 82% (TI).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        },
+        {
+          "value": "82",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "77c4330d5cd6e29ee87e2b11349b0b8bada316ff1b8510c24350494687940593",
+        "evidence": "c56f2176c4b8552b7f39f08125484061af1529f92fc582cc2c9cf2a1a5f0f697",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Резкий рост показывает единичный пример, рефакторинг дублирующегося кода XD-1503: оценку подняли с 1 до 10 баллов, и разработчик отметил, что переделка оказалась сложнее ожидаемой.",
+      "article_span": "Резкий рост показывает единичный пример, рефакторинг дублирующегося кода XD-1503: оценку подняли с 1 до 10 баллов, и разработчик отметил, что переделка оказалась сложнее ожидаемой[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changing size of increased SP is ranging from 58% to 100% relative to the SP value when the work item was assigned to a sprint. For example, XD-1503 aimed to refactor the duplicate code.12 However, the SP of this work item was changed from 1 to 10 (i.e., the changing size of 1,000%). The developer also noted that the refactoring task is more complicated than expected.",
+          "locator": "Section 4.1 (RQ1), p. 25",
+          "limits": "Изменение с 1 до 10 SP (+1 000% в формулировке статьи; строго говоря, рост в 10 раз или на 900% сверх исходной единицы) — единичный показательный пример рефакторинга (XD-1503), а не типичный случай; медианный рост по проектам составляет 58–100%, а доля задач с ростом колеблется от 8% (UG) до 82% (TI).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1503",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q6: Table 5 shows that 8%(UG)-82%(TI) of the work items with changed SP have increased SP. At the median values, the changin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "9403bef1ffb948c00e894b48ccbdbbe74ba8a91c7a07feb32f9f40f74d641053",
+        "evidence": "c56f2176c4b8552b7f39f08125484061af1529f92fc582cc2c9cf2a1a5f0f697",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В пересказе Макконнелла для доверительного уровня 80% множитель на старте идеи идёт от 0,25 до 4,0, а к детальному проекту сжимается от 0,90 до 1,10.",
+      "article_span": "В пересказе Макконнелла для доверительного уровня 80% множитель на старте идеи идёт от 0,25 до 4,0, а к детальному проекту сжимается от 0,90 до 1,10[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figures are not generally applicable to different data sets. Phase L U U /L Initial product concept 0.25 4.0 16 Approved product concept 0.50 2.0 4 Requirements specification 0.67 1.5 2.2 Product design specification 0.80 1.25 1.6 Detailed design specification 0.90 1.10 1.2",
+          "locator": "Section 6 / Table 4, p. 968 (cited from McConnell, p. 169)",
+          "limits": "Вторичный пересказ конуса неопределённости Бёма в редакции Макконнелла (доверительный уровень 80%), приведённый для сопоставления; сами авторы прямо предупреждают, что эти множители не переносятся универсально на другие наборы данных.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q2: Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figur"
+        },
+        {
+          "value": "0,25",
+          "unit": "",
+          "context": "Q2: Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figur"
+        },
+        {
+          "value": "4,0",
+          "unit": "",
+          "context": "Q2: Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figur"
+        },
+        {
+          "value": "0,90",
+          "unit": "",
+          "context": "Q2: Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figur"
+        },
+        {
+          "value": "1,10",
+          "unit": "",
+          "context": "Q2: Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figur"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "d81cb882cceee5e420d9084b8b52ee8bfa2e0360c319a6b17826415292999bee",
+        "evidence": "928e0745040790d0795c19d5b6c89684e1d7cfc5aea29ecdc79d3a8bd504f113",
+        "sources": {
+          "2": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Евелинс и Верхуф собрали данные четырёх крупных организаций: 1 824 ИТ-проекта с суммарными фактическими затратами свыше 1 059 миллионов евро и 12 287 прогнозов, тогда как классичес",
+      "article_span": "Евелинс и Верхуф собрали данные четырёх крупных организаций: 1 824 ИТ-проекта с суммарными фактическими затратами свыше 1 059 миллионов евро и 12 287 прогнозов, тогда как классический конус Бёма опирался на 24 или 25 прогнозов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287 IT forecasts. Compared with the 24 [8] or 25 [7] forecasts used to support Boehm’s cone of uncertainty, the 20 data points used for DeMarco’s EQF [14] and the 106 projects analyzed by Little [49] for both topics, our case studies form a sizable addition to the research done in the literature.",
+          "locator": "Section 1 (Introduction), p. 935",
+          "limits": "Выборка из четырёх крупных организаций (1 824 проекта, 12 287 прогнозов); это оценки длительности и бюджета на уровне целых ИТ-проектов, а не отдельных задач внутри спринта. В данных Little по Landmark Graphics (1999–2002) число проектов различается между введением (106 в опубликованной статье) и полным переданным набором (121 в разделе 5).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 824",
+          "unit": "",
+          "context": "Q1: The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287"
+        },
+        {
+          "value": "1 059",
+          "unit": "",
+          "context": "Q1: The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287"
+        },
+        {
+          "value": "12 287",
+          "unit": "",
+          "context": "Q1: The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q1: The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q1: The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "81c39513e587cc45a78560eccbdc4176f2e18b6a3cadf7e2fa63842d297be39f",
+        "evidence": "66c24c1fc16ba28ce1abf2a42e21619dd36601bb2efa320a5a035f034c74a595",
+        "sources": {
+          "2": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "На симуляции они показали неприятную вещь: график сходится к факту чисто математически, ведь сделанная часть растёт и перестаёт быть прогнозом, даже если точность оценки остатка в",
+      "article_span": "На симуляции они показали неприятную вещь: график сходится к факту чисто математически, ведь сделанная часть растёт и перестаёт быть прогнозом, даже если точность оценки остатка в некоторых пределах падает[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Even if the quality of this prediction decreases (to some extent), there is still convergence to the actual, since the part we know (ex-post) becomes larger and larger and the part we need to predict (ex-ante) becomes smaller and smaller. The effect of decreasing ex-ante accuracy is compensated by actual knowledge of the ex-post part.",
+          "locator": "Section 3.2 (Cone of uncertainty simulations), p. 943",
+          "limits": "Теоретическая симуляция декомпозиции прогноза на уже сделанную часть (ex-post) и остаток (ex-ante); не измеряет причины ошибок внутри конкретной задачи, а объясняет, почему сам конусообразный график сужается математически даже без улучшения точности оценки остатка.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "649125c3278b1d9696524aff6ec7852924dcd7816ea598a3a430154f503e177e",
+        "evidence": "22adb8a2960f4320e3e0e206f2cd9f0013658e2ec7c8c5a5ffbc10e5a2937800",
+        "sources": {
+          "2": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В данных Landmark Graphics по 6 245 прогнозам для 121 проекта организация целилась в минимальный срок, поэтому большинство оценок оказывалось ниже реального.",
+      "article_span": "В данных Landmark Graphics по 6 245 прогнозам для 121 проекта организация целилась в минимальный срок, поэтому большинство оценок оказывалось ниже реального[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Little provided us with 6245 forecasts that predict the duration of these 121 projects. In this section, we extend Little’s analyses in the following sense. We show that the goal of this organization is to forecast the minimum value instead of the actual value. This causes most forecasts to be lower than the actual value.",
+          "locator": "Section 5 (Case studies: Landmark Graphics Corporation), p. 955",
+          "limits": "Одна коммерческая компания (ПО для нефтегазовой разведки, 1999–2002, 121 проект, 6 245 прогнозов длительности); смещение вниз авторы связывают с организационной практикой прогнозировать минимальный срок вместо ожидаемого фактического, что может отличаться от других компаний.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6 245",
+          "unit": "",
+          "context": "Q4: Little provided us with 6245 forecasts that predict the duration of these 121 projects. In this section, we extend Littl"
+        },
+        {
+          "value": "121",
+          "unit": "",
+          "context": "Q4: Little provided us with 6245 forecasts that predict the duration of these 121 projects. In this section, we extend Littl"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "e28006bd69e1044473c7d90539735ae4525b799169858cfdf06780325fe78db4",
+        "evidence": "43b00f1cc2e06cfdd469c9f0ba09f2ecf4de3073b2f439a4b621e0bd95c4a718",
+        "sources": {
+          "2": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В препринте опроса Agile-практиков 62% сказали, что пересчитали бы оценку минимум в 50% случаев после правки документации, а 46% делали бы это при смене сведений из других источник",
+      "article_span": "В препринте опроса Agile-практиков 62% сказали, что пересчитали бы оценку минимум в 50% случаев после правки документации, а 46% делали бы это при смене сведений из других источников[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "working case, 62% of the respondents reported that they would given a different team setting. We considered three aspects re-estimate at least 50% of the time when the documented of team settings, i.e., the team location, size, and project information was changed (Q7); while 46% of the respondents duration. For each aspect, we used the Kruskal-Wallis rank reported that they would re-estimate at least 50% of the time sum test to compare the distributions of the importance level when the information from other sources was changed (Q8).",
+          "locator": "Section IV-C (RQ2), p. 6 (PDF two-column layout)",
+          "limits": "Препринт (arXiv:2107.02420, та же исследовательская группа, что и в источнике [2]). Опрос по самоотчётам 121 Agile-практика из 25 стран (117 использовали документацию); отражает заявляемую практику («оценили бы заново минимум в половине случаев»), а не замер по трекеру. В таблице III отмечено, что зависимости между задачами (task dependencies) полезны по мнению 61 участника, и 51 из них (84%) сталкивались с проблемами их качества (неполнота или изменения).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "62",
+          "unit": "",
+          "context": "Q15: working case, 62% of the respondents reported that they would given a different team setting. We considered three aspect"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q15: working case, 62% of the respondents reported that they would given a different team setting. We considered three aspect"
+        },
+        {
+          "value": "46",
+          "unit": "",
+          "context": "Q15: working case, 62% of the respondents reported that they would given a different team setting. We considered three aspect"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "cfe0811e7495e12c8fd75d0201a46c29a3d1af28243fc24fb100b1143ca8d39f",
+        "evidence": "f1525e59edac15bb9af0763a1503a306a4b231dea64036e0910595c2aeff2d1e",
+        "sources": {
+          "3": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Один участник того же опроса описал правило прямо: оценка замораживается, как только задачу поставили в текущий спринт.",
+      "article_span": "Один участник того же опроса описал правило прямо: оценка замораживается, как только задачу поставили в текущий спринт[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "had a policy (or norm) to not re-estimate after the work for effort estimation? had started (T3): \"At my team, estimation is frozen since Table III shows that functional requirements, user stories, task is scheduled for current sprint and sprint is ongoing.\"",
+          "locator": "Section IV-C (RQ2, Theme T3), p. 7 (PDF two-column layout)",
+          "limits": "Открытый качественный ответ (всего к теме T3 отнесены 12 из 101 открытого ответа о причинах не пересчитывать оценку). Показывает, что в части команд правило «заморозки» оценки после старта спринта скрывает реальный сдвиг трудозатрат — поэтому замеры по Jira (как 10% в [2]) могут занижать долю задач, где оценка устаревает.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "ffd368a90beebf7978c46316c34bb3e9cf436797a931d27520e66f6b58208495",
+        "evidence": "10007a40738999d6d03df5a2bd25b5f2c5abf59110a94c24e302a60d9f9004f3",
+        "sources": {
+          "3": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Тавози, Мусса и Сарро проанализировали 37 440 пользовательских историй из 37 open-source проектов.",
+      "article_span": "Тавози, Мусса и Сарро проанализировали 37 440 пользовательских историй из 37 open-source проектов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "study involving a total of 37,440 unique user stories from 37 differ- ent open-source projects publicly available in the TAWOS dataset.",
+          "locator": "Abstract & Section 1, p. 1 (PDF two-column layout)",
+          "limits": "Только open-source проекты из датасета TAWOS (Jira); авторы сами отмечают риск непереносимости на закрытую коммерческую разработку.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "37 440",
+          "unit": "",
+          "context": "Q10: study involving a total of 37,440 unique user stories from 37 differ- ent open-source projects publicly available in the"
+        },
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q10: study involving a total of 37,440 unique user stories from 37 differ- ent open-source projects publicly available in the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "0c87048b904087ee05716cddd4b2c504cb1b32533a0e8968027d8afc9ca6784c",
+        "evidence": "a5f9b7a7317e1db98e7afaa8b483ca065af0fd665372921a6f53858c4da7010d",
+        "sources": {
+          "4": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В среднем по трём мерам корреляции сильная связь между оценкой экспертов и примерным временем разработки (длительностью статуса In-Progress) нашлась лишь в 7% проектов, средняя в 5",
+      "article_span": "В среднем по трём мерам корреляции сильная связь между оценкой экспертов и примерным временем разработки (длительностью статуса In-Progress) нашлась лишь в 7% проектов, средняя в 58%, а низкая в 35%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "the human-expert estimated SP and the approximated develop- [19] has shifted the focus towards estimating the effort of develop- ment time is strong for only 7% of the projects investigated, and ing smaller unit of software, like a new feature or change. In these medium (58%) or low (35%) for the remaining ones.",
+          "locator": "Abstract, p. 1 (PDF two-column layout)",
+          "limits": "Обобщение по трём коэффициентам корреляции (Pearson, Kendall, Spearman) на open-source проектах, где время разработки приближается через длительность статуса In-Progress (с фильтрацией задач короче 2 минут и выбросов). На подвыборке с реальным залогированным Timespent (15 проектов) корреляция также чаще низкая (50%) или средняя (25%).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q11: the human-expert estimated SP and the approximated develop- [19] has shifted the focus towards estimating the effort of "
+        },
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q11: the human-expert estimated SP and the approximated develop- [19] has shifted the focus towards estimating the effort of "
+        },
+        {
+          "value": "35",
+          "unit": "",
+          "context": "Q11: the human-expert estimated SP and the approximated develop- [19] has shifted the focus towards estimating the effort of "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "9155252859488486a356ea03ceeb175899af9c1e5664c6e9432ae967f2cade7a",
+        "evidence": "c0c903fde61b327a944f4ccca9422b5a5736ad707e4efdeb01a665d6c78202d6",
+        "sources": {
+          "4": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "После фильтрации осталось 32 проекта: в 25 из них экспертные оценки оказывались несогласованными, и согласованность проседала выше пяти баллов по шкале этого датасета.",
+      "article_span": "После фильтрации осталось 32 проекта: в 25 из них экспертные оценки оказывались несогласованными, и согласованность проседала выше пяти баллов по шкале этого датасета[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "projects (25 out of 32) lack consistent human-expert estimations for based deep learning model for SP estimation of user stories and SP. The consistency starts to wear when the issues are estimated found that this model outperforms Deep-SE. to be bigger than five points,",
+          "locator": "Section 6 (Conclusions), p. 11 (PDF two-column layout)",
+          "limits": "После фильтрации осталось 32 open-source проекта (28 608 задач). Вывод о потере согласованности свыше 5 SP описывает статистический сдвиг медианы времени, но не выделяет отдельно, вызван ли он размером задачи, скрытым техдолгом или сменой требований.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q12: projects (25 out of 32) lack consistent human-expert estimations for based deep learning model for SP estimation of user"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q12: projects (25 out of 32) lack consistent human-expert estimations for based deep learning model for SP estimation of user"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "60022e0856a84e6966384ca755fe2ccd55d934302507440e9ab1f21d695808d0",
+        "evidence": "7ea299ce96c86c3c7ddb2d515a30a4456178bf7de4e6b5c64086be73e0913ce9",
+        "sources": {
+          "4": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "У Пасуксмита с коллегами неизменённые оценки точнее отражали время работы (по переходам статусов), чем переписанные, причём проигрывала и первая цифра, и последняя.",
+      "article_span": "У Пасуксмита с коллегами неизменённые оценки точнее отражали время работы (по переходам статусов), чем переписанные, причём проигрывала и первая цифра, и последняя[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The unchanged SP share a stronger relationship with the development time than the changed SP (either the original SP values or their last values). This result indicates that the stable (unchanged) SP can better reflect the effort of a work item than the unstable (changed) SP.",
+          "locator": "Section 1 (Introduction, RQ2 key findings), p. 3",
+          "limits": "Наблюдательная связь в Jira 7 open-source проектов; время разработки приближается через переходы статусов в трекере. Вывод не доказывает, что отказ от пересмотра оценки сам по себе улучшит точность.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "6ffa00f3192d981e1c2ed18f6b206088f4d3734f23e865f06f2297e719ae3953",
+        "evidence": "32de6ed9ba662b0c9fa9e92dce49700e9d64e362c7522dac3220f67ca9ff34a3",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "По разметке правок в Jira объём меняли у 14-64% задач со сменившейся оценкой против 3-21% у стабильных карточек.",
+      "article_span": "По разметке правок в Jira объём меняли у 14-64% задач со сменившейся оценкой против 3-21% у стабильных карточек[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, while only 3%(TI)-21%(MU) of the work items with unchanged SP have informa- tion changes for Changing scope. Specifically, figure 10 shows that 7%(TI)-41%(DM) of the work items with changed SP have information changes for Task adding, while only 1%(XD)-10%(MU) of the work items with unchanged SP have information changes for Task adding.",
+          "locator": "Section 4.3 (RQ3, Qualitative analysis), p. 31",
+          "limits": "Качественная разметка изменений текста в Jira (одна и та же исследовательская группа, что и в источнике [5]). Данные показывают совпадение (ассоциацию) смены SP и правок объёма в карточке, но часть изменений могла быть не зафиксирована в Jira.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "bbe58202ebc5b7e891c1f28a7ba7b15c69cf778bcad0894aad929d6e27d9a9b1",
+        "evidence": "bf6c74ff0a27b4e64c6a8e74c4a67154613ef14ea4d95994c0b1bc92c6f5579f",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Новые пункты и подзадачи дописывали у 7-41% пересчитанных задач против 1-10% у неизменённых.",
+      "article_span": "Новые пункты и подзадачи дописывали у 7-41% пересчитанных задач против 1-10% у неизменённых[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, while only 3%(TI)-21%(MU) of the work items with unchanged SP have informa- tion changes for Changing scope. Specifically, figure 10 shows that 7%(TI)-41%(DM) of the work items with changed SP have information changes for Task adding, while only 1%(XD)-10%(MU) of the work items with unchanged SP have information changes for Task adding.",
+          "locator": "Section 4.3 (RQ3, Qualitative analysis), p. 31",
+          "limits": "Качественная разметка изменений текста в Jira (одна и та же исследовательская группа, что и в источнике [5]). Данные показывают совпадение (ассоциацию) смены SP и правок объёма в карточке, но часть изменений могла быть не зафиксирована в Jira.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "41",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q9: Figure 10 shows that 14%(TI)- 64%(DM) of the work items with changed SP have information changes for Changing scope, whi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "7c492de5dcf8f3e66102926873c5d2928daecfa92e7ff17c743c64b06d785f30",
+        "evidence": "bf6c74ff0a27b4e64c6a8e74c4a67154613ef14ea4d95994c0b1bc92c6f5579f",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Торнхилл и Борг измерили это трение на 30 737 файлах закрытых коммерческих систем.",
+      "article_span": "Торнхилл и Борг измерили это трение на 30 737 файлах закрытых коммерческих систем[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract, arXiv:2203.04374v1 (TechDebt 2022)",
+          "limits": "Наблюдательное исследование 39 закрытых коммерческих кодовых баз (клиенты CodeScene, 6–12 месяцев истории; один из авторов — сотрудник CodeScene). В таблице 2 средние абсолютные значения дают 14,8× по дефектам (3,70 vs 0,25), а в таблице 3 — +124% по среднему времени (17 544,5 vs 7 815,6 мин) и 8,6× по среднему максимуму (129 940,3 vs 15 111,9 мин); авторы округляют до 15× и 9× по нормированным средним и сами предупреждают, что причинность (больной код создаёт задержки или задержки портят код) не доказана RCT.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30 737",
+          "unit": "",
+          "context": "Q13: By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality co"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "e31bd095417d2350d0f2a30088885f4a1844af20e9dc7f0da92afe56cf95b4be",
+        "evidence": "53bd8bc1d1ccbde5a6554cf6352d32993b5e1e25ddca2805aead0c8a0ff6d23b",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "По сравнению с качественным кодом в коде низкого качества было в 15 раз больше дефектов, задачи шли в среднем на 124% дольше, а максимальный цикл был в 9 раз длиннее.",
+      "article_span": "По сравнению с качественным кодом в коде низкого качества было в 15 раз больше дефектов, задачи шли в среднем на 124% дольше, а максимальный цикл был в 9 раз длиннее[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract, arXiv:2203.04374v1 (TechDebt 2022)",
+          "limits": "Наблюдательное исследование 39 закрытых коммерческих кодовых баз (клиенты CodeScene, 6–12 месяцев истории; один из авторов — сотрудник CodeScene). В таблице 2 средние абсолютные значения дают 14,8× по дефектам (3,70 vs 0,25), а в таблице 3 — +124% по среднему времени (17 544,5 vs 7 815,6 мин) и 8,6× по среднему максимуму (129 940,3 vs 15 111,9 мин); авторы округляют до 15× и 9× по нормированным средним и сами предупреждают, что причинность (больной код создаёт задержки или задержки портят код) не доказана RCT.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q13: By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality co"
+        },
+        {
+          "value": "124",
+          "unit": "",
+          "context": "Q13: By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality co"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q13: By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality co"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "4188a9b3e9e0f22f089e6f0685f0738aec85e7575898133a1b06562aaa281f6f",
+        "evidence": "53bd8bc1d1ccbde5a6554cf6352d32993b5e1e25ddca2805aead0c8a0ff6d23b",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Дописанные строки слабо коррелировали со сроком: вслед за Робертом Глассом авторы напоминают, что главная работа в сопровождении уходит на понимание существующего кода.",
+      "article_span": "Дописанные строки слабо коррелировали со сроком: вслед за Робертом Глассом авторы напоминают, что главная работа в сопровождении уходит на понимание существующего кода[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We found a low Pearson correlation (r=0.13) between added LoC and the average issue resolution time in corresponding files. One reasonable explanation for the low correlation is that the naive LoC cannot distinguish between large data files without application logic, e.g., configuration files and enum files, versus truly complex units ( Tornhill, 2015 ) . We also note that typing is not the bottleneck in programming; in Robert Glass’s words, “the dominant maintenance activity” is understanding the existing code ( Glass, 2002 ) .",
+          "locator": "Section 2.1 (Measure Code Quality by Code Health)",
+          "limits": "Относится к тому же набору из 39 коммерческих кодовых баз; Code Health (r=-0.58) — проприетарная метрика CodeScene, объединяющая ISO 5055 и запахи кода (God Class, God Methods, Duplicated Code). Оценка ~60% времени на понимание кода (Xia et al., 2017) приведена авторами как вторичная ссылка.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "21a203125b630f9453afa13603c7b510b032e2b45781c93d5a1c1397f377a253",
+        "evidence": "7a8b33ad3aee32e971010c96abaa57e1f08dc69520f360a68139f54de95b9e7f",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Ни одно из этих исследований не ловит момент первого коммита или первые часы работы: типичная правка в трекере происходит спустя дни после назначения в спринт, а замер качества код",
+      "article_span": "Ни одно из этих исследований не ловит момент первого коммита или первые часы работы: типичная правка в трекере происходит спустя дни после назначения в спринт[1], а замер качества кода сравнивает полный цикл задач[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We find that the work items with changed SP typically have SP changes 1.8(AS)- 16.9(DM) days after they were assigned to a sprint. We also find that these work items took 8(UG)-100.8(TI) days since they were assigned to a sprint to arrive at the close sta- tus.13 These findings suggest that a work item typically has SP change few days after being assigned to a sprint.",
+          "locator": "Section 4.1 (RQ1), p. 25",
+          "limits": "Медиана времени от назначения задачи в спринт (используется как прокси момента планирования, потому что точная дата спринт-планирования в Jira отсутствует) до изменения SP; от 1,8 до 16,9 дня — это разброс медиан по 7 open-source проектам.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        },
+        {
+          "source_id": 5,
+          "quote": "By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract, arXiv:2203.04374v1 (TechDebt 2022)",
+          "limits": "Наблюдательное исследование 39 закрытых коммерческих кодовых баз (клиенты CodeScene, 6–12 месяцев истории; один из авторов — сотрудник CodeScene). В таблице 2 средние абсолютные значения дают 14,8× по дефектам (3,70 vs 0,25), а в таблице 3 — +124% по среднему времени (17 544,5 vs 7 815,6 мин) и 8,6× по среднему максимуму (129 940,3 vs 15 111,9 мин); авторы округляют до 15× и 9× по нормированным средним и сами предупреждают, что причинность (больной код создаёт задержки или задержки портят код) не доказана RCT.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "08b80bb167ab73d4a2e2967c4208c76ee97d4a1b9951cb785d0581c8cb14fa41",
+        "evidence": "e9db733a82e04160594369879a83d6bb6de0ff5c07fefc73fb29f936fdac754d",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f",
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "К тому же замеры Jira сделаны на open-source проектах, опрос это препринт с самоотчётами, а исследование кода наблюдательное и причинность не доказывает.",
+      "article_span": "К тому же замеры Jira сделаны на open-source проектах[1][4], опрос это препринт с самоотчётами[3], а исследование кода наблюдательное и причинность не доказывает[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        4,
+        3,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Through the analyses based on 19,349 work items spread across seven open-source projects, we find that on aver- age, 10% of the work items have SP changes. These work items typically have SP value increased by 58%-100% relative to the initial SP value when they were assigned to a sprint.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рецензируемая статья (EMSE, 2022), майнинг Jira в 7 open-source проектах (19 349 задач). В тексте учитываются только явно записанные в Jira изменения story points после назначения в спринт; коммерческие команды и устные пересмотры без правки поля в выборку не попадают.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f"
+        },
+        {
+          "source_id": 4,
+          "quote": "study involving a total of 37,440 unique user stories from 37 differ- ent open-source projects publicly available in the TAWOS dataset.",
+          "locator": "Abstract & Section 1, p. 1 (PDF two-column layout)",
+          "limits": "Только open-source проекты из датасета TAWOS (Jira); авторы сами отмечают риск непереносимости на закрытую коммерческую разработку.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3"
+        },
+        {
+          "source_id": 3,
+          "quote": "working case, 62% of the respondents reported that they would given a different team setting. We considered three aspects re-estimate at least 50% of the time when the documented of team settings, i.e., the team location, size, and project information was changed (Q7); while 46% of the respondents duration. For each aspect, we used the Kruskal-Wallis rank reported that they would re-estimate at least 50% of the time sum test to compare the distributions of the importance level when the information from other sources was changed (Q8).",
+          "locator": "Section IV-C (RQ2), p. 6 (PDF two-column layout)",
+          "limits": "Препринт (arXiv:2107.02420, та же исследовательская группа, что и в источнике [2]). Опрос по самоотчётам 121 Agile-практика из 25 стран (117 использовали документацию); отражает заявляемую практику («оценили бы заново минимум в половине случаев»), а не замер по трекеру. В таблице III отмечено, что зависимости между задачами (task dependencies) полезны по мнению 61 участника, и 51 из них (84%) сталкивались с проблемами их качества (неполнота или изменения).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7"
+        },
+        {
+          "source_id": 5,
+          "quote": "By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract, arXiv:2203.04374v1 (TechDebt 2022)",
+          "limits": "Наблюдательное исследование 39 закрытых коммерческих кодовых баз (клиенты CodeScene, 6–12 месяцев истории; один из авторов — сотрудник CodeScene). В таблице 2 средние абсолютные значения дают 14,8× по дефектам (3,70 vs 0,25), а в таблице 3 — +124% по среднему времени (17 544,5 vs 7 815,6 мин) и 8,6× по среднему максимуму (129 940,3 vs 15 111,9 мин); авторы округляют до 15× и 9× по нормированным средним и сами предупреждают, что причинность (больной код создаёт задержки или задержки портят код) не доказана RCT.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "40afb99e186a212796dd718e924796b3eeaae5f6a0470df940e6818ebfbb2a58",
+        "evidence": "0030d268b224e5cc5db351b46ab13662700b5d351b1cc8a78f3f5d0387a5edaa",
+        "sources": {
+          "1": "484211800b2a471c92ec2971c7cbfabc6661002e3e39cc9579ff27937768e17f",
+          "4": "74b6415c6431f50c5c326c1089123bc3e5cacbd1c7472a0488eb84b7c9667bd3",
+          "3": "e73c5291925159a769f15e4bd81c02a03bf02f8b9acb09e4ab0abd8ef0346fe7",
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Выборки по конусу касаются целых ИТ-проектов, поэтому превращать их в жёсткий множитель для задачи нельзя.",
+      "article_span": "Выборки по конусу касаются целых ИТ-проектов, поэтому превращать их в жёсткий множитель для задачи нельзя[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The data of all organizations in total consist of 1824 projects with total actual costs of 1059+ million Euro and 12 287 IT forecasts. Compared with the 24 [8] or 25 [7] forecasts used to support Boehm’s cone of uncertainty, the 20 data points used for DeMarco’s EQF [14] and the 106 projects analyzed by Little [49] for both topics, our case studies form a sizable addition to the research done in the literature.",
+          "locator": "Section 1 (Introduction), p. 935",
+          "limits": "Выборка из четырёх крупных организаций (1 824 проекта, 12 287 прогнозов); это оценки длительности и бюджета на уровне целых ИТ-проектов, а не отдельных задач внутри спринта. В данных Little по Landmark Graphics (1999–2002) число проектов различается между введением (106 в опубликованной статье) и полным переданным набором (121 в разделе 5).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        },
+        {
+          "source_id": 2,
+          "quote": "Table 4 Confidence intervals with confidence level 80% derived from Boehm as used by McConnell [52, p. 169]. These figures are not generally applicable to different data sets. Phase L U U /L Initial product concept 0.25 4.0 16 Approved product concept 0.50 2.0 4 Requirements specification 0.67 1.5 2.2 Product design specification 0.80 1.25 1.6 Detailed design specification 0.90 1.10 1.2",
+          "locator": "Section 6 / Table 4, p. 968 (cited from McConnell, p. 169)",
+          "limits": "Вторичный пересказ конуса неопределённости Бёма в редакции Макконнелла (доверительный уровень 80%), приведённый для сопоставления; сами авторы прямо предупреждают, что эти множители не переносятся универсально на другие наборы данных.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:56:39+00:00",
+      "hashes": {
+        "article": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+        "claim": "69e36bc7c0ef632b0f3b9a2a7f061ec45023e0ebbef6535b8d64b971390f8317",
+        "evidence": "aa87a852d24eb661adddec072b24e9c83a1ed534af288d83153b78b5bb267168",
+        "sources": {
+          "2": "4c6de98e506f569ab01f6822ea4bc248cf1a686511b26c1bc62f1be6ba9ee88a"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:57:44+00:00",
+      "revision": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+      "content_revision": "8a0ea9cf2b411bc1b02af4b4a27c691313806c7d56a8c513bd3820f12b659b35",
+      "approved_at": "2026-12-31T10:57:44+00:00"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:56:39+00:00",
+      "revision": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+      "content_revision": "8a0ea9cf2b411bc1b02af4b4a27c691313806c7d56a8c513bd3820f12b659b35"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:56:28+00:00",
+      "revision": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+      "content_revision": "8a0ea9cf2b411bc1b02af4b4a27c691313806c7d56a8c513bd3820f12b659b35"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:56:39+00:00",
+      "revision": "89a66fd7cfad630c5c0f8d0bb62c6dd95f82e38d1d43cbe913404b740c837411",
+      "content_revision": "8a0ea9cf2b411bc1b02af4b4a27c691313806c7d56a8c513bd3820f12b659b35"
+    }
+  }
+}

@@ -1,0 +1,946 @@
+{
+  "article": "src/content/blog/ai/why-deploying-ai-in-a-bank-takes-longer-than-building-it.md",
+  "revision": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+  "content_revision": "eb03907fd3bf81d3d40938d8d3b4eb43f704f88f90701568cdab05c0e80c8c8a",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему внедрение ИИ в банк может занимать больше времени, чем разработка самого ИИ?",
+  "answer": "Обучить модель можно отдельно от банка, а до реальных решений она доходит только через внутренний контур контроля: управление модельным риском, проверку качества и происхождения данных в старых ИТ-системах, ограничение прав доступа, журналирование и независимую валидацию. По обзору Института финансовой стабильности BIS, разработка новых ИИ-приложений ускоряется, но их оценка и валидация обычно занимают больше времени из-за внутренних процедур ответственности.",
+  "reader_stake": "Читатель поймёт, почему между новостью о готовой ИИ-модели и её появлением в реальном банке проходит долгий разрыв, и перестанет путать точность прототипа с готовностью системы к работе с деньгами и данными клиентов.",
+  "second_turn": "На первый взгляд всё упирается в старые инструкции вроде SR 11-7 — достаточно обновить регламент. Но в апреле 2026 года регуляторы США действительно выпустили пересмотренное руководство SR 26-2 и прямо вывели генеративный и агентный ИИ за пределы его действия: такие модели выдают непредсказуемые ответы и часто зависят от закрытых внешних поставщиков, поэтому классическая валидация к ним пока не подходит целиком.",
+  "why_link": "Перешлют коллеге из разработки или финтеха, когда заходит спор, почему готовую модель в банке месяцами не выпускают в прод.",
+  "dropped_sources": [
+    {
+      "title": "Federal Reserve System. SR 11-7: Guidance on Model Risk Management (April 4, 2011)",
+      "url": "https://www.federalreserve.gov/supervisionreg/srletters/sr1107a1.pdf",
+      "reason": "Заменено 17 апреля 2026 года руководством SR 26-2 (подтверждено на странице SR2602.htm); старые PDF-ссылки на federalreserve.gov и occ.gov отдают HTTP 404/405, а на fdic.gov — HTTP 403. Ссылка на логику SR 11-7 сохранена через первичный разбор Wells Fargo (источник 5)."
+    },
+    {
+      "title": "Sculley D. et al. Hidden Technical Debt in Machine Learning Systems (NeurIPS 2015)",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf",
+      "reason": "Классическая работа про инфраструктуру вокруг ML-кода (HTTP 200), но небанковская и 2015 года; оставлены 5 более узких банковских и надзорных источников."
+    },
+    {
+      "title": "Paleyes A., Urma R.-G., Lawrence N. D. Challenges in Deploying Machine Learning: a Survey of Case Studies (arXiv:2011.09926)",
+      "url": "https://arxiv.org/pdf/2011.09926",
+      "reason": "Широкий межотраслевой обзор (HTTP 200); приоритет отдан профильным отчётам регуляторов финансового сектора (BIS и Банк Англии/FCA)."
+    },
+    {
+      "title": "Governing Generative AI Across Financial Institutions: A Framework for Generative AI Risk Control (arXiv:2607.04103)",
+      "url": "https://arxiv.org/pdf/2607.04103",
+      "reason": "Доступный препринт (HTTP 200), но для связки с надзорной практикой выбран более ранний препринт практиков MRM из Wells Fargo (arXiv:2503.15668) в паре с первичным текстом SR 26-2."
+    }
+  ],
+  "form": "object-lesson",
+  "opening": "Предмет",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Старый фундамент под новой моделью",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Новые правила, где генеративный ИИ оставили снаружи",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Чужая модель и цепочка подписей",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Financial Stability Institute (BIS). Regulating AI in the financial sector: recent developments and main challenges (FSI Insights No. 63, December 2024)",
+      "tip": "Институт финансовой стабильности (BIS, декабрь 2024). Регулирование ИИ в финансовом секторе: FSI Insights No. 63",
+      "url": "https://www.bis.org/publications/fsi-insight-63-regulating-ai-financial-sector-recent-developments-and-main-challenges.pdf",
+      "locator": "Full PDF report",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "00091f8c6b9efa31f9ce85be3f4bcccfafab70f617431702a8c7408ba6a17d84",
+      "downloaded_at": "2026-12-31T10:30:25+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Bhattacharyya A. et al. Model Risk Management for Generative AI In Financial Institutions (arXiv:2503.15668, 2025)",
+      "tip": "Bhattacharyya et al. (2025). Управление модельным риском генеративного ИИ в финансовых организациях, препринт arXiv:2503.15668",
+      "url": "https://arxiv.org/pdf/2503.15668",
+      "locator": "Full PDF preprint",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "3a7def2c9d0485ba80158184a9b3e6e0a5b0ed11468dd8385fe669e84ef0494b",
+      "downloaded_at": "2026-12-31T10:30:25+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Basel Committee on Banking Supervision (BIS). Progress in adopting the Principles for effective risk data aggregation and risk reporting (November 2023)",
+      "tip": "Базельский комитет (BIS, ноябрь 2023). Отчёт о прогрессе внедрения принципов BCBS 239 по агрегации и качеству рисковых данных",
+      "url": "https://www.bis.org/publications/202311-implementation-reports-progress-adopting-principles-effective-risk-data-aggregation-and-risk-reporting.pdf",
+      "locator": "Full PDF report",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "ad29357b534013a4d4fa773e821d83a421d4d20d1c3b797e0654eddd0286118e",
+      "downloaded_at": "2026-12-31T10:30:24+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Board of Governors of the Federal Reserve System, FDIC, and OCC. Revised Guidance on Model Risk Management (SR 26-2 Attachment, April 2026)",
+      "tip": "ФРС, FDIC и OCC (апрель 2026). Пересмотренное руководство по управлению модельным риском, заменившее SR 11-7",
+      "url": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602a1.pdf",
+      "locator": "Full PDF attachment",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "9da63f8700bafaa34e9ddb7043881574387666c0ee9cef768e8c7ecbb9223143",
+      "downloaded_at": "2026-12-31T10:30:23+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Bank of England and Financial Conduct Authority. Artificial intelligence in UK financial services - 2024 (November 2024)",
+      "tip": "Банк Англии и FCA (ноябрь 2024). Опрос об использовании искусственного интеллекта в финансовом секторе Великобритании",
+      "url": "https://www.bankofengland.co.uk/report/2024/artificial-intelligence-in-uk-financial-services-2024",
+      "locator": "Full HTML report",
+      "snapshot": "sources/source-03.html",
+      "sha256": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "4079cf3fb3e69c6cd6c958c5114600b7281d807d955266653b30f1967e9171ba",
+      "downloaded_at": "2026-12-31T10:30:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В обзоре Института финансовой стабильности при Банке международных расчётов это формулируют прямо: новые ИИ-приложения создают всё быстрее, но оценивать и проверять их обычно прихо",
+      "article_span": "В обзоре Института финансовой стабильности при Банке международных расчётов это формулируют прямо: новые ИИ-приложения создают всё быстрее, но оценивать и проверять их обычно приходится дольше из-за внутренних процедур ответственности[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Development of new AI applications is becoming quicker, but the time needed to assess and validate those models typically requires longer timeframes due to firms’ internal accountability processes.",
+          "locator": "Section 3, Governance and accountability, para. 29, p. 18",
+          "limits": "Аналитический обзор Института финансовой стабильности (BIS, декабрь 2024 года), синтез национальных руководств и надзорной практики; точных количественных замеров соотношения «время разработки к времени валидации» документ не приводит.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "6475bf56d1d61474fba0101da5e84909f56be731bcd4c8f47c6b1cc007983699",
+        "evidence": "f1f010a7614652589df9f302a42791fd8ff1979d611bc777804237260366f3cd",
+        "sources": {
+          "1": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Для любой модели банк проверяет, не искажены ли входные данные, ловит ошибки на выходе, ограничивает права доступа и записывает каждое изменение с версиями, одобрениями и запасными",
+      "article_span": "Для любой модели банк проверяет, не искажены ли входные данные, ловит ошибки на выходе, ограничивает права доступа и записывает каждое изменение с версиями, одобрениями и запасными мерами[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Implementation of all models require standard model-level control activities such as controls on model data input and integrity, model output control (avoid errors in output), controls over model change management (such as identification and logging of change events, version control process, review and approval process, compensating controls to address model weakness or limitations, etc.) and access management.",
+          "locator": "Section 3, Implementation Testing and Model Use",
+          "limits": "Препринт arXiv:2503.15668 (2025 год) отражает взгляды авторов из Wells Fargo, а не официальную политику банка; опирается на старое руководство SR 11-7 (до замены на SR 26-2 в апреле 2026 года) и не содержит эмпирических замеров сроков.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "5b761a57b25ac03a791d583cc2fe507c17726e3c33a66d6c1c90ab49b2981fda",
+        "evidence": "265ed84ec5d3be3f4cc41d546eebc84fd3be3428131a64d68f9e77414953878f",
+        "sources": {
+          "2": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "По проверке Базельского комитета за 2022 год, почти через десять лет после выхода принципов эффективного сбора рисковых данных и отчётности полностью им следовали лишь два из 31 об",
+      "article_span": "По проверке Базельского комитета за 2022 год, почти через десять лет после выхода принципов эффективного сбора рисковых данных и отчётности полностью им следовали лишь два из 31 обследованного глобального системно значимого банка[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven years after the expected date of compliance, banks are at different stages in terms of aligning with the Principles, and that additional work is required at all banks to attain and/or sustain full compliance. While most banks have achieved the rating of largely compliant (ie rating of “3”) or fully compliant (ie rating of “4”) across Principles. Of the 31 banks assessed, only two banks are fully compliant with all the Principles. Also, there is not a single Principle that has been fully implemented across all banks.",
+          "locator": "Section 2.1, Overview of assessment results in 2022, p. 3",
+          "limits": "Отчёт Базельского комитета опубликован в ноябре 2023 года по анонимизированным данным на июнь 2022 года; выборка ограничена 31 глобальным системно значимым банком (G-SIBs), а не всем рынком. Не все юрисдикции законодательно закрепили принципы BCBS 239; речь о рисковых данных и отчётности в целом, а не отдельно об ИИ.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "Q5: The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven yea"
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q5: The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven yea"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "3857af8c07837f46dc533842665a30f0babc1b3fcaf9048a82819df67ba71e47",
+        "evidence": "77a212153534af1ec7a76a28b37dc4b6b09749542f2d4b9a425d90ef686f5834",
+        "sources": {
+          "3": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "По четырёхбалльной шкале большинство набрало рейтинг «3» («в основном соблюдено») или «4» («полностью») по отдельным пунктам, но ни один принцип не внедрили целиком сразу во всех б",
+      "article_span": "По четырёхбалльной шкале большинство набрало рейтинг «3» («в основном соблюдено») или «4» («полностью») по отдельным пунктам, но ни один принцип не внедрили целиком сразу во всех банках выборки[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven years after the expected date of compliance, banks are at different stages in terms of aligning with the Principles, and that additional work is required at all banks to attain and/or sustain full compliance. While most banks have achieved the rating of largely compliant (ie rating of “3”) or fully compliant (ie rating of “4”) across Principles. Of the 31 banks assessed, only two banks are fully compliant with all the Principles. Also, there is not a single Principle that has been fully implemented across all banks.",
+          "locator": "Section 2.1, Overview of assessment results in 2022, p. 3",
+          "limits": "Отчёт Базельского комитета опубликован в ноябре 2023 года по анонимизированным данным на июнь 2022 года; выборка ограничена 31 глобальным системно значимым банком (G-SIBs), а не всем рынком. Не все юрисдикции законодательно закрепили принципы BCBS 239; речь о рисковых данных и отчётности в целом, а не отдельно об ИИ.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q5: The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven yea"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: The 2022 compliance assessment shows that nearly ten years after the initial publication of the Principles and seven yea"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "21685aa21ca4376087f9bff5afa7bcf80cccfb62d6128c6ab5d12b21167464f8",
+        "evidence": "77a212153534af1ec7a76a28b37dc4b6b09749542f2d4b9a425d90ef686f5834",
+        "sources": {
+          "3": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "ИТ-планы затрагивают сразу много направлений и дочерних компаний, поэтому их часто перекраивают и сдвигают, а у ряда банков не было единого словаря терминов и полной родословной да",
+      "article_span": "ИТ-планы затрагивают сразу много направлений и дочерних компаний, поэтому их часто перекраивают и сдвигают, а у ряда банков не было единого словаря терминов и полной родословной данных (как цифры доходят из исходной базы в отчёт)[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Data architecture and IT infrastructure improvements can take some time to implement due to the complexity of banks’ operating environments globally. IT roadmaps affect many domains, business areas and subsidiaries and are often subject to changes or delays. Several banks still lack a common taxonomy and complete data lineage, which further complicates banks’ ability to harmonise systems and detect data defects.",
+          "locator": "Section 2.2.2, Key challenges with adoption, p. 5",
+          "limits": "Качественное обобщение оценок национальных надзорных органов по 31 G-SIB на июнь 2022 года (публикация ноябрь 2023 года); отчёт не измеряет среднюю длительность модернизации ИТ в годах или месяцах.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "7b39cc91f5f3fa7776f0bd6809bdc072f71162f2ccd0445450c9fb08af32b369",
+        "evidence": "1ea104975bb0f2833026d981c785c3875050d5c534330ed61f1c2e4686300c01",
+        "sources": {
+          "3": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Даже когда команды ждали помощи от новых технологий, качественных данных для запуска цифровых проектов многим всё ещё недоставало.",
+      "article_span": "Даже когда команды ждали помощи от новых технологий, качественных данных для запуска цифровых проектов многим всё ещё недоставало[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "While banks regularly emphasise the potential of new technologies to help overcome persistent data management challenges (such as ability to automate documentation, reduce manual interventions, automate the discovery and visualisation of data flows, and maintain data lineage), many banks still lack quality data, which is a prerequisite for embarking on any digitalisation project.",
+          "locator": "Section 2.2.2, Key challenges with adoption, p. 5",
+          "limits": "Наблюдение надзорных органов по итогам оценки 31 G-SIB в 2022 году (публикация ноябрь 2023 года); не измеряет долю неудачных ИИ-проектов именно из-за качества данных.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "f919c507b6176c4df03e143ad6021ef212f1f2d45c15cc0e172d57f45e912790",
+        "evidence": "b8c17de6d26acded87e8e7b6a13e731e7d80a5d70af33a5289dd3089ddb7941a",
+        "sources": {
+          "3": "3e97d485940fa26c96879b165cabceadb26e23ce6c73f46973cf1345ec4c0a3a"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В обзоре Института финансовой стабильности пишут, что унаследованные ИТ-системы могут усложнять архитектуру и повышать потенциальный риск операционных сбоев.",
+      "article_span": "В обзоре Института финансовой стабильности пишут, что унаследованные ИТ-системы могут усложнять архитектуру и повышать потенциальный риск операционных сбоев[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Firms with legacy IT systems may add complexity to their IT architecture, thus increasing potential operational risks arising from IT failures",
+          "locator": "Section 2, Table 2 (Microprudential risks — Other operational risk), p. 9",
+          "limits": "Качественное описание операционного риска в сводной таблице BIS (декабрь 2024 года); не выделяет банки отдельно от страховщиков и не измеряет задержку интеграции.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "4b27051229c749358bc3299038fa2e9eec8ae17b74e7bcaba6935b2affb5a3ae",
+        "evidence": "0dd2a6f44871c324b94ad5a92204ce74e7af0f1c96eb3c3f29776d1fed0865c0",
+        "sources": {
+          "1": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "А слабый контроль доступа может открыть посторонним путь к обучающим данным и самой модели.",
+      "article_span": "А слабый контроль доступа может открыть посторонним путь к обучающим данным и самой модели[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Inadequate access control may result in unauthorised access to training data and AI model",
+          "locator": "Section 2, Table 2 (Microprudential risks — Cyber risk), p. 9",
+          "limits": "Пункт из сводной таксономии рисков BIS (декабрь 2024 года), составленной по обзорам центробанков и регуляторов; это описание категории риска, а не частота реальных инцидентов в банках.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "1c8ad9c0079e77f412858661161f05b94b662df882a21ff2df6f3103389bfc63",
+        "evidence": "d0e89977297db173246946833e5e00d888b621bbd2a859f342ce194f0742a0ba",
+        "sources": {
+          "1": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Правда, оно лишь рекомендует подход, и банки с активами до 30 млрд долларов обычно живут по собственным правилам.",
+      "article_span": "Правда, оно лишь рекомендует подход, и банки с активами до 30 млрд долларов обычно живут по собственным правилам[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Models used by banking organizations with total assets of $30 billion or less typically are subject to internal risk management and governance practices appropriate for the size and risk profile of these banking organizations, and generally excluding them from this guidance is consistent with a tailored supervisory approach.",
+          "locator": "Section II, Purpose and Scope, p. 3",
+          "limits": "Американское надзорное руководство ФРС, FDIC и OCC от 17 апреля 2026 года (приложение SR2602a1.pdf; о замене SR 11-7 и SR 21-8 сказано в сопроводительном письме SR2602.htm). Документ не является жёстким законом, носит рекомендательный характер и ориентирован в основном на банки с активами свыше 30 млрд долларов; для небольших банков возможны исключения при высокой сложности моделей.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q1: Models used by banking organizations with total assets of $30 billion or less typically are subject to internal risk man"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "0ff1076942dfaf6a06f5da96d003fa15065b784e8ad81c1babd33cf8dbb0af57",
+        "evidence": "57b2288bbad5d90a15b902c83fa7b4a764e4277df3f3646a84fa2491c734250d",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Регуляторы прямо написали, что генеративный и агентный ИИ новы и быстро меняются, поэтому в охват документа не входят.",
+      "article_span": "Регуляторы прямо написали, что генеративный и агентный ИИ новы и быстро меняются, поэтому в охват документа не входят[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Generative AI and agentic AI models are novel and rapidly evolving. As such, they are not within the scope of this guidance. Nonetheless, a banking organization’s risk management and governance practices should guide the determination of appropriate governance and controls for any tools, processes, or systems not covered in this document. However, the principles described in this guidance apply to traditional statistical and quantitative models and non-generative, non-agentic AI models.",
+          "locator": "Section II, footnote 3, p. 3",
+          "limits": "Сноска касается только границ документа SR 26-2 в США (2026 год): отсутствие охвата не означает, что регуляторы освобождают банки от контроля над генеративным и агентным ИИ, но отдельных закреплённых критериев именно в этом тексте для них нет.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "2c94e84ea3d23f3585348972abb7df408839bcafd60a62910c5e723a0c1e7c07",
+        "evidence": "8733bb036af02e2597f7ae5fa13c44a61a3717b015806ae84987168caaaa7cd5",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Классические статистические и количественные модели, как и негенеративный, неагентный ИИ, под его принципы попадают, а для остальных систем банкам советуют опираться на собственные",
+      "article_span": "Классические статистические и количественные модели, как и негенеративный, неагентный ИИ, под его принципы попадают, а для остальных систем банкам советуют опираться на собственные практики управления рисками[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Generative AI and agentic AI models are novel and rapidly evolving. As such, they are not within the scope of this guidance. Nonetheless, a banking organization’s risk management and governance practices should guide the determination of appropriate governance and controls for any tools, processes, or systems not covered in this document. However, the principles described in this guidance apply to traditional statistical and quantitative models and non-generative, non-agentic AI models.",
+          "locator": "Section II, footnote 3, p. 3",
+          "limits": "Сноска касается только границ документа SR 26-2 в США (2026 год): отсутствие охвата не означает, что регуляторы освобождают банки от контроля над генеративным и агентным ИИ, но отдельных закреплённых критериев именно в этом тексте для них нет.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "ad5a0807819c6472b4616df1aeb93591c3d0765cf8c71e51655d96cf6cf8a285",
+        "evidence": "8733bb036af02e2597f7ae5fa13c44a61a3717b015806ae84987168caaaa7cd5",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "По базовому ожиданию регуляторов модель проверяют ещё до первого запуска.",
+      "article_span": "По базовому ожиданию регуляторов модель проверяют ещё до первого запуска[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Validation generally occurs prior to a model’s first use. However, certain circumstances (e.g., an urgent business need) may necessitate using the model before validation is completed. In those cases, sound practice involves greater attention to the model’s limitations when considering the appropriateness of its use, informing relevant stakeholders of those limitations, and determining appropriate controls (e.g., placing limits on model use or more closely monitoring its performance).",
+          "locator": "Section V, Model Validation and Monitoring, p. 8",
+          "limits": "Речь о надзорном ожидании для США (2026 год): документ прямо допускает исключения при срочной бизнес-потребности с дополнительными ограничениями и не задаёт фиксированных сроков валидации.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "9d7b18ff7b03930e893143951fafe6a547e5cde31859baea53c4b2e9b2048418",
+        "evidence": "001a093dc4835b55de1f86a14a7962517939d34cf94dfbfefe164193a23c802b",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "При срочной бизнес-задаче модель могут запустить и раньше: тогда важно внимательнее оценивать её ограничения, предупреждать заинтересованных людей и подбирать меры контроля вроде л",
+      "article_span": "При срочной бизнес-задаче модель могут запустить и раньше: тогда важно внимательнее оценивать её ограничения, предупреждать заинтересованных людей и подбирать меры контроля вроде лимитов или более плотного мониторинга[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Validation generally occurs prior to a model’s first use. However, certain circumstances (e.g., an urgent business need) may necessitate using the model before validation is completed. In those cases, sound practice involves greater attention to the model’s limitations when considering the appropriateness of its use, informing relevant stakeholders of those limitations, and determining appropriate controls (e.g., placing limits on model use or more closely monitoring its performance).",
+          "locator": "Section V, Model Validation and Monitoring, p. 8",
+          "limits": "Речь о надзорном ожидании для США (2026 год): документ прямо допускает исключения при срочной бизнес-потребности с дополнительными ограничениями и не задаёт фиксированных сроков валидации.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "7d8a151ac745b7bbc59eda511c024198757cb4d97d669855d2ba40f169623a97",
+        "evidence": "001a093dc4835b55de1f86a14a7962517939d34cf94dfbfefe164193a23c802b",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Обычная система на один и тот же вход всегда возвращает прежний ответ, а генеративная из-за встроенной вариативности способна отвечать по-разному.",
+      "article_span": "Обычная система на один и тот же вход всегда возвращает прежний ответ, а генеративная из-за встроенной вариативности способна отвечать по-разному[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Unlike traditional AI systems, where the same input always gives the same result, gen AI systems can give different results from the same input because they are designed to introduce an element of variability, which makes them flexible and adaptable but less deterministic.",
+          "locator": "Section 4, Transparency and explainability, para. 52, p. 24",
+          "limits": "Обзор BIS FSI Insights No. 63 (декабрь 2024 года) рассматривает общие свойства генеративного ИИ в контексте андеррайтинга кредитов и страхования; на практике вариативность зависит от настроек декодирования.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "8b51134f4f9a5f59c1050b75e293cf4b6b09f89abeb8a62bc0838f22a3710d0b",
+        "evidence": "df12f9fb98c04b7038aeaa93ac3881910cc1e61d00135bd7cfdd29e5d8e4ec18",
+        "sources": {
+          "1": "e0c9275e8dcabb65bc3261f1d930c4f93796fcea6133a569a43338e9f783adce"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Авторы препринта о модельном риске отмечают, что стенд разработки и промышленный сервер могут расходиться даже при одинаковом запросе и тех же параметрах декодирования (настройках",
+      "article_span": "Авторы препринта о модельном риске отмечают, что стенд разработки и промышленный сервер могут расходиться даже при одинаковом запросе и тех же параметрах декодирования (настройках выбора слов и случайности ответа)[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Development environment and production (model use) environment may be different and produce inconsistencies in model outcome given the same prompt and same decoding parameter. Hence validators may independently test for output consistency in the two environments.",
+          "locator": "Section 3, Implementation Testing and Model Use",
+          "limits": "Препринт 2025 года без экспериментальных данных о частоте расхождений между средой разработки и промышленной средой в банках.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "4d915070701dd0f0c987231378087c25c108fa2ef455fbcafe9fc6f618814d73",
+        "evidence": "d94658d7e8e065f24a1fe239d0b61856075de81969ffebe2c3ac99abfcbec7a9",
+        "sources": {
+          "2": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Поэтому проверяющие могут отдельно сверять ответы в двух средах.",
+      "article_span": "Поэтому проверяющие могут отдельно сверять ответы в двух средах[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Development environment and production (model use) environment may be different and produce inconsistencies in model outcome given the same prompt and same decoding parameter. Hence validators may independently test for output consistency in the two environments.",
+          "locator": "Section 3, Implementation Testing and Model Use",
+          "limits": "Препринт 2025 года без экспериментальных данных о частоте расхождений между средой разработки и промышленной средой в банках.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "f02cd8520ebe21f7a7abd3b5554c47e979d78dbf0e40720ac44467e71fd7cc92",
+        "evidence": "d94658d7e8e065f24a1fe239d0b61856075de81969ffebe2c3ac99abfcbec7a9",
+        "sources": {
+          "2": "180447e1c2428882a4c0b83579d929c776af64e32509f2e20e07c3566ea63275"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "По собственным ответам всех опрошенных компаний, 75% уже применяли ИИ, тогда как в 2022 году работали с ним 58%.",
+      "article_span": "По собственным ответам всех опрошенных компаний, 75% уже применяли ИИ, тогда как в 2022 году работали с ним 58%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "75% of firms are already using artificial intelligence (AI), with a further 10% planning to use AI over the next three years. This is higher than the figures in the 2022 joint Bank of England (Bank) and Financial Conduct Authority (FCA) Machine learning in UK financial services , of 58% and 14% respectively.",
+          "locator": "Executive summary, Use and adoption",
+          "limits": "Самоотчётный опрос Банка Англии и FCA (ноябрь 2024 года), 118 финансовых организаций Великобритании (банки, страховщики, инвестфирмы, платёжные компании — не только банки). Числа отражают долю фирм-респондентов, а не долю процессов в промышленной эксплуатации.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q8: 75% of firms are already using artificial intelligence (AI), with a further 10% planning to use AI over the next three y"
+        },
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "Q8: 75% of firms are already using artificial intelligence (AI), with a further 10% planning to use AI over the next three y"
+        },
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q8: 75% of firms are already using artificial intelligence (AI), with a further 10% planning to use AI over the next three y"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "97bc6b90b1c88d1e5c08578966dcb2c399d1cbd77e6b1e7b6f99ebb6d39eeb2e",
+        "evidence": "d616666b21ffd4ab9c46cec388590da2ab39f8e79fce985f7cb9f846f4c68f0f",
+        "sources": {
+          "5": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Среди фирм, уже использующих или планирующих ИИ, 46% признались, что понимают эти технологии лишь частично, и только 34% заявили о полном понимании.",
+      "article_span": "Среди фирм, уже использующих или планирующих ИИ, 46% признались, что понимают эти технологии лишь частично, и только 34% заявили о полном понимании[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "46% of respondent firms reported having only ‘partial understanding’ of the AI technologies they use versus 34% of firms that said they have ‘complete understanding’ . This is largely due to the use of third-party models where respondent firms noted a lack of complete understanding compared to models developed internally.",
+          "locator": "Executive summary, Understanding of AI systems",
+          "limits": "Субъективная самооценка 118 британских финансовых фирм (ноябрь 2024 года), без независимого технического аудита. Доля сторонних ИИ-внедрений в этом же опросе составляет треть (33%) всех кейсов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "46",
+          "unit": "",
+          "context": "Q9: 46% of respondent firms reported having only ‘partial understanding’ of the AI technologies they use versus 34% of firms"
+        },
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q9: 46% of respondent firms reported having only ‘partial understanding’ of the AI technologies they use versus 34% of firms"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "c5fc6e9867c633f412076211e317a888069f61d989953e492e19e9eaeedc3d7f",
+        "evidence": "62821ebcd215dc65c46c6b623ef151b99f35d67d1f353dbe05f9c80d92d01989",
+        "sources": {
+          "5": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Во многом это связывали со сторонними моделями, которые понимают хуже собственных.",
+      "article_span": "Во многом это связывали со сторонними моделями, которые понимают хуже собственных[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "46% of respondent firms reported having only ‘partial understanding’ of the AI technologies they use versus 34% of firms that said they have ‘complete understanding’ . This is largely due to the use of third-party models where respondent firms noted a lack of complete understanding compared to models developed internally.",
+          "locator": "Executive summary, Understanding of AI systems",
+          "limits": "Субъективная самооценка 118 британских финансовых фирм (ноябрь 2024 года), без независимого технического аудита. Доля сторонних ИИ-внедрений в этом же опросе составляет треть (33%) всех кейсов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "3afffa1bbf2b1c6041e56748f9f4d2f87eaf8a5edfbe781d19a30908f27e4a9b",
+        "evidence": "62821ebcd215dc65c46c6b623ef151b99f35d67d1f353dbe05f9c80d92d01989",
+        "sources": {
+          "5": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В американском руководстве сказано похожее: из-за коммерческой тайны поставщик может не отдать банку код, данные или методику, хотя принципы управления модельным риском при этом вс",
+      "article_span": "В американском руководстве сказано похожее: из-за коммерческой тайны поставщик может не отдать банку код, данные или методику, хотя принципы управления модельным риском при этом всё равно действуют[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Additionally, because certain components may be proprietary, banking organizations may not receive from the vendor the underlying code, data, or methodology that they would have if a model were developed internally. Nevertheless, the principles of model risk management remain applicable.",
+          "locator": "Section VII, Vendor and Other Third-Party Products, p. 11",
+          "limits": "Нормативное ожидание США от 2026 года без количественной оценки того, как часто банки реально добиваются от вендоров достаточной документации, данных или кода.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "7e72b167ddd5bad860135a0063405ca179d5bac761463cc308e1737b9801fc18",
+        "evidence": "5f150d1b1b3bb75b578a5f1fb4244283ee114eb68292a96965f8dcaf42b8fa66",
+        "sources": {
+          "4": "209ce4c14cea8aab3dc2f27bae1293efb6e1b60f9577a68d9595f85e4b94b0af"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Среди тех же фирм, использующих или планирующих ИИ, 72% указали, что за конкретные кейсы отвечает высшее руководство, но ответственность часто дробится: большинство назвали трёх и",
+      "article_span": "Среди тех же фирм, использующих или планирующих ИИ, 72% указали, что за конкретные кейсы отвечает высшее руководство, но ответственность часто дробится: большинство назвали трёх и более ответственных людей или комитетов[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "84% of firms reported having an accountable person for their AI framework . Firms use a combination of different governance frameworks, controls and/or processes specific to AI use cases – over half of firms reported having nine or more such governance components. While 72% of firms said that their executive leadership were accountable for AI use cases , accountability is often split with most firms reporting three or more accountable persons or bodies.",
+          "locator": "Executive summary, Governance and accountability",
+          "limits": "Опрос 118 фирм Великобритании (ноябрь 2024 года); показывает наличие формальных компонентов управления и ответственных лиц, но не измеряет напрямую, насколько они замедляют или ускоряют запуск конкретной модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "72",
+          "unit": "",
+          "context": "Q10: 84% of firms reported having an accountable person for their AI framework . Firms use a combination of different governa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:40:55+00:00",
+      "hashes": {
+        "article": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+        "claim": "7640c4d5fd815af1069a85fd2d19b86f98bedc01c32883e99aa8f38733300a3f",
+        "evidence": "e722651d9d9eef345e9b3f0495531f602bbcd1825f8b887e859335c2d1654df5",
+        "sources": {
+          "5": "70c9c34609d1af792b3d38d48dc19d997af0b145bcbeed233d04877e8e3cde9c"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:42:07+00:00",
+      "revision": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+      "content_revision": "eb03907fd3bf81d3d40938d8d3b4eb43f704f88f90701568cdab05c0e80c8c8a",
+      "approved_at": "2026-12-31T10:42:07+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:40:43+00:00",
+      "revision": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+      "content_revision": "eb03907fd3bf81d3d40938d8d3b4eb43f704f88f90701568cdab05c0e80c8c8a"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:40:55+00:00",
+      "revision": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+      "content_revision": "eb03907fd3bf81d3d40938d8d3b4eb43f704f88f90701568cdab05c0e80c8c8a"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:40:55+00:00",
+      "revision": "69311d594cbd44386297d463e88876ba43254376b74216c79da1158b4a653986",
+      "content_revision": "eb03907fd3bf81d3d40938d8d3b4eb43f704f88f90701568cdab05c0e80c8c8a"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

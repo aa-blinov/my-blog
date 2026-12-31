@@ -1,0 +1,958 @@
+{
+  "article": "src/content/blog/ai/why-a-good-ai-agent-prototype-is-hard-to-productionize.md",
+  "revision": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+  "content_revision": "612df9e52cb23adc3d7b9f9b1a90dcb76acc86d1ff6c95702229224d72c5682c",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему хороший прототип ИИ-агента так сложно превратить в промышленный продукт?",
+  "answer": "Прототип проверяют на единичных удачных запусках, а в продукте вероятности ошибок умножаются на каждом шаге цепочки и сдвигаются после любого изменения промпта, модели, прав доступа или самой среды. Даже команды с живыми агентами редко держат автономные циклы длиннее 10 шагов и тратят основные силы на оценку, обвязки и контроль дрейфа.",
+  "reader_stake": "Читатель поймёт, почему демо с 95% точности на одном шаге превращается примерно в 60% успеха на десятишаговой задаче и по каким инженерным признакам отличать рабочий продукт от удачного видеоролика.",
+  "second_turn": "Даже когда команда решает главную проблему и заводит регулярную проверку, само измерение оказывается ненадёжным и дорогим: один прогон эталонного набора может идти около трёх часов, а оценки разных людей расходятся на 0,79 стандартного отклонения и маскируют реальный тренд качества.",
+  "why_link": "На реальных данных продакшен-команд показывает, почему 95% на шаге схлопываются до ~60% на цепочке из 10 шагов и почему 75% живых проектов обходятся без формальных бенчмарков.",
+  "dropped_sources": [
+    {
+      "title": "Li Q. et al. A Comparative Evaluation of AI Agent Security Guardrails (2026)",
+      "url": "https://arxiv.org/abs/2604.24826",
+      "reason": "Исследование написано сотрудниками вендора защитных фильтров (DKnownAI Guard), сравнивающими собственный продукт с конкурентами: риск конфликта интересов."
+    },
+    {
+      "title": "Mavi V., Jaroria S., Sun W. Self-Evaluating LLMs for Multi-Step Tasks (2025)",
+      "url": "https://arxiv.org/html/2511.07364v1",
+      "reason": "Узкий фокус на оценщиках уверенности для многошаговых рассуждений на бенчмарках без данных о промышленной эксплуатации агентов."
+    },
+    {
+      "title": "Li S., Abdelmoniem A. M., Wang S. ProgRouter (2026)",
+      "url": "https://arxiv.org/html/2608.25992v2",
+      "reason": "Предлагает алгоритм маршрутизации для мультиагентных цепочек вместо эмпирического анализа разрыва между прототипом и продакшеном."
+    },
+    {
+      "title": "Bellibatlu R. R. et al. Same Patient, Different Order: Action-Level Reliability of Clinical LLM Agents Under Repeated Runs (2026)",
+      "url": "https://arxiv.org/html/2609.13582v1",
+      "reason": "Узкий клинический домен (MedAgentBench); общую картину повторяемости и надёжности лучше покрывают кросс-доменные работы tau-bench и Rabanser et al."
+    }
+  ],
+  "form": "number-anchor",
+  "opening": "Цифра",
+  "ending": "Переворот заголовка",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Почему удачная демка врёт о надёжности",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Даже линейка для проверок сбивается и дорожает",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что ломает агента между запусками",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "По каким признакам узнают рабочий продукт",
+      "claim_ids": [
+        "C18"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Pan M. Z. et al. Measuring Agents in Production. arXiv:2512.04123v4 (2025/2026)",
+      "tip": "Pan et al. Measuring Agents in Production, arXiv:2512.04123v4 (2026): опрос 86 продакшен-команд и 20 интервью в 26 отраслях",
+      "url": "https://arxiv.org/html/2512.04123v4",
+      "locator": "Abstract, Section 1 Introduction, Section 8 Discussions & Conclusion, Appendix B.4.1",
+      "snapshot": "sources/source-01.html",
+      "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "4814bd33e777caf3555d430413b714d14a22088e798e04bcb0e3078c23fe57cc",
+      "downloaded_at": "2026-12-31T10:29:51+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17Z"
+    },
+    {
+      "id": 2,
+      "title": "Yao S., Shinn N., Razavi P., Narasimhan K. τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045v1 (2024)",
+      "tip": "Yao et al. tau-bench, arXiv:2406.12045v1 (2024): бенчмарк взаимодействия агента с инструментами и пользователями, метрика pass^k",
+      "url": "https://arxiv.org/html/2406.12045v1",
+      "locator": "Abstract, Section 5.2 Research challenge analysis (Failure breakdown)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "faf2154b659faed8e4102e98ad21c61a90a7c956574ac39fbfeefb5df373dfb1",
+      "downloaded_at": "2026-12-31T10:29:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17Z"
+    },
+    {
+      "id": 3,
+      "title": "Rabanser S., Kapoor S., Kirgis P., Liu K., Utpala S., Narayanan A. Towards a Science of AI Agent Reliability. arXiv:2602.16666v3 (2026)",
+      "tip": "Rabanser, Kapoor, Narayanan et al. Towards a Science of AI Agent Reliability, arXiv:2602.16666v3 (2026): 12 метрик надёжности ИИ-агентов",
+      "url": "https://arxiv.org/html/2602.16666v3",
+      "locator": "Abstract, Section 3.1 Consistency, Appendix E.8, Appendix G.5",
+      "snapshot": "sources/source-03.html",
+      "sha256": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "c1015bcc92d892a8112c4c4f7348685b32731addc003386675f44cfc98d08900",
+      "downloaded_at": "2026-12-31T10:29:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17Z"
+    },
+    {
+      "id": 4,
+      "title": "She Y., Lin L. Efficient Benchmarking in Production: A Study of an Evolving LLM Agent. arXiv:2609.21267v1 (2026)",
+      "tip": "She, Lin. Efficient Benchmarking in Production, arXiv:2609.21267v1 (2026): 574 запуска бенчмарка развивающегося продакшен-агента",
+      "url": "https://arxiv.org/html/2609.21267v1",
+      "locator": "Section 1 Introduction",
+      "snapshot": "sources/source-04.html",
+      "sha256": "d6077aeb1ecbdddfc769fe82ab01f2e9f5e4448916d1e90d136fdae6cdce9043",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "ad817ad05871fade55c628260dc82300809e24e0b325fac14512c0a8b00ea1dc",
+      "downloaded_at": "2026-12-31T10:29:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17Z"
+    },
+    {
+      "id": 5,
+      "title": "Zhang L., Esposito M. Reliability of AI Agents: Rater Effects, Drift, and the Return to an Evaluation Program. arXiv:2610.07003v1 (2026)",
+      "tip": "Zhang, Esposito. Reliability of AI Agents: Rater Effects, Drift, and the Return to an Evaluation Program, arXiv:2610.07003v1 (2026): 2611 оценок продакшен-агента",
+      "url": "https://arxiv.org/html/2610.07003v1",
+      "locator": "Section 1 Introduction",
+      "snapshot": "sources/source-05.html",
+      "sha256": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "f22b17c88bf47554e1e2bba4d3fcda888753ced95c2cc376d50eec41b5c36e45",
+      "downloaded_at": "2026-12-31T10:29:52+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Авторы препринта Measuring Agents in Production провели 20 глубинных интервью и собрали анкеты 86 практиков из 26 отраслей.",
+      "article_span": "Авторы препринта Measuring Agents in Production провели 20 глубинных интервью и собрали анкеты 86 практиков из 26 отраслей[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We conducted 20 case studies via in-depth interviews and surveyed 86 deployed systems practitioners across 26 domains.",
+          "locator": "Abstract",
+          "limits": "Самоотчёты практиков из 86 систем (продакшен и пилот) и 20 интервью, собранные в апреле–ноябре 2025 года; препринт arXiv v4 (2026), возможен смещённый состав выборки респондентов.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q1: We conducted 20 case studies via in-depth interviews and surveyed 86 deployed systems practitioners across 26 domains."
+        },
+        {
+          "value": "86",
+          "unit": "",
+          "context": "Q1: We conducted 20 case studies via in-depth interviews and surveyed 86 deployed systems practitioners across 26 domains."
+        },
+        {
+          "value": "26",
+          "unit": "",
+          "context": "Q1: We conducted 20 case studies via in-depth interviews and surveyed 86 deployed systems practitioners across 26 domains."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "acd3479c02eb80702acb4a64e012f839b78c7634c145f3bcef3c18d7a2f30e3b",
+        "evidence": "e2097d16bf93b3f623893664c0ff41dcd0fb883b209c4c010a06cdf7a93954e4",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Среди опрошенных 68% агентов выполняют максимум 10 шагов до того, как вмешается человек, 70% работают на готовых моделях и промптах без дообучения весов, а 74% проверяются главным",
+      "article_span": "Среди опрошенных 68% агентов выполняют максимум 10 шагов до того, как вмешается человек, 70% работают на готовых моделях и промптах без дообучения весов, а 74% проверяются главным образом людьми[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Our study finds that production agents are built using simple, controllable approaches: 68% execute at most 10 steps before human intervention, 70% rely on prompting off-the-shelf models instead of weight tuning, and 74% depend primarily on human evaluation. Reliability (consistent correct behavior over time) remains the top development challenge, which practitioners currently address through systems-level design.",
+          "locator": "Abstract",
+          "limits": "Описательный срез опроса 2025 года (а не причинный эксперимент); в число 86 систем входят как промышленные внедрения, так и пилоты, и конкретное число ответивших (N) по отдельным подвопросам меньше 86.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "68",
+          "unit": "",
+          "context": "Q2: Our study finds that production agents are built using simple, controllable approaches: 68% execute at most 10 steps bef"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q2: Our study finds that production agents are built using simple, controllable approaches: 68% execute at most 10 steps bef"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q2: Our study finds that production agents are built using simple, controllable approaches: 68% execute at most 10 steps bef"
+        },
+        {
+          "value": "74",
+          "unit": "",
+          "context": "Q2: Our study finds that production agents are built using simple, controllable approaches: 68% execute at most 10 steps bef"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "7d8e3ec297ba1402c107a1127f2854f5a7c49d0f726564e72ff705686f6d4320",
+        "evidence": "e837a75abe9dade04a4a78070b402cce6809f2e9bc784f6c76348d05f8bab80c",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Вдобавок 66% запущенных систем спокойно ждут ответа минуты и дольше, ведь даже так они опережают базовый человеческий уровень.",
+      "article_span": "Вдобавок 66% запущенных систем спокойно ждут ответа минуты и дольше, ведь даже так они опережают базовый человеческий уровень[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Deployed agents operate in latency-tolerant applications: 66% allow response times of minutes or longer, as agents outperform human baselines even with these latencies.",
+          "locator": "Section 1 Introduction (Summary of RQ1)",
+          "limits": "Срез по уже запущенным системам 2025 года с эффектом выжившего: чувствительные к задержке голосовые и интерактивные сценарии хуже представлены в выборке.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q4: Deployed agents operate in latency-tolerant applications: 66% allow response times of minutes or longer, as agents outpe"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "3088c4544854c73d02202eb5cac29c89843ad6d3298d33badfd84ea850d8e222",
+        "evidence": "ff76dde8c14699c1c83f45fb377fa2add89a96bc827fc3f5bb2610217cdb53a7",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В тесте τ-bench с симулированным пользователем передовые агенты с вызовом функций вроде gpt-4o справлялись меньше чем с 50% задач, а в розничном сценарии на восемь попыток подряд у",
+      "article_span": "В тесте τ-bench с симулированным пользователем передовые агенты с вызовом функций вроде gpt-4o справлялись меньше чем с 50% задач, а в розничном сценарии на восемь попыток подряд устойчивость по метрике pass^8 проседала ниже 25%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We also propose a new metric (pass^k) to evaluate the reliability of agent behavior over multiple trials. Our experiments show that even state-of-the-art function calling agents (like gpt-4o ) succeed on < 50 % <50\\% of the tasks, and are quite inconsistent (pass^8 < 25% in retail).",
+          "locator": "Abstract",
+          "limits": "Бенчмарк 2024 года с симулированным пользователем на двух доменах (розница и авиаперелёты) и моделью gpt-4o; более новые модели показывают другие абсолютные баллы, но сам разрыв между одиночным успехом и pass^k остаётся показательным. Арифметика 0,95^10 ≈ 0,60 — отдельная иллюстрация независимых шагов, в цитате не содержится.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: We also propose a new metric (pass^k) to evaluate the reliability of agent behavior over multiple trials. Our experiment"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q7: We also propose a new metric (pass^k) to evaluate the reliability of agent behavior over multiple trials. Our experiment"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q7: We also propose a new metric (pass^k) to evaluate the reliability of agent behavior over multiple trials. Our experiment"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q7: We also propose a new metric (pass^k) to evaluate the reliability of agent behavior over multiple trials. Our experiment"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "cdb9dabc78b7fc923a383db3095c4e0c1e3065c0a4cb09ff1cb5d8d85bb82fe2",
+        "evidence": "2063ba820755ce787d23940e7485b6b252b2fc611bbc0bc3341c8018f8cada21",
+        "sources": {
+          "2": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В свежей работе по надёжности авторы оценили 15 моделей по двенадцати метрикам на двух бенчмарках и заметили, что рост общих возможностей дал лишь скромную прибавку к надёжности.",
+      "article_span": "В свежей работе по надёжности авторы оценили 15 моделей по двенадцати метрикам на двух бенчмарках и заметили, что рост общих возможностей дал лишь скромную прибавку к надёжности[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Grounded in safety-critical engineering, we provide a holistic performance profile consisting of twelve metrics that decompose agent reliability along four key dimensions: consistency , robustness , predictability , and safety . Evaluating 15 models across two complementary benchmarks, we find that recent capability gains have only yielded small improvements in reliability.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv v3 (июнь 2026); оценка ограничена 15 моделями и двумя бенчмарками (tau-bench и GAIA) с одной обвязкой на каждый бенчмарк, а безопасность оценивается судьёй-LLM.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q10: Grounded in safety-critical engineering, we provide a holistic performance profile consisting of twelve metrics that dec"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "64a711c771909ea38818420dc851659ade60313cbd1f88e0fb62cffc97466e76",
+        "evidence": "038086d7c786da9acff35b5814f3a6c97faf9940dc022609a62e5d90894157b0",
+        "sources": {
+          "3": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Когда исследователи вручную разобрали 115 розничных траекторий той же модели, 40 задач провалились, так что с 1 попытки вышло 65,2%: при этом 4 сбоя принесли опечатки и неясность в",
+      "article_span": "Когда исследователи вручную разобрали 115 розничных траекторий той же модели, 40 задач провалились, так что с 1 попытки вышло 65,2%: при этом 4 сбоя принесли опечатки и неясность в задании пользователя, а оставшиеся 36 допустил сам агент[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass^ 1 1 = 65.2 % 65.2\\% ). Upon manual examination of these failures, 4 of them are caused by user instruction typo or ambiguity (and then fixed), and the remaining 36 failure cases are agent issues",
+          "locator": "Section 5.2 Research challenge analysis (Failure breakdown)",
+          "limits": "Ручной разбор 115 траекторий одной модели (gpt-4o) в одном синтетическом домене (розница) за один прогон на задачу; 4 ошибки были связаны с самими заданиями.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "115",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        },
+        {
+          "value": "65,2",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q8: We sample 115 gpt-4o FC agent trajectories in τ \\tau -retail (1 trial per task), out of which 40 tasks have failed (pass"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "3b2720edb0f08af2f68c8bf26a0f908e3703ec32dd6ccdeea3333eb89b7d8f22",
+        "evidence": "a5476cc23c146d197dc9c8998287a37476007a70ca4ccfdf897a514dbee8f076",
+        "sources": {
+          "2": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Четверть сбоев агента (25%) приходилась на ошибки, когда модель теряла правила предметной области и выбирала неверный тип инструмента.",
+      "article_span": "Четверть сбоев агента (25%) приходилась на ошибки, когда модель теряла правила предметной области и выбирала неверный тип инструмента[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "“wrong decision-making” failures (25% of overall failures) occur as the agent fails to understand the domain-specific knowledge or rules and makes the wrong type of tool call.",
+          "locator": "Section 5.2 Research challenge analysis (Failure 2)",
+          "limits": "Относится к разбору тех же 36 сбоев агента в tau-retail (2024); в других продуктовых правилах и с другими моделями доля ошибок такого типа будет иной.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q9: “wrong decision-making” failures (25% of overall failures) occur as the agent fails to understand the domain-specific kn"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "4ee20a99302bf33b23f3b404c1c1255d90baa806d74e87acb3fdc7f9d4354177",
+        "evidence": "2ad24020f5d97f87233702a87b5756d8d19e228b77d1233d53b7574d14436a30",
+        "sources": {
+          "2": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "По данным того же опроса, 75% команд обходятся без формальных бенчмарков и опираются на A/B-эксперименты или отзывы экспертов.",
+      "article_span": "По данным того же опроса, 75% команд обходятся без формальных бенчмарков и опираются на A/B-эксперименты или отзывы экспертов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Due to limited available benchmarks and challenges in creating them, 75% of teams forgo formal benchmarking, relying instead on A/B testing or expert feedback to improve reliability.",
+          "locator": "Section 1 Introduction (Summary of RQ3)",
+          "limits": "Доля относится к выборке опроса и интервью MAP 2025 года; не означает, что у команд вообще нет внутренних проверок, речь именно об отсутствии формальных бенчмарков.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q3: Due to limited available benchmarks and challenges in creating them, 75% of teams forgo formal benchmarking, relying ins"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "325674e3f8a5231ccb639648214b958eab336ae40b87591c4e78001628713e2d",
+        "evidence": "05b0d260edce2f5dc4dbef0e0986ba9d0509534c97df8fcd51957937f8813e93",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "У одного аналитического продакшен-агента полный прогон центрального набора из 519 вопросов тянется примерно три часа.",
+      "article_span": "У одного аналитического продакшен-агента полный прогон центрального набора из 519 вопросов тянется примерно три часа[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Each run of a central 519-question benchmark takes approximately three hours. This makes cost- and time-efficient measurement important for continuous development.",
+          "locator": "Section 1 Introduction",
+          "limits": "Данные одной организации и одного аналитического продакшен-агента (препринт сентябрь 2026); у команд с меньшими наборами или более быстрыми моделями время прогона может быть короче.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d6077aeb1ecbdddfc769fe82ab01f2e9f5e4448916d1e90d136fdae6cdce9043"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "519",
+          "unit": "",
+          "context": "Q14: Each run of a central 519-question benchmark takes approximately three hours. This makes cost- and time-efficient measur"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "fbec699d7b45538e735f6ab52bd549f857984c7842980a4fdb931add47940155",
+        "evidence": "0e77534e6a14bb73d955ccce1ec0750e75425f28ee779cb92ec62b478c919613",
+        "sources": {
+          "4": "d6077aeb1ecbdddfc769fe82ab01f2e9f5e4448916d1e90d136fdae6cdce9043"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На истории из 574 прогонов за 52 дня авторы показали, что частичный адаптивный тест из 200 вопросов (38,5% от 519) держит среднюю ошибку доли успеха около 1 процентного пункта.",
+      "article_span": "На истории из 574 прогонов за 52 дня авторы показали, что частичный адаптивный тест из 200 вопросов (38,5% от 519) держит среднюю ошибку доли успеха около 1 процентного пункта[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibration and 287 held-out test runs (Fig. 1 ). Our results show that partial evaluation can closely recover full-benchmark performance with substantially fewer executions. Multidimensional 2PL adaptive testing provides the strongest score fidelity: executing 200 of 519 questions (38.5% of a complete run) yields 1.03 percentage points (pp) of pass-rate MAE.",
+          "locator": "Section 1 Introduction",
+          "limits": "Один продакшен-агент и один бенчмарк на протяжении 52 дней; авторы отдельно предупреждают, что перенос на другие семейства агентов проверялся лишь для фиксированных подмножеств, а не для адаптивного тестирования.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d6077aeb1ecbdddfc769fe82ab01f2e9f5e4448916d1e90d136fdae6cdce9043"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "574",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        },
+        {
+          "value": "52",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        },
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        },
+        {
+          "value": "38,5",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        },
+        {
+          "value": "519",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q15: We use real historical data from our production agent: 574 benchmark runs collected over 52 days, split into 287 calibra"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "c9bb2eb857d910953fff0927cb2d6716502445217cd74b4a89141c35d7ce3dfc",
+        "evidence": "98409acd66f7b7aaa4758d8ba56a4a2021dc2590c656a44186a01ea7b984d5e7",
+        "sources": {
+          "4": "d6077aeb1ecbdddfc769fe82ab01f2e9f5e4448916d1e90d136fdae6cdce9043"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В наблюдательном разборе голосового и видеоагента двое проверяющих на одних и тех же партиях разошлись на 0,79 стандартного отклонения.",
+      "article_span": "В наблюдательном разборе голосового и видеоагента двое проверяющих на одних и тех же партиях разошлись на 0,79 стандартного отклонения[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter reviewer joined, the raw trend flattened; after adjusting for reviewer effects, the latent index rose by 0.53 standard deviations, while critical failures peaked at 6.3% and then fell to 2.5%. Second, evaluated reliability moved materially even between logged deploys. At the estimated rate of unaccounted movement, uncertainty reaches the size of the largest observed deploy contrast after about five weeks, although this estimate is imprecise and driven by a small number of step-like changes.",
+          "locator": "Section 1 Introduction",
+          "limits": "Наблюдательный кейс одного голосового и видео-агента (2611 оценок в 14 батчах, март–август 2026; препринт октябрь 2026): без контрольной группы нельзя приписать рост причинно самой программе оценки, а горизонт в пять недель оценен неточно на малом числе скачков.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,79",
+          "unit": "",
+          "context": "Q16: Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "7d3bd3bbcb463e036a3b6c7b0d540417f61a3c1bb42695ec2dcde6aa990a792e",
+        "evidence": "e4da13dd496cfbd58f7ba25ee113129d99bbe415fa787801972fb7986725aff6",
+        "sources": {
+          "5": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Когда пришёл более строгий рецензент, сырой график выровнялся, хотя после того как учли строгость людей, скрытый индекс поднялся на 0,53 стандартного отклонения, а критические сбои",
+      "article_span": "Когда пришёл более строгий рецензент, сырой график выровнялся, хотя после того как учли строгость людей, скрытый индекс поднялся на 0,53 стандартного отклонения, а критические сбои упали с пиковых 6,3% до 2,5%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter reviewer joined, the raw trend flattened; after adjusting for reviewer effects, the latent index rose by 0.53 standard deviations, while critical failures peaked at 6.3% and then fell to 2.5%. Second, evaluated reliability moved materially even between logged deploys. At the estimated rate of unaccounted movement, uncertainty reaches the size of the largest observed deploy contrast after about five weeks, although this estimate is imprecise and driven by a small number of step-like changes.",
+          "locator": "Section 1 Introduction",
+          "limits": "Наблюдательный кейс одного голосового и видео-агента (2611 оценок в 14 батчах, март–август 2026; препринт октябрь 2026): без контрольной группы нельзя приписать рост причинно самой программе оценки, а горизонт в пять недель оценен неточно на малом числе скачков.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,53",
+          "unit": "",
+          "context": "Q16: Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter re"
+        },
+        {
+          "value": "6,3",
+          "unit": "",
+          "context": "Q16: Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter re"
+        },
+        {
+          "value": "2,5",
+          "unit": "",
+          "context": "Q16: Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "bda917ffca5322cb1b57bf1355251a217c253af3c88fca9b5996484306aa18e9",
+        "evidence": "e4da13dd496cfbd58f7ba25ee113129d99bbe415fa787801972fb7986725aff6",
+        "sources": {
+          "5": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Тот же разбор подсветил ещё одну головную боль: качество заметно гуляет даже между записанными релизами, и примерно за пять недель накопленная неопределённость догоняет самый крупн",
+      "article_span": "Тот же разбор подсветил ещё одну головную боль: качество заметно гуляет даже между записанными релизами, и примерно за пять недель накопленная неопределённость догоняет самый крупный скачок между выкатками[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Two reviewers scoring the same batches differed by 0.79 standard deviations on the composite index. When the stricter reviewer joined, the raw trend flattened; after adjusting for reviewer effects, the latent index rose by 0.53 standard deviations, while critical failures peaked at 6.3% and then fell to 2.5%. Second, evaluated reliability moved materially even between logged deploys. At the estimated rate of unaccounted movement, uncertainty reaches the size of the largest observed deploy contrast after about five weeks, although this estimate is imprecise and driven by a small number of step-like changes.",
+          "locator": "Section 1 Introduction",
+          "limits": "Наблюдательный кейс одного голосового и видео-агента (2611 оценок в 14 батчах, март–август 2026; препринт октябрь 2026): без контрольной группы нельзя приписать рост причинно самой программе оценки, а горизонт в пять недель оценен неточно на малом числе скачков.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "c554659735c19474548bc5a2aeffeec9f241730d7adc87d656e1e395ed1dce86",
+        "evidence": "e4da13dd496cfbd58f7ba25ee113129d99bbe415fa787801972fb7986725aff6",
+        "sources": {
+          "5": "e786882f1d3db1449d35070b887d87fb6d66d2c3118c24d646112ee89afb17c8"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Авторы работы о двенадцати метриках надёжности предупреждают, что даже мелкое изменение промпта способно сдвинуть поведение агента, поэтому перед выкаткой стоит оценить, как правка",
+      "article_span": "Авторы работы о двенадцати метриках надёжности предупреждают, что даже мелкое изменение промпта способно сдвинуть поведение агента, поэтому перед выкаткой стоит оценить, как правка скажется на надёжности[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Even minor prompt modifications can alter agent behavior. Organizations need structured change-control processes that require reliability impact assessments before deployment",
+          "locator": "Appendix E.8 Lifecycle Reliability and Governance (Change management)",
+          "limits": "Нормативная рекомендация авторов по управлению изменениями, основанная на их оценке чувствительности агентов к формулировкам, а не контролируемый тест конкретной процедуры ревью.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "d78389f7e6e9aaed84c18eda6fd7d6f021f0917f13c8f8064f87257cf07b656d",
+        "evidence": "ffb3a9e116606768ad8f50c99afd9fececee703ca0d98a2515b140b9ef7b36ef",
+        "sources": {
+          "3": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В открытом веб-поиске на бенчмарке GAIA лёгкая перефразировка вопроса способна увести агента по совершенно иной стратегии поиска, и стартовый сбой разрастается на следующих шагах.",
+      "article_span": "В открытом веб-поиске на бенчмарке GAIA лёгкая перефразировка вопроса способна увести агента по совершенно иной стратегии поиска, и стартовый сбой разрастается на следующих шагах[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "GAIA offers no such guardrails: an agent that reads a rephrased query slightly differently may pursue an entirely different web-search strategy, compounding the initial misunderstanding across subsequent steps.",
+          "locator": "Appendix G.5 Full robustness results",
+          "limits": "Наблюдение на исследовательском бенчмарке GAIA (165 задач валидационной выборки с веб-поиском и файлами); в жёстко ограниченных корпоративных сценариях с узким набором API масштаб эффекта ниже.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "c0625443ec488d55da5fe842c53f284e03496f65491507aa67e80ef959c5a155",
+        "evidence": "41b14c418cb3e2e1c594bb3b30f841ebbe7f56afab05e21a8c0197985b590c22",
+        "sources": {
+          "3": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Метрика ресурсной стабильности отслеживает, как скачут время ответа и траты на API, ведь такие перепады мешают планировать бюджет.",
+      "article_span": "Метрика ресурсной стабильности отслеживает, как скачут время ответа и траты на API, ведь такие перепады мешают планировать бюджет[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Finally, resource consistency ( C res C_{\\text{res}} ) quantifies variability in computational and monetary costs, as fluctuating latency or API costs pose budgeting challenges.",
+          "locator": "Section 3.1 Consistency",
+          "limits": "Методическое определение метрики в рамках таксономии авторов; само предложение не даёт долларовых оценок перерасхода в реальных компаниях.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "c6b116a29d30bd45ee96a5db515a03c783186605dbc0a1f47abc46d553024702",
+        "evidence": "794ebc8e8d5122ef987255a2e184735b4b1cdb4849a6c7b7c4111697c56325ad",
+        "sources": {
+          "3": "361fc059d18aad8c0cdf00043678d5bd67639110d0323f698ee876e96a121de8"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "А в одном качественном интервью команда попыталась зеркалить права пользователя, но признала, что при конфликтующих разрешениях у инструментов и документов агент способен обойти эт",
+      "article_span": "А в одном качественном интервью команда попыталась зеркалить права пользователя, но признала, что при конфликтующих разрешениях у инструментов и документов агент способен обойти эту настройку[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Finally, one team enforces role-based access controls that mirror agent user’s permissions. However, the agent team reports this remains challenging, as agents can bypass these configurations when accessing tools or documents with conflicting permissions.",
+          "locator": "Appendix B.4.1 Security and Privacy Challenges",
+          "limits": "Единичный качественный кейс из интервью (C15), иллюстрирующий механизм сбоя прав доступа, а не частоту таких обходов по всей индустрии.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "dc3aa668deb356ca6c53a571bf00938608a57ae2755049cf29b055e5b85cef26",
+        "evidence": "24f79de02914b2556ab233dde6ace121fcf3685b14cb30e342a7de3d91d64f0d",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Опрос практиков подводит к трём приземлённым инженерным задачам: следить за агентом во время работы, честно оценивать его на реальных сценариях и уметь восстанавливаться после сбое",
+      "article_span": "Опрос практиков подводит к трём приземлённым инженерным задачам: следить за агентом во время работы, честно оценивать его на реальных сценариях и уметь восстанавливаться после сбоев[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This requirement creates research opportunities in observability (runtime monitoring, failure detection), evaluation (correctness metrics, real-world task benchmarks), and failure recovery.",
+          "locator": "Section 8 Discussions & Conclusion",
+          "limits": "Качественный вывод авторов по итогам опроса и интервью; формулирует открытые инженерные задачи, а не количественную оценку эффекта внедрения мониторинга.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:17Z",
+      "hashes": {
+        "article": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+        "claim": "277374921b2d9db22624e997308efc6dca6f1bd3adf621ad21aa7b14b7de0fbd",
+        "evidence": "9699c26aa876f21886ed04b0dd9d7625251e4e87327cbd7b71e2490b929d33aa",
+        "sources": {
+          "1": "b0ec3ebbbfe641632a6ab38aa9d5157955cbd8df5e36e29bf02ca105202e5042"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:37:09+00:00",
+      "revision": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+      "content_revision": "612df9e52cb23adc3d7b9f9b1a90dcb76acc86d1ff6c95702229224d72c5682c",
+      "approved_at": "2026-12-31T10:37:09+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:35:04+00:00",
+      "revision": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+      "content_revision": "612df9e52cb23adc3d7b9f9b1a90dcb76acc86d1ff6c95702229224d72c5682c"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:17+00:00",
+      "revision": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+      "content_revision": "612df9e52cb23adc3d7b9f9b1a90dcb76acc86d1ff6c95702229224d72c5682c"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:35:17+00:00",
+      "revision": "12836384abc4a27162457fbb870f29293176014851a61eebbca6dd2cd76cc738",
+      "content_revision": "612df9e52cb23adc3d7b9f9b1a90dcb76acc86d1ff6c95702229224d72c5682c"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

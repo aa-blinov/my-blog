@@ -1,0 +1,1145 @@
+{
+  "article": "src/content/blog/ai/how-to-tell-an-ai-breakthrough-is-just-a-good-demo.md",
+  "revision": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+  "content_revision": "7ed215e5553d4a6f7581f61e993389dbb9578d2816277b9636548c7454b2fe0b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как понять, что очередной прорыв в ИИ оказался просто удачной демонстрацией?",
+  "answer": "Проверить четыре признака: могла ли модель видеть похожие задачи при обучении, указаны ли планки ошибок и базовые сравнения, совпадает ли число попыток и есть ли воспроизводимый код или закрытый отложенный срез. Если эти детали скрыты, ролик показывает удачный прогон конкретной настройки, тогда как при открытых метриках и проверке ответа даже многократная генерация работает как реальное усиление модели.",
+  "reader_stake": "Читатель новостей и презентаций об ИИ научится быстро отличать содержательный рост способностей от красивого графика, где выигрыш возник из утечки теста, удачной формулировки промпта, маленькой выборки или скрытых 250 попыток вместо одной.",
+  "second_turn": "Водораздел проходит по наличию автоматической проверки и прозрачного бюджета попыток. Повторная генерация (pass@N) расширяет долю решаемых задач с компилятором вроде SWE-bench Lite, однако без надёжного проверяющего на математике застревает у плато, да и сами тест-сьюты иногда сбоят.",
+  "why_link": "Короткий чек-лист, как за минуту проверить любой громкий анонс ИИ: от утечек бенчмарков и промпт-лотереи до pass@250 и планок ошибок.",
+  "dropped_sources": [
+    {
+      "title": "Alzahrani N. et al. (2024). When Benchmarks are Targets: Revealing the Sensitivity of Large Language Model Leaderboards",
+      "url": "https://arxiv.org/html/2402.01781v2",
+      "reason": "Сильная работа о чувствительности MCQ-лидербордов к порядку вариантов, но её тема широко перекрывается с более общим разбором воспроизводимости в Biderman et al. (2024)."
+    },
+    {
+      "title": "Mirzadeh I. et al. (2024). GSM-Symbolic: Understanding the Limitations of Mathematical Reasoning in Large Language Models",
+      "url": "https://arxiv.org/html/2410.05229v2",
+      "reason": "Узкий фокус на вариациях одного школьного датасета GSM8K; для обзорного разбора анонсов и эвалов выбраны более широкие работы."
+    },
+    {
+      "title": "Haimes J. et al. (2024). Benchmark Inflation: Revealing LLM Performance Gaps Using Retro-Holdouts",
+      "url": "https://arxiv.org/html/2410.09247v1",
+      "reason": "Полезный метод ретро-отложенных выборок, однако рецензируемый LiveBench (ICLR 2025 Spotlight) даёт более авторитетный пример действующего бенчмарка с ежемесячной ротацией и закрытой долей вопросов."
+    },
+    {
+      "title": "Bansal H., Maini P. (2025). Peeking Behind Closed Doors: Risks of LLM Evaluation by Private Data Curators",
+      "url": "https://arxiv.org/html/2503.04756v1",
+      "reason": "Разбирает риски закрытых бенчмарков и частных кураторов; оставлено как самостоятельная тема для финального «Следующего вопроса»."
+    },
+    {
+      "title": "Min R. et al. (2025). Improving Your Model Ranking on Chatbot Arena by Vote Rigging",
+      "url": "https://arxiv.org/html/2501.17858v2",
+      "reason": "Посвящена атакам на краудсорсинговые голосования Chatbot Arena, что выходит за рамки чтения публичных бенчмарков и демо-прогонов."
+    }
+  ],
+  "form": "two-camps",
+  "opening": "Парадокс",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "В чём спорят скептики и сторонники масштабирования?",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Откуда на графике берутся лишние проценты?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Когда сотни попыток реально усиливают модель?",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где оба лагеря сходятся и что остаётся за скобками?",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Brown B. et al. (2024). Large Language Monkeys: Scaling Inference Compute with Repeated Sampling. arXiv:2407.21787v3",
+      "tip": "Brown B., Juravsky J., Ehrlich R., Clark R., Le Q. V. et al. (2024). Large Language Monkeys: Scaling Inference Compute with Repeated Sampling. arXiv:2407.21787v3 (препринт)",
+      "url": "https://arxiv.org/html/2407.21787v3",
+      "locator": "Full text (HTML)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "2b8fdb36ab15721c3024ee73de4bfe6b2f89d77774892b85d6b73c96b87196a2",
+      "downloaded_at": "2026-12-31T10:29:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Balloccu S. et al. (2024). Leak, Cheat, Repeat: Data Contamination and Evaluation Malpractices in Closed-Source LLMs. EACL 2024",
+      "tip": "Balloccu S., Schmidtová P., Lango M., Dušek O. (2024). Leak, Cheat, Repeat: Data Contamination and Evaluation Malpractices in Closed-Source LLMs. EACL 2024, arXiv:2402.03927v2",
+      "url": "https://arxiv.org/html/2402.03927v2",
+      "locator": "Full text (HTML)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "563f2337b3ff316f5bcf98ba13a6f45fddf5c8c647f4941b6558e4169b641845",
+      "downloaded_at": "2026-12-31T10:29:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Biderman S. et al. (2024/2026). Lessons from the Trenches on Reproducible Evaluation of Language Models. arXiv:2405.14782v3",
+      "tip": "Biderman S., Schoelkopf H., Sutawika L., Abbasi B., Forde J. Z. et al. (2024; v3 2026). Lessons from the Trenches on Reproducible Evaluation of Language Models. arXiv:2405.14782v3 (препринт)",
+      "url": "https://arxiv.org/html/2405.14782v3",
+      "locator": "Full text (HTML)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "b0b7b99e1f89ea467c71c2ea1b525d6901fd14b6112c6bc9594ed6cc6b10c644",
+      "downloaded_at": "2026-12-31T10:29:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Miller E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640v1",
+      "tip": "Miller E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv:2411.00640v1 (препринт)",
+      "url": "https://arxiv.org/html/2411.00640v1",
+      "locator": "Full text (HTML)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "9c9b2ec3c76305ffe02c2cdbbb5e1be3c13ec36ed3c0091be4564f09a533994b",
+      "downloaded_at": "2026-12-31T10:29:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00"
+    },
+    {
+      "id": 5,
+      "title": "White C. et al. (2025). LiveBench: A Challenging, Contamination-Limited LLM Benchmark. ICLR 2025 Spotlight",
+      "tip": "White C., Dooley S., Roberts M., Pal A., Feuer B. et al. (2025). LiveBench: A Challenging, Contamination-Limited LLM Benchmark. ICLR 2025 Spotlight, arXiv:2406.19314v2",
+      "url": "https://arxiv.org/html/2406.19314v2",
+      "locator": "Full text (HTML)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "2b366ebbeea3f7bcc93a927106b10010c3ed55d513d2203c7c390054a2e866ab",
+      "downloaded_at": "2026-12-31T10:29:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "С открытой моделью DeepSeek-Coder-V2-Instruct на наборе SWE-bench Lite доля решённых задач вырастает с 15,9% при одной попытке до 56% при 250 прогонах, обгоняя лучший на момент экс",
+      "article_span": "С открытой моделью DeepSeek-Coder-V2-Instruct на наборе SWE-bench Lite доля решённых задач вырастает с 15,9% при одной попытке до 56% при 250 прогонах, обгоняя лучший на момент эксперимента однопопыточный результат в 43%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increases from 15.9% with one sample to 56% with 250 samples, outperforming the single-sample state-of-the-art of 43%.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2407.21787v3 (декабрь 2024, отклонялся на ICLR 2025, поэтому рассматривается как препринт); результат 56% достигнут в агентной связке Moatless Tools при 250 независимых попытках и автоматической проверке тестами SWE-bench Lite.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "15,9",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "56",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "26ef8d10056bdf528ec8df34a1be905267394ce311e1e563e0b4375466093244",
+        "evidence": "a3cf389e0549387978eb5c0045431f9b75857d370bf0355d01ba954cf3e77a2f",
+        "sources": {
+          "1": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "А в обзоре статей о закрытых моделях 90 работ потенциально слили данные из 263 наборов, больше 4,7 млн примеров.",
+      "article_span": "А в обзоре статей о закрытых моделях 90 работ потенциально слили данные из 263 наборов, больше 4,7 млн примеров[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our calculations show that the 90 papers leaked data from 263 unique datasets, for a total of over 4.7M samples (see Tables 4 , 5 and 6 in the Appendix). 18 18 18 The survey total is 4,714,753 leaked samples.",
+          "locator": "Section 5.1, Indirect data contamination (and footnote 18)",
+          "limits": "Рецензируемая статья EACL 2024; оценка утечек строится по политике использования данных OpenAI для веб-интерфейса ChatGPT и предполагает, что отправленные примеры потенциально могли попасть в обучение (факт включения в конкретный чекпоинт OpenAI не подтверждён).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q2: Our calculations show that the 90 papers leaked data from 263 unique datasets, for a total of over 4.7M samples (see Tab"
+        },
+        {
+          "value": "263",
+          "unit": "",
+          "context": "Q2: Our calculations show that the 90 papers leaked data from 263 unique datasets, for a total of over 4.7M samples (see Tab"
+        },
+        {
+          "value": "4,7",
+          "unit": "",
+          "context": "Q2: Our calculations show that the 90 papers leaked data from 263 unique datasets, for a total of over 4.7M samples (see Tab"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "8b306caaf63ad9ed3ad3bfd32b14d95af2968e62df1c419937d5ca6003abd111",
+        "evidence": "4edbd09182bb4b3b59ef6f2d474b060b20c3d7a34524c10c7c9f39f92d9f0ce0",
+        "sources": {
+          "2": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Команда Бидермана описывает привычную норму индустрии: разработчики моделей сами проверяют свою домашнюю работу.",
+      "article_span": "Команда Бидермана описывает привычную норму индустрии: разработчики моделей сами проверяют свою домашнюю работу[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The field has, in effect, adopted a norm where model developers grade their own homework. Even when independent evaluation is possible, there is pressure to cherry-pick favorable tasks, choose flattering prompting strategies, or report single-run point estimates that obscure uncertainty.",
+          "locator": "Section 2.2, Structural Challenges",
+          "limits": "Препринт arXiv:2405.14782v3 (коллектив EleutherAI, v3 от 31.05.2026, не прошёл рецензирование конференции); обзорная позиция и разбор практики сообщества, а не количественный аудит всех публикаций.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "e7b35c6e4413cc2caf36c42f92a33acead2aacf4433c7bcf58e5cc874459db50",
+        "evidence": "185ac2a109383725dadf302d78d7f904caeaa5cc71a500089cfb51a6f0ae18e6",
+        "sources": {
+          "3": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Рынок подталкивает выбирать выгодные задачи, льстивые шаблоны запросов и одиночные запуски, которые прячут разброс.",
+      "article_span": "Рынок подталкивает выбирать выгодные задачи, льстивые шаблоны запросов и одиночные запуски, которые прячут разброс[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The field has, in effect, adopted a norm where model developers grade their own homework. Even when independent evaluation is possible, there is pressure to cherry-pick favorable tasks, choose flattering prompting strategies, or report single-run point estimates that obscure uncertainty.",
+          "locator": "Section 2.2, Structural Challenges",
+          "limits": "Препринт arXiv:2405.14782v3 (коллектив EleutherAI, v3 от 31.05.2026, не прошёл рецензирование конференции); обзорная позиция и разбор практики сообщества, а не количественный аудит всех публикаций.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "f9c11f059e02989165f87804556237f137c3cce56ead1f8e0b8041564526d9a9",
+        "evidence": "185ac2a109383725dadf302d78d7f904caeaa5cc71a500089cfb51a6f0ae18e6",
+        "sources": {
+          "3": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Миллер добавляет привычку выделять жирным шрифтом самую крупную цифру ради рекорда и не обязательно проверять статистическую значимость.",
+      "article_span": "Миллер добавляет привычку выделять жирным шрифтом самую крупную цифру ради рекорда и не обязательно проверять статистическую значимость[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Evals are commonly run and reported with a “highest number is best” mentality; industry practice is to highlight a state-of-the-art (SOTA) result in bold, but not necessarily to test that result for any kind of statistical significance.",
+          "locator": "Section 1, Introduction",
+          "limits": "Препринт arXiv:2411.00640v1 (ноябрь 2024, автор из Anthropic, не прошёл рецензирование журнала); наблюдение методологическое, без систематического подсчёта доли статей без тестов значимости.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "9f92331c917539d622d71cf885189f0d0dc517049044410c709712d01e9e92d4",
+        "evidence": "45410391fed8f4653c7996431b66ca4e3e2b57f1c1c645dd027e1335987fd5b1",
+        "sources": {
+          "4": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Из 255 найденных статей о закрытых моделях авторы отобрали 212 релевантных работ, где 70, около 32%, прошли рецензирование, а 142 вышли препринтами.",
+      "article_span": "Из 255 найденных статей о закрытых моделях авторы отобрали 212 релевантных работ, где 70, около 32%, прошли рецензирование, а 142 вышли препринтами[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 14 The excluded papers either were opinion pieces that minimally tested ChatGPT on certain tasks, or did not include any evaluation. during the initial screening (see Sec. 4.2 ). Among the relevant papers, 70 ( ∼ 32 % \\sim 32\\% ) were peer-reviewed, while the remainder (142) consisted of pre-prints.",
+          "locator": "Section 5, Results",
+          "limits": "Рецензируемая статья EACL 2024 (arXiv:2402.03927v2); выборка ограничена публикациями первого года после релиза ChatGPT (в основном GPT-3.5 и GPT-4), поэтому цифры отражают практику 2023 года и задают знаменатель 212 релевантных работ.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "255",
+          "unit": "",
+          "context": "Q1: Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 1"
+        },
+        {
+          "value": "212",
+          "unit": "",
+          "context": "Q1: Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 1"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q1: Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 1"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q1: Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 1"
+        },
+        {
+          "value": "142",
+          "unit": "",
+          "context": "Q1: Following our methodology, in the first step we identified 255 research papers, 212 of which were found relevant 14 14 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "031a8aa5d297a03f75a362fe8e45cc9b8c74ecdf9cebf2ba42160d9a96f2b8e3",
+        "evidence": "90e10f96a9f6eed0663e04e3779274502f5f85e24d688f1d438312bc91ee1c61",
+        "sources": {
+          "2": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Версию модели или даты прогона назвали лишь 40% рецензируемых работ и 23% препринтов.",
+      "article_span": "Версию модели или даты прогона назвали лишь 40% рецензируемых работ и 23% препринтов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Therefore, it is crucial to report the used model version, as different versions may lead to significantly different outputs ( Chen et al., 2023b ) . In the surveyed works, this was generally done by reporting the running period of the experiments when using the web interface, or by reporting which version of the model has been accessed via the API. Unfortunately, as regular model updates are a relatively new concept, this practice is not yet common. Only 29 (40%) of the peer-reviewed papers and 33 (23%) of the pre-prints provide this information.",
+          "locator": "Section 5.2, Reproducibility",
+          "limits": "Рецензируемая статья EACL 2024; доли считаются среди 70 рецензируемых и 142 препринтов, оценивавших проприетарные модели (преимущественно ChatGPT) в 2023 году, и могут не отражать более поздние практики версионирования API.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q3: Therefore, it is crucial to report the used model version, as different versions may lead to significantly different out"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q3: Therefore, it is crucial to report the used model version, as different versions may lead to significantly different out"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "3175a500698d1439102ae32891132f8c8a5f81501383c9e57bb319e451bef616",
+        "evidence": "a26337e12c3b30e58e8413357461234417b870d7dc9cd6d9159a300eb12f7d2a",
+        "sources": {
+          "2": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Около 50% препринтов и примерно 43% опубликованных статей вовсе не сравнивали себя с открытой моделью или методом без LLM.",
+      "article_span": "Около 50% препринтов и примерно 43% опубликованных статей вовсе не сравнивали себя с открытой моделью или методом без LLM[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this is similarly prevalent regardless of the publication status, appearing in 71 ( ∼ 50 % \\sim 50\\% ) of pre-prints and 30 ( ∼ 43 % \\sim 43\\% ) of published papers. Second, when a comparison with open models and baselines is made, 54 pre-prints ( ∼ 38 % \\sim 38\\% ) and 34 peer-reviewed ( ∼ 49 % \\sim 49\\% ) papers compare the results computed on different samples.",
+          "locator": "Section 5.3, Evaluation fairness",
+          "limits": "Рецензируемая статья EACL 2024; оценка честности сравнения относится к корпусу из 212 работ о закрытых моделях в 2023 году, где авторы часто экономили на вызовах платного или медленного веб-доступа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q4: First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this"
+        },
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q4: First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "d756ddca74eed62066eab37b21fcf6e6074358833b34cffa7b2efca57033b65f",
+        "evidence": "df6a7d902c0f81137e3146b271742a4fa2e29f55add014adc0b0db45fb9f8ab6",
+        "sources": {
+          "2": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "А ещё примерно 38% всех препринтов и около 49% всех рецензируемых статей такие базы добавляли, но сопоставляли числа, посчитанные на разных выборках.",
+      "article_span": "А ещё примерно 38% всех препринтов и около 49% всех рецензируемых статей такие базы добавляли, но сопоставляли числа, посчитанные на разных выборках[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this is similarly prevalent regardless of the publication status, appearing in 71 ( ∼ 50 % \\sim 50\\% ) of pre-prints and 30 ( ∼ 43 % \\sim 43\\% ) of published papers. Second, when a comparison with open models and baselines is made, 54 pre-prints ( ∼ 38 % \\sim 38\\% ) and 34 peer-reviewed ( ∼ 49 % \\sim 49\\% ) papers compare the results computed on different samples.",
+          "locator": "Section 5.3, Evaluation fairness",
+          "limits": "Рецензируемая статья EACL 2024; оценка честности сравнения относится к корпусу из 212 работ о закрытых моделях в 2023 году, где авторы часто экономили на вызовах платного или медленного веб-доступа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q4: First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this"
+        },
+        {
+          "value": "49",
+          "unit": "",
+          "context": "Q4: First, comparison to any open-source LLM or non-LLM-based method may be missing. Our results ( Figure 4 ) show that this"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "9dbe5a344b62ca71234a26c35664ec60f5a5f742b5056c8370ab3abed769a5d9",
+        "evidence": "df6a7d902c0f81137e3146b271742a4fa2e29f55add014adc0b0db45fb9f8ab6",
+        "sources": {
+          "2": "b0c195b096e71374c7565486c85f4f1996db1d5d22da1b7af43491c16f5026bd"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На базовых моделях в опытах EleutherAI смена привычного стиля промпта для ARC (Challenge) и MMLU в отдельных случаях сдвигала точность сильнее чем на 20 процентных пунктов, и удачн",
+      "article_span": "На базовых моделях в опытах EleutherAI смена привычного стиля промпта для ARC (Challenge) и MMLU в отдельных случаях сдвигала точность сильнее чем на 20 процентных пунктов, и удачный шаблон менялся от модели к модели[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In Table 1 we show scores for several models on ARC (Challenge) ( Clark et al., 2018 ) and MMLU ( Hendrycks et al., 2020 ) for two different common prompting styles, and see that performance varies dramatically with the prompt (in some cases, > 20 % >20\\% ), and which prompt style works best varies by model .",
+          "locator": "Section 3.1, Challenges («Minor» Implementation Details Matter)",
+          "limits": "Препринт arXiv:2405.14782v3 (v3 от 31.05.2026); эксперимент проведён в 0-shot режиме на базовых (pretrained) моделях и двух популярных стилях промптов для ARC (Challenge) и MMLU — на дообученных чат-моделях масштаб разброса может отличаться.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q12: In Table 1 we show scores for several models on ARC (Challenge) ( Clark et al., 2018 ) and MMLU ( Hendrycks et al., 2020"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "9eb2e4469132d625cae7d082c650b5947da81b274c3c547ac5fce38a8447f46e",
+        "evidence": "105a28e5b67b5c6789a7040f565c996b95a2ceb011201ba033a2a6aae7a111fc",
+        "sources": {
+          "3": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На тесте GPQA одиночный прогон и 95% доверительный интервал по 10 запускам рисуют разные рейтинги моделей; похожая картина возникает и на коротком HumanEval из 164 задач.",
+      "article_span": "На тесте GPQA одиночный прогон и 95% доверительный интервал по 10 запускам рисуют разные рейтинги моделей; похожая картина возникает и на коротком HumanEval из 164 задач[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Presenting single-run point estimates of performance (top) instead of a 95% confidence interval across 10 runs of the benchmark (bottom) paints a very different pictures regarding the comparative performance of different models. Similar behavior holds for benchmarks such as HumanEval ( Chen et al., 2021 ) , which contains only 164 examples.",
+          "locator": "Section 4.1, Challenges (Variance and Statistical Significance)",
+          "limits": "Препринт arXiv:2405.14782v3 (v3 от 31.05.2026); ссылка на повторные 10 прогонов опирается на разбор Lukošiūtė (2024), а замечание про 164 задачи относится к оригинальному бенчмарку HumanEval (сохранена авторская опечатка «pictures»).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q13: Presenting single-run point estimates of performance (top) instead of a 95% confidence interval across 10 runs of the be"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q13: Presenting single-run point estimates of performance (top) instead of a 95% confidence interval across 10 runs of the be"
+        },
+        {
+          "value": "164",
+          "unit": "",
+          "context": "Q13: Presenting single-run point estimates of performance (top) instead of a 95% confidence interval across 10 runs of the be"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "af01cdb701e6ab4496f4294db9c30ebba8dd767b1a7a35d8ec2c45d11af28ae2",
+        "evidence": "dcc66d0366c09175a89cebadac490a31cfabc60740caa359c53effa8b7720eae",
+        "sources": {
+          "3": "eebef94d779b7cd81113211c2e0342bab77142579f166cb549a2053edc08528d"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "На крупном MATH из 5 000 вопросов стандартная ошибка держится около 0,7%, а на HumanEval из 164 заданий прыгает до 3,0-3,2%.",
+      "article_span": "На крупном MATH из 5 000 вопросов стандартная ошибка держится около 0,7%, а на HumanEval из 164 заданий прыгает до 3,0-3,2%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table 2: We suggest two new reporting practices: including the number of questions in each eval, and the standard error of each estimate in parentheses (fictional models and numbers).",
+          "locator": "Section 2.1, Table 2",
+          "limits": "Препринт arXiv:2411.00640v1; модели Galleon и Dreadnought и их баллы вымышлены для иллюстрации формул, тогда как размеры наборов (MATH 5 000, HumanEval 164, MGSM 2 500) реальны и показывают масштаб стандартных ошибок при независимых вопросах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5 000",
+          "unit": "",
+          "context": "Q9: MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table "
+        },
+        {
+          "value": "0,7",
+          "unit": "",
+          "context": "Q9: MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table "
+        },
+        {
+          "value": "164",
+          "unit": "",
+          "context": "Q9: MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table "
+        },
+        {
+          "value": "3,0",
+          "unit": "",
+          "context": "Q9: MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table "
+        },
+        {
+          "value": "3,2",
+          "unit": "",
+          "context": "Q9: MATH 5,000 65.5% (0.7%) 63.0% (0.7%) HumanEval 164 83.6% (3.2%) 86.7% (3.0%) MGSM 2,500 75.3% (0.9%) 78.0% (0.9%) Table "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "dcffd01520bc145d6f6cbdf31f6703d05538c03224a7f71dccbb020e4e46fc2a",
+        "evidence": "b38a7fee858ca85613ff199db5f1871bb3c9bcf02d328a26ee9b6d9c6c46d1aa",
+        "sources": {
+          "4": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Когда вопросы связывает общий текст или переводы, наивная формула и обычный бутстреп ломают допущение независимости и искажают ширину интервалов.",
+      "article_span": "Когда вопросы связывает общий текст или переводы, наивная формула и обычный бутстреп ломают допущение независимости и искажают ширину интервалов[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Because the inclusion of questions is non-independent, a key assumption of the Central Limit Theorem (or a bootstrap) is violated, and so a naive application of Equation 1 will yield inconsistent standard errors.",
+          "locator": "Section 2.2, Clustered questions",
+          "limits": "Препринт arXiv:2411.00640v1; теоретический статистический вывод для кластеризованных эвалов (несколько вопросов к одному тексту или переводы одного задания на разные языки), где наивный бутстреп или формула ЦПТ искажают ширину интервалов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "e3b2f45814b4d04dde6368422755a9bdad02bc71c5fe24e6bfc7a6d63912b0c8",
+        "evidence": "0385d04b747ec152da6ab7620fd7c0add0130b7ad4ccfbdb17254023e16ade66",
+        "sources": {
+          "4": "d7fed5cb82ff7bd8b636b5586bcf1102a39c89afeef91f6d031a1ede9b6ed077"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На наборе SWE-bench Lite, где решения прогоняют автотесты, DeepSeek-Coder-V2-Instruct поднимает долю решённых задач с 15,9% на одной попытке до 56% на 250 прогонах.",
+      "article_span": "На наборе SWE-bench Lite, где решения прогоняют автотесты, DeepSeek-Coder-V2-Instruct поднимает долю решённых задач с 15,9% на одной попытке до 56% на 250 прогонах[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increases from 15.9% with one sample to 56% with 250 samples, outperforming the single-sample state-of-the-art of 43%.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2407.21787v3 (декабрь 2024, отклонялся на ICLR 2025, поэтому рассматривается как препринт); результат 56% достигнут в агентной связке Moatless Tools при 250 независимых попытках и автоматической проверке тестами SWE-bench Lite.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "15,9",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "56",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q14: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "cfb717b089be1a0247d4007718e146b142db16dab4ff545ceaba46781b183548",
+        "evidence": "a3cf389e0549387978eb5c0045431f9b75857d370bf0355d01ba954cf3e77a2f",
+        "sources": {
+          "1": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На наборе MATH с моделью Llama-3-8B-Instruct доля задач, где среди вариантов нашёлся верный ответ, выросла с 82,9% на 100 прогонах до 98,4% на 10 000.",
+      "article_span": "На наборе MATH с моделью Llama-3-8B-Instruct доля задач, где среди вариантов нашёлся верный ответ, выросла с 82,9% на 100 прогонах до 98,4% на 10 000[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% with 10,000 samples. However, when using majority voting or reward models to select final answers, the biggest performance increase is only from 40.50% to 41.41% over the same sample range.",
+          "locator": "Section 1, Introduction",
+          "limits": "Препринт arXiv:2407.21787v3; данные относятся к конкретной открытой модели Llama-3-8B-Instruct, датасету MATH и простым методам отбора (голосование большинством и reward-модель ArmoRM-Llama3-8B); более сильные верификаторы или модели могут вести себя иначе.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "82,9",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "98,4",
+          "source_value": "98.44",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "10 000",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "fec78a1c5743c12ec6c0f454ecf842d22266e02f19cc6b3718573654ed2a14ac",
+        "evidence": "e33f326ccc6950933b5ea76985a7c541886e7292d0c380f99435effc10ee2b48",
+        "sources": {
+          "1": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Но когда ответ выбирали голосованием большинством или моделью-оценщиком, лучший результат на том же диапазоне попыток вырос лишь с 40,5% до 41,4%.",
+      "article_span": "Но когда ответ выбирали голосованием большинством или моделью-оценщиком, лучший результат на том же диапазоне попыток вырос лишь с 40,5% до 41,4%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% with 10,000 samples. However, when using majority voting or reward models to select final answers, the biggest performance increase is only from 40.50% to 41.41% over the same sample range.",
+          "locator": "Section 1, Introduction",
+          "limits": "Препринт arXiv:2407.21787v3; данные относятся к конкретной открытой модели Llama-3-8B-Instruct, датасету MATH и простым методам отбора (голосование большинством и reward-модель ArmoRM-Llama3-8B); более сильные верификаторы или модели могут вести себя иначе.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40,5",
+          "source_value": "40.50",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "41,4",
+          "source_value": "41.41",
+          "unit": "",
+          "context": "Q15: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "a265cbed2579515713d6882563e6acec573062eaac73583cdeb750af2226999a",
+        "evidence": "e33f326ccc6950933b5ea76985a7c541886e7292d0c380f99435effc10ee2b48",
+        "sources": {
+          "1": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "На SWE-bench Lite авторы заметили, что у 11,3% задач нестабильные тест-сьюты выдают разные вердикты на одном и том же решении.",
+      "article_span": "На SWE-bench Lite авторы заметили, что у 11,3% задач нестабильные тест-сьюты выдают разные вердикты на одном и том же решении[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "When producing our results on SWE-bench Lite, we identified that 11.3% of problems have flaky test suites that do not produce consistent results when running them on the same candidate solution.",
+          "locator": "Section 4.2.1, Flaky Tests in SWE-bench Lite",
+          "limits": "Препринт arXiv:2407.21787v3; оценка 11,3% нестабильных тест-сьютов получена именно на SWE-bench Lite и показывает, что даже программная проверка при многократной генерации даёт ложные отказы или невоспроизводимые вердикты.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11,3",
+          "unit": "",
+          "context": "Q16: When producing our results on SWE-bench Lite, we identified that 11.3% of problems have flaky test suites that do not pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "2fd709763f776435efce1f26f92384d222c38614a045846cdb9a6e8379fcd691",
+        "evidence": "227284cdce58c43cba8262e2116a43862817984580c47775db887a03cf1190d5",
+        "sources": {
+          "1": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Все вопросы, код и ответы моделей публикуют открыто, задания обновляют ежемесячно, а лучшие модели на момент публикации держались ниже 70% точности.",
+      "article_span": "Все вопросы, код и ответы моделей публикуют открыто, задания обновляют ежемесячно, а лучшие модели на момент публикации держались ниже 70% точности[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "LiveBench is difficult, with top models achieving below 70% accuracy. We release all questions, code, and model answers. Questions are added and updated on a monthly basis, and we release new tasks and harder versions of tasks over time so that LiveBench can distinguish between the capabilities of LLMs as they improve in the future.",
+          "locator": "Abstract",
+          "limits": "Рецензируемая работа (ICLR 2025 Spotlight, arXiv:2406.19314v2 от 18.04.2025); показатель ниже 70% точности относится к моделям, протестированным авторами на момент публикации этой версии, и со временем меняется с ростом моделей и обновлением вопросов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q5: LiveBench is difficult, with top models achieving below 70% accuracy. We release all questions, code, and model answers."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "c3106d4afdab55caf80a5d5e827b5f6e68bbb6b1d73977a78b32c349cd04ebf9",
+        "evidence": "1e07214be69b967676fc6acc85c7efe7c801cd18ff08192d784b4c319e35dcc7",
+        "sources": {
+          "5": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Каждый месяц авторы меняют в среднем 1/6 вопросов, полностью освежая набор примерно раз в 6 месяцев.",
+      "article_span": "Каждый месяц авторы меняют в среднем 1/6 вопросов, полностью освежая набор примерно раз в 6 месяцев[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refreshed roughly every 6 months. We may speed up the turnover rate of questions in the future, based on interest in LiveBench . Each month, we do not release the new questions until one month later, so that the public leaderboard always has 1 / 6 \\nicefrac{{1}}{{6}} questions that are private.",
+          "locator": "Section 2, Benchmark updates (Question update policy)",
+          "limits": "Рецензируемая работа (ICLR 2025 Spotlight, v2 от 18.04.2025); схема с закрытой шестой частью вопросов защищает от прямой утечки текста теста на месяц, но не исключает косвенного сходства задач с обучающими данными (task contamination) и требует ежемесячных затрат на поддержание.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refresh"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q6: In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refresh"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "256890bef635baa7ecfe61347ead2fa788a36c1a1d78d53eef44ce6914cdf268",
+        "evidence": "2a2900527b854b365fa02006320d5ee154016c35d9ad952f042cd0674191573d",
+        "sources": {
+          "5": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Новые задачи публикуют с месячной задержкой, чтобы 1/6 вопросов рейтинга оставалась скрытой от прямой утечки.",
+      "article_span": "Новые задачи публикуют с месячной задержкой, чтобы 1/6 вопросов рейтинга оставалась скрытой от прямой утечки[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refreshed roughly every 6 months. We may speed up the turnover rate of questions in the future, based on interest in LiveBench . Each month, we do not release the new questions until one month later, so that the public leaderboard always has 1 / 6 \\nicefrac{{1}}{{6}} questions that are private.",
+          "locator": "Section 2, Benchmark updates (Question update policy)",
+          "limits": "Рецензируемая работа (ICLR 2025 Spotlight, v2 от 18.04.2025); схема с закрытой шестой частью вопросов защищает от прямой утечки текста теста на месяц, но не исключает косвенного сходства задач с обучающими данными (task contamination) и требует ежемесячных затрат на поддержание.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refresh"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q6: In each update, we replace 1 / 6 \\nicefrac{{1}}{{6}} of the questions on average, so that the benchmark is fully refresh"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "15223fc0d3614f28fe03b78938e66c80d7f1a64a8f7b6e52d25a8070c97937dd",
+        "evidence": "2a2900527b854b365fa02006320d5ee154016c35d9ad952f042cd0674191573d",
+        "sources": {
+          "5": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Создатели LiveBench признают, что проверка по эталону не подходит для заданий вроде «напиши путеводитель по Гавайям».",
+      "article_span": "Создатели LiveBench признают, что проверка по эталону не подходит для заданий вроде «напиши путеводитель по Гавайям»[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Furthermore, while ground truth scoring is beneficial in many ways, it still cannot be used for certain use cases, such as ‘write a travel guide to Hawaii’ in which it is hard to define a ground truth.",
+          "locator": "Section 5, Conclusions, Limitations, and Future Work",
+          "limits": "Рецензируемая работа (ICLR 2025 Spotlight, v2); авторы сами указывают, что автоматическая проверка по эталонному ответу не покрывает открытые творческие задачи, а также на момент работы не включала неанглоязычные задания.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:35:48+00:00",
+      "hashes": {
+        "article": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+        "claim": "f21d49cac538df7fb86c1e73482b1175b559a8c38d302126fd3d82fb0272d3ae",
+        "evidence": "b3c1c68af263a56a03a81218b8a39f418fdef2e8348b7bba87991410cdff344f",
+        "sources": {
+          "5": "bdeb83665488240f56c5ce00ed8a20349a112dec0e5dfd70852bc6297244b17f"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:38:05+00:00",
+      "revision": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+      "content_revision": "7ed215e5553d4a6f7581f61e993389dbb9578d2816277b9636548c7454b2fe0b",
+      "approved_at": "2026-12-31T10:38:05+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:35:39+00:00",
+      "revision": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+      "content_revision": "7ed215e5553d4a6f7581f61e993389dbb9578d2816277b9636548c7454b2fe0b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:35:48+00:00",
+      "revision": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+      "content_revision": "7ed215e5553d4a6f7581f61e993389dbb9578d2816277b9636548c7454b2fe0b"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:35:48+00:00",
+      "revision": "67e2d9c095a691df20f936009b98c5275adfa3d41e5e55bb16e2a5f29a925617",
+      "content_revision": "7ed215e5553d4a6f7581f61e993389dbb9578d2816277b9636548c7454b2fe0b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
