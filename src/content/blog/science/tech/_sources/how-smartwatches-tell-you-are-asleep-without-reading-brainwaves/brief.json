@@ -1,0 +1,1640 @@
+{
+  "article": "src/content/blog/science/tech/how-smartwatches-tell-you-are-asleep-without-reading-brainwaves.md",
+  "revision": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+  "content_revision": "5d7fbb3088d04fba1ca86edb7f8c3c6e6293460f4def038216ff88a104dcddd4",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как часы понимают, что человек спит, если они не измеряют активность мозга?",
+  "answer": "Умные часы и кольца не читают мозговые волны: они снимают косвенные периферические сигналы — движения запястья и микродвижения от дыхания (акселерометр), а во многих моделях также пульс и его вариабельность (ФПГ), температуру кожи и фазу циркадного ритма — и передают их моделям машинного обучения, обученным предсказывать 30-секундную разметку лабораторной полисомнографии. Поэтому сон от бодрствования они отличают уверенно, а вот с тихим бодрствованием и делением на четыре стадии ошибаются заметно чаще — тем более что сами специалисты по разметке полисомнографии сходятся лишь в 82,6% эпох.",
+  "reader_stake": "Читатель смотрит на утренние графики «глубокого сна» и REM на экране часов и воспринимает их как точное измерение работы мозга. Поняв, что за этими графиками стоят косвенные сигналы и вероятностные модели с измеримыми ошибками, он перестанет путать оценку трекера с клиническим исследованием и поймёт, почему спокойное лежание в постели может засчитываться как сон, а разные устройства показывают разные цифры.",
+  "second_turn": "Второй поворот двойной. Во-первых, даже «эталонная» разметка полисомнографии, на которой учатся алгоритмы, не бывает стопроцентной: в программе AASM среди более чем 2 500 разметчиков среднее согласие составило 82,6%, а для глубокой стадии N3 упало до 67,4% (и до 63,0% для N1). Во-вторых, несмотря на распространённое мнение, будто все часы считают стадии сна по пульсу, официальный отчёт Apple (октябрь 2025) прямо указывает: и базовая модель watchOS 9, и обновлённая модель watchOS 26 опираются на данные трёхосевого акселерометра (включая дыхательные микродвижения), тогда как в исследовании кольца Oura главный скачок точности четырёх стадий (с 60% до 76%) дало именно добавление HRV из оптического датчика ФПГ.",
+  "why_link": "«Оказывается, Apple Watch определяет стадии сна по одному акселерометру и микродвижениям дыхания — и даже врачи-полисомнографисты сходятся в оценке глубокого сна только в 67,4% случаев.»",
+  "dropped_sources": [
+    {
+      "title": "Robbins R., et al. (2024). Accuracy of Three Commercial Wearable Devices for Sleep Tracking in Healthy Adults. Sensors.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11511193/",
+      "reason": "Меньшая одноночная выборка (35 здоровых взрослых) по сравнению с многоцентровым исследованием Lee et al. (2023) на 75 участниках и 11 устройствах; кроме того, первый автор состоит в медицинском консультативном совете Oura Ring и получает от компании гонорары, а позиция производителя/аффилированных авторов уже прозрачно представлена через Altini & Kinnunen (2021)."
+    },
+    {
+      "title": "de Zambotti M., Goldstein C., Cook J., et al. (2024). State of the science and recommendations for using wearable technology in sleep and circadian research. Sleep, 47(4), zsad325.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38149978/",
+      "reason": "Нет открытого полного текста в PMC (isOpenAccess: N, без PMCID), поэтому для проверяемого архива выбраны открытые первичные исследования и официальный технический отчёт Apple."
+    },
+    {
+      "title": "Vallat R., Walker M. P. (2021). An open-source, high-performance tool for automated sleep staging. eLife.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8516415/",
+      "reason": "Алгоритм YASA классифицирует стадии сна по сигналам самой полисомнографии (ЭЭГ/ЭОГ/ЭМГ), а не по запястным или пальцевым бытовым датчикам без измерения активности мозга."
+    },
+    {
+      "title": "Lujan M. R., Perez-Pozuelo I., Grandner M. A. (2021). Past, Present, and Future of Multisensory Wearable Technology to Monitor Sleep and Circadian Rhythms. Frontiers in Digital Health.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8521807/",
+      "reason": "Вторичный нарративный обзор; приоритет отдан первичным эмпирическим исследованиям с числовыми абляциями датчиков и независимой валидацией против полисомнографии."
+    }
+  ],
+  "form": "question-ladder",
+  "opening": "Чужая фраза",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что вообще видит настоящая лаборатория сна?",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Значит, главный подсказчик на руке это пульс?",
+      "claim_ids": [
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему тогда разные часы показывают разные цифры?",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "И насколько точен сам образец, с которого учатся модели?",
+      "claim_ids": [
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29",
+        "C30"
+      ]
+    },
+    {
+      "id": "B6",
+      "purpose": "На каких секундах спотыкаются даже специалисты?",
+      "claim_ids": [
+        "C31"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Estimating Sleep Stages from Apple Watch (Apple Health White Paper, October 2025)",
+      "tip": "Apple Inc. — Estimating Sleep Stages from Apple Watch (White Paper, Oct 2025)",
+      "url": "https://www.apple.com/health/pdf/Estimating_Sleep_Stages_from_Apple_Watch_Oct_2025.pdf",
+      "locator": "Full white paper PDF",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "c1dc5d79d3ea3beb96a8efaa722c0b00c5df259bf304a62f4adfb30d4b263cb3",
+      "downloaded_at": "2026-12-31T11:50:18+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Altini M., Kinnunen H. (2021). The Promise of Sleep: A Multi-Sensor Approach for Accurate Sleep Stage Detection Using the Oura Ring. Sensors, 21(13), 4302.",
+      "tip": "Altini & Kinnunen, Sensors 2021 — многосенсорная модель стадий сна Oura Ring",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8271886/",
+      "locator": "PMC full text",
+      "snapshot": "sources/source-02.html",
+      "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "b079af2ce33a76215b837dd2e23f7d95637cb1f5508fafddd86660bd38ecbc56",
+      "downloaded_at": "2026-12-31T11:50:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Walch O., Huang Y., Forger D., Goldstein C. (2019). Sleep stage prediction with raw acceleration and photoplethysmography heart rate data derived from a consumer wearable device. Sleep, 42(12), zsz180.",
+      "tip": "Walch et al., Sleep 2019 — стадии сна по сырым данным акселерометра и PPG Apple Watch",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6930135/fullTextXML",
+      "locator": "EuropePMC fullTextXML",
+      "snapshot": "sources/source-03.txt",
+      "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2",
+      "text_snapshot": "sources/source-03.txt.txt",
+      "text_sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2",
+      "downloaded_at": "2026-12-31T11:51:40+00:00",
+      "http_status": 200,
+      "content_type": "application/xml",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Lee T., Cho Y., Cha K. S., et al. (2023). Accuracy of 11 Wearable, Nearable, and Airable Consumer Sleep Trackers: Prospective Multicenter Validation Study. JMIR mHealth and uHealth, 11, e50983.",
+      "tip": "Lee et al., JMIR mHealth uHealth 2023 — многоцентровая проверка 11 трекеров сна против PSG",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10654909/fullTextXML",
+      "locator": "EuropePMC fullTextXML",
+      "snapshot": "sources/source-04.txt",
+      "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08",
+      "text_snapshot": "sources/source-04.txt.txt",
+      "text_sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08",
+      "downloaded_at": "2026-12-31T11:51:44+00:00",
+      "http_status": 200,
+      "content_type": "application/xml",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Rosenberg R. S., Van Hout S. (2013). The American Academy of Sleep Medicine Inter-Scorer Reliability Program: Sleep Stage Scoring. Journal of Clinical Sleep Medicine, 9(1), 81-87.",
+      "tip": "Rosenberg & Van Hout, JCSM 2013 — согласие специалистов AASM при разметке сна",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=23319910&retmode=xml",
+      "locator": "PubMed efetch XML (abstract-only)",
+      "snapshot": "sources/source-05.txt",
+      "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7",
+      "text_snapshot": "sources/source-05.txt.txt",
+      "text_sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7",
+      "downloaded_at": "2026-12-31T11:51:44+00:00",
+      "http_status": 200,
+      "content_type": "text/xml",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "По этим следам алгоритм угадывает то, что увидел бы врач на лабораторной записи.",
+      "article_span": "По этим следам алгоритм угадывает то, что увидел бы врач на лабораторной записи[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The gold standard for scoring sleep stages is polysomnography (PSG), which involves sensors on various locations on the body to capture electroencephalography (EEG), electrocardiogram (ECG), pulse oximetry, airflow, and leg movements. Sleep stages are assigned by human experts based on visual inspection of the physiological sensor measurements. Using PSG scoring rules, five stages are defined: awake, REM, and three types of non-REM sleep.",
+          "locator": "Introduction, p. 2",
+          "limits": "Официальный технический отчёт производителя (Apple Inc., обновление октябрь 2025); описательное введение со ссылкой на правила AASM, не независимое академическое исследование.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 1,
+          "quote": "Apple Watch contains 3-axis accelerometer signals that track motion. They record not only large movements that would be visible to the naked eye but also more subtle movements, including those generated from breathing. This time series accelerometer data serves as the input to an algorithm that classifies the signal every 30 seconds (epochs) into one of four stages: Awake, REM sleep, Deep sleep, or Core sleep.",
+          "locator": "Accelerometer-Based Sleep Staging, p. 3",
+          "limits": "Технический отчёт Apple Inc. (2025); описывает только проприетарный алгоритм Apple Watch без раскрытия архитектуры нейросети и весов, не распространяется на другие бренды.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 2,
+          "quote": "Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including temperature resulted in 60% accuracy (f1-score = 0.69), including HRV features resulted in 76% accuracy (f1-score = 0.73), and, finally, adding circadian features, led to 79% accuracy (f1-score = 0.78).",
+          "locator": "Section 3.2 4-Stage Classification",
+          "limits": "Исследование аффилировано с Oura Health на здоровых добровольцах (кольцо Gen2M на пальце, не запястные часы); в оригинальной фразе есть опечатка авторов «(sleep, wake)» вместо четырёх стадий, хотя таблица 4 и числа относятся именно к 4-стадийной классификации. Не обобщается напрямую на пациентов с расстройствами сна.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "4d32579134fffa4a68203d6f78460050fe71e1572622c0c48d940a700443be84",
+        "evidence": "7b7bd56f5bc4fd6fe00bf976f7f2b4dc85b25555e9dd282a352a20dbfaa5490f",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8",
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В клинике сон проверяют с помощью полисомнографии: к телу крепят датчики, которые снимают работу мозга, сердца, кислород в крови, поток воздуха и движения ног.",
+      "article_span": "В клинике сон проверяют с помощью полисомнографии: к телу крепят датчики, которые снимают работу мозга, сердца, кислород в крови, поток воздуха и движения ног[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The gold standard for scoring sleep stages is polysomnography (PSG), which involves sensors on various locations on the body to capture electroencephalography (EEG), electrocardiogram (ECG), pulse oximetry, airflow, and leg movements. Sleep stages are assigned by human experts based on visual inspection of the physiological sensor measurements. Using PSG scoring rules, five stages are defined: awake, REM, and three types of non-REM sleep.",
+          "locator": "Introduction, p. 2",
+          "limits": "Официальный технический отчёт производителя (Apple Inc., обновление октябрь 2025); описательное введение со ссылкой на правила AASM, не независимое академическое исследование.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "ffbf73f42d306c0537d8148d3c6ecbd7ed077998d37cb9b18acdeb0888380f18",
+        "evidence": "9d7331943ee36067b33d0c16932996b914815308297981bc82fc294ad317eaeb",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Специалист просматривает кривые глазами и делит ночь на пять стадий: бодрствование, быстрый сон REM и три стадии спокойного сна без быстрых движений глаз.",
+      "article_span": "Специалист просматривает кривые глазами и делит ночь на пять стадий: бодрствование, быстрый сон REM и три стадии спокойного сна без быстрых движений глаз[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The gold standard for scoring sleep stages is polysomnography (PSG), which involves sensors on various locations on the body to capture electroencephalography (EEG), electrocardiogram (ECG), pulse oximetry, airflow, and leg movements. Sleep stages are assigned by human experts based on visual inspection of the physiological sensor measurements. Using PSG scoring rules, five stages are defined: awake, REM, and three types of non-REM sleep.",
+          "locator": "Introduction, p. 2",
+          "limits": "Официальный технический отчёт производителя (Apple Inc., обновление октябрь 2025); описательное введение со ссылкой на правила AASM, не независимое академическое исследование.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "4ca4c294af88b356a42e695780045e1f13aad7af1ee872f0dcc6cb53ad1ea845",
+        "evidence": "9d7331943ee36067b33d0c16932996b914815308297981bc82fc294ad317eaeb",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Трекер на руке видит куда меньше и обычно сливает лёгкие стадии в одну, выдавая четыре категории: бодрствование, базовый или лёгкий сон, глубокий сон и REM.",
+      "article_span": "Трекер на руке видит куда меньше и обычно сливает лёгкие стадии в одну, выдавая четыре категории: бодрствование, базовый или лёгкий сон, глубокий сон и REM[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Apple Watch contains 3-axis accelerometer signals that track motion. They record not only large movements that would be visible to the naked eye but also more subtle movements, including those generated from breathing. This time series accelerometer data serves as the input to an algorithm that classifies the signal every 30 seconds (epochs) into one of four stages: Awake, REM sleep, Deep sleep, or Core sleep.",
+          "locator": "Accelerometer-Based Sleep Staging, p. 3",
+          "limits": "Технический отчёт Apple Inc. (2025); описывает только проприетарный алгоритм Apple Watch без раскрытия архитектуры нейросети и весов, не распространяется на другие бренды.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 2,
+          "quote": "Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiological data from a wearable ring, were acquired. Features were extracted to investigate the relative impact of different data streams on 2-stage (sleep and wake) and 4-stage classification accuracy (light NREM sleep, deep NREM sleep, REM sleep, and wake).",
+          "locator": "Abstract",
+          "limits": "Оба автора аффилированы с Oura Health (один — сотрудник, другой — советник компании); выборка состоит только из здоровых добровольцев (15–73 года, три страны), данные недоступны по этическим причинам; 5-fold cross-validation без явного уточнения в тексте, группировались ли фолды строго по людям.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "fe4afd82908d0371cf5f24988945d3ad088ab55ec176501937bfcffa95e89fe3",
+        "evidence": "2440cf18662f600666754fdcb226906e56be953d9e2a5e33c6041cea1ab05650",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8",
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Отсюда и привычная осечка на утреннем графике: если ты лежишь в темноте неподвижно и просто ждёшь сна, наружный датчик легко принимает тишину за дремоту.",
+      "article_span": "Отсюда и привычная осечка на утреннем графике: если ты лежишь в темноте неподвижно и просто ждёшь сна, наружный датчик легко принимает тишину за дремоту[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. These changes incorporated foundation models developed using data from the Apple Heart and Movement Study. This enhances the accuracy of sleep stage classification and specifically improves the detection of “quiet wake” events — when users are awake but very still, often occurring just before or after sleep. Like the original, this updated algorithm is based on accelerometer sensor data.",
+          "locator": "Appendix: Algorithm Improvements (2025), p. 9",
+          "limits": "Официальный отчёт Apple Inc. (октябрь 2025) без внешнего рецензирования; подтверждает, что алгоритм по-прежнему основан на акселерометре, хотя не раскрывает детали обучения базовых моделей (foundation models).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "2e1f29f1eb4e8142ac5454cc70694ed552dce85875cf0e0e6d1581e89d6ec206",
+        "evidence": "45ad16ebe53afc8c56857f7a6e9bafb6a5fa38cbe74f3b52b7dc31c12b2a0b64",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "По данным официального отчёта Apple, алгоритм Apple Watch опирается на трёхосевой акселерометр, который ловит и крупные перевороты в кровати, и едва заметные сдвиги от дыхания.",
+      "article_span": "По данным официального отчёта Apple, алгоритм Apple Watch опирается на трёхосевой акселерометр, который ловит и крупные перевороты в кровати, и едва заметные сдвиги от дыхания[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Apple Watch contains 3-axis accelerometer signals that track motion. They record not only large movements that would be visible to the naked eye but also more subtle movements, including those generated from breathing. This time series accelerometer data serves as the input to an algorithm that classifies the signal every 30 seconds (epochs) into one of four stages: Awake, REM sleep, Deep sleep, or Core sleep.",
+          "locator": "Accelerometer-Based Sleep Staging, p. 3",
+          "limits": "Технический отчёт Apple Inc. (2025); описывает только проприетарный алгоритм Apple Watch без раскрытия архитектуры нейросети и весов, не распространяется на другие бренды.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "2577f6d6c67341eb2f897b3e28b7ff2f1a4bc0fe44454c9c5d9072689f4e370d",
+        "evidence": "9d2ee428e152a2bf60e05f5f1cf4f4802ff215902859765a267881699b47c792",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Каждые 30 секунд он относит этот отрезок к одной из четырёх стадий.",
+      "article_span": "Каждые 30 секунд он относит этот отрезок к одной из четырёх стадий[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Apple Watch contains 3-axis accelerometer signals that track motion. They record not only large movements that would be visible to the naked eye but also more subtle movements, including those generated from breathing. This time series accelerometer data serves as the input to an algorithm that classifies the signal every 30 seconds (epochs) into one of four stages: Awake, REM sleep, Deep sleep, or Core sleep.",
+          "locator": "Accelerometer-Based Sleep Staging, p. 3",
+          "limits": "Технический отчёт Apple Inc. (2025); описывает только проприетарный алгоритм Apple Watch без раскрытия архитектуры нейросети и весов, не распространяется на другие бренды.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q2: Apple Watch contains 3-axis accelerometer signals that track motion. They record not only large movements that would be "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "bf767b1a9505bb3e48ed105d4162443c6a37f6c31986365680ed84b28a5f5eaf",
+        "evidence": "9d2ee428e152a2bf60e05f5f1cf4f4802ff215902859765a267881699b47c792",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Модель обучали на 1171 ночи записей от 858 человек, а проверяли на 299 ночах от 166 других участников.",
+      "article_span": "Модель обучали на 1171 ночи записей от 858 человек, а проверяли на 299 ночах от 166 других участников[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A total of 1171 nights of at-home and in-lab PSG recordings from 858 participants were used to develop the algorithm in the design phase. An additional 299 nights from 166 participants — who weren t included in the development data set — were used to assess performance and validate the algorithm (see Table 1).",
+          "locator": "Algorithm Development and Validation, p. 4",
+          "limits": "Внутренний отчёт производителя без независимого рецензирования; в выборке преобладали белые участники (74,9% в design и 75,3% в validation), доля умеренного/тяжёлого апноэ в validation всего 3% ночей. В тексте PDF после извлечения pdftotext апостроф в weren't оторвался от слова.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1171",
+          "unit": "",
+          "context": "Q3: A total of 1171 nights of at-home and in-lab PSG recordings from 858 participants were used to develop the algorithm in "
+        },
+        {
+          "value": "858",
+          "unit": "",
+          "context": "Q3: A total of 1171 nights of at-home and in-lab PSG recordings from 858 participants were used to develop the algorithm in "
+        },
+        {
+          "value": "299",
+          "unit": "",
+          "context": "Q3: A total of 1171 nights of at-home and in-lab PSG recordings from 858 participants were used to develop the algorithm in "
+        },
+        {
+          "value": "166",
+          "unit": "",
+          "context": "Q3: A total of 1171 nights of at-home and in-lab PSG recordings from 858 participants were used to develop the algorithm in "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "b0c2b2956c1d7a22c9fea9820980fe08d3261682269a3fcb23cec89fab197db3",
+        "evidence": "a1aaf7fe2d1959b29ab2264c6825068a25b855ed5498c98d967159d35a693856",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В 2025 году с выходом watchOS 26.0 алгоритм усилили базовыми моделями машинного обучения, сохранив ставку на тот же акселерометр.",
+      "article_span": "В 2025 году с выходом watchOS 26.0 алгоритм усилили базовыми моделями машинного обучения, сохранив ставку на тот же акселерометр[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. These changes incorporated foundation models developed using data from the Apple Heart and Movement Study. This enhances the accuracy of sleep stage classification and specifically improves the detection of “quiet wake” events — when users are awake but very still, often occurring just before or after sleep. Like the original, this updated algorithm is based on accelerometer sensor data.",
+          "locator": "Appendix: Algorithm Improvements (2025), p. 9",
+          "limits": "Официальный отчёт Apple Inc. (октябрь 2025) без внешнего рецензирования; подтверждает, что алгоритм по-прежнему основан на акселерометре, хотя не раскрывает детали обучения базовых моделей (foundation models).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q4: In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. Thes"
+        },
+        {
+          "value": "26.0",
+          "unit": "",
+          "context": "Q4: In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. Thes"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "0198112086da2cbd5fed1b93cf512eb4f1685e6111cb810a00b1dc3e363cd66c",
+        "evidence": "45ad16ebe53afc8c56857f7a6e9bafb6a5fa38cbe74f3b52b7dc31c12b2a0b64",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На том же проверочном наборе часы стали лучше узнавать бодрствование: доля верных попаданий выросла с 70% до 79%, прежде всего когда ты тихо лежишь перед сном или сразу после него.",
+      "article_span": "На том же проверочном наборе часы стали лучше узнавать бодрствование: доля верных попаданий выросла с 70% до 79%, прежде всего когда ты тихо лежишь перед сном или сразу после него[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. These changes incorporated foundation models developed using data from the Apple Heart and Movement Study. This enhances the accuracy of sleep stage classification and specifically improves the detection of “quiet wake” events — when users are awake but very still, often occurring just before or after sleep. Like the original, this updated algorithm is based on accelerometer sensor data.",
+          "locator": "Appendix: Algorithm Improvements (2025), p. 9",
+          "limits": "Официальный отчёт Apple Inc. (октябрь 2025) без внешнего рецензирования; подтверждает, что алгоритм по-прежнему основан на акселерометре, хотя не раскрывает детали обучения базовых моделей (foundation models).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 1,
+          "quote": "Notably, classification accuracy improved for three of the four stages, with the greatest improvement for correct classification of Wake, increasing from 70 percent to 79 percent. The median kappa coefficient improved from 0.63 (SD 0.13) to 0.68 (SD 0.11) in the validation set.",
+          "locator": "Appendix: Algorithm Improvements (2025), p. 11",
+          "limits": "Оценка производителя на собственном отложенном наборе из 2022 года (299 ночей, 166 человек); на момент публикации нет независимой проверки обновления watchOS 26.0. Отдельная клиническая PSG-выборка Apple показала медиану kappa 0.66 (в 2022 году — 0.55).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q5: Notably, classification accuracy improved for three of the four stages, with the greatest improvement for correct classi"
+        },
+        {
+          "value": "79",
+          "unit": "",
+          "context": "Q5: Notably, classification accuracy improved for three of the four stages, with the greatest improvement for correct classi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "befe612591941c4f9a999cea35c1577e7844d999fdaf3e2e812040bcc4cce7e0",
+        "evidence": "a8ddc7fdf20d823bc1ff865af9e070b4cdd1f7ca752eb8c9d7d91e85df68d2af",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Альтини и Киннунен разобрали четыреста сорок ночей от 106 добровольцев, всего 3444 часа совместных записей.",
+      "article_span": "Альтини и Киннунен разобрали четыреста сорок ночей от 106 добровольцев, всего 3444 часа совместных записей[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiological data from a wearable ring, were acquired. Features were extracted to investigate the relative impact of different data streams on 2-stage (sleep and wake) and 4-stage classification accuracy (light NREM sleep, deep NREM sleep, REM sleep, and wake).",
+          "locator": "Abstract",
+          "limits": "Оба автора аффилированы с Oura Health (один — сотрудник, другой — советник компании); выборка состоит только из здоровых добровольцев (15–73 года, три страны), данные недоступны по этическим причинам; 5-fold cross-validation без явного уточнения в тексте, группировались ли фолды строго по людям.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "106",
+          "unit": "",
+          "context": "Q6: Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiolo"
+        },
+        {
+          "value": "3444",
+          "unit": "",
+          "context": "Q6: Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiolo"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "dafd2c89992d9aef068af45b47a165cca765b4a1cc551afe3c62489e02d3f5aa",
+        "evidence": "84d3c08c111e2a3230e2a84502d31fd920024d8a8b78b113205b6614f5acec43",
+        "sources": {
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Один акселерометр угадывал четыре стадии в 57% случаев.",
+      "article_span": "Один акселерометр угадывал четыре стадии в 57% случаев[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including temperature resulted in 60% accuracy (f1-score = 0.69), including HRV features resulted in 76% accuracy (f1-score = 0.73), and, finally, adding circadian features, led to 79% accuracy (f1-score = 0.78).",
+          "locator": "Section 3.2 4-Stage Classification",
+          "limits": "Исследование аффилировано с Oura Health на здоровых добровольцах (кольцо Gen2M на пальце, не запястные часы); в оригинальной фразе есть опечатка авторов «(sleep, wake)» вместо четырёх стадий, хотя таблица 4 и числа относятся именно к 4-стадийной классификации. Не обобщается напрямую на пациентов с расстройствами сна.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "57",
+          "unit": "",
+          "context": "Q7: Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "305f14eac27132bff2cbf90fc0f9e4253656c8e39fe81ffa09b76ceb5e2c86fa",
+        "evidence": "d4c18d8ccfb9d5d2bfbccc6241ee635d41ddc795c9e6a32e37372e8853dff7c7",
+        "sources": {
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Температура кожи подняла долю до 60%: на пальце она сдвигается за 2-3 часа до температуры ядра тела и помогает точнее ловить, когда человек засыпает.",
+      "article_span": "Температура кожи подняла долю до 60%: на пальце она сдвигается за 2-3 часа до температуры ядра тела и помогает точнее ловить, когда человек засыпает[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including temperature resulted in 60% accuracy (f1-score = 0.69), including HRV features resulted in 76% accuracy (f1-score = 0.73), and, finally, adding circadian features, led to 79% accuracy (f1-score = 0.78).",
+          "locator": "Section 3.2 4-Stage Classification",
+          "limits": "Исследование аффилировано с Oura Health на здоровых добровольцах (кольцо Gen2M на пальце, не запястные часы); в оригинальной фразе есть опечатка авторов «(sleep, wake)» вместо четырёх стадий, хотя таблица 4 и числа относятся именно к 4-стадийной классификации. Не обобщается напрямую на пациентов с расстройствами сна.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        },
+        {
+          "source_id": 2,
+          "quote": "Thus, temporally, finger temperature precedes core body temperature by 2–3 h, and these changes might be associated with sleep stages, making finger temperature, more so than the wrist or upper arm, particularly optimal for high accuracy sleep onset determination.",
+          "locator": "Section 4.1 Physiological Considerations",
+          "limits": "Физиологическая интерпретация авторов исследования Oura Health (пальцевое кольцо, а не запястные часы); ниже в том же абзаце авторы честно уточняют, что общий вклад температуры в итоговый классификатор невелик по сравнению с акселерометром и HRV.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q7: Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including "
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q8: Thus, temporally, finger temperature precedes core body temperature by 2–3 h, and these changes might be associated with"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q8: Thus, temporally, finger temperature precedes core body temperature by 2–3 h, and these changes might be associated with"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "c1a6bd77b1b5f809e7ae6c879bf4540188740e91a3b1b7cc6ee188bef8506502",
+        "evidence": "132a30fad5e92ab6aa7ffa9b738dc4a00562756983e729d30cc75412b52a7f0b",
+        "sources": {
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Главный рывок принесла вариабельность пульса из оптического датчика: точность подскочила с 60% до 76%, а когда учли суточные ритмы, дошла до 79%.",
+      "article_span": "Главный рывок принесла вариабельность пульса из оптического датчика: точность подскочила с 60% до 76%, а когда учли суточные ритмы, дошла до 79%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including temperature resulted in 60% accuracy (f1-score = 0.69), including HRV features resulted in 76% accuracy (f1-score = 0.73), and, finally, adding circadian features, led to 79% accuracy (f1-score = 0.78).",
+          "locator": "Section 3.2 4-Stage Classification",
+          "limits": "Исследование аффилировано с Oura Health на здоровых добровольцах (кольцо Gen2M на пальце, не запястные часы); в оригинальной фразе есть опечатка авторов «(sleep, wake)» вместо четырёх стадий, хотя таблица 4 и числа относятся именно к 4-стадийной классификации. Не обобщается напрямую на пациентов с расстройствами сна.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q7: Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including "
+        },
+        {
+          "value": "76",
+          "unit": "",
+          "context": "Q7: Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including "
+        },
+        {
+          "value": "79",
+          "unit": "",
+          "context": "Q7: Accuracy for 4-stage detection (sleep, wake) was 57% (f1-score = 0.68), for accelerometer-based models, while including "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "0902200d9c195561771d43308ce2daa733d021bbf90d428121a2e01d0196b9b9",
+        "evidence": "d4c18d8ccfb9d5d2bfbccc6241ee635d41ddc795c9e6a32e37372e8853dff7c7",
+        "sources": {
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Похоже работают и данные о суточных ритмах в опыте команды Уолч из Мичиганского университета.",
+      "article_span": "Похоже работают и данные о суточных ритмах в опыте команды Уолч из Мичиганского университета[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was consistently the lowest performing feature set for the classifiers, scoring roughly 24%–33% of wake epochs correctly (specificity) when the fraction of sleep epochs scored correctly (sensitivity) was fixed at 90% across classifiers. The motion-only feature set identified 48%–55% of wake epochs correctly when the fraction of correct sleep epochs was fixed at 90%.",
+          "locator": "Results: Sleep/wake classification",
+          "limits": "Независимое исследование Мичиганского университета (2019), но выборка обучения мала и смещена к молодым здоровым людям без расстройств сна (31 человек, средний возраст 29,4 года); использовались старые модели Apple Watch Series 2 и 3 с открытыми классификаторами авторов, а не встроенный алгоритм Apple.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        },
+        {
+          "source_id": 3,
+          "quote": "The inclusion of the clock proxy improved the fraction of wake epochs scored correctly by about 14% (when the fraction of sleep epochs scored correctly was fixed at 90%) when added to motion and heart rate in both the random forest and neural net classifiers.",
+          "locator": "Results: Sleep/wake classification",
+          "limits": "Данные на 31 молодом здоровом участнике с регулярным режимом сна и 7–14 днями предварительной записи активности; циркадный прокси предполагает нормально работающие биологические часы и может хуже работать при сменной работе или расстройствах циркадных ритмов.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "d602849b8b2449f387f692c8f63e719c26fd91d42f1b36a97194f36c42a79c39",
+        "evidence": "52f64ec1f8d785c09753ace20e8ce0e71ec1338f9069de3c13b110f831dc25b6",
+        "sources": {
+          "3": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Если закрепить долю пойманного сна на 90%, одни колебания пульса без движений ловят около 24-33% бодрствования, а одни движения дают 48-55%.",
+      "article_span": "Если закрепить долю пойманного сна на 90%, одни колебания пульса без движений ловят около 24-33% бодрствования, а одни движения дают 48-55%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was consistently the lowest performing feature set for the classifiers, scoring roughly 24%–33% of wake epochs correctly (specificity) when the fraction of sleep epochs scored correctly (sensitivity) was fixed at 90% across classifiers. The motion-only feature set identified 48%–55% of wake epochs correctly when the fraction of correct sleep epochs was fixed at 90%.",
+          "locator": "Results: Sleep/wake classification",
+          "limits": "Независимое исследование Мичиганского университета (2019), но выборка обучения мала и смещена к молодым здоровым людям без расстройств сна (31 человек, средний возраст 29,4 года); использовались старые модели Apple Watch Series 2 и 3 с открытыми классификаторами авторов, а не встроенный алгоритм Apple.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q9: In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was cons"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q9: In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was cons"
+        },
+        {
+          "value": "33",
+          "unit": "",
+          "context": "Q9: In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was cons"
+        },
+        {
+          "value": "48",
+          "unit": "",
+          "context": "Q9: In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was cons"
+        },
+        {
+          "value": "55",
+          "unit": "",
+          "context": "Q9: In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was cons"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "3b383f7215f8398863292161ef78ae7aadc8cf77e9f1310063e0fe2426c5b67a",
+        "evidence": "26511725f8555213d7e2beae7ffca9ca602b8733a0b1c684e482dae2a0ebb89b",
+        "sources": {
+          "3": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Когда к движениям и пульсу добавили ориентир биологических часов, доля верно пойманного бодрствования выросла примерно на 14 процентных пунктов.",
+      "article_span": "Когда к движениям и пульсу добавили ориентир биологических часов, доля верно пойманного бодрствования выросла примерно на 14 процентных пунктов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The inclusion of the clock proxy improved the fraction of wake epochs scored correctly by about 14% (when the fraction of sleep epochs scored correctly was fixed at 90%) when added to motion and heart rate in both the random forest and neural net classifiers.",
+          "locator": "Results: Sleep/wake classification",
+          "limits": "Данные на 31 молодом здоровом участнике с регулярным режимом сна и 7–14 днями предварительной записи активности; циркадный прокси предполагает нормально работающие биологические часы и может хуже работать при сменной работе или расстройствах циркадных ритмов.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q10: The inclusion of the clock proxy improved the fraction of wake epochs scored correctly by about 14% (when the fraction o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "6ff747445856be9de33d5515f80f1e0a6aec446edb620b9de445ba164c8cccd7",
+        "evidence": "9f3fee7373a53ac6caed374f932b73fd58bc900ee74935b20d023309f59e9218",
+        "sources": {
+          "3": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На отдельной старшей выборке с другими приборами нейросеть для пары «сон и бодрствование» находила 60% бодрствования и 90% сна, а при делении ночи на три класса (бодрствование, NRE",
+      "article_span": "На отдельной старшей выборке с другими приборами нейросеть для пары «сон и бодрствование» находила 60% бодрствования и 90% сна, а при делении ночи на три класса (бодрствование, NREM и REM) достигала 69% точности[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The neural net sleep/wake classifier, trained using all features on the entirety of the Apple Watch data set and tested on the MESA subcohort, scored 60% of wake epochs correctly, 90% of sleep epochs correctly, and demonstrated a Cohen’s Kappa (κ) of 0.525 and an area under the ROC curve of 0.845. The wake/NREM/REM neural net classifier achieved a best accuracy of 69%, and a corresponding κ of 0.4.",
+          "locator": "Results: Algorithm testing in MESA dataset",
+          "limits": "Внешняя проверка на 188 пожилых участниках MESA (средний возраст 68,78 года), но данные движения и пульса там снимались другими приборами (исследовательская актиграфия и пульсоксиметр), а не Apple Watch; 3-классная задача (wake/NREM/REM) проще 4-стадийной, и в ней не выделяется отдельно глубокий сон N3.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q11: The neural net sleep/wake classifier, trained using all features on the entirety of the Apple Watch data set and tested "
+        },
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q11: The neural net sleep/wake classifier, trained using all features on the entirety of the Apple Watch data set and tested "
+        },
+        {
+          "value": "69",
+          "unit": "",
+          "context": "Q11: The neural net sleep/wake classifier, trained using all features on the entirety of the Apple Watch data set and tested "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "4bcdcd6360926af423037eebffbf3de4cad61235d9b0f46b707be653c02ea3c3",
+        "evidence": "def782765891ebd0cf02d55be1bcfb859509b037386d28b5300e10a5d485658e",
+        "sources": {
+          "3": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В корейском исследовании 11 бытовых трекеров группа Ли разобрала 349 114 отрезков на фоне полисомнографии.",
+      "article_span": "В корейском исследовании 11 бытовых трекеров группа Ли разобрала 349 114 отрезков на фоне полисомнографии[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in sleep stage classification showed substantial performance variation. More specifically, the highest macro F1 score was 0.69, while the lowest macro F1 score was 0.26.",
+          "locator": "Abstract (Results)",
+          "limits": "Многоцентровое исследование в Корее (75 участников, 3 890 часов данных от 11 бытовых трекеров и 543 часа PSG, 2023); выборка исключительно корейская, присутствуют жалобы на сон. Важный конфликт интересов: часть авторов связана с компанией Asleep (приложение SleepRoutine, получившее лучший балл 0.69).",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q12: We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in "
+        },
+        {
+          "value": "349 114",
+          "unit": "",
+          "context": "Q12: We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "e7b3b1a355b9999b8a7c7268efbf2a7cd96a38105f133c75f122a5a3b46c1571",
+        "evidence": "dc615795f31381213f61a042faf569bd7be582f8e660859d307e99c820ffed3c",
+        "sources": {
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Между лучшей и худшей моделью образовалась пропасть: сводный балл macro F1 у лидера достиг 0,69, а у аутсайдера упал до 0,26.",
+      "article_span": "Между лучшей и худшей моделью образовалась пропасть: сводный балл macro F1 у лидера достиг 0,69, а у аутсайдера упал до 0,26[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in sleep stage classification showed substantial performance variation. More specifically, the highest macro F1 score was 0.69, while the lowest macro F1 score was 0.26.",
+          "locator": "Abstract (Results)",
+          "limits": "Многоцентровое исследование в Корее (75 участников, 3 890 часов данных от 11 бытовых трекеров и 543 часа PSG, 2023); выборка исключительно корейская, присутствуют жалобы на сон. Важный конфликт интересов: часть авторов связана с компанией Asleep (приложение SleepRoutine, получившее лучший балл 0.69).",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q12: We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in "
+        },
+        {
+          "value": "0,69",
+          "unit": "",
+          "context": "Q12: We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in "
+        },
+        {
+          "value": "0,26",
+          "unit": "",
+          "context": "Q12: We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "a5234f5e1e4ea58fa0f51eac0a2925032a4f0a45f97666d4b8142ea1f6d3a5ce",
+        "evidence": "dc615795f31381213f61a042faf569bd7be582f8e660859d307e99c820ffed3c",
+        "sources": {
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Умеренно сходились с лабораторией три носимых устройства, прикроватный прибор Amazon Halo Rise и приложение SleepRoutine: это Google Pixel Watch, Galaxy Watch 5 и Fitbit Sense 2.",
+      "article_span": "Умеренно сходились с лабораторией три носимых устройства, прикроватный прибор Amazon Halo Rise и приложение SleepRoutine: это Google Pixel Watch, Galaxy Watch 5 и Fitbit Sense 2[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sense 2), 1 nearable (Amazon Halo Rise), and 1 airable (SleepRoutine) demonstrated moderate agreement with sleep stage classification (κ=0.4-0.6). On the other hand, 2 wearables (Apple Watch 8 and Oura Ring 3), 1 nearable (Withings Sleep Tracking Mat), and 1 airable (SleepScore) showed a fair level of agreement (κ=0.2-0.4).",
+          "locator": "Results: Epoch-by-Epoch Analysis: Overall Performance",
+          "limits": "Часть авторов связана с производителем приложения SleepRoutine (Asleep); выборки на отдельное устройство малы (например, n=26 для Apple Watch 8 и Fitbit Sense 2, n=22 для Galaxy Watch 5, n=53 для Oura Ring 3), тестировались версии прошивок 2022–2023 годов до обновления watchOS 26.0.",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q13: In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sens"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q13: In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sens"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "2b179955a6c5a821edc156ce3373b0a523c5aa9e18f7a9ded1c367a500ddb885",
+        "evidence": "c84e9c4f3cd6930fe1b85200d0dfc5db15b93b0fdf5bc4254987f3961005acee",
+        "sources": {
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Ступенькой ниже оказались Apple Watch 8, Oura Ring 3 и ещё два трекера.",
+      "article_span": "Ступенькой ниже оказались Apple Watch 8, Oura Ring 3 и ещё два трекера[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sense 2), 1 nearable (Amazon Halo Rise), and 1 airable (SleepRoutine) demonstrated moderate agreement with sleep stage classification (κ=0.4-0.6). On the other hand, 2 wearables (Apple Watch 8 and Oura Ring 3), 1 nearable (Withings Sleep Tracking Mat), and 1 airable (SleepScore) showed a fair level of agreement (κ=0.2-0.4).",
+          "locator": "Results: Epoch-by-Epoch Analysis: Overall Performance",
+          "limits": "Часть авторов связана с производителем приложения SleepRoutine (Asleep); выборки на отдельное устройство малы (например, n=26 для Apple Watch 8 и Fitbit Sense 2, n=22 для Galaxy Watch 5, n=53 для Oura Ring 3), тестировались версии прошивок 2022–2023 годов до обновления watchOS 26.0.",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q13: In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sens"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q13: In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sens"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "7f445145824b9c3c60064811ec6ed0b6f69ba48cab74a7dfd0509f64921e43e1",
+        "evidence": "c84e9c4f3cd6930fe1b85200d0dfc5db15b93b0fdf5bc4254987f3961005acee",
+        "sources": {
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Даже среди 5 лидеров фазу REM алгоритмы ловили заметно точнее, чем бодрствование и глубокий сон: в среднем 0,67 против 0,50 и 0,53.",
+      "article_span": "Даже среди 5 лидеров фазу REM алгоритмы ловили заметно точнее, чем бодрствование и глубокий сон: в среднем 0,67 против 0,50 и 0,53[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Among the top 5 CSTs with the highest macro F1 scores (SleepRoutine, Amazon Halo Rise, Fitbit Sense 2, Galaxy Watch 5, and Google Pixel Watch), the REM stage showed a substantially higher average F1 score of 0.672, compared with 0.501 for wake and 0.528 for deep sleep.",
+          "locator": "Discussion: REM Sleep Stage Estimation Performance",
+          "limits": "Среднее по топ-5 устройствам корейской выборки (75 участников, 2023), среди которых присутствует приложение SleepRoutine от аффилированной с частью авторов компании Asleep; разные устройства имеют разный размер подвыборки (от 22 до 67 человек). Вне этих пяти устройств (включая Apple Watch 8 и Oura Ring 3) показатели ниже.",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q14: Among the top 5 CSTs with the highest macro F1 scores (SleepRoutine, Amazon Halo Rise, Fitbit Sense 2, Galaxy Watch 5, a"
+        },
+        {
+          "value": "0,67",
+          "source_value": "0.672",
+          "unit": "",
+          "context": "Q14: Among the top 5 CSTs with the highest macro F1 scores (SleepRoutine, Amazon Halo Rise, Fitbit Sense 2, Galaxy Watch 5, a"
+        },
+        {
+          "value": "0,50",
+          "source_value": "0.501",
+          "unit": "",
+          "context": "Q14: Among the top 5 CSTs with the highest macro F1 scores (SleepRoutine, Amazon Halo Rise, Fitbit Sense 2, Galaxy Watch 5, a"
+        },
+        {
+          "value": "0,53",
+          "source_value": "0.528",
+          "unit": "",
+          "context": "Q14: Among the top 5 CSTs with the highest macro F1 scores (SleepRoutine, Amazon Halo Rise, Fitbit Sense 2, Galaxy Watch 5, a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "bd4d2a3d0ad0470fcde01a2e04a46693b2663dd61904e32fca1c4ac4fa942bd8",
+        "evidence": "ac99f0526086fb743fbd06c8498b25b61e5e63a2c7926177104585b9b009ccee",
+        "sources": {
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В программе Американской академии медицины сна, которую разобрали Розенберг и Ван Хаут, больше 2500 специалистов (у большинства стаж от 3 лет) выставили свыше 3 200 000 оценок по 1",
+      "article_span": "В программе Американской академии медицины сна, которую разобрали Розенберг и Ван Хаут, больше 2500 специалистов (у большинства стаж от 3 лет) выставили свыше 3 200 000 оценок по 1800 отрезкам из 9 фрагментов записей[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers, most with 3 or more years of experience, participated. The analysis determined agreement with the score chosen by the majority of scorers.",
+          "locator": "Abstract (Methods), PubMed PMID 23319910",
+          "limits": "abstract-only (использован официальный PubMed efetch XML, так как полный текст PMC3525994 недоступен в открытом наборе EuropePMC, а сайт PMC защищён проверкой браузера); данные программы AASM 2013 года — оценивается согласие с большинством разметчиков по 9 фрагментам записей, а не абсолютная истина.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2500",
+          "unit": "",
+          "context": "Q15: The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers,"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers,"
+        },
+        {
+          "value": "3 200 000",
+          "unit": "",
+          "context": "Q15: The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers,"
+        },
+        {
+          "value": "1800",
+          "unit": "",
+          "context": "Q15: The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers,"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q15: The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "e6fb064334fb7ee81a92cd9352bf650c75ee0ad43566435e979858ce5bf72ab9",
+        "evidence": "8627c5041678d5933dd4313236a7245d6fe6318991b1b293f97faaa8fd2c1c4f",
+        "sources": {
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "С мнением большинства они сошлись в 82,6% случаев.",
+      "article_span": "С мнением большинства они сошлись в 82,6% случаев[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same level. Scoring agreement for stage N3 sleep was 67.4% and was lowest for stage N1 at 63.0%. Scorers had particular difficulty with the last epoch of stage W before sleep onset, the first epoch of stage N2 after stage N1 and the first epoch of stage R after stage N2. Discrimination between stages N2 and N3 was particularly difficult for scorers.",
+          "locator": "Abstract (Results), PubMed PMID 23319910",
+          "limits": "abstract-only (PubMed efetch XML, полный текст PMC3525994 недоступен без браузерной проверки); исследование 2013 года по действовавшим тогда правилам AASM — последующие редакции мануала могли слегка изменить согласие, хотя сложность стадий N1, N3 и переходов сохраняется.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "82,6",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "5441df99ac5c4bcd5a80c1042f822c849a0fcc566a03fd68cc0a53e98c4ab30d",
+        "evidence": "9dc75ac1cc69e05e5816eeb0faf7e584567cda9490d8677e020f25cef337a958",
+        "sources": {
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Реже всего одинаково размечали глубокую стадию N3 (67,4%) и самую лёгкую стадию N1 (63%).",
+      "article_span": "Реже всего одинаково размечали глубокую стадию N3 (67,4%) и самую лёгкую стадию N1 (63%)[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same level. Scoring agreement for stage N3 sleep was 67.4% and was lowest for stage N1 at 63.0%. Scorers had particular difficulty with the last epoch of stage W before sleep onset, the first epoch of stage N2 after stage N1 and the first epoch of stage R after stage N2. Discrimination between stages N2 and N3 was particularly difficult for scorers.",
+          "locator": "Abstract (Results), PubMed PMID 23319910",
+          "limits": "abstract-only (PubMed efetch XML, полный текст PMC3525994 недоступен без браузерной проверки); исследование 2013 года по действовавшим тогда правилам AASM — последующие редакции мануала могли слегка изменить согласие, хотя сложность стадий N1, N3 и переходов сохраняется.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        },
+        {
+          "value": "67,4",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        },
+        {
+          "value": "63",
+          "source_value": "63.0",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "27cc3e34f42b85b2ed1e314e0df177546df297e1607340911c10cd440bd2ed19",
+        "evidence": "9dc75ac1cc69e05e5816eeb0faf7e584567cda9490d8677e020f25cef337a958",
+        "sources": {
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Ждать от часов лабораторной точности странно, если даже специалисты по записям мозга расходятся на границе между стадиями N2 и N3.",
+      "article_span": "Ждать от часов лабораторной точности странно, если даже специалисты по записям мозга расходятся на границе между стадиями N2 и N3[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same level. Scoring agreement for stage N3 sleep was 67.4% and was lowest for stage N1 at 63.0%. Scorers had particular difficulty with the last epoch of stage W before sleep onset, the first epoch of stage N2 after stage N1 and the first epoch of stage R after stage N2. Discrimination between stages N2 and N3 was particularly difficult for scorers.",
+          "locator": "Abstract (Results), PubMed PMID 23319910",
+          "limits": "abstract-only (PubMed efetch XML, полный текст PMC3525994 недоступен без браузерной проверки); исследование 2013 года по действовавшим тогда правилам AASM — последующие редакции мануала могли слегка изменить согласие, хотя сложность стадий N1, N3 и переходов сохраняется.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "022a3ea368c222201822b3a368df1a7b12be9d5c78cbd7bc2c4d130fdd7c291b",
+        "evidence": "9dc75ac1cc69e05e5816eeb0faf7e584567cda9490d8677e020f25cef337a958",
+        "sources": {
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Отчёт выпустила сама Apple без независимой рецензии, авторы работы про Oura связаны с компанией Oura Health, а среди авторов корейской работы есть сотрудники создателя лидировавшег",
+      "article_span": "Отчёт выпустила сама Apple без независимой рецензии, авторы работы про Oura связаны с компанией Oura Health, а среди авторов корейской работы есть сотрудники создателя лидировавшего приложения[1][2][4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The gold standard for scoring sleep stages is polysomnography (PSG), which involves sensors on various locations on the body to capture electroencephalography (EEG), electrocardiogram (ECG), pulse oximetry, airflow, and leg movements. Sleep stages are assigned by human experts based on visual inspection of the physiological sensor measurements. Using PSG scoring rules, five stages are defined: awake, REM, and three types of non-REM sleep.",
+          "locator": "Introduction, p. 2",
+          "limits": "Официальный технический отчёт производителя (Apple Inc., обновление октябрь 2025); описательное введение со ссылкой на правила AASM, не независимое академическое исследование.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 2,
+          "quote": "Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiological data from a wearable ring, were acquired. Features were extracted to investigate the relative impact of different data streams on 2-stage (sleep and wake) and 4-stage classification accuracy (light NREM sleep, deep NREM sleep, REM sleep, and wake).",
+          "locator": "Abstract",
+          "limits": "Оба автора аффилированы с Oura Health (один — сотрудник, другой — советник компании); выборка состоит только из здоровых добровольцев (15–73 года, три страны), данные недоступны по этическим причинам; 5-fold cross-validation без явного уточнения в тексте, группировались ли фолды строго по людям.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        },
+        {
+          "source_id": 4,
+          "quote": "We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in sleep stage classification showed substantial performance variation. More specifically, the highest macro F1 score was 0.69, while the lowest macro F1 score was 0.26.",
+          "locator": "Abstract (Results)",
+          "limits": "Многоцентровое исследование в Корее (75 участников, 3 890 часов данных от 11 бытовых трекеров и 543 часа PSG, 2023); выборка исключительно корейская, присутствуют жалобы на сон. Важный конфликт интересов: часть авторов связана с компанией Asleep (приложение SleepRoutine, получившее лучший балл 0.69).",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "d84fd15cf862b94111fd0ad6ef8f6e21cfc9aaf5c5a8f6019fcecddfdd367415",
+        "evidence": "85190ae787375a4fc8d3dcb330a8611bd91f359bd3a9c8041a3363c46af67649",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8",
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b",
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Прошивки в корейской работе проверяли ещё до watchOS 26.0.",
+      "article_span": "Прошивки в корейской работе проверяли ещё до watchOS 26.0[1][4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. These changes incorporated foundation models developed using data from the Apple Heart and Movement Study. This enhances the accuracy of sleep stage classification and specifically improves the detection of “quiet wake” events — when users are awake but very still, often occurring just before or after sleep. Like the original, this updated algorithm is based on accelerometer sensor data.",
+          "locator": "Appendix: Algorithm Improvements (2025), p. 9",
+          "limits": "Официальный отчёт Apple Inc. (октябрь 2025) без внешнего рецензирования; подтверждает, что алгоритм по-прежнему основан на акселерометре, хотя не раскрывает детали обучения базовых моделей (foundation models).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8"
+        },
+        {
+          "source_id": 4,
+          "quote": "In terms of Cohen κ, a measure of interrater agreement, 3 wearables (Google Pixel Watch, Galaxy Watch 5, and Fitbit Sense 2), 1 nearable (Amazon Halo Rise), and 1 airable (SleepRoutine) demonstrated moderate agreement with sleep stage classification (κ=0.4-0.6). On the other hand, 2 wearables (Apple Watch 8 and Oura Ring 3), 1 nearable (Withings Sleep Tracking Mat), and 1 airable (SleepScore) showed a fair level of agreement (κ=0.2-0.4).",
+          "locator": "Results: Epoch-by-Epoch Analysis: Overall Performance",
+          "limits": "Часть авторов связана с производителем приложения SleepRoutine (Asleep); выборки на отдельное устройство малы (например, n=26 для Apple Watch 8 и Fitbit Sense 2, n=22 для Galaxy Watch 5, n=53 для Oura Ring 3), тестировались версии прошивок 2022–2023 годов до обновления watchOS 26.0.",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "26.0",
+          "unit": "",
+          "context": "Q4: In 2025, improvements were made to the sleep staging classification algorithm as part of iOS 26.0 and watchOS 26.0. Thes"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "151f5cb6753791461768498521736597c182f695ad6e1b3cb5bd3465946c0ee0",
+        "evidence": "fe8bf69e8c6022bf6e74164d468516fd830080e6aceac59029d3b62bbddb2218",
+        "sources": {
+          "1": "c2675763f44f6db261193382f88958e6798c194f202538b34d0d9e5b5d79fbd8",
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "В части исследований участвуют небольшие группы здоровых добровольцев, в корейском наборе были люди с жалобами на сон, а данные академии медицины сна здесь взяты только из краткой",
+      "article_span": "В части исследований участвуют небольшие группы здоровых добровольцев, в корейском наборе были люди с жалобами на сон, а данные академии медицины сна здесь взяты только из краткой аннотации[2][3][4][5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Four hundred and forty nights from 106 individuals, for a total of 3444 h of combined polysomnography (PSG) and physiological data from a wearable ring, were acquired. Features were extracted to investigate the relative impact of different data streams on 2-stage (sleep and wake) and 4-stage classification accuracy (light NREM sleep, deep NREM sleep, REM sleep, and wake).",
+          "locator": "Abstract",
+          "limits": "Оба автора аффилированы с Oura Health (один — сотрудник, другой — советник компании); выборка состоит только из здоровых добровольцев (15–73 года, три страны), данные недоступны по этическим причинам; 5-fold cross-validation без явного уточнения в тексте, группировались ли фолды строго по людям.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b"
+        },
+        {
+          "source_id": 3,
+          "quote": "In the case of binary sleep/wake classification, local heart rate standard deviation by itself (without motion) was consistently the lowest performing feature set for the classifiers, scoring roughly 24%–33% of wake epochs correctly (specificity) when the fraction of sleep epochs scored correctly (sensitivity) was fixed at 90% across classifiers. The motion-only feature set identified 48%–55% of wake epochs correctly when the fraction of correct sleep epochs was fixed at 90%.",
+          "locator": "Results: Sleep/wake classification",
+          "limits": "Независимое исследование Мичиганского университета (2019), но выборка обучения мала и смещена к молодым здоровым людям без расстройств сна (31 человек, средний возраст 29,4 года); использовались старые модели Apple Watch Series 2 и 3 с открытыми классификаторами авторов, а не встроенный алгоритм Apple.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2"
+        },
+        {
+          "source_id": 4,
+          "quote": "We analyzed a total of 349,114 epochs from the 11 CSTs compared with polysomnography, where epoch-by-epoch agreement in sleep stage classification showed substantial performance variation. More specifically, the highest macro F1 score was 0.69, while the lowest macro F1 score was 0.26.",
+          "locator": "Abstract (Results)",
+          "limits": "Многоцентровое исследование в Корее (75 участников, 3 890 часов данных от 11 бытовых трекеров и 543 часа PSG, 2023); выборка исключительно корейская, присутствуют жалобы на сон. Важный конфликт интересов: часть авторов связана с компанией Asleep (приложение SleepRoutine, получившее лучший балл 0.69).",
+          "snapshot": "sources/source-04.txt",
+          "sha256": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08"
+        },
+        {
+          "source_id": 5,
+          "quote": "The sample included 9 record fragments, 1,800 epochs and more than 3,200,000 scoring decisions. More than 2,500 scorers, most with 3 or more years of experience, participated. The analysis determined agreement with the score chosen by the majority of scorers.",
+          "locator": "Abstract (Methods), PubMed PMID 23319910",
+          "limits": "abstract-only (использован официальный PubMed efetch XML, так как полный текст PMC3525994 недоступен в открытом наборе EuropePMC, а сайт PMC защищён проверкой браузера); данные программы AASM 2013 года — оценивается согласие с большинством разметчиков по 9 фрагментам записей, а не абсолютная истина.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "02da25f4611263dccccc8b41f5f2eff9f889d912c90267f89421ec82059af08b",
+        "evidence": "adbd2caca21fd081147068a307240bb2d56e695ab5c10af226cc94cb57725c50",
+        "sources": {
+          "2": "2e19ceb47e0ec68aa88f004ad1ab1fbb5efff6b6194e96e7381ddcacab10da7b",
+          "3": "afbf6fb77a6f38b7f193ddb9452487afa9a9389d699218bdf1f87cfe916d1fc2",
+          "4": "aba7693c7441a2074b475430f916c625c6f5faf556a5c2c4d1320bd29f4a9b08",
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "Разметчики, которые читают кривые мозга вручную, чаще всего расходятся в трёх пограничных точках: на самом последнем отрезке бодрствования перед засыпанием, на первом отрезке стади",
+      "article_span": "Разметчики, которые читают кривые мозга вручную, чаще всего расходятся в трёх пограничных точках: на самом последнем отрезке бодрствования перед засыпанием, на первом отрезке стадии N2 после лёгкой дремоты N1 и на первом отрезке фазы REM после N2[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same level. Scoring agreement for stage N3 sleep was 67.4% and was lowest for stage N1 at 63.0%. Scorers had particular difficulty with the last epoch of stage W before sleep onset, the first epoch of stage N2 after stage N1 and the first epoch of stage R after stage N2. Discrimination between stages N2 and N3 was particularly difficult for scorers.",
+          "locator": "Abstract (Results), PubMed PMID 23319910",
+          "limits": "abstract-only (PubMed efetch XML, полный текст PMC3525994 недоступен без браузерной проверки); исследование 2013 года по действовавшим тогда правилам AASM — последующие редакции мануала могли слегка изменить согласие, хотя сложность стадий N1, N3 и переходов сохраняется.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q16: Sleep stage agreement averaged 82.6%. Agreement was highest for stage R sleep with stages N2 and W approaching the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:33+00:00",
+      "hashes": {
+        "article": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+        "claim": "780396e8d024de571af8c6bfcd2312eb6f053fd7eb577dc2eca7a61586e250ed",
+        "evidence": "9dc75ac1cc69e05e5816eeb0faf7e584567cda9490d8677e020f25cef337a958",
+        "sources": {
+          "5": "c9f832588737d08ce22e1aeeab8a75fc1c42e241837660af83eb324e7e1028d7"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:58:53+00:00",
+      "revision": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+      "content_revision": "5d7fbb3088d04fba1ca86edb7f8c3c6e6293460f4def038216ff88a104dcddd4",
+      "approved_at": "2026-12-31T11:58:53+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T11:57:27+00:00",
+      "revision": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+      "content_revision": "5d7fbb3088d04fba1ca86edb7f8c3c6e6293460f4def038216ff88a104dcddd4"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:33+00:00",
+      "revision": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+      "content_revision": "5d7fbb3088d04fba1ca86edb7f8c3c6e6293460f4def038216ff88a104dcddd4"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:57:33+00:00",
+      "revision": "e93f159bf0fb8569da45c3be090be658fdc30cb36b34bbc339e55836ea5a8cf7",
+      "content_revision": "5d7fbb3088d04fba1ca86edb7f8c3c6e6293460f4def038216ff88a104dcddd4"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

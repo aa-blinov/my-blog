@@ -1,0 +1,1073 @@
+{
+  "article": "src/content/blog/dev/why-48-gb-of-ram-on-a-macbook-suddenly-runs-out.md",
+  "revision": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+  "content_revision": "e2036b72ba1cb7434cb3ed878741c3309cc0ee4fdb135ac614a197eb3f0e3d25",
+  "audience": "Разработчик или технически любопытный пользователь MacBook, который удивился, почему 48 ГБ памяти быстро кончаются",
+  "question": "Почему 48 ГБ оперативной памяти на MacBook неожиданно становится мало?",
+  "answer": "На Apple Silicon 48 ГБ — это один общий пул памяти для CPU, GPU и Neural Engine, причём под задачи GPU активно доступно около 75% объёма (~36 ГБ). Одновременно на этот же пул претендуют веса и растущий KV-кэш локальных LLM, Linux-виртуалка Docker Desktop (по умолчанию с лимитом 50% ОЗУ хоста) и процессы Chromium/Electron с изоляцией сайтов, а перелив в своп на SSD усиливает запись и резко снижает скорость.",
+  "reader_stake": "Читатель поймёт, почему 48 ГБ в спецификации не превращаются в 48 ГБ свободного запаса под разработку и локальные модели, перестанет списывать рост занятой памяти на «сломанную macOS» и увидит, какие механизмы первыми съедают пул.",
+  "second_turn": "Первая интуиция подсказывает «сжать модель побольше и закрыть лишние окна», но внутри работают сразу три ловушки: даже при сжатии весов продолжает расти динамический KV-кэш (и фрагментироваться при неэффективном выделении), сверхнизкая разрядность квантования на Apple Silicon не всегда ускоряет инференс из-за цены деквантования, а перелив страниц в обычный своп на SSD включает усиление записи (write amplification) и просадку пропускной способности.",
+  "why_link": "Разбор, который легко скинуть коллеге после жалобы «взял MacBook на 48 ГБ, а память всё равно закончилась»: внутри — точные цифры по лимитам GPU, KV-кэшу, Docker VM, процессам браузера и свопу на SSD.",
+  "dropped_sources": [
+    {
+      "title": "FusionML: Prefill, Not Decode - Mechanism and Boundaries of CPU+GPU Co-Execution on Unified-Memory Apple Silicon (Om Mohite, 2026)",
+      "url": "https://arxiv.org/html/2607.22785v1",
+      "reason": "Сфокусирован на планировщике MLX при совместном исполнении операторов CPU+GPU, а не на разложении общего объёма объединённой памяти."
+    },
+    {
+      "title": "WKVQuant: Quantizing Weight and Key/Value Cache for Large Language Models Gains More (Yue et al., 2024)",
+      "url": "https://arxiv.org/html/2402.12065v2",
+      "reason": "Посвящён конкретному алгоритму квантования KV-кэша; для базовой анатомии памяти LLM выбран рецензированный первоисточник PagedAttention (SOSP 2023)."
+    },
+    {
+      "title": "apple-oss-distributions/xnu — osfmk/vm/vm_compressor.c",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/main/osfmk/vm/vm_compressor.c",
+      "reason": "Исходный код ядра содержит инженерные комментарии о 64-килобайтных сегментах компрессора с быстрыми SSD, но не уложился в лимит 5 источников; выбрана рецензированная работа USENIX ATC 2022 с замерами усиления записи в свопе."
+    },
+    {
+      "title": "Chromium Docs — Process Model and Site Isolation",
+      "url": "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/process_model_and_site_isolation.md",
+      "reason": "Архитектурная документация без полевой телеметрии памяти; заменена рецензированной статьёй той же команды Chrome на USENIX Security 2019."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Сцена читателя",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Как общий пул режется ещё до старта твоей задачи?",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему сжатие модели спасает лишь наполовину?",
+      "claim_ids": [
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Кто ещё тихо откусывает память рядом с моделью?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Что ломается при переливе в своп на SSD?",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Benazir A., Lin F. X. Profiling Large Language Model Inference on Apple Silicon: A Quantization Perspective. arXiv:2508.08531 (2025)",
+      "tip": "Benazir и Lin (arXiv, 2025): профилирование инференса LLM и объединённой памяти на Apple Silicon",
+      "url": "https://arxiv.org/html/2508.08531v1",
+      "locator": "Abstract, Introduction, Section 2–4",
+      "snapshot": "sources/source-01.html",
+      "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "b396f44c702721a5ce73fc8ebd81f9c8a8095871571793fed26ee1307b217e30",
+      "downloaded_at": "2026-12-31T11:34:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Kwon W., Li Z., Zhuang S., et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. SOSP 2023 / arXiv:2309.06180",
+      "tip": "Kwon et al. (SOSP 2023, arXiv:2309.06180): рост KV-кэша и фрагментация памяти в LLM",
+      "url": "https://arxiv.org/html/2309.06180",
+      "locator": "Abstract, Section 1–2, Figure 1–3",
+      "snapshot": "sources/source-02.html",
+      "sha256": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "425486b8394fff6cea182cd5eb7e5de532d90e75dba4170752be9fcafd275ed8",
+      "downloaded_at": "2026-12-31T11:36:05+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Docker Documentation. Change Docker Desktop settings (Resources: Memory limit, Swap, Resource saver)",
+      "tip": "Документация Docker Desktop: лимиты памяти Linux VM по умолчанию, своп и Resource saver",
+      "url": "https://docs.docker.com/desktop/settings-and-maintenance/settings/",
+      "locator": "Settings > Resources > Advanced, Resource saver",
+      "snapshot": "sources/source-03.html",
+      "sha256": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "cd04a22b6620ec4bd67caf25583e2ac5d8e7e6d3a6b365f9b0cddb5c554113f0",
+      "downloaded_at": "2026-12-31T11:34:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Reis C., Moshchuk A., Oskov N. Site Isolation: Process Separation for Web Sites within the Browser. USENIX Security 2019",
+      "tip": "Reis, Moshchuk, Oskov (USENIX Security 2019): накладные расходы Site Isolation по памяти в Chromium",
+      "url": "https://www.usenix.org/system/files/sec19-reis.pdf",
+      "locator": "Abstract, Section 1, Section 6 (Performance / Memory)",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "d7030c49128c5d248d563e005d1827e0c508d83bb9e48ce25a7c6a6ff537a905",
+      "downloaded_at": "2026-12-31T11:34:54+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Bergman S., Cassel N., Bjørling M., Silberstein M. ZNSwap: un-Block your Swap. USENIX ATC 2022",
+      "tip": "Bergman et al. (USENIX ATC 2022): своп на SSD, усиление записи и износ флеш-памяти",
+      "url": "https://www.usenix.org/system/files/atc22-bergman.pdf",
+      "locator": "Abstract, Section 1–2, Evaluation",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "5e56d61f05f9164ba6ea2d22e6e4515b1794e5583b7d169cc99cb9c243ad27d4",
+      "downloaded_at": "2026-12-31T11:34:56+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На Apple Silicon память собрана в один общий пул для центрального процессора, графического ядра и нейромодуля.",
+      "article_span": "На Apple Silicon память собрана в один общий пул для центрального процессора, графического ядра и нейромодуля[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Unified Memory Architecture (UMA) where the CPU, GPU and Apple Neural Engine (ANE) are tightly integrated and share one large memory pool, reducing data movement overhead between them",
+          "locator": "Section 2.1, Apple Silicon",
+          "limits": "Препринт arXiv (август 2025, без рецензирования); качественное описание архитектуры Apple Silicon M-серии без раскрытия внутренних политик планировщика памяти macOS.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "402c6b068de77e3554b0a7ea49cce147a17e983fc778c9dc15230aa3b1058d24",
+        "evidence": "18394cfd8fe5e842f25f9665e9b1cb35a2459daf174a4cf235a8fae57eb8a976",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Для задач GPU активно доступно примерно 75% объёма.",
+      "article_span": "Для задач GPU активно доступно примерно 75% объёма[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Approximately 75% of the available RAM is actively usable ( app, b ) . The M2 Max’s 512-bit memory bus delivers up to 400 GB/s of bandwidth, and the M2 Ultra simply doubles that to around 800 GB/s. The Macbook Pro with M4 chip represents the latest generation of Apple SoCs offering 273 GB/s memory bandwidth.",
+          "locator": "Section 3, Methodology — Apple M-series GPU",
+          "limits": "Препринт arXiv (2025); доля ~75% приведена авторами со ссылкой на вторичный/внешний источник Apple как ориентир по умолчанию для доступной GPU памяти (зависит от версии macOS и не учитывает ручную правку sysctl); в предложении про 273 GB/s авторы пишут 'M4 chip', хотя в таблице тестируется M4 Pro.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q3: Approximately 75% of the available RAM is actively usable ( app, b ) . The M2 Max’s 512-bit memory bus delivers up to 40"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "70fa986c072c99d96f994b16942ebef510f7592a3a4b4ef61a20ae294567a793",
+        "evidence": "8c497c95e79da06a4d94ed6f79b77a59c14adfe2bb4c9437275e654225b6e03c",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Общая архитектура памяти снижает пересылку данных между блоками на одном кристалле.",
+      "article_span": "Общая архитектура памяти снижает пересылку данных между блоками на одном кристалле[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Unified Memory Architecture (UMA) where the CPU, GPU and Apple Neural Engine (ANE) are tightly integrated and share one large memory pool, reducing data movement overhead between them",
+          "locator": "Section 2.1, Apple Silicon",
+          "limits": "Препринт arXiv (август 2025, без рецензирования); качественное описание архитектуры Apple Silicon M-серии без раскрытия внутренних политик планировщика памяти macOS.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "32fe019536b86fe77bc666c2db82900dcd9d60f8f8e5b4ec907acf94950b0f24",
+        "evidence": "18394cfd8fe5e842f25f9665e9b1cb35a2459daf174a4cf235a8fae57eb8a976",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Чтобы сравнить её с дискретными картами, авторы исследования по профилированию моделей взяли несколько машин, включая MacBook на чипе M4 Pro с 48 ГБ объединённой памяти.",
+      "article_span": "Чтобы сравнить её с дискретными картами, авторы исследования по профилированию моделей взяли несколько машин, включая MacBook на чипе M4 Pro с 48 ГБ объединённой памяти[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "an M2 Max equipped with 64 GB of unified memory, an M2 Ultra with 192 GB, M4 Pro with 48 GB, a single RTX A6000 featuring 48 GB and a dual-RTX A6000 setup with a combined 96 GB VRAM.",
+          "locator": "Section 3, Methodology — Hardware Platform",
+          "limits": "Препринт arXiv (2025); сравнение проведено на пяти конкретных конфигурациях для одиночных запросов инференса, без серверных GPU и без одновременной фоновой нагрузки IDE/Docker/браузера.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q2: an M2 Max equipped with 64 GB of unified memory, an M2 Ultra with 192 GB, M4 Pro with 48 GB, a single RTX A6000 featurin"
+        },
+        {
+          "value": "48",
+          "unit": "",
+          "context": "Q2: an M2 Max equipped with 64 GB of unified memory, an M2 Ultra with 192 GB, M4 Pro with 48 GB, a single RTX A6000 featurin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "1a2eeb49e8f5c4d525a41d20cb44eb7da56f37d8ce0bc2d8d13a3d42cfc6d446",
+        "evidence": "4da4c7eb74c67aacfa6cca4de32f479171a61f194820457927905e4bd595a7f9",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Если под задачи GPU уходит примерно 75% объёма, остаток пула делится между системой и CPU-задачами.",
+      "article_span": "Если под задачи GPU уходит примерно 75% объёма[1], остаток пула делится между системой и CPU-задачами.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Approximately 75% of the available RAM is actively usable ( app, b ) . The M2 Max’s 512-bit memory bus delivers up to 400 GB/s of bandwidth, and the M2 Ultra simply doubles that to around 800 GB/s. The Macbook Pro with M4 chip represents the latest generation of Apple SoCs offering 273 GB/s memory bandwidth.",
+          "locator": "Section 3, Methodology — Apple M-series GPU",
+          "limits": "Препринт arXiv (2025); доля ~75% приведена авторами со ссылкой на вторичный/внешний источник Apple как ориентир по умолчанию для доступной GPU памяти (зависит от версии macOS и не учитывает ручную правку sysctl); в предложении про 273 GB/s авторы пишут 'M4 chip', хотя в таблице тестируется M4 Pro.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q3: Approximately 75% of the available RAM is actively usable ( app, b ) . The M2 Max’s 512-bit memory bus delivers up to 40"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "455369ce45891457d0aa8284abbb1be9ea3471facb663ca13e8611048c9f321e",
+        "evidence": "8c497c95e79da06a4d94ed6f79b77a59c14adfe2bb4c9437275e654225b6e03c",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Даже модель Llama 405B в формате FP32 объёмом 1,6 ТБ двухбитное квантование уменьшает в 11 раз.",
+      "article_span": "Даже модель Llama 405B в формате FP32 объёмом 1,6 ТБ двухбитное квантование уменьшает в 11 раз[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Quantizing a full precision FP32 Llama 405B model at 1.6 TB of memory to 2 bits reduces model size by 11x.",
+          "locator": "Section 2.2, Quantization",
+          "limits": "Препринт arXiv (2025); пример относится к гигантской модели Llama 405B и экстремальному 2-битному квантованию весов (без учёта KV-кэша, активаций и потерь качества).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "405",
+          "unit": "",
+          "context": "Q4: Quantizing a full precision FP32 Llama 405B model at 1.6 TB of memory to 2 bits reduces model size by 11x."
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q4: Quantizing a full precision FP32 Llama 405B model at 1.6 TB of memory to 2 bits reduces model size by 11x."
+        },
+        {
+          "value": "1,6",
+          "unit": "",
+          "context": "Q4: Quantizing a full precision FP32 Llama 405B model at 1.6 TB of memory to 2 bits reduces model size by 11x."
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q4: Quantizing a full precision FP32 Llama 405B model at 1.6 TB of memory to 2 bits reduces model size by 11x."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "5fe07bf8e32196963512c96d100c403e2a8508a527bc00be11bee4dd79491fad",
+        "evidence": "ea47a1ba1c4c1b8055827f08c551ddf2cbe5e01bf3f5cfbd8ae1fbe6f2ab7d54",
+        "sources": {
+          "1": "2be6c0cc25e595d8c7335d11d7ceb85cc6502eabd9ec1bad264199b6c1e6410c"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Когда исследователи замерили 13B-модель на серверной видеокарте NVIDIA A100 с 40 ГБ памяти при пакетной обработке, около 65% заняли статичные веса, а почти 30% ушло на динамические",
+      "article_span": "Когда исследователи замерили 13B-модель на серверной видеокарте NVIDIA A100 с 40 ГБ памяти при пакетной обработке, около 65% заняли статичные веса, а почти 30% ушло на динамические состояния запросов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM. Approximately 65% of the memory is allocated for the model weights, which remain static during serving. Close to 30% of the memory is used to store the dynamic states of the requests.",
+          "locator": "Section 1, Introduction (Fig. 1)",
+          "limits": "Рецензированная статья SOSP 2023 (версия arXiv HTML); замер выполнен для серверного инференса 13B-модели на NVIDIA A100 40 ГБ с пакетной обработкой (batching), а не для одиночной сессии на ноутбуке Apple Silicon.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q5: For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB R"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q5: For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB R"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q5: For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB R"
+        },
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q5: For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB R"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q5: For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB R"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "45e087ee29b390b3074b06804ef77009ebf5ac967710e7cded063cc0598f2c8c",
+        "evidence": "ae4cd46798cdd5dee25e7a7338440cf5f06aef279d77bfade69f64a649930c00",
+        "sources": {
+          "2": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В старой модели OPT-13B один токен KV-кэша с промежуточными вычислениями прошлых токенов требовал 800 КБ, и при длине 2048 токенов один запрос разрастался до 1,6 ГБ.",
+      "article_span": "В старой модели OPT-13B один токен KV-кэша с промежуточными вычислениями прошлых токенов требовал 800 КБ, и при длине 2048 токенов один запрос разрастался до 1,6 ГБ[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calculated as 2 2 (key and value vectors) × 5120 \\times\\ 5120 (hidden state size) × 40 \\times\\ 40 (number of layers) × 2 \\times\\ 2 (bytes per FP16). Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.",
+          "locator": "Section 3, Memory Management in Existing Systems",
+          "limits": "Рецензированная статья SOSP 2023; расчёт сделан для архитектуры OPT-13B (MHA) в формате FP16 без GQA/MQA и без квантования KV-кэша — современные модели с GQA или 4/8-битным кэшем тратят меньше на токен, но длинные контексты (32K–128K) снова умножают объём.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q6: for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calcula"
+        },
+        {
+          "value": "800",
+          "unit": "",
+          "context": "Q6: for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calcula"
+        },
+        {
+          "value": "2048",
+          "unit": "",
+          "context": "Q6: for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calcula"
+        },
+        {
+          "value": "1,6",
+          "unit": "",
+          "context": "Q6: for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calcula"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "84b850d8feef8bbd89a148011e6e404ee25587b930080cc45a0b1efcb29cd56a",
+        "evidence": "c46d8dd6589a36020477f3761f7afba7cedc4620d161e3f97adc51aceefbb7bb",
+        "sources": {
+          "2": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "К этому добавлялась потеря памяти при выделении: на тогдашних серверных движках лишь 20,4-38,2% буфера KV-кэша хранило реальные состояния токенов.",
+      "article_span": "К этому добавлялась потеря памяти при выделении: на тогдашних серверных движках лишь 20,4-38,2% буфера KV-кэша хранило реальные состояния токенов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual token states in the existing systems.",
+          "locator": "Section 1, Introduction (Fig. 2)",
+          "limits": "Рецензированная статья SOSP 2023; измерено на серверных движках того времени (FasterTransformer, Orca) с непрерывным предварительным выделением под максимальную длину запроса — современные движки со страничным кэшем (vLLM, llama.cpp/MLX) значительно сокращают эти потери.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20,4",
+          "unit": "",
+          "context": "Q7: Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual "
+        },
+        {
+          "value": "38,2",
+          "unit": "",
+          "context": "Q7: Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "7dd28f2d233f1907337ef291b33fd36b1e22c1018ba590617d64049fc67f35db",
+        "evidence": "6c6fa4bda771b3fa777e27dff16d15bcee01e7d3edf29900a3d3f2733cdb35c6",
+        "sources": {
+          "2": "cdd57e1b503f1503fc221973f15bb049fe61a3a4a8a95474aac242f5a828df21"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На macOS он запускает контейнеры внутри Linux-виртуалки через Apple Virtualization framework и отдаёт файлы через VirtioFS или gRPC FUSE.",
+      "article_span": "На macOS он запускает контейнеры внутри Linux-виртуалки через Apple Virtualization framework и отдаёт файлы через VirtioFS или gRPC FUSE[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Choose file sharing implementation for your containers (Available with the Apple Virtualization framework VMM) Choose whether you want to share files using VirtioFS , or gRPC FUSE VirtioFS Mac",
+          "locator": "Settings > General (Virtual Machine Manager / File sharing)",
+          "limits": "Официальная документация Docker Desktop (снимок 2026-12-31); подтверждает использование Apple Virtualization framework VMM и VirtioFS на macOS, но не раскрывает поведение memory ballooning внутри Linux-гостя.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "fd0b73505106b2db6ccfd92732f2ad16d4a4e7720ff410d3521be47fbc1faba6",
+        "evidence": "faba2f515e6fc73aeb264b097d4930769890ba9037a7020d555a083da1045fe7",
+        "sources": {
+          "3": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "По умолчанию потолок памяти виртуалки задан на уровне 50% ОЗУ хоста, а файл подкачки внутри равен 1 ГБ.",
+      "article_span": "По умолчанию потолок памяти виртуалки задан на уровне 50% ОЗУ хоста, а файл подкачки внутри равен 1 ГБ[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Memory limit RAM allocated to the Docker VM Mac, Linux, Windows Hyper-V Defaults to 50% of your host's memory. Swap Configure swap file size as needed. Mac, Linux, Windows Hyper-V 1 GB default.",
+          "locator": "Settings > Resources > Advanced",
+          "limits": "Официальная документация Docker Desktop (живая страница, снимок 2026-12-31); описывает потолок выделяемой памяти по умолчанию (24 ГБ на машине с 48 ГБ), но не гарантирует, что вся эта память немедленно занята физически на старте, и не отражает альтернативы вроде Colima или OrbStack.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q8: Memory limit RAM allocated to the Docker VM Mac, Linux, Windows Hyper-V Defaults to 50% of your host's memory. Swap Conf"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q8: Memory limit RAM allocated to the Docker VM Mac, Linux, Windows Hyper-V Defaults to 50% of your host's memory. Swap Conf"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "e655b2f48231f1e113295e291e4909506e91933e44f5e47d4e8d9539e9bc1dfd",
+        "evidence": "200f6dade67adb1d04d0fb80615116b1ce0596428a0d6b29b877215a9b222c8f",
+        "sources": {
+          "3": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Режим Resource saver гасит виртуалку в простое, а обратный запуск может занимать 3-10 секунд.",
+      "article_span": "Режим Resource saver гасит виртуалку в простое, а обратный запуск может занимать 3-10 секунд[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Resource saver Enable or disable Resource saver mode , which significantly reduces CPU and memory utilization on the host by automatically turning off the Linux VM when Docker Desktop is idle. Mac, Linux, Windows Hyper-V Restarts automatically when containers run. Restart may take 3–10 seconds.",
+          "locator": "Settings > Resources > Resource saver",
+          "limits": "Официальная документация Docker Desktop (снимок 2026-12-31); описывает поведение в простое без запущенных контейнеров, но при постоянно работающей локальной БД или dev-стеке VM не выключается и продолжает удерживать память.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q9: Resource saver Enable or disable Resource saver mode , which significantly reduces CPU and memory utilization on the hos"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q9: Resource saver Enable or disable Resource saver mode , which significantly reduces CPU and memory utilization on the hos"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "1bb72f9953c52b97c8ddf250a4577d8070032f0102ffa4f3014a6302d002f982",
+        "evidence": "14939e4a6e32caed10130101565ee5dc6406684570a90996a99235b24ced5008",
+        "sources": {
+          "3": "44d8c97b3b26ff1eec71b777f889fb552cb62ce9955ad7701082e1bc2fcea459"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Телеметрия настольного Google Chrome после включения изоляции сайтов показала на 99-м перцентиле рост числа процессов на 50,6%, с 35,0 до 52,7.",
+      "article_span": "Телеметрия настольного Google Chrome после включения изоляции сайтов показала на 99-м перцентиле рост числа процессов на 50,6%, с 35,0 до 52,7[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "process count increased 50.6% from 35.0 to 52.7 processes.",
+          "locator": "Section 5.3, Performance (Process Count, Fig. 2)",
+          "limits": "Рецензированная статья USENIX Security 2019; данные реальной телеметрии настольного Google Chrome (2018–2019 гг.), а не прямые замеры современных версий Electron-приложений — хотя архитектурно Electron наследует многопроцессную модель Chromium и Site Isolation.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        },
+        {
+          "source_id": 4,
+          "quote": "At the 99th percentile, the",
+          "locator": "Section 5.3, Performance (Process Count, Fig. 2)",
+          "limits": "Рецензированная статья USENIX Security 2019; показатель относится именно к 99-му перцентилю телеметрии настольного Google Chrome (2018–2019 гг.), а не к медиане (на 50-м перцентиле было с 4,4 до 6,2).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "99",
+          "unit": "",
+          "context": "Q17: At the 99th percentile, the"
+        },
+        {
+          "value": "50,6",
+          "unit": "",
+          "context": "Q11: process count increased 50.6% from 35.0 to 52.7 processes."
+        },
+        {
+          "value": "35,0",
+          "unit": "",
+          "context": "Q11: process count increased 50.6% from 35.0 to 52.7 processes."
+        },
+        {
+          "value": "52,7",
+          "unit": "",
+          "context": "Q11: process count increased 50.6% from 35.0 to 52.7 processes."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "ffcef3c6dd6d7f303c76654bfddd8040ca291d7b2a26960dbc358cb6cf9c52f7",
+        "evidence": "f7ff153a371af8d92de89b079bb1c3900d5dbc8269b883ef668e5c73978fb8d3",
+        "sources": {
+          "4": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В целом по браузеру защита добавила 9-13% расходов памяти.",
+      "article_span": "В целом по браузеру защита добавила 9-13% расходов памяти[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Overall, Site Isolation has a 9-13% overhead.",
+          "locator": "Section 5.3, Performance (Fig. 3 caption)",
+          "limits": "Рецензированная статья USENIX Security 2019; измерены относительные дополнительные расходы памяти самого браузера Chrome в 2018–2019 гг. (на фоне уже работающего многопроцессного браузера), без оценки влияния конкретных расширений и современных SPA.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q12: Overall, Site Isolation has a 9-13% overhead."
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q12: Overall, Site Isolation has a 9-13% overhead."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "b6c778cc6bde6ca5bf8974d78cfc7071a749bd4cc3cc14073c83994598ca0508",
+        "evidence": "40f83a27729d47aeb4a404a4c1bcc7cd6ec820406df2192070d06d55622fe6ed",
+        "sources": {
+          "4": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В лабораторном прогоне отдельных страниц наценка прыгала ещё выше: wowprogress.com дал пик в 89% при десяти процессах.",
+      "article_span": "В лабораторном прогоне отдельных страниц наценка прыгала ещё выше: wowprogress.com дал пик в 89% при десяти процессах[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "peaking at 89% for wowprogress.com with 10 processes. Sites that use more memory tend to have smaller relative overhead, as their memory usage outweighs the cost of extra processes. For example, a heavier amazon.com site has a 5% overhead com- pared to seatguru.com’s 31%, even though both require five processes.",
+          "locator": "Section 5.3, Performance (Fig. 4, individual sites)",
+          "limits": "Рецензированная статья USENIX Security 2019; лабораторный прогон отдельных сайтов на Chrome 69 с чистым профилем, где накладные расходы выше, чем средние 9–13% в реальном использовании из-за отсутствия повторного использования процессов между вкладками. В оригинальном PDF слово 'compared' разорвано переносом 'com- pared'.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q13: peaking at 89% for wowprogress.com with 10 processes. Sites that use more memory tend to have smaller relative overhead,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "795d052fc01faf14ee077a1622b3fca9ec006a632095a6b5860b170d674cae33",
+        "evidence": "d94b0a667b27534a8343fed9288f313065d45249c7878331079d3b525082eed5",
+        "sources": {
+          "4": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Тяжёлый amazon.com добавил лишь 5% против 31% у более лёгкого seatguru.com, хотя обоим понадобилось по пять процессов.",
+      "article_span": "Тяжёлый amazon.com добавил лишь 5% против 31% у более лёгкого seatguru.com, хотя обоим понадобилось по пять процессов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "peaking at 89% for wowprogress.com with 10 processes. Sites that use more memory tend to have smaller relative overhead, as their memory usage outweighs the cost of extra processes. For example, a heavier amazon.com site has a 5% overhead com- pared to seatguru.com’s 31%, even though both require five processes.",
+          "locator": "Section 5.3, Performance (Fig. 4, individual sites)",
+          "limits": "Рецензированная статья USENIX Security 2019; лабораторный прогон отдельных сайтов на Chrome 69 с чистым профилем, где накладные расходы выше, чем средние 9–13% в реальном использовании из-за отсутствия повторного использования процессов между вкладками. В оригинальном PDF слово 'compared' разорвано переносом 'com- pared'.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q13: peaking at 89% for wowprogress.com with 10 processes. Sites that use more memory tend to have smaller relative overhead,"
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q13: peaking at 89% for wowprogress.com with 10 processes. Sites that use more memory tend to have smaller relative overhead,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "f976cc9736949b46fdd8183ee3f1baecd94e8b801baff5223530d46cbcdea7ba",
+        "evidence": "d94b0a667b27534a8343fed9288f313065d45249c7878331079d3b525082eed5",
+        "sources": {
+          "4": "fc5e13705338c66f219b9aa1385a51a6d9f743fa7e66ef55b48794502e1be6a0"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "На замерах Linux-свопа с серверным Block SSD при заполнении выше 50% скорость случайного чтения падала в 6,9 раза, а коэффициент усиления записи доходил до 2,5.",
+      "article_span": "На замерах Linux-свопа с серверным Block SSD при заполнении выше 50% скорость случайного чтения падала в 6,9 раза, а коэффициент усиления записи доходил до 2,5[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Figure 3 shows a 6.9× slowdown and 2.5× WAF above",
+          "locator": "Section 3.1.2, Swap cache is not aware of GC (Fig. 3)",
+          "limits": "Рецензированная статья USENIX ATC 2022; измерено на Linux-свопе и серверном Block SSD объёмом 1 ТБ (не на macOS XNU с его in-RAM компрессором памяти и не на потребительском NVMe-контроллере Apple Silicon). Относится к заполнению своп-устройства выше 50%.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        },
+        {
+          "source_id": 5,
+          "quote": "50% occupancy.",
+          "locator": "Section 3.1.2, Swap cache is not aware of GC (Fig. 3)",
+          "limits": "Рецензированная статья USENIX ATC 2022; порог относится к заполнению своп-устройства выше 50% на Linux с Block SSD (продолжение фразы Q14, разорванной вёрсткой двух колонок PDF).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q18: 50% occupancy."
+        },
+        {
+          "value": "6,9",
+          "unit": "",
+          "context": "Q14: Figure 3 shows a 6.9× slowdown and 2.5× WAF above"
+        },
+        {
+          "value": "2,5",
+          "unit": "",
+          "context": "Q14: Figure 3 shows a 6.9× slowdown and 2.5× WAF above"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "a0b047363777df2f9e2f4d98829655fc4431ffaf4dc4cdf5278f661cc3d55c0a",
+        "evidence": "4ffcca259f0716a05b3b0f026831893e5bc16b7293f971006c27309c38df712f",
+        "sources": {
+          "5": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Даже с 8-слотовыми операциями TRIM на неравномерной нагрузке пропускная способность оставалась на отметке 324 МиБ/с, а усиление записи держалось на уровне 1,5.",
+      "article_span": "Даже с 8-слотовыми операциями TRIM на неравномерной нагрузке пропускная способность оставалась на отметке 324 МиБ/с, а усиление записи держалось на уровне 1,5[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "suboptimal: 324MiB/sec, with WAF of 1.5×.",
+          "locator": "Section 3.1.3, GC is not aware of page access pattern",
+          "limits": "Рецензированная статья USENIX ATC 2022; эксперимент на Linux с принудительными 8-слотовыми TRIM-операциями на 1 ТБ Block SSD — даже при оптимизации TRIM коэффициент усиления записи остаётся 1.5×; на macOS нет прямого аналога этим параметрам, но физика out-of-place перезаписи NAND та же.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        },
+        {
+          "source_id": 5,
+          "quote": "8-slot TRIMs are better, but the performance is still",
+          "locator": "Section 3.1.3, GC is not aware of page access pattern",
+          "limits": "Рецензированная статья USENIX ATC 2022; начало предложения к Q15 (неравномерная нагрузка pmbench при 5% заполнении свопа, 8-слотовые TRIM).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q19: 8-slot TRIMs are better, but the performance is still"
+        },
+        {
+          "value": "324",
+          "unit": "",
+          "context": "Q15: suboptimal: 324MiB/sec, with WAF of 1.5×."
+        },
+        {
+          "value": "1,5",
+          "unit": "",
+          "context": "Q15: suboptimal: 324MiB/sec, with WAF of 1.5×."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "919a152cff5995af7efe2f1b1ce2d76e4b5b34976cbe7e48e5ceec5a6da71fb1",
+        "evidence": "b23d59352f06e4f58232c20148acd6b10362fcdaee9034583a700af9a4f385df",
+        "sources": {
+          "5": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Когда на Block SSD гоняли нагрузку memcached при 10% заполнении свопа, этот коэффициент снова составлял 2,5.",
+      "article_span": "Когда на Block SSD гоняли нагрузку memcached при 10% заполнении свопа, этот коэффициент снова составлял 2,5[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "posed to Block SSD which suffers from a 2.5× WAF.",
+          "locator": "Section 6.2.1, memcached-ETC (Fig. 12)",
+          "limits": "Рецензированная статья USENIX ATC 2022; сравнение Linux-свопа на Block SSD против ZNSwap на ZNS SSD для нагрузки memcached при 10% утилизации свопа (51 ГиБ при рабочем наборе 563 ГБ). Авторы не замеряют долговечность (TBW/P/E-циклы) конкретно ноутбуков MacBook; перенос на износ SSD основан только на том, что каждый дополнительный коэффициент WAF умножает физические записи в NAND.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        },
+        {
+          "source_id": 5,
+          "quote": "evaluated swap device utilization: under 10% swap device",
+          "locator": "Section 6.2.1, memcached-ETC (Fig. 12)",
+          "limits": "Рецензированная статья USENIX ATC 2022; условие утилизации свопа (10%) для нагрузки memcached-ETC в Q16.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q20: evaluated swap device utilization: under 10% swap device"
+        },
+        {
+          "value": "2,5",
+          "unit": "",
+          "context": "Q16: posed to Block SSD which suffers from a 2.5× WAF."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:15+00:00",
+      "hashes": {
+        "article": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+        "claim": "7e28d4f889e83cc53decc8f176bcde27365d34e986104a3d2a65c5bcb38c0f07",
+        "evidence": "0ec0315a4adc217701da257c4151c9d5028e6f267355864f64df5220c1e41032",
+        "sources": {
+          "5": "1cac88b7372779268620858db822fcae09fd46368b56a785a589f01daad2175f"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 5.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:46:07+00:00",
+      "revision": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+      "content_revision": "e2036b72ba1cb7434cb3ed878741c3309cc0ee4fdb135ac614a197eb3f0e3d25",
+      "approved_at": "2026-12-31T11:46:07+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 96,
+      "checked_at": "2026-12-31T11:43:41+00:00",
+      "revision": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+      "content_revision": "e2036b72ba1cb7434cb3ed878741c3309cc0ee4fdb135ac614a197eb3f0e3d25"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:15+00:00",
+      "revision": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+      "content_revision": "e2036b72ba1cb7434cb3ed878741c3309cc0ee4fdb135ac614a197eb3f0e3d25"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:45:15+00:00",
+      "revision": "53ee48c40ed11b9b860baa5aed7312d583f59432321e07e3b011c34fb4cefeab",
+      "content_revision": "e2036b72ba1cb7434cb3ed878741c3309cc0ee4fdb135ac614a197eb3f0e3d25"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

@@ -1,0 +1,1153 @@
+{
+  "article": "src/content/blog/dev/why-pay-as-you-go-cloud-can-cost-more-than-an-always-on-server.md",
+  "revision": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+  "content_revision": "4dfa0f0768567fd30b14355e42154691ec80f5ff8f5aeece51b41a3f2b14309c",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему облако с оплатой за использование иногда дороже постоянно работающего сервера?",
+  "answer": "Модель pay-as-you-go выгодна, пока сервер большую часть времени простаивает или нагрузка скачет на порядки. На ровной, предсказуемой нагрузке срабатывают три встроенные наценки: более высокая цена единицы ресурса и округления в биллинге, тарифы на исходящий трафик выше себестоимости и плата за управляемую инфраструктуру, хотя полный счёт при сравнении со своим железом зависит ещё от команды, капзатрат и риска простоя.",
+  "reader_stake": "Любой разработчик, основатель стартапа или техлид, выбирающий между serverless, облачными ВМ и арендованным выделенным сервером, видит разницу в счёте на порядок и перестаёт путать тариф «за секунду» со стоимостью владения.",
+  "second_turn": "Кажется, вывод очевиден: посчитал цену секунды, ужаснулся и съехал на своё железо. Но как только в расчёт добавляют капитальные затраты (вроде 200 млн долларов у Dropbox), штат инженеров, резервирование, сеть и замену дисков, экономия оказывается гораздо скромнее громких заголовков, и даже сами авторы самых известных выходов из облака признают, что на старте и при резких пиках облако по-прежнему выигрывает.",
+  "why_link": "Когда коллега снова предложит «перевести всё на Lambda, чтобы не платить за простой», эту статью удобно скинуть в чат с конкретными цифрами: от 41,1% цены за ту же железку до спора 37signals и экономистов AWS.",
+  "dropped_sources": [
+    {
+      "title": "Syeda N. et al. Analysis of cost-efficiency of serverless approaches (arXiv:2506.05836, 2025)",
+      "url": "https://arxiv.org/html/2506.05836",
+      "reason": "Студенческий учебный обзор (Research Embedded in Teaching) только по Google Scholar без собственных замеров кривой утилизации и с внутренним расхождением в тексте (34 работы в аннотации против 23 в разделе III); заменён на более авторитетную работу UC Berkeley (arXiv:1902.03383)."
+    },
+    {
+      "title": "Wang S., Casado M. The Cost of Cloud, a Trillion Dollar Paradox (a16z, 2021)",
+      "url": "https://a16z.com/the-cost-of-cloud-a-trillion-dollar-paradox/",
+      "reason": "Венчурное эссе с сильным тезисом о потере капитализации, но для лимита в 5 первоисточников выбраны более проверяемые и первичные документы: академические замеры (arXiv:2506.01283 и arXiv:1902.03383), отчёт регулятора UK CMA (2025), кейс 37signals (2024) и прямой разбор этого эссе от Corey Quinn (2021)."
+    },
+    {
+      "title": "Prince M., Rao N. AWS's Egregious Egress (Cloudflare Blog, 2021)",
+      "url": "https://blog.cloudflare.com/aws-egregious-egress/",
+      "reason": "Вендорский блог конкурента AWS на рынке трафика; заменён на независимый антимонопольный отчёт UK CMA (Appendix Q, июль 2025), который оценивает фактические издержки и тарифы сразу нескольких провайдеров и приводит их собственные аргументы."
+    },
+    {
+      "title": "Ofcom. Cloud services market study: Final report (October 2023)",
+      "url": "https://www.ofcom.org.uk/__data/assets/pdf_file/0027/269127/Cloud-services-market-study-final-report.pdf",
+      "reason": "Ранний предварительный отчёт, передавший рынок в CMA; выбран более свежий и узкопрофильный итоговый документ CMA Appendix Q (июль 2025) по себестоимости egress-трафика."
+    },
+    {
+      "title": "Dropbox Inc. Form S-1 Registration Statement (SEC EDGAR, 2018)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1467623/000119312518055809/d451946ds1.htm",
+      "reason": "Прямая загрузка с sec.gov вернула HTTP 403 для автоматического архиватора; цифры S-1 Dropbox (75 млн долларов экономии и 200 млн капзатрат) отражены через доступный разбор Corey Quinn (источник [5]) с явной оговоркой о вторичной передаче."
+    },
+    {
+      "title": "Hansson D. H. Why we're leaving the cloud (HEY World, 2022)",
+      "url": "https://world.hey.com/dhh/why-we-re-leaving-the-cloud-5167edd2",
+      "reason": "Старый URL перенаправляет на общую главную страницу hey.com/world/; вместо анонса 2022 года взят доступный итоговый пост 2024 года с фактическими цифрами первого полного года после выхода."
+    },
+    {
+      "title": "Arora G., Tayal A., Sembhi R. Determining the total cost of ownership: comparing serverless and server-based technologies (Deloitte Consulting, 2021)",
+      "url": "https://d1.awsstatic.com/psc-digital/2023/gc-300/deloitte-tco-mod/determining-the-total-cost-of-ownership.pdf",
+      "reason": "Отчёт консалтинговой компании, размещённый на инфраструктуре AWS (d1.awsstatic.com); не включён из-за потенциального конфликта интересов в пользу облачного провайдера."
+    }
+  ],
+  "form": "two-camps",
+  "opening": "Парадокс",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "В чём спор двух лагерей?",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему счётчик крутится быстрее реальной работы?",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему переезд на своё железо окупается тяжелее заголовков?",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где оба лагеря на самом деле согласны?",
+      "claim_ids": [
+        "C20"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Jonas E., Schleier-Smith J., Sreekanti V., Tsai C.-C., Khandelwal A., Pu Q., Shankar V., Carreira J., Krauth K., Yadwadkar N., Gonzalez J. E., Popa R. A., Stoica I., Patterson D. A. Cloud Programming Simplified: A Berkeley View on Serverless Computing (UC Berkeley / arXiv:1902.03383, 2019)",
+      "tip": "Jonas et al., UC Berkeley (2019): Cloud Programming Simplified — A Berkeley View on Serverless Computing (arXiv:1902.03383)",
+      "url": "https://arxiv.org/pdf/1902.03383",
+      "locator": "Sections 1–3, Table 5",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "ecf0603c0aaa01a5b519aee1c44f0bee9a3439caadbed91602b707b4ff63454f",
+      "downloaded_at": "2026-12-31T11:36:15+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Lin C., Ma Y., Shahrad M. Demystifying Serverless Costs on Public Platforms: Bridging Billing, Architecture, and OS Scheduling (arXiv:2506.01283; ACM DOI: 10.1145/3767295.3769374, 2025)",
+      "tip": "Lin, Ma & Shahrad (2025): Demystifying Serverless Costs on Public Platforms (arXiv:2506.01283)",
+      "url": "https://arxiv.org/html/2506.01283",
+      "locator": "Abstract, Section 1–4",
+      "snapshot": "sources/source-01.html",
+      "sha256": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "27d882bac644a9d515eaa7fe49f0212b6e5327392ef4ad16f32bc01150fe7540",
+      "downloaded_at": "2026-12-31T11:35:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Hansson D. H. (37signals). Our cloud-exit savings will now top ten million over five years (HEY World, 2024)",
+      "tip": "37signals / DHH (2024): Our cloud-exit savings will now top ten million over five years",
+      "url": "https://world.hey.com/dhh/our-cloud-exit-savings-will-now-top-ten-million-over-five-years-c7d9b5bd",
+      "locator": "Full post",
+      "snapshot": "sources/source-04.html",
+      "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "91aa5865e92707b264d3c1681d7a6c4e2b2bf2afd6b626aa6fcb445c35fa9560",
+      "downloaded_at": "2026-12-31T11:35:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00"
+    },
+    {
+      "id": 4,
+      "title": "UK Competition and Markets Authority (CMA). Cloud Services Market Investigation, Final Decision Report: Appendix Q — Analysis of cloud providers' cost of egress (July 2025)",
+      "tip": "UK CMA (2025): Cloud Services Market Investigation, Appendix Q — анализ себестоимости egress-трафика",
+      "url": "https://assets.publishing.service.gov.uk/media/688b81a7d8da16bcb8469525/Appendix_Q_-_Analysis_of_cloud_providers__cost_of_egress.pdf",
+      "locator": "Appendix Q, Summary & Analysis",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "9fb0c97344fc528c2aad2e8d7a7f20665d181dec768164cf776ba292b6a2761e",
+      "downloaded_at": "2026-12-31T11:35:12+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Quinn C. The Trillion Dollar Paradoxical Arguments of a16z (Last Week in AWS, 2021)",
+      "tip": "Corey Quinn (2021): The Trillion Dollar Paradoxical Arguments of a16z (Last Week in AWS)",
+      "url": "https://www.lastweekinaws.com/blog/the-trillion-dollar-paradoxical-arguments-of-a16z/",
+      "locator": "Full post",
+      "snapshot": "sources/source-05.html",
+      "sha256": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "33f752fe84f96070441bf26cdc1eea744339b71557fe1b44328493fd7b7f3858",
+      "downloaded_at": "2026-12-31T11:35:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Облачные провайдеры любят впечатляющую оценку: при переходе на бессерверные вычисления компании, по их словам, экономят от 4x до 10x.",
+      "article_span": "Облачные провайдеры любят впечатляющую оценку: при переходе на бессерверные вычисления компании, по их словам, экономят от 4x до 10x[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 GiB) costs 7.5x as much per minute, serverless cloud computing is more expensive than serverful cloud computing. The beauty of serverless computing is all the system administration capability that is included in the price, including redundancy for availability, monitoring, logging, and scaling. Cloud providers report that customers see cost savings of 4x-10x when moving applications to serverless [71].",
+          "locator": "Section 5 (Fallacies and Pitfalls)",
+          "limits": "Препринт UC Berkeley (2019), цены и конфигурации устарели на 7 лет (t3.nano 0,5 GiB — бурст-инстанс с лимитом кредитов 5% от 2 vCPU, то есть максимум 6 минут CPU в час). Оценка экономии «4x–10x» исходит из заявлений самих облачных провайдеров (ссылка [71] в статье), а не из независимого аудита.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 G"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q5: Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 G"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "ae10693f8957bd743a004cff44a08b36b590c0462810d6fa720d34fc4ef7300b",
+        "evidence": "5fa89144d21ec530f3177788d44b056ad0a8dc5fe0cb11261f8099b216207c9f",
+        "sources": {
+          "1": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В то же время замер прайсовых тарифов в одном регионе AWS даёт другую картину: постоянно работающий виртуальный сервер EC2 с близким запасом ресурсов стоит 41,1% от цены секунды AW",
+      "article_span": "В то же время замер прайсовых тарифов в одном регионе AWS даёт другую картину: постоянно работающий виртуальный сервер EC2 с близким запасом ресурсов стоит 41,1% от цены секунды AWS Lambda, а контейнер Fargate обходится в 47,8%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "An AWS Lambda function with 1 vCPU, 1,769 MB of memory, and 512 MB of ephemeral storage costs $ 2.3034 × 10 − 5 \\$2.3034\\times 10^{-5} per second ( Services, 2025f ) , while a compute-optimized EC2 instance ( c6g.medium ) with 1 vCPU, 2 GB memory, and 1 GB storage and an AWS Fargate container with the identical resource allocation as EC2 cost only $ 9.4753 × 10 − 6 \\$9.4753\\times 10^{-6} and $ 1.1003 × 10 − 5 \\$1.1003\\times 10^{-5} per second, which are 41.1% and 47.8% of the AWS Lambda price.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая работа (ACM DOI 10.1145/3767295.3769374, arXiv:2506.01283, 2025). Сравнение прайсовых цен on-demand только для ARM-конфигураций в одном регионе AWS (us-east-2) без учёта скидок, резервирования, бесплатного лимита, стоимости вызова (0,0000002 $ на запрос в Lambda) и труда на эксплуатацию EC2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q1: An AWS Lambda function with 1 vCPU, 1,769 MB of memory, and 512 MB of ephemeral storage costs $ 2.3034 × 10 − 5 \\$2.3034"
+        },
+        {
+          "value": "41,1",
+          "unit": "",
+          "context": "Q1: An AWS Lambda function with 1 vCPU, 1,769 MB of memory, and 512 MB of ephemeral storage costs $ 2.3034 × 10 − 5 \\$2.3034"
+        },
+        {
+          "value": "47,8",
+          "unit": "",
+          "context": "Q1: An AWS Lambda function with 1 vCPU, 1,769 MB of memory, and 512 MB of ephemeral storage costs $ 2.3034 × 10 − 5 \\$2.3034"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "f3fa94c2ebc96d54e85cc9e680fb467ed6fc3905956074092ddee3dbd7225ef3",
+        "evidence": "96860b885e6e086f60e7d4ae6596ce279ffdada39e20feae4f8f68e3004797ff",
+        "sources": {
+          "2": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "По его отчёту, в 2024 году компания снизила годовой счёт за облако с 3,2 до 1,3 миллиона долларов, сэкономив почти два миллиона в год и обогнав старый прогноз экономии в 7 миллионо",
+      "article_span": "По его отчёту, в 2024 году компания снизила годовой счёт за облако с 3,2 до 1,3 миллиона долларов, сэкономив почти два миллиона в год и обогнав старый прогноз экономии в 7 миллионов за пять лет[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a saving of almost two million dollars per year for our setup! The reason it's more than our original estimate of $7 million over five years is that we got away with putting all the new hardware into our existing data center racks and power limits. The expenditure on all that new Dell hardware – about $700,000 in the end – was also entirely recouped during 2023 while the long-term commitments slowly rolled off.",
+          "locator": "Full post (October 17, 2024)",
+          "limits": "Самоотчёт совладельца и CTO компании 37signals (DHH) без внешнего финансового аудита; компания уже владела арендованными стойками и лимитами питания в дата-центрах и имела штатную ops-команду, поэтому цифры нельзя напрямую переносить на стартап с нуля.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        },
+        {
+          "value": "3,2",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        },
+        {
+          "value": "1,3",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "33e25f6755f8c94c8e66e81ff3a49a7f580cae92a8ca80a591881002855ac0f6",
+        "evidence": "4be7ce0c20668b10d560315261bb778871d37aebab89a4c1b9e9647237c5ee60",
+        "sources": {
+          "3": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Затраты на новое железо Dell, около 700 000 долларов, полностью окупились ещё в 2023 году.",
+      "article_span": "Затраты на новое железо Dell, около 700 000 долларов, полностью окупились ещё в 2023 году[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a saving of almost two million dollars per year for our setup! The reason it's more than our original estimate of $7 million over five years is that we got away with putting all the new hardware into our existing data center racks and power limits. The expenditure on all that new Dell hardware – about $700,000 in the end – was also entirely recouped during 2023 while the long-term commitments slowly rolled off.",
+          "locator": "Full post (October 17, 2024)",
+          "limits": "Самоотчёт совладельца и CTO компании 37signals (DHH) без внешнего финансового аудита; компания уже владела арендованными стойками и лимитами питания в дата-центрах и имела штатную ops-команду, поэтому цифры нельзя напрямую переносить на стартап с нуля.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "700 000",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        },
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q12: For 2024, we've brought the cloud bill down from the original $3.2 million/year run rate to $1.3 million. That's a savin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "cc1a494f205c949d81b1fa397e4125ed768a5f4dfe5d62348adbb2660b90ef11",
+        "evidence": "4be7ce0c20668b10d560315261bb778871d37aebab89a4c1b9e9647237c5ee60",
+        "sources": {
+          "3": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В том же отчёте компания описала план вывезти хранилище в пару дата-центров на массивы Pure Storage общей ёмкостью 18 петабайт.",
+      "article_span": "В том же отчёте компания описала план вывезти хранилище в пару дата-центров на массивы Pure Storage общей ёмкостью 18 петабайт[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "When we move out next summer, we'll be moving to a dual-DC Pure Storage setup, with a combined 18 petabytes of capacity. This setup will cost about the same as a year's worth of AWS S3 for the initial hardware. But thanks to the incredible density and power efficiency of the Pure flash arrays, we can also fit these within our existing data center racks. So ongoing costs are going to be some modest service contracts, and we expect to save another four million dollars over five years.",
+          "locator": "Full post (October 17, 2024)",
+          "limits": "На момент публикации (октябрь 2024) переезд почти 10 ПБ из AWS S3 на 18 ПБ Pure Storage был ещё планом на лето 2025 года, а дополнительные 4 млн долларов — прогнозная оценка (не реализованная экономия); не раскрыты расходы на будущую миграцию и замену дисков.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q13: When we move out next summer, we'll be moving to a dual-DC Pure Storage setup, with a combined 18 petabytes of capacity."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "3e6c8e2adcd60159d5b7b964b7de4335150358c3f8a1e60d02f29f9bb3707988",
+        "evidence": "f7eb9432f22f583179c495f424d00dee5752cd8ad2af45335ae5ae70d154e266",
+        "sources": {
+          "3": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "По словам Ханссона, начальная закупка сопоставима с годовым счётом за AWS S3, дальше остаются скромные сервисные контракты и ещё четыре миллиона долларов ожидаемой экономии за пять",
+      "article_span": "По словам Ханссона, начальная закупка сопоставима с годовым счётом за AWS S3, дальше остаются скромные сервисные контракты и ещё четыре миллиона долларов ожидаемой экономии за пять лет[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "When we move out next summer, we'll be moving to a dual-DC Pure Storage setup, with a combined 18 petabytes of capacity. This setup will cost about the same as a year's worth of AWS S3 for the initial hardware. But thanks to the incredible density and power efficiency of the Pure flash arrays, we can also fit these within our existing data center racks. So ongoing costs are going to be some modest service contracts, and we expect to save another four million dollars over five years.",
+          "locator": "Full post (October 17, 2024)",
+          "limits": "На момент публикации (октябрь 2024) переезд почти 10 ПБ из AWS S3 на 18 ПБ Pure Storage был ещё планом на лето 2025 года, а дополнительные 4 млн долларов — прогнозная оценка (не реализованная экономия); не раскрыты расходы на будущую миграцию и замену дисков.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q13: When we move out next summer, we'll be moving to a dual-DC Pure Storage setup, with a combined 18 petabytes of capacity."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "9ba9a03a7328efa3f1fa3eaa7249b46f6db758418705149b817eaea3da5fd993",
+        "evidence": "f7eb9432f22f583179c495f424d00dee5752cd8ad2af45335ae5ae70d154e266",
+        "sources": {
+          "3": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Когда они прогнали производственные трейсы Huawei через правила биллинга разных платформ, оплачиваемое процессорное время в среднем превысило фактическое в 1,01 раза на Cloudflare",
+      "article_span": "Когда они прогнали производственные трейсы Huawei через правила биллинга разных платформ, оплачиваемое процессорное время в среднем превысило фактическое в 1,01 раза на Cloudflare и до 3,6 раза на GCP, а оплачиваемая память обогнала реально занятую в 1,6 раза на Azure и до 4,4 раза на GCP[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis reveals that, under current models, billable vCPU time exceeds actual CPU usage by a factor of 1.01 × 1.01\\times (Cloudflare) up to 3.63 × 3.63\\times (GCP) on average, and billable memory exceeds real memory use by 1.57 × 1.57\\times (Azure) up to 4.35 × 4.35\\times (GCP) on average, among which usage-based billing (Cloudflare billable CPU and Azure billable memory) shows the lowest inflation.",
+          "locator": "Section 2 (Figure 2 discussion)",
+          "limits": "Расчёт выполнен на производственных трейсах Huawei Cloud (558,74 млн запросов) с наложением правил биллинга разных платформ, а не по фактическим счетам идентичных приложений у каждого провайдера; коэффициенты показывают избыток тарифицируемых ресурсов, а не абсолютную цену в долларах (для AWS отдельно указано 2,49x по vCPU и 2,72x по памяти).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,01",
+          "unit": "",
+          "context": "Q2: Our analysis reveals that, under current models, billable vCPU time exceeds actual CPU usage by a factor of 1.01 × 1.01\\"
+        },
+        {
+          "value": "3,6",
+          "source_value": "3.63",
+          "unit": "",
+          "context": "Q2: Our analysis reveals that, under current models, billable vCPU time exceeds actual CPU usage by a factor of 1.01 × 1.01\\"
+        },
+        {
+          "value": "1,6",
+          "source_value": "1.57",
+          "unit": "",
+          "context": "Q2: Our analysis reveals that, under current models, billable vCPU time exceeds actual CPU usage by a factor of 1.01 × 1.01\\"
+        },
+        {
+          "value": "4,4",
+          "source_value": "4.35",
+          "unit": "",
+          "context": "Q2: Our analysis reveals that, under current models, billable vCPU time exceeds actual CPU usage by a factor of 1.01 × 1.01\\"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "eed2e617d0dc21a32b586183691de9ba8526323b834081c747b63797cc4a1c96",
+        "evidence": "c0ee56758aea933484978dda9b057d2dceb332172c19e19f8be7523289dfb986",
+        "sources": {
+          "2": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В тех же трейсах Huawei больше 65% запросов тратят меньше 50% выделенного процессора, а около 76% обходятся меньше чем половиной памяти: функции порой простаивают в ожидании внешни",
+      "article_span": "В тех же трейсах Huawei больше 65% запросов тратят меньше 50% выделенного процессора, а около 76% обходятся меньше чем половиной памяти: функции порой простаивают в ожидании внешних вызовов, а жёсткая связка ядер и памяти вынуждает брать лишний запас[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "More than 65% of requests use less than 50% of the allotted CPU, and around 76% of requests use less than half of the allotted memory.",
+          "locator": "Section 2 (Figure 3 discussion)",
+          "limits": "Основано на трейсах FaaS-платформы Huawei Cloud (2025); перенос точных долей на другие облака и типы нагрузок ограничен, но общий механизм жёсткой связки выделяемых CPU и памяти описан для нескольких провайдеров (например, AWS Lambda и Vercel Functions).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q3: More than 65% of requests use less than 50% of the allotted CPU, and around 76% of requests use less than half of the al"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q3: More than 65% of requests use less than 50% of the allotted CPU, and around 76% of requests use less than half of the al"
+        },
+        {
+          "value": "76",
+          "unit": "",
+          "context": "Q3: More than 65% of requests use less than 50% of the allotted CPU, and around 76% of requests use less than half of the al"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "5b389565c95f7ae746e343a07a680c1f73b3c7dbe1892d8deb098afeb4961886",
+        "evidence": "374f76d43e8353027fb7ac7136d2ae1c8a0806fbc18b04c590f15c45f08c3435",
+        "sources": {
+          "2": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "При памяти AWS Lambda по умолчанию 128 МБ она равна 96 миллисекундам оплачиваемой работы, хотя средняя длительность запроса в трейсах Huawei составила 58,2 миллисекунды.",
+      "article_span": "При памяти AWS Lambda по умолчанию 128 МБ она равна 96 миллисекундам оплачиваемой работы, хотя средняя длительность запроса в трейсах Huawei составила 58,2 миллисекунды[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For example, on AWS Lambda, a fixed invocation fee of $ 2 × 10 − 7 2\\times 10^{-7} is equivalent to 96 ms of billable wall-clock time for a function with the default 128 MB memory configuration, which exceeds the average execution durations reported in the Huawei traces (i.e., 58.19 ms) ( Joosen et al., 2025 ) .",
+          "locator": "Section 2.5 (Figure 5 discussion)",
+          "limits": "Тарифы приведены на 15 мая 2025 года для минимальной конфигурации AWS Lambda 128 МБ; сравнение ведётся со средней длительностью из трейсов Huawei (58,19 мс), а для тяжёлых функций с большим объёмом памяти относительный вклад платы за вызов заметно меньше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q4: For example, on AWS Lambda, a fixed invocation fee of $ 2 × 10 − 7 2\\times 10^{-7} is equivalent to 96 ms of billable wa"
+        },
+        {
+          "value": "96",
+          "unit": "",
+          "context": "Q4: For example, on AWS Lambda, a fixed invocation fee of $ 2 × 10 − 7 2\\times 10^{-7} is equivalent to 96 ms of billable wa"
+        },
+        {
+          "value": "58,2",
+          "source_value": "58.19",
+          "unit": "",
+          "context": "Q4: For example, on AWS Lambda, a fixed invocation fee of $ 2 × 10 − 7 2\\times 10^{-7} is equivalent to 96 ms of billable wa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "0eaca7852496a678b8efff66d6978deb87de909f62edba72fed222e08958bc77",
+        "evidence": "4e929d70b3030b231f0b9283133181af575a7246e2db67fd5e95b24188f65c19",
+        "sources": {
+          "2": "334c86a5d2b1d455ce7463a4c81bb4e0d983b747da580392fe792047edb77b77"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В кодировании видео система ExCamera на облачных функциях оказалась в 60 раз быстрее кодека на 128 ядрах и в 6,2 раза дешевле крупного сервера EC2 на 128 ядер.",
+      "article_span": "В кодировании видео система ExCamera на облачных функциях оказалась в 60 раз быстрее кодека на 128 ядрах и в 6,2 раза дешевле крупного сервера EC2 на 128 ядер[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "By doing so, ExCamera offers much lower latency than existing encoding (60x faster than Google’s multithreaded vpxenc encoder on 128 cores) while still remaining cost effective (6.17x cheaper than encoding using vpxenc on an 128-core x1.32xlarge EC2 instance).",
+          "locator": "Section 8.1 (ExCamera)",
+          "limits": "Исследовательский бенчмарк кодирования видео (UC Berkeley, 2019) с нестандартным сервером-координатором и обменом между функциями напрямую; для сравнения взят крупный 128-ядерный инстанс EC2 x1.32xlarge с избыточным объёмом памяти, а не оптимально подобранный сервер под постоянную нагрузку.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q6: By doing so, ExCamera offers much lower latency than existing encoding (60x faster than Google’s multithreaded vpxenc en"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q6: By doing so, ExCamera offers much lower latency than existing encoding (60x faster than Google’s multithreaded vpxenc en"
+        },
+        {
+          "value": "6,2",
+          "source_value": "6.17",
+          "unit": "",
+          "context": "Q6: By doing so, ExCamera offers much lower latency than existing encoding (60x faster than Google’s multithreaded vpxenc en"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q6: By doing so, ExCamera offers much lower latency than existing encoding (60x faster than Google’s multithreaded vpxenc en"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "483e5d9e3a71c6b6445a6212d13c309acaca70dad67bcc5da73679e126289146",
+        "evidence": "e0aeed76c3c47e522443bb36e567a53f00570b87f152f103811e8d2031c50713",
+        "sources": {
+          "1": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Сортировка 100 ТБ в CloudSort заняла 2 983 секунды за 144 доллара на 395 виртуальных машинах по 4 ядра и 8 ГБ памяти, а гибрид из Lambda за 117 долларов, операций S3 за 14 и Redis",
+      "article_span": "Сортировка 100 ТБ в CloudSort заняла 2 983 секунды за 144 доллара на 395 виртуальных машинах по 4 ядра и 8 ГБ памяти, а гибрид из Lambda за 117 долларов, операций S3 за 14 и Redis за 32 справился за 2 945 секунд и обошёлся в 163 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, each with 4vCPU cores and 8GB memory. Our solution runs the same task in 2,945 seconds for $163 using cloud functions ($117 with AWS Lambda) and a hybrid of cloud object storage ($14 for AWS S3 IOPS cost) and the ElastiCache service ($32 for Redis cost).",
+          "locator": "Section 8.2 (MapReduce)",
+          "limits": "Академический бенчмарк 100 ТБ сортировки по ценам AWS 2019 года; чтобы уложиться в 163 $ вместо 12 000 $ только за операции S3 IOPS при наивной схеме, авторам пришлось добавить гибридный слой Redis (ElastiCache) и разбить shuffle на 50 этапов.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "2 983",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "144",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "395",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "117",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "2 945",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        },
+        {
+          "value": "163",
+          "unit": "",
+          "context": "Q7: For example, the current record of 100 TB CloudSort benchmark was 2,983 seconds for $144 using a cluster of 395 VMs, eac"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "b232397be14c6c914c5887a22c2529dbf5dc1acab4812c63f76e690546f33f83",
+        "evidence": "51e888eed24d9c55903cca5796e4405d4775c8722fe2ddae9107977704e9ae73",
+        "sources": {
+          "1": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Система Cirrus с 10 обработчиками Lambda сошлась в 3 раза быстрее TensorFlow на одном CPU-сервере m5d.4xlarge и в 5 раз быстрее Bosen на двух таких серверах, однако стоимость могла",
+      "article_span": "Система Cirrus с 10 обработчиками Lambda сошлась в 3 раза быстрее TensorFlow на одном CPU-сервере m5d.4xlarge и в 5 раз быстрее Bosen на двух таких серверах, однако стоимость могла оказаться до 7 раз выше[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xlarge, 32 cores) and 5x faster than Bosen (2 x m5d.4xlarge, 16 cores). On a Collaborative filtering workload Cirrus converges in less time to a lower loss (RMSE of 0.83 vs. 0.85). While Cirrus can outperform serverful in terms of training completion time, it does not outperform on cost, which may be up to 7x higher.",
+          "locator": "Section 8.4 (Cirrus: Machine learning training)",
+          "limits": "Бенчмарк ML-обучения 2019 года на CPU-инстансах m5d.4xlarge (до эры массового GPU-инференса/обучения); показывает высокую цену коммуникаций и наценки serverless именно на связных вычислительных задачах, а не на простых событийных обработчиках.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q8: On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xla"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q8: On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xla"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q8: On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xla"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q8: On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xla"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q8: On a Sparse Logistic Regression workload Cirrus with 10 lambda workers converges 3x faster than Tensorflow (1 x m5d.4xla"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "7aff1f8822f3f0fa74f83d6cdc8bddb74ceada60ea972a3ff306e54a9ae692a4",
+        "evidence": "76a352b1e995e4e4fe60b8ba37ae508bf50f35164d70dc411ec3591407e70611",
+        "sources": {
+          "1": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "По его выводу, прайсовые цены и средняя выручка AWS за выгрузку данных сильно превышают прямую себестоимость.",
+      "article_span": "По его выводу, прайсовые цены и средняя выручка AWS за выгрузку данных сильно превышают прямую себестоимость[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Egress fees are not reflective of costs, as AWS’ average revenues and list prices for egress are significantly in excess of AWS’ unit costs for egress.",
+          "locator": "Appendix Q, para Q.63",
+          "limits": "Итоговый отчёт антимонопольного регулятора Великобритании UK CMA (июль 2025); точные значения маржи и себестоимости AWS в публичной версии скрыты как коммерческая тайна, вывод относится к прямым затратам без учёта общих накладных расходов вроде маркетинга и налога на прибыль (аналогичный вывод в п. Q.80 сделан для Google).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "b27935567f041d3f612ac8571ddc0eddce95abe817fa2bdbe84eac2e84c4567d",
+        "evidence": "91fcda85a3a757dc445870ea7b605574f6088bee750fc0d3d2ee9416aae2c142",
+        "sources": {
+          "4": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В части случаев при передаче данных между облаками через прямые стыки с более низкой себестоимостью клиенты платят прежний тариф.",
+      "article_span": "В части случаев при передаче данных между облаками через прямые стыки с более низкой себестоимостью клиенты платят прежний тариф[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "there will be some data transfers such as egress from one cloud provider to another via peering which in some instances incur lower costs (but the same egress fees are charged to customers).",
+          "locator": "Appendix Q, para Q.93",
+          "limits": "Оценка UK CMA (июль 2025) основана на наличии бесплатного пиринга (settlement-free peering) в Великобритании у Microsoft, AWS, Google, Oracle и IBM; точная доля такого трафика у каждого игрока в публичной версии отредактирована, и вывод касается прежде всего переключения между облаками и multi-cloud.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "f54a0a7387f9de52cb40727ab4719fbfbf4323f4bcf03929e25f0695b9bc5da3",
+        "evidence": "a6a5f9b9b0a2a8962e53377f1b63ac9c2bc53fd584b090f888ad4d8f033eb6df",
+        "sources": {
+          "4": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Сама AWS объясняла расценки крупными инвестициями в быструю, защищённую и устойчивую глобальную сеть.",
+      "article_span": "Сама AWS объясняла расценки крупными инвестициями в быструю, защищённую и устойчивую глобальную сеть[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "AWS submitted that its egress fees reflect the significant investment that AWS has made to build an extremely fast, secure and resilient global network for AWS’ customers to transfer data.",
+          "locator": "Appendix Q, para Q.25(a)",
+          "limits": "Позиция заинтересованной стороны (ответ AWS от 23 мая 2024 года и 28 января 2025 года в рамках расследования UK CMA); в том же разделе Q.25(c) Microsoft указывает на бесплатный входной трафик (ingress) как обратную сторону тарификации egress, однако сам регулятор счёл общие сетевые активы совместными для входа, выхода и внутреннего трафика.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "2b72c76f2f0d2f1e889c82f9ae462062358a53f47530cb682b170babdb3f452e",
+        "evidence": "ff9fe2b4f65dc4e87f1dc6eaddfd431c3a647d9011f972b1a3ece17b3ecd5678",
+        "sources": {
+          "4": "85b469c2a4156f289cda883bf912703252bd3f6c6c5d880fc2d7b7f14d374435"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В документах к биржевому размещению компания указала 75 миллионов долларов экономии от переноса части задач в свои дата-центры, однако за два года вокруг выхода на биржу потратила",
+      "article_span": "В документах к биржевому размещению компания указала 75 миллионов долларов экономии от переноса части задач в свои дата-центры, однако за два года вокруг выхода на биржу потратила 200 миллионов долларов капитальных вложений, которые проходят мимо прямой себестоимости[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In its S-1, Dropbox claimed a $75 million savings in cloud spend by moving some workloads to its own data centers. This is a heady number. But in the two years surrounding Dropbox’s IPO, it spent $200 million in capital expenditure, which doesn’t factor directly into cost of goods sold (COGS). This is a matter of “which pocket does the money come out of?”",
+          "locator": "Section: Why Dropbox is a terrible example for building the cloud repatriation case",
+          "limits": "Колонка облачного экономиста Corey Quinn (Duckbill, июнь 2021) с явной рыночной ролью консультанта по оптимизации AWS; цифры S-1 Dropbox (2018) переданы вторично, поскольку прямая загрузка S-1 с sec.gov заблокирована HTTP 403. Кроме того, амортизация капзатрат 200 млн распределяется на несколько лет эксплуатации, а не списывается целиком за два года.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q15: In its S-1, Dropbox claimed a $75 million savings in cloud spend by moving some workloads to its own data centers. This "
+        },
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q15: In its S-1, Dropbox claimed a $75 million savings in cloud spend by moving some workloads to its own data centers. This "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "76f7e57c898bfa5372741a873a636774efec3d2dcedb7984c8967eae556dff57",
+        "evidence": "cdecaff54a63883f895a29924a970b6653d6a66dd1684b451aba2bcbc95f75d6",
+        "sources": {
+          "5": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Всё сводится к бухгалтерскому вопросу, из какого кармана уходят деньги.",
+      "article_span": "Всё сводится к бухгалтерскому вопросу, из какого кармана уходят деньги[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In its S-1, Dropbox claimed a $75 million savings in cloud spend by moving some workloads to its own data centers. This is a heady number. But in the two years surrounding Dropbox’s IPO, it spent $200 million in capital expenditure, which doesn’t factor directly into cost of goods sold (COGS). This is a matter of “which pocket does the money come out of?”",
+          "locator": "Section: Why Dropbox is a terrible example for building the cloud repatriation case",
+          "limits": "Колонка облачного экономиста Corey Quinn (Duckbill, июнь 2021) с явной рыночной ролью консультанта по оптимизации AWS; цифры S-1 Dropbox (2018) переданы вторично, поскольку прямая загрузка S-1 с sec.gov заблокирована HTTP 403. Кроме того, амортизация капзатрат 200 млн распределяется на несколько лет эксплуатации, а не списывается целиком за два года.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "50ecc3c62385acf408a3ecdd08b3d99589daee877bbac9d7b51cebdc04c4bb7a",
+        "evidence": "cdecaff54a63883f895a29924a970b6653d6a66dd1684b451aba2bcbc95f75d6",
+        "sources": {
+          "5": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На примере диска gp3 в регионе us-east-1 Куинн приводит цену 8 центов за гигабайт в месяц: по его словам, при поломке такого диска сбой обычно проходит почти незаметно как краткий",
+      "article_span": "На примере диска gp3 в регионе us-east-1 Куинн приводит цену 8 центов за гигабайт в месяц: по его словам, при поломке такого диска сбой обычно проходит почти незаметно как краткий скачок задержки, поскольку замену и скоростную сеть вокруг него берёт на себя AWS[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Assuming it’s a gp3 volume in us-east-1, it’s going to cost you 8¢ per GB per month. If that hard drive fails and needs to be replaced, you’ll never notice or care. EBS drive failures manifest as very brief latency spikes, to the point that if you’re not looking for it, it’s incredibly easy to miss that it happened. AWS has also already made the networking investment necessary to ensure that your instance can send data to and from that hard drive at appropriate speeds.",
+          "locator": "Section: Why your money won’t go as far with cloud repatriation",
+          "limits": "Цена gp3 в us-east-1 (0,08 $/ГБ в месяц) приведена на июнь 2021 года без расчёта альтернативной стоимости корпоративного SAN/NVMe-массива и без учёта оптовых скидок или дополнительных расходов на IOPS/пропускную способность сверх базового уровня.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Assuming it’s a gp3 volume in us-east-1, it’s going to cost you 8¢ per GB per month. If that hard drive fails and needs "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q16: Assuming it’s a gp3 volume in us-east-1, it’s going to cost you 8¢ per GB per month. If that hard drive fails and needs "
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q16: Assuming it’s a gp3 volume in us-east-1, it’s going to cost you 8¢ per GB per month. If that hard drive fails and needs "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "f1aea6387b392b3893b355de0fe62aa5d3e5f9d2f3ada52b2c5a8787742a32bb",
+        "evidence": "07fb0572186c1cc20e8daa539c05619b5691b10193a5788670b186b48fee07de",
+        "sources": {
+          "5": "369cc411d6b1dc7997343985b38f1fddde167308c2a2fdf2d6e03cf7b55a964d"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Функция Lambda с той же памятью, что и у бурст-инстанса t3.nano на 0,5 ГиБ, выходит в 7,5 раза дороже за минуту, зато в ставку уже включены резервирование, мониторинг, логирование",
+      "article_span": "Функция Lambda с той же памятью, что и у бурст-инстанса t3.nano на 0,5 ГиБ, выходит в 7,5 раза дороже за минуту, зато в ставку уже включены резервирование, мониторинг, логирование и масштабирование[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 GiB) costs 7.5x as much per minute, serverless cloud computing is more expensive than serverful cloud computing. The beauty of serverless computing is all the system administration capability that is included in the price, including redundancy for availability, monitoring, logging, and scaling. Cloud providers report that customers see cost savings of 4x-10x when moving applications to serverless [71].",
+          "locator": "Section 5 (Fallacies and Pitfalls)",
+          "limits": "Препринт UC Berkeley (2019), цены и конфигурации устарели на 7 лет (t3.nano 0,5 GiB — бурст-инстанс с лимитом кредитов 5% от 2 vCPU, то есть максимум 6 минут CPU в час). Оценка экономии «4x–10x» исходит из заявлений самих облачных провайдеров (ссылка [71] в статье), а не из независимого аудита.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q5: Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 G"
+        },
+        {
+          "value": "0,5",
+          "unit": "",
+          "context": "Q5: Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 G"
+        },
+        {
+          "value": "7,5",
+          "unit": "",
+          "context": "Q5: Since an AWS Lambda cloud function instance with equivalent memory capacity of an on- demand AWS t3.nano instance (0.5 G"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "1c38c6159a7ed2786cbba2e0ec8a663ea08b68cb7d52c6c42c31f4fe83c84d83",
+        "evidence": "5fa89144d21ec530f3177788d44b056ad0a8dc5fe0cb11261f8099b216207c9f",
+        "sources": {
+          "1": "3e725f619a8f6745b175f75d5f5f5d77c156a5ccbb2af4b283094d7c01146e80"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Облако по-прежнему оправдывает себя в самом начале жизни проекта, когда компании рано занимать целый сервер или неясно, доживёт ли бизнес до конца года, и при гигантских скачках на",
+      "article_span": "Облако по-прежнему оправдывает себя в самом начале жизни проекта, когда компании рано занимать целый сервер или неясно, доживёт ли бизнес до конца года, и при гигантских скачках нагрузки[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The cloud can still make a lot of sense, though. Especially in the very early days when you don't even need a whole computer or are unsure whether you'll still be in business by the end of the year. Or when you're dealing with enormous fluctuations in load, like what motivated Amazon to create AWS in the first place.",
+          "locator": "Full post (October 17, 2024)",
+          "limits": "Качественная позиция того же автора (DHH), подтверждающая границы применимости его собственного кейса; в тексте также отмечена отмена AWS платы за выгрузку данных из S3 при полном уходе с платформы, что улучшило математику именно для сценария полного выхода.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:42:18+00:00",
+      "hashes": {
+        "article": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+        "claim": "eadd19a36e48fe29e3430ffd7d4f4c0e6475eadf96e05bac98fb3d46fbb89c68",
+        "evidence": "73bc6ef1f8f081b030ee02aa7aa65b913af4313f715c4e8565bc5efb543d117d",
+        "sources": {
+          "3": "854ae1edc059266e9d9c775f071e9c8ffe91526bc5dc0519c1aa40ec07873368"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:44:01+00:00",
+      "revision": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+      "content_revision": "4dfa0f0768567fd30b14355e42154691ec80f5ff8f5aeece51b41a3f2b14309c",
+      "approved_at": "2026-12-31T11:44:01+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 96,
+      "checked_at": "2026-12-31T11:42:10+00:00",
+      "revision": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+      "content_revision": "4dfa0f0768567fd30b14355e42154691ec80f5ff8f5aeece51b41a3f2b14309c"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:42:18+00:00",
+      "revision": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+      "content_revision": "4dfa0f0768567fd30b14355e42154691ec80f5ff8f5aeece51b41a3f2b14309c"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:42:18+00:00",
+      "revision": "0a03f20f96c7149cdc34bbdb1b7030802f4f5e148b7e5d2bb0e4ccae5f0708a7",
+      "content_revision": "4dfa0f0768567fd30b14355e42154691ec80f5ff8f5aeece51b41a3f2b14309c"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

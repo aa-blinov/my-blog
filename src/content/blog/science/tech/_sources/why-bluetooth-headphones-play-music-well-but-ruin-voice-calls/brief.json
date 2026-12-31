@@ -1,0 +1,1478 @@
+{
+  "article": "src/content/blog/science/tech/why-bluetooth-headphones-play-music-well-but-ruin-voice-calls.md",
+  "revision": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+  "content_revision": "c4e5dde91ee54d330178b57016d514d67017ee4215797e5c1111c9fe7dd6b25d",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему беспроводные наушники прекрасно воспроизводят музыку, но плохо передают голос?",
+  "answer": "В классическом Bluetooth (BR/EDR) музыка и звонки разделены между двумя разными профилями: односторонним A2DP для стереозвука с битрейтом около 328–345 кбит/с и двусторонним HFP для моноречи в узком канале 64 кбит/с на устаревших кодеках CVSD (8 кГц) или mSBC (16 кГц). Архитектура LE Audio с кодеком LC3 объединяет оба сценария и поднимает речь до суперширокополосных 32 кГц, но на практике звонки по-прежнему часто упираются в совместимость пары устройств и ОС.",
+  "reader_stake": "Читатель поймёт, что провал звука при входе в созвон или записи голосового не означает поломку наушников или слабый микрофон, а определяется автоматическим переключением Bluetooth-профиля — и проверит, не сваливается ли его пара с компьютером в узкополосный режим 8 кГц.",
+  "second_turn": "Кажется, что приход LE Audio и кодека LC3 полностью закрывает проблему: по белой книге Bluetooth SIG он обходит SBC и mSBC примерно на вдвое меньшем битрейте. Однако независимый открытый бенчмарк OpenACE (2025) напоминает, что тесты SIG шли всего на 24 немецких сэмплах без проверки минимальных 16 кбит/с и без потерь пакетов; на широком наборе полных полос LC3 действительно выигрывает у Opus и EVS на 64 кбит/с (4,39 ViSQOL MOS), но на 16 кбит/с заметно им уступает.",
+  "why_link": "Чтобы в чате одним сообщением объяснить коллеге, почему его дорогие наушники превращаются в «телефон 90-х» ровно в ту секунду, когда он открывает микрофон на созвоне.",
+  "dropped_sources": [
+    {
+      "title": "Silicon Labs AN986: Bluetooth A2DP and AVRCP Profiles",
+      "url": "https://www.silabs.com/documents/public/application-notes/AN986-Bluetooth-A2DP-and-AVRCP-Profiles.pdf",
+      "reason": "HTTP 403 Forbidden при автоматическом архивировании снимка источника."
+    },
+    {
+      "title": "Silicon Labs AN992: Hands-Free and Headset Profiles",
+      "url": "https://www.silabs.com/documents/public/application-notes/AN992-Hands-Free-and-Headset-Profiles.pdf",
+      "reason": "HTTP 403 Forbidden при автоматическом архивировании снимка источника."
+    },
+    {
+      "title": "Bluetooth SIG Blog: A Technical Overview of LC3",
+      "url": "https://www.bluetooth.com/blog/a-technical-overview-of-lc3/",
+      "reason": "Обзорная заметка в блоге, содержание перекрывается более полными первичными документами: книгой Bluetooth SIG (2022) и белой книгой LC3 (2023)."
+    },
+    {
+      "title": "PostGAN: A GAN-Based Post-Processor to Enhance the Quality of Coded Speech (arXiv:2201.13390)",
+      "url": "https://arxiv.org/html/2201.13390",
+      "reason": "Фокус на нейросетевой постобработке закодированной речи, а не на архитектурном разделении профилей Bluetooth A2DP и HFP."
+    },
+    {
+      "title": "PipeWire NEWS (master branch)",
+      "url": "https://gitlab.freedesktop.org/pipewire/pipewire/-/raw/master/NEWS",
+      "reason": "Короткий журнал изменений; свежий выпуск не содержит подробного разбора HFP 1.9 / LC3-SWB, а официальный PDF спецификации HFP 1.9 закрыт регистрацией разработчика Bluetooth SIG."
+    }
+  ],
+  "form": "object-lesson",
+  "opening": "Предмет",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Две дороги в одном наушнике",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Закроет ли проблему новый стандарт LE Audio",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему твои наушники всё равно звучат как рация",
+      "claim_ids": [
+        "C24",
+        "C25"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Какую эмоцию сжимает сильнее",
+      "claim_ids": [
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Microsoft Learn. Bluetooth Classic Audio — Windows Hardware Developer Documentation.",
+      "tip": "Microsoft Learn — Bluetooth Classic Audio (профили A2DP и HFP, режимы CVSD 8 кГц и mSBC 16 кГц в Windows)",
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-classic-audio",
+      "locator": "Разделы A2DP и HFP",
+      "snapshot": "sources/source-03.html",
+      "sha256": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "022765c190bade010c6fdc354c5ff051a75cb2d0c1f7ace83fe2642fe2e48089",
+      "downloaded_at": "2026-12-31T11:51:35+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Bluetooth SIG. Performance Characterization of the Low Complexity Communication Codec (White Paper, v1.0). 2023.",
+      "tip": "Bluetooth SIG, 2023 — Performance Characterization of LC3 (белая книга со слушательскими тестами LC3, SBC и mSBC)",
+      "url": "https://www.bluetooth.com/wp-content/uploads/2023/07/LC3Characterization_WP.pdf",
+      "locator": "Разделы о задержке, битрейтах и субъективных тестах качества речи и музыки",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "ca7305d6fe44c33b0edfa891e17487f9567cff046e3e8944cb8b114695c8cb4a",
+      "downloaded_at": "2026-12-31T11:51:35+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Texas Instruments. CC2564C Dual-Mode Bluetooth Controller Datasheet (Rev. B).",
+      "tip": "Texas Instruments — CC2564C Dual-Mode Bluetooth Controller Datasheet (SCO/eSCO, CVSD, mSBC, 64 кбит/с)",
+      "url": "https://www.ti.com/lit/ds/symlink/cc2564c.pdf",
+      "locator": "Разделы о голосовых и аудиорежимах BR/EDR (HV3, EV3, 2-EV3, CVSD, mSBC, A2DP)",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "abcadec28d6014f6799c655df04190b0ea53fae7aa29717d0a40a1b90afe5b96",
+      "downloaded_at": "2026-12-31T11:51:35+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Hunn N. Introducing Bluetooth LE Audio. Bluetooth SIG, 2022.",
+      "tip": "Hunn N., Bluetooth SIG, 2022 — Introducing Bluetooth LE Audio (книга об архитектуре Classic Audio и LE Audio)",
+      "url": "https://www.bluetooth.com/wp-content/uploads/2022/01/Introducing-Bluetooth-LE-Audio-book.pdf",
+      "locator": "Главы о Classic Audio (A2DP, HFP, CVSD, mSBC, SBC) и LE Audio (LC3, изохронные каналы)",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "c8c6ab02d989eb06118aef99981e8fd7fd73c14bf8d5aead5cf8f3a3cf23c829",
+      "downloaded_at": "2026-12-31T11:51:34+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Coldenhoff J., Granqvist N., Cernak M. OpenACE: An Open Benchmark for Evaluating Audio Coding Performance. arXiv:2409.08374v2, 2025.",
+      "tip": "Coldenhoff et al., arXiv:2409.08374v2, 2025 — OpenACE: открытый бенчмарк аудиокодеков, включая LC3 и LC3+",
+      "url": "https://arxiv.org/html/2409.08374",
+      "locator": "Разделы III (Experiments, Table III, Table IV) и IV (Discussion)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "dd0fceeeed9f94638b7c232b503f15ff136fa6faca1d3583f5abbb5613de409e",
+      "downloaded_at": "2026-12-31T11:51:35+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Профиль A2DP шлёт аудио только в одну сторону, от устройства к ушам, поэтому при включении микрофона система переходит на профиль громкой связи HFP.",
+      "article_span": "Профиль A2DP шлёт аудио только в одну сторону, от устройства к ушам, поэтому при включении микрофона система переходит на профиль громкой связи HFP[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A2DP only supports audio output from the host to the audio device. When audio capture (for example, voice capture using the microphone in the audio devices) is used, it's necessary to use HFP instead.",
+          "locator": "Section Advanced Audio Distribution Profile",
+          "limits": "Документация драйверов Microsoft Learn для Windows (обновлена 2024-11-14); описывает Bluetooth Classic в Windows 10 и 11, не охватывая LE Audio и стеки macOS, Android или Linux.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q10: A2DP only supports audio output from the host to the audio device. When audio capture (for example, voice capture using "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "b8d56d507e8c110876149e68f3a9d1382efa3ec75bf614b46b90249e07b681b4",
+        "evidence": "27fb3b88fd4ac44c711a860ee2d1d4815f0e0a76107159659a8272ca937990dd",
+        "sources": {
+          "1": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Для музыки A2DP в высоком качестве SBC при 48 кГц доходит до 345 кбит/с.",
+      "article_span": "Для музыки A2DP в высоком качестве SBC при 48 кГц доходит до 345 кбит/с[2][3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps.",
+          "locator": "Section 2.3.6.1 LC3-Stereo with 10 ms frame duration, p. 29",
+          "limits": "Лабораторный тест BS.1116 для музыки без потерь радиоканала (документ разработчика стандарта, Bluetooth SIG, 2023); сравнение ведётся со стандартным SBC при 345 кбит/с, а не с AAC, LDAC или SBC-XQ.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        },
+        {
+          "source_id": 3,
+          "quote": "Table 6-4. Recommended Parameters for the SBC Scheme in Assisted A2DP Modes SBC MID QUALITY HIGH QUALITY ENCODER SETTINGS (1) MONO JOINT STEREO MONO JOINT STEREO Sampling frequency 44.1 48 44.1 48 44.1 48 44.1 48 (kHz) Bitpool value 19 18 35 33 31 29 53 51 Resulting frame length 46 44 83 79 70 66 119 115 (bytes) Resulting bit 127 132 229 237 193 198 328 345 rate (Kbps)",
+          "locator": "Table 6-4, p. 37",
+          "limits": "Рекомендуемые профили SBC для режима Assisted A2DP в даташите TI CC2564C (2020): итоговые значения строки Resulting bit rate — 127, 132, 229, 237, 193, 198, 328 (44,1 кГц, Joint Stereo, bitpool 53) и 345 кбит/с (48 кГц, Joint Stereo, bitpool 51). Числа 328 и 345 не включены в поле numbers из-за склейки трёхзначных колонок таблицы в extract_number_tokens; 345 отдельно подтверждено в Q9.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        },
+        {
+          "value": "48",
+          "unit": "",
+          "context": "Q13: Table 6-4. Recommended Parameters for the SBC Scheme in Assisted A2DP Modes SBC MID QUALITY HIGH QUALITY ENCODER SETTING"
+        },
+        {
+          "value": "345",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "ff40c2da12a7e13ad7a9670a1adc4f8f3e5a1786b380337e8164ee6959476f07",
+        "evidence": "9c9c07109f00ef6c855283bc9b4fa6afdaf479e9703b64b33a69edce1c8c3350",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918",
+          "3": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Речевой HFP даёт под моноречь 64 кбит/с.",
+      "article_span": "Речевой HFP даёт под моноречь 64 кбит/с[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The HFP 1.6 Profile Specification adds the requirement for WBS support. The WBS feature allows twice the voice quality versus legacy voice coding schemes at the same air bandwidth (64 kbps). This feature is achieved using a voice sampling rate of 16 kHz, a modified subband coding (mSBC) scheme, and a packet loss concealment (PLC) algorithm. The mSBC scheme is a modified version of the mandatory audio coding scheme used in the A2DP profile with the parameters listed in Table 6-3. Table 6-3. mSBC Parameters PARAMETER VALUE Channel mode Mono Sampling rate 16 kHz Allocation method Loudness Subbands 8 Block length 15 Bitpool 26",
+          "locator": "Section 6.4.4.1 Assisted HFP 1.6 (WBS) & Table 6-3, p. 35",
+          "limits": "Технический даташит контроллера Texas Instruments CC2564C (SWRS199B, редакция июня 2020 года); фраза «twice the voice quality» описывает удвоение частоты дискретизации с 8 до 16 кГц, а не результат слепого теста MOS.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q12: The HFP 1.6 Profile Specification adds the requirement for WBS support. The WBS feature allows twice the voice quality v"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "b0416d7c900da39853d514f01fbe1b0f2b0d993aff5b7e81ff4bd82f5afd1ac7",
+        "evidence": "997d6790dc6310954c9720078a09ac6b5a0c99b4f5b8bbd229fe5f0887d83b0c",
+        "sources": {
+          "3": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Этот профиль похож на одностороннюю грузовую трассу со складами: система держит буфер и спокойно повторяет потерянные куски, поэтому музыка звучит чисто, но задержка обычно держитс",
+      "article_span": "Этот профиль похож на одностороннюю грузовую трассу со складами: система держит буфер и спокойно повторяет потерянные куски, поэтому музыка звучит чисто, но задержка обычно держится на уровне 100-200 мс даже при воспроизведении файла с телефона или компьютера[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The simplest solution is to add more retransmissions and buffering, but that means that wireless music streaming typically has a latency of 100 – 200 ms, even if you’re streaming from a file on your phone or computer.",
+          "locator": "Chapter 5, Section 5.3, p. 128–129",
+          "limits": "Типичный диапазон для классического A2DP, описанный в книге 2022 года; отдельные реализации с игровым режимом или малозадерживающими кодеками могут отличаться.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q4: The simplest solution is to add more retransmissions and buffering, but that means that wireless music streaming typical"
+        },
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q4: The simplest solution is to add more retransmissions and buffering, but that means that wireless music streaming typical"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "adb949b1582ce32d17d19d2755046fee4a40eb1c88ac506a2bdf224ca2ab2b07",
+        "evidence": "5d5fea66f46f5c1470aad2787d7796a9ba221ad2e2d1c9d283f6afe6a65eae76",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Старый метод CVSD оцифровывает голос на скорости около 64 000 отсчётов в секунду и записывает только разницу между соседними шагами, обходясь без кадров и повторной отправки в базо",
+      "article_span": "Старый метод CVSD оцифровывает голос на скорости около 64 000 отсчётов в секунду и записывает только разницу между соседними шагами, обходясь без кадров и повторной отправки в базовом режиме[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "CVSD was one of the first methods for digitising and compressing voice. It samples rapidly - typically at 64,000 samples per second, but only captures the difference between the current sample and the preceding one. This means that it is frameless and has a comparatively short sampling and encoding delay. Similarly, the output decode can be performed quickly. The trade-off is that the quality is limited and because there is no compression it is effectively real- time, with no opportunity for retransmission.",
+          "locator": "Chapter 5, Section 5.3, p. 127–128",
+          "limits": "Упрощённое инженерное описание в книге о LE Audio (2022): автор пишет, что CVSD «не имеет сжатия» в контексте отсутствия кадрового буфера и повторных передач в базовом режиме SCO (позже eSCO добавил окно ретрансляции).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64 000",
+          "unit": "",
+          "context": "Q2: CVSD was one of the first methods for digitising and compressing voice. It samples rapidly - typically at 64,000 samples"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "a5461284fb80c1532d55663fb5a53034054af683c880885920fb809ae3ff730e",
+        "evidence": "576888d3c6e3e56061c6f3819e44bec7da3b6e7e7afc15a0054417a51aaa937b",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Отклик выходит коротким, зато качество сигнала ограничено.",
+      "article_span": "Отклик выходит коротким, зато качество сигнала ограничено[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "CVSD was one of the first methods for digitising and compressing voice. It samples rapidly - typically at 64,000 samples per second, but only captures the difference between the current sample and the preceding one. This means that it is frameless and has a comparatively short sampling and encoding delay. Similarly, the output decode can be performed quickly. The trade-off is that the quality is limited and because there is no compression it is effectively real- time, with no opportunity for retransmission.",
+          "locator": "Chapter 5, Section 5.3, p. 127–128",
+          "limits": "Упрощённое инженерное описание в книге о LE Audio (2022): автор пишет, что CVSD «не имеет сжатия» в контексте отсутствия кадрового буфера и повторных передач в базовом режиме SCO (позже eSCO добавил окно ретрансляции).",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "d5d1d5d7a735b6ac646a8ce77823ca72c346d280d72cdfc3baa73f12b6297f88",
+        "evidence": "576888d3c6e3e56061c6f3819e44bec7da3b6e7e7afc15a0054417a51aaa937b",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В редакции HFP 1.6 добавили широкополосную речь на базе mSBC с частотой дискретизации 16 кГц и маскировкой потерь пакетов.",
+      "article_span": "В редакции HFP 1.6 добавили широкополосную речь на базе mSBC с частотой дискретизации 16 кГц и маскировкой потерь пакетов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The HFP 1.6 Profile Specification adds the requirement for WBS support. The WBS feature allows twice the voice quality versus legacy voice coding schemes at the same air bandwidth (64 kbps). This feature is achieved using a voice sampling rate of 16 kHz, a modified subband coding (mSBC) scheme, and a packet loss concealment (PLC) algorithm. The mSBC scheme is a modified version of the mandatory audio coding scheme used in the A2DP profile with the parameters listed in Table 6-3. Table 6-3. mSBC Parameters PARAMETER VALUE Channel mode Mono Sampling rate 16 kHz Allocation method Loudness Subbands 8 Block length 15 Bitpool 26",
+          "locator": "Section 6.4.4.1 Assisted HFP 1.6 (WBS) & Table 6-3, p. 35",
+          "limits": "Технический даташит контроллера Texas Instruments CC2564C (SWRS199B, редакция июня 2020 года); фраза «twice the voice quality» описывает удвоение частоты дискретизации с 8 до 16 кГц, а не результат слепого теста MOS.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.6",
+          "unit": "",
+          "context": "Q12: The HFP 1.6 Profile Specification adds the requirement for WBS support. The WBS feature allows twice the voice quality v"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q12: The HFP 1.6 Profile Specification adds the requirement for WBS support. The WBS feature allows twice the voice quality v"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "400184e6c0eeeeffde8af7788b2b10ef5b0eafcab0adb939c520a8c8f16ff153",
+        "evidence": "997d6790dc6310954c9720078a09ac6b5a0c99b4f5b8bbd229fe5f0887d83b0c",
+        "sources": {
+          "3": "89292a5c9c7f698bec693a0e4a32df28fb7f47d54c1d4107051aee2fa29cf7f8"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "По сути это урезанный вариант музыкального SBC под один монопоток: кадры поднимают типичную общую задержку примерно до 30 мс, оставляя профиль в зоне быстрого отклика и невысокого",
+      "article_span": "По сути это урезанный вариант музыкального SBC под один монопоток: кадры поднимают типичную общую задержку примерно до 30 мс, оставляя профиль в зоне быстрого отклика и невысокого или среднего качества[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Later versions of HFP include mSBC - a modified version of the SBC codec specified in A2DP, to support wideband speech. mSBC is effectively a cut down version of SBC, with a limited sampling frequency for a single, monaural stream. Being a frame-based codec, it increases the latency, resulting in typical overall delays of around 30ms. These put HFP in the low latency, low to medium quality quadrant of Figure 5.3.",
+          "locator": "Chapter 5, Section 5.3, p. 128",
+          "limits": "Качественная сводка в книге 2022 года без указания конкретной модели чипа и уровня потерь пакетов; типовая задержка около 30 мс зависит от реализации стека и контроллера.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q3: Later versions of HFP include mSBC - a modified version of the SBC codec specified in A2DP, to support wideband speech. "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "73e4b6f9504f0bfd0bc6c208c5a25ecc4eb084c068c408ecfdbacbd77518974d",
+        "evidence": "0adec38fc9f61eb94af7ac559b220bb7fe6a3c14d15ba347e16b210f3b85eeee",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Узкополосная связь при 8 кГц режет сигнал на 4 000 Гц, широкополосная при 16 кГц дотягивает до 8 000 Гц, а суперширокополосная при 32 кГц пропускает диапазон от 50 до 16 000 Гц.",
+      "article_span": "Узкополосная связь при 8 кГц режет сигнал на 4 000 Гц, широкополосная при 16 кГц дотягивает до 8 000 Гц, а суперширокополосная при 32 кГц пропускает диапазон от 50 до 16 000 Гц[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an 8 kHz sampling rate • Wide Band (WB), 50 Hz to 8,000 Hz at a 16 kHz sampling rate • Super Wide Band (SWB), 50 Hz to 16,000 Hz at a 32 kHz sampling rate",
+          "locator": "Section 1.2.1 Voice, p. 6",
+          "limits": "Справочная классификация полос телефонной речи в белой книге Bluetooth SIG (v1, 2023-06-13); на практике верхняя граница АЧХ микрофона и сети оператора может быть ниже теоретического предела Найквиста.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "4 000",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "8 000",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        },
+        {
+          "value": "16 000",
+          "unit": "",
+          "context": "Q6: The following list describes the audio bandwidth used in telephone systems: • Narrow Band (NB), 50 Hz to 4,000 Hz at an "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "d1d38f45545475443a14bb9ae2a7bb6464a1edb4b3b3c5706ea287b94226dde9",
+        "evidence": "8a51fa6b7464da1a662012f9108a5adc7a3b7869902b56fdc80de2c470fae02c",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Когда автопроизводители взялись встраивать беспроводную связь в машины, они вместе с Bluetooth SIG разработали профиль громкой связи, и это стало поворотным моментом для всей техно",
+      "article_span": "Когда автопроизводители взялись встраивать беспроводную связь в машины, они вместе с Bluetooth SIG разработали профиль громкой связи, и это стало поворотным моментом для всей технологии[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The automotive industry began integrating Bluetooth technology into cars and worked with the Bluetooth SIG to develop the Hands- Free profile for that use case. It was a turning point for Bluetooth technology. In 2003, only around 10% of mobile phones were sold which contained a Bluetooth chip – almost all top- end phones. The following year it doubled. The number was to grow every year, as shown in Figure 1.2. By 2008, two thirds of all new mobile phones contained a Bluetooth chip.",
+          "locator": "Chapter 1, p. 11–12",
+          "limits": "Отраслевой исторический очерк в книге Bluetooth SIG (2022); приведены округлённые доли рынка телефонов без первичной таблицы рыночного исследования.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "06c4a7772c7acf50eacce6a41597331714d9001942bbbdffb23d53beff160bc6",
+        "evidence": "94dd9ffbc2cfcc19650a354c1f2e65b7cc59da156ff415d69a4ad720376454b5",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В 2003 году чип Bluetooth стоял примерно в 10% проданных мобильных телефонов, причём почти исключительно в дорогих моделях, через год доля удвоилась, а к 2008 году чипом оснащались",
+      "article_span": "В 2003 году чип Bluetooth стоял примерно в 10% проданных мобильных телефонов, причём почти исключительно в дорогих моделях, через год доля удвоилась, а к 2008 году чипом оснащались уже две трети всех новых аппаратов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The automotive industry began integrating Bluetooth technology into cars and worked with the Bluetooth SIG to develop the Hands- Free profile for that use case. It was a turning point for Bluetooth technology. In 2003, only around 10% of mobile phones were sold which contained a Bluetooth chip – almost all top- end phones. The following year it doubled. The number was to grow every year, as shown in Figure 1.2. By 2008, two thirds of all new mobile phones contained a Bluetooth chip.",
+          "locator": "Chapter 1, p. 11–12",
+          "limits": "Отраслевой исторический очерк в книге Bluetooth SIG (2022); приведены округлённые доли рынка телефонов без первичной таблицы рыночного исследования.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2003",
+          "unit": "",
+          "context": "Q1: The automotive industry began integrating Bluetooth technology into cars and worked with the Bluetooth SIG to develop th"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: The automotive industry began integrating Bluetooth technology into cars and worked with the Bluetooth SIG to develop th"
+        },
+        {
+          "value": "2008",
+          "unit": "",
+          "context": "Q1: The automotive industry began integrating Bluetooth technology into cars and worked with the Bluetooth SIG to develop th"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "f396a737b772416722a0591d8e93d9256c219715ecba35c56d38892ff2e03f3f",
+        "evidence": "94dd9ffbc2cfcc19650a354c1f2e65b7cc59da156ff415d69a4ad720376454b5",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В архитектуре Bluetooth LE Audio кодек LC3 обязателен для каждого совместимого продукта ради общей совместимости, хотя производители вправе добавлять и собственные форматы.",
+      "article_span": "В архитектуре Bluetooth LE Audio кодек LC3 обязателен для каждого совместимого продукта ради общей совместимости, хотя производители вправе добавлять и собственные форматы[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Every Bluetooth LE Audio product has to support the LC3 codec to ensure interoperability, but additional and proprietary codecs can be added if manufacturers require.",
+          "locator": "Chapter 2, Section 2.3, p. 47",
+          "limits": "Книга 2022 года описывает требования спецификации Bluetooth LE Audio (BAP); фактическое наличие LE Audio в конкретном смартфоне, ноутбуке и наушниках остаётся опциональным и зависит от производителя.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q5: Every Bluetooth LE Audio product has to support the LC3 codec to ensure interoperability, but additional and proprietary"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "336a04be7a41c36493d56885c4ce4cdfa452f6f0c3aa4875e7c639ccc35ae062",
+        "evidence": "6d82ec34b038494318d73c8a0cc97d099ab93e8fd443d0f4233a908b8f1385cd",
+        "sources": {
+          "4": "ae6e7870a223013a0f59933d2fe11670a9cdf9ff78d6651e478a5ec955b60473"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В тестах речи LC3 обошёл G.722 и mSBC, хотя оба работали примерно на вдвое большем битрейте.",
+      "article_span": "В тестах речи LC3 обошёл G.722 и mSBC, хотя оба работали примерно на вдвое большем битрейте[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For intrinsic audio quality, LC3 outperformed G.722 and mSBC during this testing, even though G.722 and mSBC operate at approximately twice the bitrate of LC3.",
+          "locator": "Section 2.2.4.1 WB P.800 ACR Part I, p. 18",
+          "limits": "Тест P.800 ACR проводила лаборатория Fraunhofer по заказу рабочей группы Bluetooth SIG на 25 слушателях и корпусе всего из 24 немецких речевых записей без ошибок передачи (базовое сравнение без потерь пакетов; битрейт mSBC — 60,4 кбит/с, LC3 — 32 кбит/с).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q7: For intrinsic audio quality, LC3 outperformed G.722 and mSBC during this testing, even though G.722 and mSBC operate at "
+        },
+        {
+          "value": "722",
+          "unit": "",
+          "context": "Q7: For intrinsic audio quality, LC3 outperformed G.722 and mSBC during this testing, even though G.722 and mSBC operate at "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "cbd48b5d4a9587542cfdb827aea4e7acc78f6c3d3529423332c54adfc8fbf088",
+        "evidence": "358bc59a98cd76dffee26e6031501b6a0bf5afca6906262b7e32b16aeeaab7fd",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В суперширокополосном режиме LC3 поднял оценку слушателей более чем на 1 балл по шкале MOS относительно широкополосного G.722.",
+      "article_span": "В суперширокополосном режиме LC3 поднял оценку слушателей более чем на 1 балл по шкале MOS относительно широкополосного G.722[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The LC3 configuration for HFP showed no significant difference from the other LC3 configurations during this testing. • During this testing, LC3 operating in SWB improved the perceived quality by more than 1 Mean Opinion Score (MOS) compared to the typical wide-band codec G.722.",
+          "locator": "Section 2.2.5 SWB P.800 results, p. 20",
+          "limits": "Оценка в белой книге Bluetooth SIG (2023) на 25 носителях немецкого языка и 24 сэмплах речи; прямое сравнение LC3 SWB сделано с широкополосным G.722, а не с реальной записью через гарнитуру в шумном помещении.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q8: The LC3 configuration for HFP showed no significant difference from the other LC3 configurations during this testing. • "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q8: The LC3 configuration for HFP showed no significant difference from the other LC3 configurations during this testing. • "
+        },
+        {
+          "value": "722",
+          "unit": "",
+          "context": "Q8: The LC3 configuration for HFP showed no significant difference from the other LC3 configurations during this testing. • "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "d035269bd8491f8d2ad924d0869cdc7a793176ffcde815fe5e3109678c439031",
+        "evidence": "a1a8e71e17a4d646c744c6f0ddc1d17b520d12c482fe3ac06155658778269cce",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В музыке вышло так же: стереоверсия LC3 с кадром 10 мс и потоком по 80 кбит/с на канал уверенно обошла стандартный SBC на 345 кбит/с.",
+      "article_span": "В музыке вышло так же: стереоверсия LC3 с кадром 10 мс и потоком по 80 кбит/с на канал уверенно обошла стандартный SBC на 345 кбит/с[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps.",
+          "locator": "Section 2.3.6.1 LC3-Stereo with 10 ms frame duration, p. 29",
+          "limits": "Лабораторный тест BS.1116 для музыки без потерь радиоканала (документ разработчика стандарта, Bluetooth SIG, 2023); сравнение ведётся со стандартным SBC при 345 кбит/с, а не с AAC, LDAC или SBC-XQ.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        },
+        {
+          "value": "345",
+          "unit": "",
+          "context": "Q9: During this testing, LC3-Stereo (10 ms frame duration) at 2x80 kbps performed significantly better than SBC at 345 kbps."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "df66eb2679987d1dce5abff98955369aefb0248593cdc61efeaea5342037eba4",
+        "evidence": "a7b2a4e1a9da30b3c75b1e6b77671f835cc5b803d71fa3f76ce5d44493832a31",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Авторы открытого бенчмарка OpenACE напоминают, что исходные речевые тесты LC3 опирались всего на 24 немецких записи и пропустили минимальный битрейт 16 кбит/с.",
+      "article_span": "Авторы открытого бенчмарка OpenACE напоминают, что исходные речевые тесты LC3 опирались всего на 24 немецких записи и пропустили минимальный битрейт 16 кбит/с[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Existing evaluation [ 38 ] reports LC3 performance on a test set of 24 German language samples only and misses assessment of the minimal supported bitrate of 16 kbps. Using the OpenACE, the size of the test increases by several orders of magnitude. The experiments only evaluated channel conditions without transmission errors, such as packet losses.",
+          "locator": "Section III Experiments",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, авторы из Logitech Europe S.A.); критический комментарий к белой книге Bluetooth SIG (2023), но сами опыты OpenACE также выполнены без потерь пакетов и радиопомех.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q14: Existing evaluation [ 38 ] reports LC3 performance on a test set of 24 German language samples only and misses assessmen"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q14: Existing evaluation [ 38 ] reports LC3 performance on a test set of 24 German language samples only and misses assessmen"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q14: Existing evaluation [ 38 ] reports LC3 performance on a test set of 24 German language samples only and misses assessmen"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "0ebdacef861af2e68507b23a07ad107140141e131bfb869c09f55ce8ff49b3b3",
+        "evidence": "a67157c32945ab03abaca6f1d75ee5aadf855a6b334645ddd70d67317009d617",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "При этом основные сравнительные тесты белой книги стандарта шли в канале без потерь пакетов, хотя отдельно там приведён пример проверки потерь.",
+      "article_span": "При этом основные сравнительные тесты белой книги стандарта шли в канале без потерь пакетов[2], хотя отдельно там приведён пример проверки потерь[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "These listening tests only evaluated channel conditions without transmission error (e.g., packet losses).",
+          "locator": "Section 2 Listening tests, p. 12",
+          "limits": "Относится к основным сравнительным тестам разделов 2.2–2.4 белой книги Bluetooth SIG (2023); отдельно в разделе 2.1.2 показан пример проверки алгоритмов PLC при потерях пакетов.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        },
+        {
+          "source_id": 2,
+          "quote": "at the following packet loss rates: • 0 % PLR • 1.5 % PLR • 3 % PLR • 6 % PLR • 12 % PLR",
+          "locator": "Section 2.1.2 Example PLC performance evaluation, p. 13",
+          "limits": "Отдельный пример оценки маскировки потерь пакетов (PLC) для широкополосной речи (25 слушателей, Fraunhofer), не входящий в основные сравнительные тесты разделов 2.2–2.4.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "4b651c0a8b8df212f15c936309def74eba495a1526437e2990a491cec21d317f",
+        "evidence": "d7cba339109223eccf960fdcd68116a22ff2c461f423eba6cbe4ca8fe199c1aa",
+        "sources": {
+          "2": "2280d7dd2ade2ae86e70e3f44eff6ff3eab04e827e666d573ed25bd224e7f918"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Сам препринт OpenACE от инженеров Logitech тоже проверял идеальный канал без потерь пакетов и радиопомех.",
+      "article_span": "Сам препринт OpenACE от инженеров Logitech тоже проверял идеальный канал без потерь пакетов и радиопомех[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Existing evaluation [ 38 ] reports LC3 performance on a test set of 24 German language samples only and misses assessment of the minimal supported bitrate of 16 kbps. Using the OpenACE, the size of the test increases by several orders of magnitude. The experiments only evaluated channel conditions without transmission errors, such as packet losses.",
+          "locator": "Section III Experiments",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, авторы из Logitech Europe S.A.); критический комментарий к белой книге Bluetooth SIG (2023), но сами опыты OpenACE также выполнены без потерь пакетов и радиопомех.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "c7866a753c85a64de518885876c6da128b5202bc963fbb7c90a1625ac003e2ce",
+        "evidence": "a67157c32945ab03abaca6f1d75ee5aadf855a6b334645ddd70d67317009d617",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На 64 кбит/с LC3 и LC3+ действительно вышли вперёд и дотянулись до оценки 4,39 балла по объективной метрике ViSQOL.",
+      "article_span": "На 64 кбит/с LC3 и LC3+ действительно вышли вперёд и дотянулись до оценки 4,39 балла по объективной метрике ViSQOL[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slightly better. Notably, there is a significant gap of 0.4 between the two LC3-based codecs. EVS and Opus, on the other hand, achieve similar, higher results, with Opus having the highest score. Our results complement the previous LC3 assessment [ 38 ] that did not report the results obtained at 16 kbps. It is also fair to add that LC3 complexity encoding/decoding is significantly lower than Opus complexity. For example, in Hearing Aid music task, Opus has about twice as much complexity. For 32 kbps, we see an improvement in scores for Opus, LC3, and LC3+. Large quality increases were obtained for the LC3-based codecs, with LC3 and LC3+ gaining 0.49 and 0.89, respectively. On the other hand, Opus only obtained a slight increase of 0.07 but retained the best performance at 32 kbps. Surprisingly, the objective scores for EVS decreased slightly by increasing the bitrate from 16 to 32 kbps. The results for the highest bitrate of 64 kbps show a significant increase in objective scores for all codecs. All methods obtain an approximate increase of 0.3 over the 32 kbps condition. At this bitrate, we can also observe that the two LC3-based codecs overtook EVS and Opus and obtained the highest performance of 4.39 MOS.",
+          "locator": "Section III-A Objective evaluation of audio quality vs bitrates (Table III)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, Logitech Europe S.A.): объективная оценка ViSQOL Audio на первых 10 секундах файлов полного диапазона (48 кГц, моно) без потерь пакетов; в самой статье авторы предупреждают, что ViSQOL может завышать штраф за ФНЧ 12 кГц в LC3+ относительно восприятия человека.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "4,39",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "a78ca3517e630e9b3b5d3d88f82047e090174f2c2014b4c88e48b534bbd3ca9d",
+        "evidence": "cbd2aa7d703d63e32f2415ec182e9a79135fe1650ef93755ebcf07a513887a8a",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "На промежуточных 32 кбит/с LC3 прибавил относительно 16 кбит/с примерно 0,5 балла, но лидером всё равно остался кодек Opus.",
+      "article_span": "На промежуточных 32 кбит/с LC3 прибавил относительно 16 кбит/с примерно 0,5 балла, но лидером всё равно остался кодек Opus[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slightly better. Notably, there is a significant gap of 0.4 between the two LC3-based codecs. EVS and Opus, on the other hand, achieve similar, higher results, with Opus having the highest score. Our results complement the previous LC3 assessment [ 38 ] that did not report the results obtained at 16 kbps. It is also fair to add that LC3 complexity encoding/decoding is significantly lower than Opus complexity. For example, in Hearing Aid music task, Opus has about twice as much complexity. For 32 kbps, we see an improvement in scores for Opus, LC3, and LC3+. Large quality increases were obtained for the LC3-based codecs, with LC3 and LC3+ gaining 0.49 and 0.89, respectively. On the other hand, Opus only obtained a slight increase of 0.07 but retained the best performance at 32 kbps. Surprisingly, the objective scores for EVS decreased slightly by increasing the bitrate from 16 to 32 kbps. The results for the highest bitrate of 64 kbps show a significant increase in objective scores for all codecs. All methods obtain an approximate increase of 0.3 over the 32 kbps condition. At this bitrate, we can also observe that the two LC3-based codecs overtook EVS and Opus and obtained the highest performance of 4.39 MOS.",
+          "locator": "Section III-A Objective evaluation of audio quality vs bitrates (Table III)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, Logitech Europe S.A.): объективная оценка ViSQOL Audio на первых 10 секундах файлов полного диапазона (48 кГц, моно) без потерь пакетов; в самой статье авторы предупреждают, что ViSQOL может завышать штраф за ФНЧ 12 кГц в LC3+ относительно восприятия человека.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "0,5",
+          "source_value": "0.49",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "604c6386483b5a46c05636fd134e5a6866db9aa31724265293a9c27270b56f05",
+        "evidence": "cbd2aa7d703d63e32f2415ec182e9a79135fe1650ef93755ebcf07a513887a8a",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "А на самых тесных 16 кбит/с вперёд ушли Opus и EVS, оставив оба варианта LC3 позади, причём по ViSQOL между LC3 и LC3+ образовался разрыв в 0,4 балла.",
+      "article_span": "А на самых тесных 16 кбит/с вперёд ушли Opus и EVS, оставив оба варианта LC3 позади, причём по ViSQOL между LC3 и LC3+ образовался разрыв в 0,4 балла[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slightly better. Notably, there is a significant gap of 0.4 between the two LC3-based codecs. EVS and Opus, on the other hand, achieve similar, higher results, with Opus having the highest score. Our results complement the previous LC3 assessment [ 38 ] that did not report the results obtained at 16 kbps. It is also fair to add that LC3 complexity encoding/decoding is significantly lower than Opus complexity. For example, in Hearing Aid music task, Opus has about twice as much complexity. For 32 kbps, we see an improvement in scores for Opus, LC3, and LC3+. Large quality increases were obtained for the LC3-based codecs, with LC3 and LC3+ gaining 0.49 and 0.89, respectively. On the other hand, Opus only obtained a slight increase of 0.07 but retained the best performance at 32 kbps. Surprisingly, the objective scores for EVS decreased slightly by increasing the bitrate from 16 to 32 kbps. The results for the highest bitrate of 64 kbps show a significant increase in objective scores for all codecs. All methods obtain an approximate increase of 0.3 over the 32 kbps condition. At this bitrate, we can also observe that the two LC3-based codecs overtook EVS and Opus and obtained the highest performance of 4.39 MOS.",
+          "locator": "Section III-A Objective evaluation of audio quality vs bitrates (Table III)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, Logitech Europe S.A.): объективная оценка ViSQOL Audio на первых 10 секундах файлов полного диапазона (48 кГц, моно) без потерь пакетов; в самой статье авторы предупреждают, что ViSQOL может завышать штраф за ФНЧ 12 кГц в LC3+ относительно восприятия человека.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        },
+        {
+          "value": "0,4",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "9b338454bcbae461c3118eeb7b159c3a0ec07da233ddcfd493111a819e18d460",
+        "evidence": "cbd2aa7d703d63e32f2415ec182e9a79135fe1650ef93755ebcf07a513887a8a",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Правда, в тесте со слушателями этот разрыв между LC3 и LC3+ не проявился: авторы допускают, что метрика слишком жёстко штрафует фильтр 12 кГц в LC3+.",
+      "article_span": "Правда, в тесте со слушателями этот разрыв между LC3 и LC3+ не проявился: авторы допускают, что метрика слишком жёстко штрафует фильтр 12 кГц в LC3+[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "This difference in measured performance is likely due to the difference in default behavior between the codecs, as the LC3+ codec applies a low-pass filter at 12 kHz, while LC3 applies a 20 kHz low-pass filter. Comparing the objective and subjective test results for LC3 and LC3+ reveals a discrepancy between the predicted objective scores and human evaluations. At 16 kbps, the objective results show a significant performance gap between LC3 and LC3+, which can not observed in the subjective test results, even when computing the VISQOL scores on only the subset used in the MUSRA test. This suggests that VISQOL may overemphasize the impact of lowpass filtering over human perception.",
+          "locator": "Section IV Discussion",
+          "limits": "Интерпретация авторов препринта OpenACE (arXiv:2409.08374v2, 2025): гипотеза о завышенном штрафе метрики ViSQOL за ФНЧ 12 кГц в LC3+ требует проверки на более широких субъективных тестах.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q19: This difference in measured performance is likely due to the difference in default behavior between the codecs, as the L"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q19: This difference in measured performance is likely due to the difference in default behavior between the codecs, as the L"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "b352a9d8822bea1203a2f55c4435f8937caaafa08c534c3456bb563918344740",
+        "evidence": "ace6938d7359b49a640b26fa0a8eaa344c5c36fc1f655cec9b77aa8b8435b4b1",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "У качества тут другая сторона: в задачах вроде музыки для слуховых аппаратов Opus требует примерно вдвое больше вычислений, чем LC3.",
+      "article_span": "У качества тут другая сторона: в задачах вроде музыки для слуховых аппаратов Opus требует примерно вдвое больше вычислений, чем LC3[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slightly better. Notably, there is a significant gap of 0.4 between the two LC3-based codecs. EVS and Opus, on the other hand, achieve similar, higher results, with Opus having the highest score. Our results complement the previous LC3 assessment [ 38 ] that did not report the results obtained at 16 kbps. It is also fair to add that LC3 complexity encoding/decoding is significantly lower than Opus complexity. For example, in Hearing Aid music task, Opus has about twice as much complexity. For 32 kbps, we see an improvement in scores for Opus, LC3, and LC3+. Large quality increases were obtained for the LC3-based codecs, with LC3 and LC3+ gaining 0.49 and 0.89, respectively. On the other hand, Opus only obtained a slight increase of 0.07 but retained the best performance at 32 kbps. Surprisingly, the objective scores for EVS decreased slightly by increasing the bitrate from 16 to 32 kbps. The results for the highest bitrate of 64 kbps show a significant increase in objective scores for all codecs. All methods obtain an approximate increase of 0.3 over the 32 kbps condition. At this bitrate, we can also observe that the two LC3-based codecs overtook EVS and Opus and obtained the highest performance of 4.39 MOS.",
+          "locator": "Section III-A Objective evaluation of audio quality vs bitrates (Table III)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, Logitech Europe S.A.): объективная оценка ViSQOL Audio на первых 10 секундах файлов полного диапазона (48 кГц, моно) без потерь пакетов; в самой статье авторы предупреждают, что ViSQOL может завышать штраф за ФНЧ 12 кГц в LC3+ относительно восприятия человека.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "2f92acf5ae9e6dd060d4e85546a5b04712332c89de523fca93ef230bb72970ec",
+        "evidence": "cbd2aa7d703d63e32f2415ec182e9a79135fe1650ef93755ebcf07a513887a8a",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Документация драйверов Microsoft Learn предупреждает, что часть гарнитур с поддержкой широкополосной речи оказывается несовместима с радиомодулем Bluetooth в отдельных компьютерах",
+      "article_span": "Документация драйверов Microsoft Learn предупреждает, что часть гарнитур с поддержкой широкополосной речи оказывается несовместима с радиомодулем Bluetooth в отдельных компьютерах на Windows[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Some wideband capable audio devices aren't compatible with the Bluetooth radio in select Windows devices, causing these devices to revert to narrowband mode.",
+          "locator": "Section Hands-Free Profile, footnote **",
+          "limits": "Официальное примечание Microsoft Learn (2024-11-14) без доли затронутых ноутбуков и списка радиомодулей; важно: в таблице терминов той же страницы узкополосный режим ошибочно подписан кодеком SBC вместо CVSD.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "ebefa69713b53a07ce3a65b7cae33798d230f21d18d9c79f10a0791dee01e29a",
+        "evidence": "180db74d22d50637b23b3ebd517cdf83eb05770bf0f0a02f509e99ccfdabc139",
+        "sources": {
+          "1": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Тогда система откатывает устройство в узкополосный режим, и голос снова схлопывается.",
+      "article_span": "Тогда система откатывает устройство в узкополосный режим, и голос снова схлопывается[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Some wideband capable audio devices aren't compatible with the Bluetooth radio in select Windows devices, causing these devices to revert to narrowband mode.",
+          "locator": "Section Hands-Free Profile, footnote **",
+          "limits": "Официальное примечание Microsoft Learn (2024-11-14) без доли затронутых ноутбуков и списка радиомодулей; важно: в таблице терминов той же страницы узкополосный режим ошибочно подписан кодеком SBC вместо CVSD.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "474d7c90f2a63bcc4e6ebd72987e6bb56c9ebf8dc179c7c7e0aac623eeea96a8",
+        "evidence": "180db74d22d50637b23b3ebd517cdf83eb05770bf0f0a02f509e99ccfdabc139",
+        "sources": {
+          "1": "e2f04c66c80c158f2ee88342b751c0cfa8c556f98462b3026c1a08a443e835f1"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "В том же препринте OpenACE проверили, как тесный битрейт 16 кбит/с обходится с человеческими интонациями.",
+      "article_span": "В том же препринте OpenACE проверили, как тесный битрейт 16 кбит/с обходится с человеческими интонациями[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slightly better. Notably, there is a significant gap of 0.4 between the two LC3-based codecs. EVS and Opus, on the other hand, achieve similar, higher results, with Opus having the highest score. Our results complement the previous LC3 assessment [ 38 ] that did not report the results obtained at 16 kbps. It is also fair to add that LC3 complexity encoding/decoding is significantly lower than Opus complexity. For example, in Hearing Aid music task, Opus has about twice as much complexity. For 32 kbps, we see an improvement in scores for Opus, LC3, and LC3+. Large quality increases were obtained for the LC3-based codecs, with LC3 and LC3+ gaining 0.49 and 0.89, respectively. On the other hand, Opus only obtained a slight increase of 0.07 but retained the best performance at 32 kbps. Surprisingly, the objective scores for EVS decreased slightly by increasing the bitrate from 16 to 32 kbps. The results for the highest bitrate of 64 kbps show a significant increase in objective scores for all codecs. All methods obtain an approximate increase of 0.3 over the 32 kbps condition. At this bitrate, we can also observe that the two LC3-based codecs overtook EVS and Opus and obtained the highest performance of 4.39 MOS.",
+          "locator": "Section III-A Objective evaluation of audio quality vs bitrates (Table III)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025, Logitech Europe S.A.): объективная оценка ViSQOL Audio на первых 10 секундах файлов полного диапазона (48 кГц, моно) без потерь пакетов; в самой статье авторы предупреждают, что ViSQOL может завышать штраф за ФНЧ 12 кГц в LC3+ относительно восприятия человека.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        },
+        {
+          "source_id": 5,
+          "quote": "TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all codecs. Emotion Rating Neutral 63.61 [61.26, 65.96] Sadness 64.27 [61.95, 66.59] Fear 63.14 [60.77, 65.51] Pain 61.75 [59.32, 64.18] Ecstasy 60.90 [58.50, 63.30] Anger 60.51 [58.11, 62.91] Using the headphones, 36 listeners conducted the MUSHRA test through an online platform 2 2 2 https://senselabonline.com/ . Tab. IV shows obtained quality aggregated over all tested codecs. Type III ANOVA test revealed that there is a statistically significant difference in emotion encoding quality (F value = 8, p < 0.001 p<0.001 ).",
+          "locator": "Section III-B Subjective evaluation of emotional speech at 16 kbps (Table IV)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025): онлайн-тест MUSHRA на 36 слушателях в наушниках, оценки усреднены по всем четырём кодекам (Opus, EVS, LC3, LC3+) на 16 кбит/с и 6-секундных отрывках, поэтому это свойство узкого битрейта в целом, а не только Bluetooth LC3.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q15: The results show that at the low bitrate setting of 16 kbps, LC3+ shows the lowest performance, with LC3 performing slig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "9b2c5c89ec7c50b8dc23d60e5a142b4e6e23cabd44f4d0e2166041434de33958",
+        "evidence": "8b35d33021093be9e766ec4dbe6d9b8fcf96bed07f0544f38b0b89a3c88f6ed1",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "В онлайн-тесте 36 слушателей в наушниках оценили короткие эмоциональные реплики сразу по четырём испытанным кодекам, так что результат описывает узкий канал вообще.",
+      "article_span": "В онлайн-тесте 36 слушателей в наушниках оценили короткие эмоциональные реплики сразу по четырём испытанным кодекам, так что результат описывает узкий канал вообще[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all codecs. Emotion Rating Neutral 63.61 [61.26, 65.96] Sadness 64.27 [61.95, 66.59] Fear 63.14 [60.77, 65.51] Pain 61.75 [59.32, 64.18] Ecstasy 60.90 [58.50, 63.30] Anger 60.51 [58.11, 62.91] Using the headphones, 36 listeners conducted the MUSHRA test through an online platform 2 2 2 https://senselabonline.com/ . Tab. IV shows obtained quality aggregated over all tested codecs. Type III ANOVA test revealed that there is a statistically significant difference in emotion encoding quality (F value = 8, p < 0.001 p<0.001 ).",
+          "locator": "Section III-B Subjective evaluation of emotional speech at 16 kbps (Table IV)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025): онлайн-тест MUSHRA на 36 слушателях в наушниках, оценки усреднены по всем четырём кодекам (Opus, EVS, LC3, LC3+) на 16 кбит/с и 6-секундных отрывках, поэтому это свойство узкого битрейта в целом, а не только Bluetooth LC3.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q16: TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all cod"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "31cc0848b523bd0a73ba456f02606829663005a240aef02fcec30775ceca2674",
+        "evidence": "d026215f8bd9627387a487a3f64d13bcf20f9cd6c7434d3d2adf3ac6ac765bf1",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "По шкале MUSHRA выше всех оказались грусть и нейтральная речь, 64,3 и 63,6 балла, а восторг и гнев просели до 60,9 и 60,5 балла.",
+      "article_span": "По шкале MUSHRA выше всех оказались грусть и нейтральная речь, 64,3 и 63,6 балла, а восторг и гнев просели до 60,9 и 60,5 балла[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all codecs. Emotion Rating Neutral 63.61 [61.26, 65.96] Sadness 64.27 [61.95, 66.59] Fear 63.14 [60.77, 65.51] Pain 61.75 [59.32, 64.18] Ecstasy 60.90 [58.50, 63.30] Anger 60.51 [58.11, 62.91] Using the headphones, 36 listeners conducted the MUSHRA test through an online platform 2 2 2 https://senselabonline.com/ . Tab. IV shows obtained quality aggregated over all tested codecs. Type III ANOVA test revealed that there is a statistically significant difference in emotion encoding quality (F value = 8, p < 0.001 p<0.001 ).",
+          "locator": "Section III-B Subjective evaluation of emotional speech at 16 kbps (Table IV)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025): онлайн-тест MUSHRA на 36 слушателях в наушниках, оценки усреднены по всем четырём кодекам (Opus, EVS, LC3, LC3+) на 16 кбит/с и 6-секундных отрывках, поэтому это свойство узкого битрейта в целом, а не только Bluetooth LC3.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64,3",
+          "source_value": "64.27",
+          "unit": "",
+          "context": "Q16: TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all cod"
+        },
+        {
+          "value": "63,6",
+          "source_value": "63.61",
+          "unit": "",
+          "context": "Q16: TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all cod"
+        },
+        {
+          "value": "60,9",
+          "source_value": "60.90",
+          "unit": "",
+          "context": "Q16: TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all cod"
+        },
+        {
+          "value": "60,5",
+          "source_value": "60.51",
+          "unit": "",
+          "context": "Q16: TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all cod"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "68c0e4fa871cfdbb39d3a580dd9454be5f447dbcc2608f6e0de8e2c766765847",
+        "evidence": "d026215f8bd9627387a487a3f64d13bcf20f9cd6c7434d3d2adf3ac6ac765bf1",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "По дисперсионному анализу общее различие между пятью эмоциями и нейтральным тоном оказалось статистически значимым, хотя доверительные интервалы этих четырёх средних частично перек",
+      "article_span": "По дисперсионному анализу общее различие между пятью эмоциями и нейтральным тоном оказалось статистически значимым, хотя доверительные интервалы этих четырёх средних частично перекрываются, и речь идёт лишь о нескольких баллах[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "TABLE IV: Mean MUSHRA scores of emotional speech encoding quality with 95% confidence intervals, obtained across all codecs. Emotion Rating Neutral 63.61 [61.26, 65.96] Sadness 64.27 [61.95, 66.59] Fear 63.14 [60.77, 65.51] Pain 61.75 [59.32, 64.18] Ecstasy 60.90 [58.50, 63.30] Anger 60.51 [58.11, 62.91] Using the headphones, 36 listeners conducted the MUSHRA test through an online platform 2 2 2 https://senselabonline.com/ . Tab. IV shows obtained quality aggregated over all tested codecs. Type III ANOVA test revealed that there is a statistically significant difference in emotion encoding quality (F value = 8, p < 0.001 p<0.001 ).",
+          "locator": "Section III-B Subjective evaluation of emotional speech at 16 kbps (Table IV)",
+          "limits": "Препринт arXiv:2409.08374v2 (2025): онлайн-тест MUSHRA на 36 слушателях в наушниках, оценки усреднены по всем четырём кодекам (Opus, EVS, LC3, LC3+) на 16 кбит/с и 6-секундных отрывках, поэтому это свойство узкого битрейта в целом, а не только Bluetooth LC3.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:59:01+00:00",
+      "hashes": {
+        "article": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+        "claim": "1ab4ce1b876dafc7499dc5eee3234960226d55d2c82a18648d01a96fe7b1d60b",
+        "evidence": "d026215f8bd9627387a487a3f64d13bcf20f9cd6c7434d3d2adf3ac6ac765bf1",
+        "sources": {
+          "5": "4a6dd41f19ffaca33bbe4893ef3795884db4bd45e708b1ed07f3a616b68016ce"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T12:00:25+00:00",
+      "revision": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+      "content_revision": "c4e5dde91ee54d330178b57016d514d67017ee4215797e5c1111c9fe7dd6b25d",
+      "approved_at": "2026-12-31T12:00:25+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T11:58:42+00:00",
+      "revision": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+      "content_revision": "c4e5dde91ee54d330178b57016d514d67017ee4215797e5c1111c9fe7dd6b25d"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:59:01+00:00",
+      "revision": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+      "content_revision": "c4e5dde91ee54d330178b57016d514d67017ee4215797e5c1111c9fe7dd6b25d"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:59:01+00:00",
+      "revision": "139d33370be7653e33eb21eb1a4e97f36a18f6c22e203f281e46b4ce8ce58fbd",
+      "content_revision": "c4e5dde91ee54d330178b57016d514d67017ee4215797e5c1111c9fe7dd6b25d"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

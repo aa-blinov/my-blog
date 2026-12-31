@@ -1,0 +1,919 @@
+{
+  "article": "src/content/blog/dev/why-one-docker-container-can-slow-down-the-whole-server.md",
+  "revision": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+  "content_revision": "f26a6ac3b3d4b5eb59dee5b5875c1208ea9fe057f087021d440ae1680561a42d",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему один Docker-контейнер способен затормозить весь сервер?",
+  "answer": "Контейнеры изолируют видимость через namespace, но делят одно ядро Linux и общие ресурсы: кэш страниц, дисковую очередь, планировщик CPU, таблицу conntrack и пул эфемерных портов. Даже лимиты cgroups v2 не ставят жёсткую стену вокруг каждой подсистемы ядра, а общая работа ядра от имени соседа и жёсткие квоты CPU способны уронить производительность всего хоста.",
+  "reader_stake": "Читатель поймёт, почему «изоляция» Docker не равна виртуальной машине, какие общие точки ядра Linux тормозят соседние сервисы и почему добавление жёсткого лимита CPU или RAM иногда ухудшает задержки вместо спасения.",
+  "second_turn": "Даже когда лимиты cgroups v2 включены, часть нагрузки уходит мимо них в общие структуры ядра — обработку сетевых пакетов в ksoftirqd, буферизованную запись грязных страниц и метаданных на диск, внутренние ресурсы SSD и таблицу conntrack — а собственные счётчики троттлинга в cpu.stat не включают троттлинг предков.",
+  "why_link": "Короткий разбор того, почему один «шумный» контейнер роняет весь сервер через общее ядро Linux — удобно скинуть коллеге, когда прод внезапно лагает при полупустом CPU.",
+  "dropped_sources": [
+    {
+      "title": "Anna Arpaci-Dusseau — Benchmarking Linux CGroup and Schedule Idle (arXiv:2611.23655v1)",
+      "url": "https://arxiv.org/html/2611.23655v1",
+      "reason": "Препринт с узким фокусом на микробенчмарках SCHED_IDLE и cpu.weight для serverless; не охватывает дисковую интерференцию, conntrack и порты, оставили 5 более сильных первоисточников."
+    },
+    {
+      "title": "Alon Abudraham et al. — Isolation Failure From Shared Storage: Characterizing and Exploiting Page-Cache SCA Leakage Across Containers and VMs (arXiv:2607.17518v2)",
+      "url": "https://arxiv.org/html/2607.17518v2",
+      "reason": "Статья про побочные каналы безопасности (side-channel attacks) через общий page cache, что выходит за рамки темы производительности и деградации соседей."
+    },
+    {
+      "title": "Linux Kernel Documentation — CFS Bandwidth Control",
+      "url": "https://docs.kernel.org/scheduler/sched-bwc.html",
+      "reason": "Официальная документация по квотам CFS, но ключевые пользовательские интерфейсы (cpu.max, cpu.max.burst, nr_throttled) уже покрыты единой документацией cgroup-v2.html вместе с памятью, page cache и IO."
+    },
+    {
+      "title": "Marek Majkowski — Conntrack turns a blind eye to dropped SYNs (Cloudflare Blog, 2021)",
+      "url": "https://blog.cloudflare.com/conntrack-turns-a-blind-eye-to-dropped-syns/",
+      "reason": "Узкий разбор поведения conntrack при отброшенных файерволом SYN-пакетах; для лимитов и таймаутов хоста сильнее подошла официальная спецификация nf_conntrack-sysctl.html."
+    },
+    {
+      "title": "Marek Majkowski — Conntrack tales - one thousand and one flows (Cloudflare Blog, 2020)",
+      "url": "https://blog.cloudflare.com/conntrack-tales-one-thousand-one-flows/",
+      "reason": "При проверке URL вернул HTTP 404; заменён на официальную документацию ядра Linux nf_conntrack-sysctl.html."
+    },
+    {
+      "title": "Wes Felter et al. — An Updated Performance Comparison of Virtual Machines and Linux Containers (ISPASS 2015)",
+      "url": "https://doi.org/10.1109/ISPASS.2015.7095802",
+      "reason": "Публикация IEEE за пейволлом без подтверждённой прямой open-access ссылки на полный текст."
+    }
+  ],
+  "form": "postmortem",
+  "opening": "Начало с конца",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему жёсткие лимиты спасают редко",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Куда утекает нагрузка мимо квот",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Kwon et al. (2020) — DC-Store: Eliminating Noisy Neighbor Containers using Deterministic I/O Performance and Resource Isolation (USENIX FAST 2020)",
+      "tip": "Kwon et al., 2020 — DC-Store: Eliminating Noisy Neighbor Containers, USENIX FAST 2020",
+      "url": "https://www.usenix.org/system/files/presentation/fast20-kwon.pdf",
+      "locator": "Аннотация, введение и анализ дисковой интерференции",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "601ae20321fae0a8c98017f96aa47075300c08167420a29a8d688d4dec588827",
+      "downloaded_at": "2026-12-31T11:34:51+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Khalid et al. (2018) — Iron: Isolating Network-based CPU in Container Environments (USENIX NSDI 2018)",
+      "tip": "Khalid et al., 2018 — Iron: Isolating Network-based CPU in Container Environments, USENIX NSDI 2018",
+      "url": "https://www.usenix.org/system/files/conference/nsdi18/nsdi18-khalid.pdf",
+      "locator": "Аннотация, введение и разделы измерений интерференции",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "4838eb407fc6f5dc351d0fc6e76821e49a2c7d0295f9d71b2c6d43eb57247c2c",
+      "downloaded_at": "2026-12-31T11:34:51+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Tejun Heo — Control Group v2 (The Linux Kernel Documentation)",
+      "tip": "Документация ядра Linux: Control Group v2 (Tejun Heo) — официальная спецификация иерархии cgroups v2, контроллеров CPU, памяти, page cache и ввода-вывода",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "locator": "Разделы CPU, Memory, IO и Writeback",
+      "snapshot": "sources/source-01.html",
+      "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "5889d325ab9d3eafa53da8495476b6357d9844713f33e58b60cc19cc5c94f5d3",
+      "downloaded_at": "2026-12-31T11:34:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Netfilter Conntrack Sysctl variables (The Linux Kernel Documentation)",
+      "tip": "Документация ядра Linux: Netfilter Conntrack Sysctl variables — описание nf_conntrack_max, buckets и таймаутов TCP",
+      "url": "https://docs.kernel.org/networking/nf_conntrack-sysctl.html",
+      "locator": "Переменные nf_conntrack_max, nf_conntrack_buckets, TCP timeouts",
+      "snapshot": "sources/source-04.html",
+      "sha256": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "4749cbadf0ee4bd8853a2231a6d28966c3a300e6cc14e6e1abaa66b35f59d819",
+      "downloaded_at": "2026-12-31T11:34:51+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Marek Majkowski (2022) — How to stop running out of ephemeral ports and start to love long-lived connections (Cloudflare Blog)",
+      "tip": "Marek Majkowski, Cloudflare Blog (2022) — разбор исчерпания эфемерных портов в Linux, ip_local_port_range и TIME_WAIT",
+      "url": "https://blog.cloudflare.com/how-to-stop-running-out-of-ephemeral-ports-and-start-to-love-long-lived-connections/",
+      "locator": "Разделы о диапазоне портов, TIME_WAIT и ошибках подключения",
+      "snapshot": "sources/source-05.html",
+      "sha256": "2b5a68e1a3167e72b17338aa57c9d572fb63b35cc19ffdca7f4ca9a2bbe77f37",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "856735ab724dc2ac1e9926bc884f576c1c7a5fe70fb487906fde85110d51be1c",
+      "downloaded_at": "2026-12-31T11:34:51+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На 35% в целом проседала производительность контейнеров на базовом стенде DC-Store рядом с прожорливым до памяти соседом.",
+      "article_span": "На 35% в целом проседала производительность контейнеров на базовом стенде DC-Store рядом с прожорливым до памяти соседом[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "on Baseline in overall show 35% performance degradation,",
+          "locator": "Section 4 — Evaluation / memory-hungry noisy neighbors (стр. 187 PDF, строка 463 текстового снимка)",
+          "limits": "Лабораторный прогон FAST 2020 при соседстве вычислительных контейнеров (включая sort) с прожорливым по памяти LEMP-контейнером, вызывающим page frame reclaiming на общем NVMe SSD; точное железо и версия ядра в текстовом фрагменте таблицы не приведены.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "35",
+          "unit": "",
+          "context": "Q12: on Baseline in overall show 35% performance degradation,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "95e9e7ff2e724fbca04d306ae2cd5370062da1c869cb6b882763b3a66073ba98",
+        "evidence": "8af2fe25bc72c2356b2194bb06ef6b667857fda19e5e88275df67ba35ebce9ed",
+        "sources": {
+          "1": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В отдельном опыте на общем NVMe SSD, где три соседних раздела активно писали всплесками, задержка чтения взлетала в 4,5 раза.",
+      "article_span": "В отдельном опыте на общем NVMe SSD, где три соседних раздела активно писали всплесками, задержка чтения взлетала в 4,5 раза[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "the latency on the read service is 4.5 times higher than the",
+          "locator": "Section 1 — Figure 1 NVMe interference test (стр. 183–184 PDF, строка 147 текстового снимка)",
+          "limits": "Тот же стенд FAST 2020 (4 раздела одного 2 ТБ NVMe SSD, когда все три соседних раздела заняты всплесками записи FIO); получено в пиковом синтетическом сценарии без аппаратного разделения NVM sets; конец предложения перенесён на следующую строку колонки.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4,5",
+          "unit": "",
+          "context": "Q11: the latency on the read service is 4.5 times higher than the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "eb3e7b6ab6c26ece4c26838c1062a5b86f785b16dcec7681a5c302dc758e122e",
+        "evidence": "86fc48cbe3240ab408b941d3bcf3cbb8136b74ec809290823744c6a21fdd06c9",
+        "sources": {
+          "1": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В опытах Iron пиковое замедление CPU-нагрузки рядом с TCP-приёмниками составляло от 2,2 до 6 раз.",
+      "article_span": "В опытах Iron пиковое замедление CPU-нагрузки рядом с TCP-приёмниками составляло от 2,2 до 6 раз[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "maximum penalty factor ranged from 2.2 to 6.",
+          "locator": "Section 4.1 — Macrobenchmarks, TCP receivers (стр. 320–321 PDF, строка 811 текстового снимка)",
+          "limits": "Контролируемый стенд с 8 контейнерами на одном ядре, NIC 10 Гбит/с для TCP, Linux 4.4.17 (2018); измерялся максимальный коэффициент замедления CPU-нагрузки sysbench при соседних TCP-приёмниках без Iron, не средний продакшн-трафик.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,2",
+          "unit": "",
+          "context": "Q8: maximum penalty factor ranged from 2.2 to 6."
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q8: maximum penalty factor ranged from 2.2 to 6."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "5d5c5d6af3a7bf0a990a2405ef93a53a5a70f93a639fb5dae32c3fa1eda0c08f",
+        "evidence": "75a640498fdcbd701698555b3a441caa2722fb56b3573a3fba6c987ebddcfd32",
+        "sources": {
+          "2": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Процессор ограничивает файл `cpu.max`, где записаны лимит и период, по умолчанию «max 100000».",
+      "article_span": "Процессор ограничивает файл `cpu.max`, где записаны лимит и период, по умолчанию «max 100000»[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "cpu.max A read-write two value file which exists on non-root cgroups. The default is “max 100000”. The maximum bandwidth limit. It’s in the following format: $MAX $PERIOD which indicates that the group may consume up to $MAX in each $PERIOD duration.",
+          "locator": "CPU Interface Files — cpu.max",
+          "limits": "Официальная документация ядра Linux 7.4.0 (впервые опубликована в октябре 2015, регулярно обновляется); описывает контракт интерфейса cgroup v2, а не эмпирические замеры задержек на реальных нагрузках.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100000",
+          "unit": "",
+          "context": "Q1: cpu.max A read-write two value file which exists on non-root cgroups. The default is “max 100000”. The maximum bandwidth"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "fcb4e706605104719949d8c4cacd3361c138cb368a78a1eeecf17125450cc9d3",
+        "evidence": "09c0c975fb7a1a238f7aafdf171d2bb8fb381fdbb78b838d02a88e0c008e9983",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Память придерживает схожий рычаг `memory.high`: по умолчанию там стоит «max», а выше этой границы ядро тормозит процессы и жёстко вытесняет страницы (reclaim).",
+      "article_span": "Память придерживает схожий рычаг `memory.high`: по умолчанию там стоит «max», а выше этой границы ядро тормозит процессы и жёстко вытесняет страницы (reclaim)[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "memory.high A read-write single value file which exists on non-root cgroups. The default is “max”. Memory usage throttle limit. If a cgroup’s usage goes over the high boundary, the processes of the cgroup are throttled and put under heavy reclaim pressure. Going over the high limit never invokes the OOM killer and under extreme conditions the limit may be breached.",
+          "locator": "Memory Interface Files — memory.high",
+          "limits": "Официальная спецификация ядра Linux 7.4.0; описывает мягкое ограничение с принудительным reclaim вместо OOM killer, без количественных данных о времени задержки при reclaim.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "43d1358d6fdff086a7e2bd309fcf1687943a94b2f87fe2b6ff2cc8f678f7156a",
+        "evidence": "c69ce96110e4fa00f9d217bc46c9635aa6d12280fe22bc45a2ca99c67dc42d5c",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "OOM killer при этом не запускается, хотя в крайних условиях потолок всё равно пробивается.",
+      "article_span": "OOM killer при этом не запускается, хотя в крайних условиях потолок всё равно пробивается[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "memory.high A read-write single value file which exists on non-root cgroups. The default is “max”. Memory usage throttle limit. If a cgroup’s usage goes over the high boundary, the processes of the cgroup are throttled and put under heavy reclaim pressure. Going over the high limit never invokes the OOM killer and under extreme conditions the limit may be breached.",
+          "locator": "Memory Interface Files — memory.high",
+          "limits": "Официальная спецификация ядра Linux 7.4.0; описывает мягкое ограничение с принудительным reclaim вместо OOM killer, без количественных данных о времени задержки при reclaim.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "4498fdf9b431c1397287f26128bcffc295db70db389b27e09718b521ec1fc4fe",
+        "evidence": "c69ce96110e4fa00f9d217bc46c9635aa6d12280fe22bc45a2ca99c67dc42d5c",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Счётчики в `cpu.stat` (`nr_periods`, `nr_throttled`, `throttled_usec`, `nr_bursts`, `burst_usec`) неиерархичны и считают троттлинг только от собственного лимита этой cgroup, пропус",
+      "article_span": "Счётчики в `cpu.stat` (`nr_periods`, `nr_throttled`, `throttled_usec`, `nr_bursts`, `burst_usec`) неиерархичны и считают троттлинг только от собственного лимита этой cgroup, пропуская ограничения от предков[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "nr_periods nr_throttled throttled_usec nr_bursts burst_usec Note that the above five CFS bandwidth stats are non-hierarchical; they only account for throttling caused by this cgroup’s own bandwidth limit, not including throttling inherited from ancestor cgroups.",
+          "locator": "CPU Interface Files — cpu.stat",
+          "limits": "Официальная спецификация ядра Linux 7.4.0; относится только к процессам под fair-class планировщиком и не отражает троттлинг, унаследованный от родительской cgroup.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "9e196e7d2db984e4eef7ae0a46c245a05aaabd81d7cc55331e634f255354bde0",
+        "evidence": "c1aea19c829b54904437f7032df488eaa7f0da697f7ed2a4515948c9a64482fc",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В архитектуре стенда Iron оставшуюся обработку сетевых прерываний забирал ядерный поток `ksoftirqd`, и время, которое он тратил на разбор пакетов, вообще не списывалось на счёт как",
+      "article_span": "В архитектуре стенда Iron оставшуюся обработку сетевых прерываний забирал ядерный поток `ksoftirqd`, и время, которое он тратил на разбор пакетов, вообще не списывалось на счёт какого-либо контейнера[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "processing packets is not charged to any container.",
+          "locator": "Section 2 — Background / ksoftirqd (стр. 314 PDF, строка 145 текстового снимка)",
+          "limits": "Утверждение относится к архитектуре Linux 4.4.17 в исследовании 2018 года (USENIX NSDI '18), где обработка оставшихся softirq выносилась в ядерный поток ksoftirqd вне контекста контейнера; фрагмент вырезан из одной колонки двухколоночного PDF.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "96d2e743c8685087de3b68e7d20f976f075091a47fc8bedd8315919e560496a8",
+        "evidence": "2f49a1bba0e7b34cb61f58e4792399894a3c06df8e5d11c8d864d1eef345d67c",
+        "sources": {
+          "2": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Когда авторы Iron научились учитывать этот расход, пиковые замедления снижались с 6 раз до значений меньше 5%.",
+      "article_span": "Когда авторы Iron научились учитывать этот расход, пиковые замедления снижались с 6 раз до значений меньше 5%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "based slowdowns as high as 6× to less than 5%.",
+          "locator": "Abstract (стр. 313 PDF, строка 55 текстового снимка)",
+          "limits": "Рецензируемая статья USENIX NSDI 2018 (эксперименты на серверах Super Micro Intel Xeon E3-1271, 4 ядра без HT, Broadcom 25 Гбит/с NIC, Ubuntu 16.04 LTS, ядро Linux 4.4.17 — эпоха cgroup v1); перенос конкретной величины замедления на современные ядра 6.x–7.x требует осторожности.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q6: based slowdowns as high as 6× to less than 5%."
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q6: based slowdowns as high as 6× to less than 5%."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "1401e060e4538c43672e8a6c349de11531cbc82146f51f1f33d03f6e58a0f1b5",
+        "evidence": "95153d50965119f8a2119c68771bbd0c6bbe9d0a07166cb2a437a27a9029833f",
+        "sources": {
+          "2": "a7345f071fb4df72dd9def6756853c6fc543c36e0d7dd5f0ac22f01be7687706"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Метаданные ввода-вывода, включая вытеснение страниц памяти, пролетают мимо ограничений `blkio cgroup`.",
+      "article_span": "Метаданные ввода-вывода, включая вытеснение страниц памяти, пролетают мимо ограничений `blkio cgroup`[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "not taken by I/O throttling of the blkio cgroup.",
+          "locator": "Section 1 — Introduction (стр. 183 PDF, строка 68 текстового снимка)",
+          "limits": "Рецензируемая статья USENIX FAST 2020; относится к подсистеме blkio cgroup (cgroup v1) и метаданным ввода-вывода, включая вытеснение страниц памяти (page frame reclaiming); часть фразы обрезана по границе колонки двухколоночного PDF.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "9505e3b8063f49bfad59aa7563f321c0a2b8790f1f0a1cdab54db16f486bfed3",
+        "evidence": "dbaf5530104acd22052f1fbce72c7a727bec493d7591dab4441325cf83778c09",
+        "sources": {
+          "1": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Буферизованную запись (writeback) cgroup умеет относить к нужному контейнеру на `ext2`, `ext4`, `btrfs`, `f2fs` и `xfs`, тогда как на остальных файловых системах она целиком ложитс",
+      "article_span": "Буферизованную запись (writeback) cgroup умеет относить к нужному контейнеру на `ext2`, `ext4`, `btrfs`, `f2fs` и `xfs`, тогда как на остальных файловых системах она целиком ложится на корневую cgroup[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Currently, cgroup writeback is implemented on ext2, ext4, btrfs, f2fs, and xfs. On other filesystems, all writeback IOs are attributed to the root cgroup.",
+          "locator": "IO — Writeback",
+          "limits": "Официальная спецификация ядра Linux 7.4.0; перечень поддерживаемых файловых систем актуален для данной версии документации и не детализирует поведение конкретных overlay-конфигураций Docker поверх разных ФС.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q4: Currently, cgroup writeback is implemented on ext2, ext4, btrfs, f2fs, and xfs. On other filesystems, all writeback IOs "
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: Currently, cgroup writeback is implemented on ext2, ext4, btrfs, f2fs, and xfs. On other filesystems, all writeback IOs "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "d02f48223513fd205fa2069c5913720124ea4930db060745103545b415da1e03",
+        "evidence": "429aabc818726eaf2c7696ecbab4f5d05dbd99788ae54ab77fe95e18dd98ba1c",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Если процесс держит, например, запись в журнале, может возникнуть инверсия приоритетов, и одного простого решения в документации ядра нет.",
+      "article_span": "Если процесс держит, например, запись в журнале, может возникнуть инверсия приоритетов, и одного простого решения в документации ядра нет[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "holding shared resources, e.g. a journal entry, may lead to priority inversion. There is no one easy solution for the problem.",
+          "locator": "IO — Writeback / priority inversion",
+          "limits": "Официальная спецификация ядра Linux 7.4.0; качественное описание проблемы инверсии приоритетов при удержании общих ресурсов ФС (например, журнала), без оценки её частоты в продакшене.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "caebb2c77c0c366e6958cc25f4b05da6a67ab3d9760b397aeb556c4e889a207d",
+        "evidence": "1fb300c0e427aa6097489877104538628c1c893102ac58e35e639fc16cacf632",
+        "sources": {
+          "3": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В тестах DC-Store один активно пишущий раздел на общем NVMe SSD растягивал задержку случайного чтения до 400 мкс, примерно в 1,4 раза дольше базового уровня.",
+      "article_span": "В тестах DC-Store один активно пишущий раздел на общем NVMe SSD растягивал задержку случайного чтения до 400 мкс, примерно в 1,4 раза дольше базового уровня[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "increases as high as 400 us (1.42 times longer).",
+          "locator": "Section 1 — Figure 1 NVMe interference test (стр. 183–184 PDF, строка 145 текстового снимка)",
+          "limits": "Контролируемый эксперимент FAST 2020 на одном 2 ТБ NVMe SSD, разбитом на 4 логических раздела с FIO-контейнерами (базовая задержка случайного чтения около 280 мкс при записи на одном соседнем разделе); синтетический паттерн записи не отражает все реальные Docker-нагрузки.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "400",
+          "unit": "",
+          "context": "Q10: increases as high as 400 us (1.42 times longer)."
+        },
+        {
+          "value": "1,4",
+          "source_value": "1.42",
+          "unit": "",
+          "context": "Q10: increases as high as 400 us (1.42 times longer)."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "0aabe1299d9653c7b251aec89101231bbe463adda9f945debcad0f8c8b9db21a",
+        "evidence": "f56da5feb3ce7221c4b0d47fa49faa59af49863a5d1cf53cd0241cf2dd6a4526",
+        "sources": {
+          "1": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Размер её хеш-таблицы `nf_conntrack_buckets` по умолчанию равен объёму оперативной памяти, делённому на 16 384, в границах от 1 024 до 262 144 ячеек, и менять его можно только в ис",
+      "article_span": "Размер её хеш-таблицы `nf_conntrack_buckets` по умолчанию равен объёму оперативной памяти, делённому на 16 384, в границах от 1 024 до 262 144 ячеек, и менять его можно только в исходном сетевом namespace хоста[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "nf_conntrack_buckets - INTEGER Size of hash table. If not specified as parameter during module loading, the default size is calculated by dividing total memory by 16384 to determine the number of buckets. The hash table will never have fewer than 1024 and never more than 262144 buckets. This sysctl is only writeable in the initial net namespace.",
+          "locator": "nf_conntrack_buckets",
+          "limits": "Официальная документация ядра Linux 7.4.0; описывает значение по умолчанию при загрузке модуля ядра — на реальных хостах Docker/Kubernetes и дистрибутивы часто переопределяют лимиты через sysctl. Важная деталь: менять размер хеш-таблицы можно только в исходном (host) сетевом namespace.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16 384",
+          "unit": "",
+          "context": "Q13: nf_conntrack_buckets - INTEGER Size of hash table. If not specified as parameter during module loading, the default size"
+        },
+        {
+          "value": "1 024",
+          "unit": "",
+          "context": "Q13: nf_conntrack_buckets - INTEGER Size of hash table. If not specified as parameter during module loading, the default size"
+        },
+        {
+          "value": "262 144",
+          "unit": "",
+          "context": "Q13: nf_conntrack_buckets - INTEGER Size of hash table. If not specified as parameter during module loading, the default size"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "dd7ae9ee307e5844729ec5645ccfe96ea2a9be78da7f278dc5945d89f91f4a0b",
+        "evidence": "1bc50549fb7bf30dab7829b56938357b0dd0ca67066d72b3b76dcf327550ae57",
+        "sources": {
+          "4": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Предел записей `nf_conntrack_max` по умолчанию равен числу ячеек, хотя каждое соединение пишется туда дважды, в оба направления.",
+      "article_span": "Предел записей `nf_conntrack_max` по умолчанию равен числу ячеек, хотя каждое соединение пишется туда дважды, в оба направления[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "nf_conntrack_max - INTEGER Maximum number of allowed connection tracking entries. This value is set to nf_conntrack_buckets by default. Note that connection tracking entries are added to the table twice -- once for the original direction and once for the reply direction (i.e., with the reversed address). This means that with default settings a maxed-out table will have a average hash chain length of 2, not 1.",
+          "locator": "nf_conntrack_max",
+          "limits": "Официальная документация ядра Linux 7.4.0; описывает формулу по умолчанию в самом ядре (дистрибутивы и оркестраторы нередко переопределяют nf_conntrack_max выше значения nf_conntrack_buckets). Не содержит измерений задержки поиска при коллизиях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "aec892e57369177ed9980fab11d23fbfe2d2ca5f5dcb0b1f28fe4fc03732ce91",
+        "evidence": "317121ac7b6aa7922449c2c516600ae32598ab4377e68f10fc5e62a0b11d4c44",
+        "sources": {
+          "4": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "У полной таблицы средняя длина цепочки равна 2, хотя интуиция ждёт 1, а таймаут установленного TCP по умолчанию тянется 432 000 секунд, то есть 5 суток.",
+      "article_span": "У полной таблицы средняя длина цепочки равна 2, хотя интуиция ждёт 1, а таймаут установленного TCP по умолчанию тянется 432 000 секунд, то есть 5 суток[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "nf_conntrack_max - INTEGER Maximum number of allowed connection tracking entries. This value is set to nf_conntrack_buckets by default. Note that connection tracking entries are added to the table twice -- once for the original direction and once for the reply direction (i.e., with the reversed address). This means that with default settings a maxed-out table will have a average hash chain length of 2, not 1.",
+          "locator": "nf_conntrack_max",
+          "limits": "Официальная документация ядра Linux 7.4.0; описывает формулу по умолчанию в самом ядре (дистрибутивы и оркестраторы нередко переопределяют nf_conntrack_max выше значения nf_conntrack_buckets). Не содержит измерений задержки поиска при коллизиях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        },
+        {
+          "source_id": 4,
+          "quote": "nf_conntrack_tcp_timeout_established - INTEGER (seconds) default 432000 (5 days)",
+          "locator": "nf_conntrack_tcp_timeout_established",
+          "limits": "Официальная документация ядра Linux 7.4.0; указан таймаут по умолчанию для установленных TCP-соединений (может переопределяться администратором или kube-proxy/Docker).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q14: nf_conntrack_max - INTEGER Maximum number of allowed connection tracking entries. This value is set to nf_conntrack_buck"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q14: nf_conntrack_max - INTEGER Maximum number of allowed connection tracking entries. This value is set to nf_conntrack_buck"
+        },
+        {
+          "value": "432 000",
+          "unit": "",
+          "context": "Q15: nf_conntrack_tcp_timeout_established - INTEGER (seconds) default 432000 (5 days)"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q15: nf_conntrack_tcp_timeout_established - INTEGER (seconds) default 432000 (5 days)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "6d23af96787ba82b394addc81a0c5a937ccc51d48716c6abf1e81ee0aa2d2f30",
+        "evidence": "505a37cfbf20cea550f0d911ee9ef44bee1327f1b7c40c21dfb6c6d929300cbb",
+        "sources": {
+          "4": "b8d76a7a45d16f47b106ccfcfd1f9f4ecb155e0022ec7086a0e1444e5ee96a51"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Диапазон Linux `32768-60999` вмещает больше 28 000 портов, точнее 28 232.",
+      "article_span": "Диапазон Linux `32768-60999` вмещает больше 28 000 портов, точнее 28 232[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The default ephemeral port range contains more than 28,000 ports (60999+1-32768=28232).",
+          "locator": "Vanilla TCP is a happy case",
+          "limits": "Инженерная статья Cloudflare Blog (Marek Majkowski, 2 февраля 2022), не рецензируемая академическая работа; описывает дефолтный диапазон net.ipv4.ip_local_port_range на Linux-серверах Cloudflare, а для исходящих соединений на разные адреса/порты этот предел действует жёстко прежде всего при неаккуратном вызове bind() до connect().",
+          "snapshot": "sources/source-05.html",
+          "sha256": "2b5a68e1a3167e72b17338aa57c9d572fb63b35cc19ffdca7f4ca9a2bbe77f37"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32768",
+          "unit": "",
+          "context": "Q16: The default ephemeral port range contains more than 28,000 ports (60999+1-32768=28232)."
+        },
+        {
+          "value": "60999",
+          "unit": "",
+          "context": "Q16: The default ephemeral port range contains more than 28,000 ports (60999+1-32768=28232)."
+        },
+        {
+          "value": "28 000",
+          "unit": "",
+          "context": "Q16: The default ephemeral port range contains more than 28,000 ports (60999+1-32768=28232)."
+        },
+        {
+          "value": "28 232",
+          "unit": "",
+          "context": "Q16: The default ephemeral port range contains more than 28,000 ports (60999+1-32768=28232)."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "942e8c02b1a0759e68edb804d33e7e3363d62830dceb2097b41225de02200e82",
+        "evidence": "8de5a93498bd8e7df784b7ee3e4589f93a0a35b225d19ce2eb6a1e42d1468224",
+        "sources": {
+          "5": "2b5a68e1a3167e72b17338aa57c9d572fb63b35cc19ffdca7f4ca9a2bbe77f37"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "При `bind()` до `connect()` без опции `IP_BIND_ADDRESS_NO_PORT` каждое соединение фиксирует локальную пару IP и порта без переиспользования, превращая пул в жёсткий потолок.",
+      "article_span": "При `bind()` до `connect()` без опции `IP_BIND_ADDRESS_NO_PORT` каждое соединение фиксирует локальную пару IP и порта без переиспользования, превращая пул в жёсткий потолок[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Due to this API limitation, in this technique the source two-tuple can't be reused. Each connection effectively \"locks\" a source port, so the number of connections is constrained by the size of the ephemeral port range.",
+          "locator": "bind-before-connect (раздел о bind() до connect())",
+          "limits": "Инженерная статья Cloudflare Blog (Marek Majkowski, 2 февраля 2022), не рецензируемая академическая работа; относится к вызову bind(src_IP, 0) до connect() без флага IP_BIND_ADDRESS_NO_PORT.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "2b5a68e1a3167e72b17338aa57c9d572fb63b35cc19ffdca7f4ca9a2bbe77f37"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:27+00:00",
+      "hashes": {
+        "article": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+        "claim": "53a6ccc632343b3a4181ff5fdf02bd81c7b201c0a5ecdb63a66eb86546773224",
+        "evidence": "471fb6fe364797ed988da717a10222f322271055d365a1baf07c411a7fb96052",
+        "sources": {
+          "5": "2b5a68e1a3167e72b17338aa57c9d572fb63b35cc19ffdca7f4ca9a2bbe77f37"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:46:20+00:00",
+      "revision": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+      "content_revision": "f26a6ac3b3d4b5eb59dee5b5875c1208ea9fe057f087021d440ae1680561a42d",
+      "approved_at": "2026-12-31T11:46:21+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T11:44:06+00:00",
+      "revision": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+      "content_revision": "f26a6ac3b3d4b5eb59dee5b5875c1208ea9fe057f087021d440ae1680561a42d"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:27+00:00",
+      "revision": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+      "content_revision": "f26a6ac3b3d4b5eb59dee5b5875c1208ea9fe057f087021d440ae1680561a42d"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:45:27+00:00",
+      "revision": "735657b7f6c8bd1413e40ff357c658bfd59272a7f9ad3bd12cefb365b8978c0e",
+      "content_revision": "f26a6ac3b3d4b5eb59dee5b5875c1208ea9fe057f087021d440ae1680561a42d"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

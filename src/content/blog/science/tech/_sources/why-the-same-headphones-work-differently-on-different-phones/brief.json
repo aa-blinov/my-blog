@@ -1,0 +1,1195 @@
+{
+  "article": "src/content/blog/science/tech/why-the-same-headphones-work-differently-on-different-phones.md",
+  "revision": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+  "content_revision": "667ed48f55f2382a29359ad256328383bb514a3d32680083b0a4c39126eeb2cc",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему одни и те же наушники по-разному работают с разными смартфонами?",
+  "answer": "Звук, громкость, задержка и стабильность Bluetooth-наушников задаются парой источник–приёмник: устройства согласуют кодек и параметры в рамках A2DP, разные ОС по-своему кодируют AAC (и настраивают приоритет кодеков и Absolute Volume), сами наушники могут держать отдельный DSP-профиль под каждый кодек, а радиоканал 2,4 ГГц делит эфир между устройствами и теряет около 10 дБ на теле человека.",
+  "reader_stake": "Читатель разберётся, почему одни и те же беспроводные наушники после смены телефона начинают звучать иначе, отставать от видео или заикаться в кармане, какие настройки стоит проверить (кодек, Absolute Volume, помехи) и где заканчиваются доказанные замеры: старые тесты AAC на Android нельзя механически переносить на современные смартфоны без новых измерений.",
+  "second_turn": "Даже когда оба смартфона показывают на экране один и тот же кодек, результат не обязан совпадать: разные энкодеры AAC по-разному режут спектр и шумят, сами наушники могут включать отдельный DSP-эквалайзер под каждый кодек, а телефон по стандарту A2DP не обязан учитывать отчёт наушников о задержке.",
+  "why_link": "На документах стандарта и замерах объясняет, почему одни и те же Bluetooth-наушники на iPhone и Android звучат, меняют громкость и заикаются по-разному.",
+  "dropped_sources": [
+    {
+      "title": "Zhekov S. S., Mikkelsen J. H., Pedersen G. F. Over-the-Air Evaluation of User Body Loss for Popular In-Ear Bluetooth Earbuds. International Journal of Antennas and Propagation, 2021, 5534119",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1155/2021/5534119",
+      "reason": "Доступ к полному тексту заблокирован HTTP 403 как на сайте Wiley, так и на портале Aalborg University VBN; не подходит для автоматизированного архивирования снимков."
+    },
+    {
+      "title": "Triggs R. The ultimate guide to Bluetooth headphones: LDAC isn't Hi-res. SoundGuys (updated 2025)",
+      "url": "https://www.soundguys.com/ldac-ultimate-bluetooth-guide-20026/",
+      "reason": "Исключён ради лимита в 5 источников и чтобы не дублировать SoundGuys: ключевые параметры LDAC (330/660/990 кбит/с) и радиочастотные ограничения уже покрыты ValdikSS и документацией AOSP."
+    },
+    {
+      "title": "SoundExpert. Audio quality of SBC XQ Bluetooth audio codec",
+      "url": "https://soundexpert.org/articles/-/blogs/audio-quality-of-sbc-xq-bluetooth-audio-codec",
+      "reason": "Фокус на нестандартном патче SBC XQ (форсированный Dual Channel), а не на штатном поведении стоковых смартфонов и наушников из коробки."
+    },
+    {
+      "title": "Shin S., Lee S. Measurement-Based Bitrate-Energy-Quality Analysis of Neural Audio Codec Decoders on Laptop and Phone Platforms. arXiv:2609.34524v2 (2026)",
+      "url": "https://arxiv.org/html/2609.34524v2",
+      "reason": "Сравнивает нейросетевые аудиокодеки (EnCodec, DAC, HILCodec, SNAC) с базовыми AAC-LC/Opus вне контекста протокола Bluetooth A2DP и радиоканала 2,4 ГГц."
+    }
+  ],
+  "form": "experiment-scene",
+  "opening": "Дата-опыт",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Как телефон и наушники договариваются о звуке",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему одинаковый кодек всё равно звучит иначе",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Откуда берутся заикания в кармане",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где здесь заканчиваются доказанные замеры",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Triggs R. AAC uses clever compression for Bluetooth audio. SoundGuys",
+      "tip": "SoundGuys — замеры Bluetooth AAC на iPhone 7 и смартфонах Android 2018 года (с оговоркой редакции об устаревании)",
+      "url": "https://www.soundguys.com/the-ultimate-guide-to-bluetooth-headphones-aac-20296/",
+      "locator": "Editorial update note; How does AAC perform on different phones?; Frequency response & noise floor",
+      "snapshot": "sources/source-03.html",
+      "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "283399ea82ccea1470dc8795cacdc19ea5e0fd5465c314cb0d11cf7e32cde4f8",
+      "downloaded_at": "2026-12-31T11:50:58+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Bluetooth SIG. Advanced Audio Distribution Profile (A2DP) Specification, Version 1.4",
+      "tip": "Bluetooth SIG — спецификация A2DP v1.4: обязательный SBC, правила bitpool и согласование кодеков",
+      "url": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/A2DP_v1.4/out/en/index-en.html",
+      "locator": "Section 4 (Audio Codec Interoperability Requirements, SBC, Optional/Vendor-Specific Codecs)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "39b347cd1ec486f25de2faae494181bd5c71dbc5b157343b16e57fbf56caade2",
+      "downloaded_at": "2026-12-31T11:50:57+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00"
+    },
+    {
+      "id": 3,
+      "title": "ValdikSS. Audio over Bluetooth: most detailed information about profiles, codecs, and devices. Habr (2019)",
+      "tip": "ValdikSS (Habr, 2019) — разбор профилей A2DP, кодеков SBC/AAC/aptX/LDAC, энкодеров ОС, эфира и задержек",
+      "url": "https://habr.com/en/articles/456182/",
+      "locator": "A2DP codecs; AAC; aptX/LDAC; Headphones DSP; Delay & radio bandwidth",
+      "snapshot": "sources/source-04.html",
+      "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "a440f8391daa85de7122d0615b11d73b35f91c8195fe17b6cb91908fcb71c450",
+      "downloaded_at": "2026-12-31T11:50:58+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Android Open Source Project. Bluetooth services",
+      "tip": "AOSP — документация служб Bluetooth: согласование A2DP-кодеков, приоритеты, LDAC и Absolute Volume",
+      "url": "https://source.android.com/docs/core/connect/bluetooth/services",
+      "locator": "Absolute volume control; Advanced audio codecs",
+      "snapshot": "sources/source-02.html",
+      "sha256": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "1b1c06e6c3538523747babf5df31a831b8622c754b6d29ef346ceca8495a2104",
+      "downloaded_at": "2026-12-31T11:50:58+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Januszkiewicz L. Analysis of Human Body Shadowing Effect on Wireless Sensor Networks Operating in the 2.4 GHz Band. Sensors (MDPI), 2018, 18(10), 3412",
+      "tip": "Januszkiewicz (Sensors, 2018) — ослабление сигнала 2,4 ГГц человеческим телом: измерения и моделирование",
+      "url": "https://www.mdpi.com/1424-8220/18/10/3412",
+      "locator": "Abstract; Results; Conclusions",
+      "snapshot": "sources/source-05.html",
+      "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "aade086737e6dae100b88a8dd1df48e693dfa91c00986fa22aae121c11efe503",
+      "downloaded_at": "2026-12-31T11:50:58+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В старом эксперименте издание SoundGuys прогнало тестовые тоны по Bluetooth через один и тот же кодек AAC на четырёх смартфонах.",
+      "article_span": "В старом эксперименте издание SoundGuys прогнало тестовые тоны по Bluetooth через один и тот же кодек AAC на четырёх смартфонах[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the range of most people’s hearing. The LG V30 performs marginally better by rolling off at 16kHz, followed by the Samsung Galaxy Note 8 at 17kHz. The iPhone 7 performed by far the best, extending its limit up to 18.9kHz. Although Apple’s phone begins a slower roll-off that has a -3dB point set at about 18kHz.",
+          "locator": "AAC doesn't match CD-quality output",
+          "limits": "Лабораторные измерения старых смартфонов (Huawei P20 Pro, LG V30, Samsung Galaxy Note 8, iPhone 7) — единичные модели 2016–2018 гг. без повторного прогона на новых прошивках и без большой выборки экземпляров. Отраслевое тестирование SoundGuys, не рецензируемая статья.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "a65ba0d145d1cb0cdd3a393d5c88d4901e10874bcd0a0473124021ad646c540c",
+        "evidence": "c2a4bb4c4eaf6b7745746c00f460fa8ce17c5d5a8d05adea8dd5e15a2cc6a4fd",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Картина разошлась заметно: Huawei P20 Pro срезал высокие частоты на 14,2 кГц, LG V30 дотянул до 16 кГц, Samsung Galaxy Note 8 до 17 кГц, а iPhone 7 прошёл до 18,9 кГц с плавным спа",
+      "article_span": "Картина разошлась заметно: Huawei P20 Pro срезал высокие частоты на 14,2 кГц, LG V30 дотянул до 16 кГц, Samsung Galaxy Note 8 до 17 кГц, а iPhone 7 прошёл до 18,9 кГц с плавным спадом на 3 дБ около 18 кГц[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the range of most people’s hearing. The LG V30 performs marginally better by rolling off at 16kHz, followed by the Samsung Galaxy Note 8 at 17kHz. The iPhone 7 performed by far the best, extending its limit up to 18.9kHz. Although Apple’s phone begins a slower roll-off that has a -3dB point set at about 18kHz.",
+          "locator": "AAC doesn't match CD-quality output",
+          "limits": "Лабораторные измерения старых смартфонов (Huawei P20 Pro, LG V30, Samsung Galaxy Note 8, iPhone 7) — единичные модели 2016–2018 гг. без повторного прогона на новых прошивках и без большой выборки экземпляров. Отраслевое тестирование SoundGuys, не рецензируемая статья.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "14,2",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "18,9",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        },
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q9: The Huawei P20 Pro performs the worst, with a roll-off occurring at a stunningly low 14.2kHz—very much still with the ra"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "3692ee48028cbad24cde10141808d0bd8b351ee6d84eeca38d876e6931346ed1",
+        "evidence": "c2a4bb4c4eaf6b7745746c00f460fa8ce17c5d5a8d05adea8dd5e15a2cc6a4fd",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Стандарт Bluetooth A2DP обязывает оба конца поддерживать базовый кодек SBC, чтобы любая пара вообще могла заговорить друг с другом.",
+      "article_span": "Стандарт Bluetooth A2DP обязывает оба конца поддерживать базовый кодек SBC, чтобы любая пара вообще могла заговорить друг с другом[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "A2DP mandates low complexity subband Coding (SBC). The device shall implement an SBC encoder when the device is the SRC. The SBC encoder output shall be compliant with SBC bitstream syntax.",
+          "locator": "Section 4.2.1 Mandatory codec interoperability requirements",
+          "limits": "Нормативная спецификация Bluetooth SIG A2DP v1.4 описывает обязательный минимум для совместимости, а не реальные реализации и настройки производителей смартфонов и наушников.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q1: A2DP mandates low complexity subband Coding (SBC). The device shall implement an SBC encoder when the device is the SRC."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "831f168bdf8e47fdfc647b8a8f5fcb590dea53d2dd937eafb8f4a97f77e5ae75",
+        "evidence": "ac81a4ebb6ec2fea67b01ccfc97c6b0ed6d26d13c4e75ea362f1a2c9fb656ec4",
+        "sources": {
+          "2": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Максимальный битрейт SBC по этому стандарту ограничен 320 кбит/с для моно и 512 кбит/с для двух каналов.",
+      "article_span": "Максимальный битрейт SBC по этому стандарту ограничен 320 кбит/с для моно и 512 кбит/с для двух каналов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "This profile limits the available maximum bit rate to 320kb/s for mono, and 512kb/s for two-channel modes.",
+          "locator": "Section 4.3.2.6 Minimum / Maximum Bitpool Value",
+          "limits": "Верхний предел битрейта SBC в стандарте A2DP v1.4 (при допустимом диапазоне поля bitpool 2–250). Рекомендуемый профиль High Quality для Joint Stereo ниже этого потолка; проприетарные кодеки (aptX, LDAC) вынесены за рамки спецификации (раздел 4.2.3).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "320",
+          "unit": "",
+          "context": "Q2: This profile limits the available maximum bit rate to 320kb/s for mono, and 512kb/s for two-channel modes."
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q2: This profile limits the available maximum bit rate to 320kb/s for mono, and 512kb/s for two-channel modes."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "188871407520fd89a0040a56c72fbeb7c0d39c89706fd57d1218c903ab812322",
+        "evidence": "d2db8d357eaf016ff9c4835162ee288651bc66d9824bf85c69d83809c01ab7a3",
+        "sources": {
+          "2": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "На деле большинство наушников ставит предел параметра bitpool (регулятора качества сжатия) на 53, что ограничивает поток на уровне 328 кбит/с в рекомендуемом профиле.",
+      "article_span": "На деле большинство наушников ставит предел параметра bitpool (регулятора качества сжатия) на 53, что ограничивает поток на уровне 328 кбит/с в рекомендуемом профиле[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Manufacturers of most headphones set the maximum value of bitpool parameter to 53, which limits the bitrate to 328 kilobits per second when using the recommended profile.",
+          "locator": "SBC section — Bitpool limits (ValdikSS, Habr 2019)",
+          "limits": "Технический разбор инженера (2019 г., не рецензируемое исследование); не все модели придерживаются bitpool 53 (в той же статье приведены примеры заниженных лимитов: Bluedio T — 39, Samsung Gear IconX — 37).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "53",
+          "unit": "",
+          "context": "Q3: Manufacturers of most headphones set the maximum value of bitpool parameter to 53, which limits the bitrate to 328 kilob"
+        },
+        {
+          "value": "328",
+          "unit": "",
+          "context": "Q3: Manufacturers of most headphones set the maximum value of bitpool parameter to 53, which limits the bitrate to 328 kilob"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "ae7d77a142a969bcb53cd9259f041d214b7dc5eaae12ecfac95d89a2c8ce6432",
+        "evidence": "b96ec88836a068a676306ecc481461d15a1d850e54c8faaa92cc4834e5fa9b14",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Система выбирает лучший общий вариант и отправляет через него весь звук.",
+      "article_span": "Система выбирает лучший общий вариант и отправляет через него весь звук[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The Bluetooth stack supports audio codec negotiation for when devices connect to a remote audio sink. This negotiation selects the best codec supported by both the sender and the sink to provide high-quality audio. After selection, the device routes all audio through the selected encoder and then sends it to the sink.",
+          "locator": "Audio — Advanced audio codecs",
+          "limits": "Документация AOSP описывает механизм, появившийся в Android 8.0; конкретный выбор кодека зависит от того, какие лицензии/бинарники включил OEM, заданных им приоритетов и перечня кодеков, анонсированных наушниками.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "5f46cee18c6a9aa1e24e2c245bcef382f34f8f835894e1b00165e764fcf91ae6",
+        "evidence": "bacf53fca1ffbc5a2ba187b70225c7395fbf97ff93b046bce2ac28701ee19277",
+        "sources": {
+          "4": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В Android 8.0 к обязательному SBC добавились AAC, aptX, aptX HD и LDAC, хотя ради части проприетарных форматов производителям могут понадобиться отдельные лицензии и закрытые модул",
+      "article_span": "В Android 8.0 к обязательному SBC добавились AAC, aptX, aptX HD и LDAC, хотя ради части проприетарных форматов производителям могут понадобиться отдельные лицензии и закрытые модули[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Device manufacturers might need to obtain separate licenses and binary blobs for some proprietary audio codecs. In addition to SBC, Android 8.0 supports the following codecs: AAC aptX aptX HD LDAC",
+          "locator": "Audio — Implementation (and LDAC certification)",
+          "limits": "Описан базовый перечень Android 8.0; в примере config.xml приоритеты по умолчанию равны SBC 1001, AAC 2001, aptX 3001, aptX HD 4001, LDAC 5001. Энкодер LDAC встроен в AOSP без отдельной лицензии, но требует сертификации Sony; более поздние вендорные кодеки (aptX Adaptive, LHDC, SSC) в этой таблице не указаны.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8.0",
+          "unit": "",
+          "context": "Q7: Device manufacturers might need to obtain separate licenses and binary blobs for some proprietary audio codecs. In addit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "883370e56bb3e69a9fb329cabffc7e8a3eaf9d0190412b1406a5935a1e245af8",
+        "evidence": "f28b8b501f80da327774853728ecdd6361b372113b6617c284ddde2a0565d1fa",
+        "sources": {
+          "4": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Начиная с Android 6.0 система поддерживает режим Absolute Volume: смартфон передаёт неослабленный сигнал и отдельную команду уровня, а усилитель в наушниках сам выставляет нужную г",
+      "article_span": "Начиная с Android 6.0 система поддерживает режим Absolute Volume: смартфон передаёт неослабленный сигнал и отдельную команду уровня, а усилитель в наушниках сам выставляет нужную громкость[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In Android 6.0 and higher, the Android Bluetooth stack lets a source set an absolute volume, giving users accurate control over audio volume. The source device sends un-attenuated audio and volume information to the sink. The sink then amplifies the audio according to the volume information, so users hear accurate playback volume.",
+          "locator": "Audio — Absolute volume control",
+          "limits": "Официальная документация AOSP описывает базовое поведение стека Android (включено по умолчанию, можно отключить в настройках разработчика); OEM-производители и конкретные наушники могут по-разному реагировать на команды громкости.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6.0",
+          "unit": "",
+          "context": "Q5: In Android 6.0 and higher, the Android Bluetooth stack lets a source set an absolute volume, giving users accurate contr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "f75f6c33acbaa5599a7ce35a6ca80b7b13462c14fa21b4a2bc11bb3f28399e7a",
+        "evidence": "c28e0c606745de82e0884879ec80a94b920bc6d4a79a4c9885bf609ceca05cb2",
+        "sources": {
+          "4": "01c0f83745c5b23e3ea4507ca8200c65397a5c991c90ed2784b0d1a86e365585"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Автор разбора на Хабре ValdikSS писал, что iOS и macOS используют лучший на тот момент энкодер Apple, тогда как Android опирается на Fraunhofer FDK AAC или встроенные в чип аппарат",
+      "article_span": "Автор разбора на Хабре ValdikSS писал, что iOS и macOS используют лучший на тот момент энкодер Apple, тогда как Android опирается на Fraunhofer FDK AAC или встроенные в чип аппаратные кодировщики с неизвестным качеством[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "iOS and macOS contain the best Apple AAC encoder available to date, producing the highest possible audio quality. Android uses the second-best Fraunhofer FDK AAC encoder, but also can use various hardware encoders embedded in the platform (SoC) with an unknown encoding quality.",
+          "locator": "AAC section (ValdikSS, Habr 2019)",
+          "limits": "Оценка актуальна на момент публикации технического разбора инженера (2019 г., не рецензируемый журнал); качественные ранги энкодеров не сопровождаются ссылкой на слепой тест новых версий Android 13–16 или современных SoC.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "0725f6d9bb40cf93028527c861aea33c7ed6089537f4b46f4100d9ac808c1478",
+        "evidence": "6ed066ed8bb2dcdc9091bb727ede98a6af00faae38ec739784d7e5db6f8133e5",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В старых лабораторных замерах SoundGuys Samsung Galaxy Note 8 выдавал шум около -73 дБ вокруг тестовых тонов при фоне -110 дБ, хотя до уровня компакт-диска в 96 дБ далеко и на высо",
+      "article_span": "В старых лабораторных замерах SoundGuys Samsung Galaxy Note 8 выдавал шум около -73 дБ вокруг тестовых тонов при фоне -110 дБ, хотя до уровня компакт-диска в 96 дБ далеко и на высокой громкости этот шум слышен[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background noise of -110dB. At -73dB we’re a long way from CD quality (96dB), but you will hear noise if you crank your tunes. The Huawei P20 Pro’s noise floor is considerably worse than the Note 8, hitting highs of -42dB around our 1kHz tone.",
+          "locator": "Poor performance on Android phones is not the codec's fault",
+          "limits": "В этом же абзаце SoundGuys допускает опечатку, называя iPhone 8 вместо iPhone 7 из предыдущего раздела; для iPhone 7 ранее указан пик шума -91 dBFS на 1 кГц. Замеры выполнены на синтетических тестовых сигналах (не слепое прослушивание музыки) и на устаревших моделях 2017–2018 гг.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        },
+        {
+          "value": "73",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        },
+        {
+          "value": "110",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        },
+        {
+          "value": "96",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "f66e4c66adf75e91788e0c0c6ce833e5b98e44715b17f3619584b8e9fe1a4828",
+        "evidence": "4f720b6315b315cd5fb7e4cdd3a57842939eabcb848950d29ef89bc1cfc6daa9",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "У Huawei P20 Pro уровень шума вокруг тона 1 кГц подскакивал аж до -42 дБ.",
+      "article_span": "У Huawei P20 Pro уровень шума вокруг тона 1 кГц подскакивал аж до -42 дБ[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background noise of -110dB. At -73dB we’re a long way from CD quality (96dB), but you will hear noise if you crank your tunes. The Huawei P20 Pro’s noise floor is considerably worse than the Note 8, hitting highs of -42dB around our 1kHz tone.",
+          "locator": "Poor performance on Android phones is not the codec's fault",
+          "limits": "В этом же абзаце SoundGuys допускает опечатку, называя iPhone 8 вместо iPhone 7 из предыдущего раздела; для iPhone 7 ранее указан пик шума -91 dBFS на 1 кГц. Замеры выполнены на синтетических тестовых сигналах (не слепое прослушивание музыки) и на устаревших моделях 2017–2018 гг.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        },
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q10: It offers a reasonably consistent level of noise at around -73dB around all of our test tones, and impressive background"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "53c237110d757ba9527d6635a52d62859cc1dab83ffd9e8bb7f475e2b10c5720",
+        "evidence": "4f720b6315b315cd5fb7e4cdd3a57842939eabcb848950d29ef89bc1cfc6daa9",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Как пишет ValdikSS, производители Bluetooth-устройств могут настраивать DSP (встроенный цифровой процессор звука, включая эквалайзер) отдельно под каждый кодек.",
+      "article_span": "Как пишет ValdikSS, производители Bluetooth-устройств могут настраивать DSP (встроенный цифровой процессор звука, включая эквалайзер) отдельно под каждый кодек[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Bluetooth hardware manufacturers can configure the DSP for each codec separately , and when switching between codecs, the listener will feel that they can hear the difference in the performance of codecs when in reality they are listening to different DSP settings.",
+          "locator": "DSP / equalizer per codec (ValdikSS, Habr 2019)",
+          "limits": "Основано на разборе чипов CSR/Qualcomm и логов Bluetooth-устройств периода до 2019 г.; не означает, что абсолютно все модели наушников применяют разные кривые эквалайзера для каждого кодека.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "1767d3cc9bb889d0ab69da5d25a268f2ad4bca2ca2df1419739d63a0e055ade9",
+        "evidence": "f97131655f668458a41ecefcd293b5811dfc412ad5fa2d16ed87f027ae05f77a",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Алгоритмическая задержка AAC на частоте 44,1 кГц равна 60 мс, для LDAC грубая оценка по исходному коду даёт около 30 мс, а реальный разброс на разных устройствах с SBC, если учитыв",
+      "article_span": "Алгоритмическая задержка AAC на частоте 44,1 кГц равна 60 мс, для LDAC грубая оценка по исходному коду даёт около 30 мс, а реальный разброс на разных устройствах с SBC, если учитывать чипсет и буфер, у автора тестов составил 150-250 мс[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but not much.) The total delay is highly dependent on the playback device, its chipset and buffer. During the tests, I got a spread of 150 to 250 ms on different devices (with the SBC codec).",
+          "locator": "Delay and codecs (ValdikSS, Habr 2019)",
+          "limits": "Автор сам оговаривает, что оценка алгоритмической задержки LDAC (~30 мс) получена грубым анализом исходного кода, а диапазон 150–250 мс измерен на ограниченном наборе устройств 2019 года с SBC без протокола и выборки рецензируемого эксперимента.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "44,1",
+          "unit": "",
+          "context": "Q14: Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q14: Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but"
+        },
+        {
+          "value": "150",
+          "unit": "",
+          "context": "Q14: Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but"
+        },
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q14: Algorithmic delay AAC for 44.1 kHz is 60 ms. LDAC—about 30 ms (by rough analysis of the source code. I can be wrong, but"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "9087b2c2b6312a636a2b69deb4954e359a0a80d274be800320b6e51a1a1494ac",
+        "evidence": "708ba746d4dd8993a2be5f068994751227a05577838979edc8c0d7578ac8e7ec",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "При этом спецификация стандарта обязывает наушники сообщать свою задержку, разрешая смартфону не принимать эти сообщения.",
+      "article_span": "При этом спецификация стандарта обязывает наушники сообщать свою задержку, разрешая смартфону не принимать эти сообщения[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Delay Reporting is mandatory for SNK devices; therefore, the INT role is mandatory for SNK devices while the ACP role in SRC devices is optional.",
+          "locator": "Section 5.1.1.2 Delay Reporting roles",
+          "limits": "Спецификация делает приём отчётов о задержке опциональным для источника (смартфона), но сама по себе не показывает, какие конкретные модели телефонов его реализуют или игнорируют.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "a76f936efc5e1b79f24853c271e73b4ada6dc2e144a2a4f4b49d1ed7b361479e",
+        "evidence": "d509daf2803d3d5024ec6fb42525608025b7f2255143f88609d308e38fa2307d",
+        "sources": {
+          "2": "ed31e6d7faec429def244148543b0197afa4f20dee59cbb9ef42c51003e61bf0"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Когда к смартфону одновременно подключены наушники, умные часы и фитнес-браслет, эфирное время делится между ними всеми.",
+      "article_span": "Когда к смартфону одновременно подключены наушники, умные часы и фитнес-браслет, эфирное время делится между ними всеми[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "If more than one device is connected to the phone (e. g. headphones, smart watch and a fitness bracelet), then the transmission time is shared between them all. A2DP audio streaming requires encapsulation in a special transport protocols L2CAP and AVDTP which deduct 16 bytes from the maximum possible amount of audio payload in the packet.",
+          "locator": "Bluetooth Data Transfer — packet overhead and multi-device airtime (2019)",
+          "limits": "Расчёт пропускной способности и деления эфира выполнен для классического Bluetooth BR/EDR (максимальные битрейты payload 1414–2143 кбит/с в таблице 2-DH5/3-DH5 без учёта реальных помех 2,4 ГГц). В статье 2019 г. не рассматривается Bluetooth LE Audio / LC3.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "1086aac5d2055f4786aee4bf552c30daa1a54c2955673fdb436bfa4df75ccb24",
+        "evidence": "c0067c8e2a0968136249d6b89f2d67258bc4d3a5e4c35c52a6a9271d10ded931",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Служебные заголовки транспортных протоколов L2CAP и AVDTP вдобавок забирают 16 байт полезного места из каждого аудиопакета.",
+      "article_span": "Служебные заголовки транспортных протоколов L2CAP и AVDTP вдобавок забирают 16 байт полезного места из каждого аудиопакета[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "If more than one device is connected to the phone (e. g. headphones, smart watch and a fitness bracelet), then the transmission time is shared between them all. A2DP audio streaming requires encapsulation in a special transport protocols L2CAP and AVDTP which deduct 16 bytes from the maximum possible amount of audio payload in the packet.",
+          "locator": "Bluetooth Data Transfer — packet overhead and multi-device airtime (2019)",
+          "limits": "Расчёт пропускной способности и деления эфира выполнен для классического Bluetooth BR/EDR (максимальные битрейты payload 1414–2143 кбит/с в таблице 2-DH5/3-DH5 без учёта реальных помех 2,4 ГГц). В статье 2019 г. не рассматривается Bluetooth LE Audio / LC3.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q13: If more than one device is connected to the phone (e. g. headphones, smart watch and a fitness bracelet), then the trans"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q13: If more than one device is connected to the phone (e. g. headphones, smart watch and a fitness bracelet), then the trans"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "aacca74ec9deadb71e31881d5eafa7106b5fe196aaf2c508b111bca89ff67a63",
+        "evidence": "c0067c8e2a0968136249d6b89f2d67258bc4d3a5e4c35c52a6a9271d10ded931",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В компьютерной модели, когда передатчик заслонял один человек, медианные потери вырастали на 9,5 дБ, при двух на 10 дБ, при трёх на 11 дБ.",
+      "article_span": "В компьютерной модели, когда передатчик заслонял один человек, медианные потери вырастали на 9,5 дБ, при двух на 10 дБ, при трёх на 11 дБ[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In the case of one person shadowing the transmitter, the median path loss increased by 9.5 dB. With two people, the median path loss increased by 10 dB. With three people, the median path loss increased by 11 dB.",
+          "locator": "Section 4. Discussion (XGtd ray-based simulation summary, baseline median 45 dB)",
+          "limits": "Компьютерное моделирование (метод UTD в XGtd с упрощённой шестигранной призматической моделью тела человека и дипольными антеннами в помещении, базовый медианный loss — 45 дБ), а не натурные замеры и не смартфон в кармане брюк.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9,5",
+          "unit": "",
+          "context": "Q16: In the case of one person shadowing the transmitter, the median path loss increased by 9.5 dB. With two people, the medi"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q16: In the case of one person shadowing the transmitter, the median path loss increased by 9.5 dB. With two people, the medi"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q16: In the case of one person shadowing the transmitter, the median path loss increased by 9.5 dB. With two people, the medi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "c64f7be7045673fbf416ee5c71dde49ca0bbb3e80cc201b55427aee0bd3e10c3",
+        "evidence": "70e20131c5cee2d9f614c32dcdd6678dfbe6cdb8651a5404955a68b16c6acdec",
+        "sources": {
+          "5": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В натурных замерах в помещении с бетонными стенами один человек добавил 10 дБ потерь, а двое стоящих рядом и заслоняющих передатчик около 15 дБ.",
+      "article_span": "В натурных замерах в помещении с бетонными стенами один человек добавил 10 дБ потерь, а двое стоящих рядом и заслоняющих передатчик около 15 дБ[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The body shadowing effect was also observed in experimental measurements conducted in a typical building with concrete walls. In this case, the additional path loss introduced by the presence of a person was equal to 10 dB, while with two people standing close to each other and fading the transmitter path loss increased by approx. 15 dB.",
+          "locator": "Section 4. Discussion (summary of Section 3.2 indoor concrete-wall measurements)",
+          "limits": "Натурные замеры выполнены в помещении с бетонными стенами для передатчика 2,4 ГГц с дипольной антенной (базовый медианный loss в пустой комнате — 53 дБ), а не для смартфона в кармане и TWS-наушников.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q17: The body shadowing effect was also observed in experimental measurements conducted in a typical building with concrete w"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q17: The body shadowing effect was also observed in experimental measurements conducted in a typical building with concrete w"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "750c81d4715d4bf324171ad88f73fdab8496ca513baba08045e1ef577aa58fb0",
+        "evidence": "dce4effe74761e6d8841901bf0d72464cecfe16dca6eb5a98b6f19b38968fa5f",
+        "sources": {
+          "5": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "По другому расчёту из той же статьи, близость тела способна добавить от 10 до 20 дБ потерь и перекрыть запас устойчивости связи.",
+      "article_span": "По другому расчёту из той же статьи, близость тела способна добавить от 10 до 20 дБ потерь и перекрыть запас устойчивости связи[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "When a human body is close to the wireless sensor, path loss may increase (from 10 dB up to 20 dB) and could exceed the fading margin of the link.",
+          "locator": "Section 4. Discussion (Januszkiewicz, Sensors 2018)",
+          "limits": "Рецензируемая статья 2018 г. посвящена беспроводным сенсорным сетям в диапазоне 2,4 ГГц (автор прямо относит Bluetooth к этому диапазону во введении), но моделирование FDTD выполнено для упрощённых сценариев с сенсором и диполем, а не с конкретными смартфонами и TWS-наушниками.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q15: When a human body is close to the wireless sensor, path loss may increase (from 10 dB up to 20 dB) and could exceed the "
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q15: When a human body is close to the wireless sensor, path loss may increase (from 10 dB up to 20 dB) and could exceed the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "6c2214447a60962fef633e6f9a00f3aa3f3335078006d53e8f89017c581bcdd5",
+        "evidence": "391c582bc727e5df27686772b3ebe569c0aa7336020465b65228672a88d96651",
+        "sources": {
+          "5": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В июне 2025 года авторы SoundGuys добавили обновление к своей статье июля 2021 года.",
+      "article_span": "В июне 2025 года авторы SoundGuys добавили обновление к своей статье июля 2021 года[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This article was updated on June 17, 2025, to update language, information, add note about relevancy. This article was updated on April 14, 2023 to include changes to formatting. This article was published on July 4, 2021.",
+          "locator": "How has this article been updated?",
+          "limits": "Даты публикации (4 июля 2021 г.) и обновления статьи (17 июня 2025 г.) на сайте SoundGuys; файлы некоторых графиков в HTML загружены раньше, но в самом тексте дата первичного измерения не указана.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q18: This article was updated on June 17, 2025, to update language, information, add note about relevancy. This article was u"
+        },
+        {
+          "value": "2021",
+          "unit": "",
+          "context": "Q18: This article was updated on June 17, 2025, to update language, information, add note about relevancy. This article was u"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "4b93b637847fe8a3a49f14308aeab710afbfdf96a3184f07b77db77fe693c287",
+        "evidence": "d35156573aaa67cf188df302561a45f003d5a326c19c6984fc35846aaaa46aa6",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Они прямо отмечают, что с тех пор вышли новые версии AAC и Android, а повторить тот же подробный эксперимент они так и не смогли.",
+      "article_span": "Они прямо отмечают, что с тех пор вышли новые версии AAC и Android, а повторить тот же подробный эксперимент они так и не смогли[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In the intervening years since this article was published, new iterations of both AAC and Android have been released, and we haven’t been able to do the same kind of deep dive to update our findings. However, given the massive leaps in compute power that newer silicon has, it’s hard to believe that these issues persist on Android phones, especially when you realize that the compute loads haven’t changed much. It’s improbable that modern phones will have many problems here.",
+          "locator": "Update box: This experiment is quite old (updated June 17, 2025)",
+          "limits": "Критическое ограничение: сами авторы SoundGuys подчёркивают (обновление 17 июня 2025 г.), что исходные замеры из статьи от 4 июля 2021 г. не переснимались на современных Android-чипах, а часть тестировавшихся брендов (Huawei в США, LG) ушла с рынка. Нельзя выдавать эти цифры за приговор современному Android.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "ca89fdaebcc744b26801ddd7c6001fc2889a17a12aa47e9ced2a921fd9aa72cc",
+        "evidence": "434f1d5340fe0334163ef62686ed9603e3b956bc16f6490cfb1248ad70eb7f74",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "По их оценке, благодаря скачку мощности современных чипов старые проблемы на новых телефонах маловероятны.",
+      "article_span": "По их оценке, благодаря скачку мощности современных чипов старые проблемы на новых телефонах маловероятны[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In the intervening years since this article was published, new iterations of both AAC and Android have been released, and we haven’t been able to do the same kind of deep dive to update our findings. However, given the massive leaps in compute power that newer silicon has, it’s hard to believe that these issues persist on Android phones, especially when you realize that the compute loads haven’t changed much. It’s improbable that modern phones will have many problems here.",
+          "locator": "Update box: This experiment is quite old (updated June 17, 2025)",
+          "limits": "Критическое ограничение: сами авторы SoundGuys подчёркивают (обновление 17 июня 2025 г.), что исходные замеры из статьи от 4 июля 2021 г. не переснимались на современных Android-чипах, а часть тестировавшихся брендов (Huawei в США, LG) ушла с рынка. Нельзя выдавать эти цифры за приговор современному Android.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "702e9b557f9bed04dc697c632f80bea21234b1502e65cfdec2788e5fdaef863d",
+        "evidence": "434f1d5340fe0334163ef62686ed9603e3b956bc16f6490cfb1248ad70eb7f74",
+        "sources": {
+          "1": "23f8d96fbb86680662819bed483de5d9b20ab53fbf6f316f991499958746db54"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Разбор ValdikSS вышел в 2019 году и описывает классический Bluetooth (без более нового режима LE Audio), а расчёты и замеры Янушкевича выполнялись с дипольными антеннами в помещени",
+      "article_span": "Разбор ValdikSS вышел в 2019 году[3] и описывает классический Bluetooth (без более нового режима LE Audio), а расчёты и замеры Янушкевича выполнялись с дипольными антеннами в помещении, без смартфона в кармане[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "ValdikSS Jun 17 2019 at 21:00",
+          "locator": "Article header (publication date, Habr)",
+          "limits": "Дата публикации технического разбора на Хабре (17 июня 2019 г.); материал описывает классический Bluetooth до появления LE Audio.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241"
+        },
+        {
+          "source_id": 5,
+          "quote": "In the case of one person shadowing the transmitter, the median path loss increased by 9.5 dB. With two people, the median path loss increased by 10 dB. With three people, the median path loss increased by 11 dB.",
+          "locator": "Section 4. Discussion (XGtd ray-based simulation summary, baseline median 45 dB)",
+          "limits": "Компьютерное моделирование (метод UTD в XGtd с упрощённой шестигранной призматической моделью тела человека и дипольными антеннами в помещении, базовый медианный loss — 45 дБ), а не натурные замеры и не смартфон в кармане брюк.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        },
+        {
+          "source_id": 5,
+          "quote": "The body shadowing effect was also observed in experimental measurements conducted in a typical building with concrete walls. In this case, the additional path loss introduced by the presence of a person was equal to 10 dB, while with two people standing close to each other and fading the transmitter path loss increased by approx. 15 dB.",
+          "locator": "Section 4. Discussion (summary of Section 3.2 indoor concrete-wall measurements)",
+          "limits": "Натурные замеры выполнены в помещении с бетонными стенами для передатчика 2,4 ГГц с дипольной антенной (базовый медианный loss в пустой комнате — 53 дБ), а не для смартфона в кармане и TWS-наушников.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "",
+          "context": "Q19: ValdikSS Jun 17 2019 at 21:00"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:56:54+00:00",
+      "hashes": {
+        "article": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+        "claim": "79eecb49b980f87c59b5ca0c6c23ccd1aa7935f0286ef1fc8aed2460891e9bc2",
+        "evidence": "44157c37dced372183035cd91fee0dd1566695c1709a04ebb85a6b4c4dfba830",
+        "sources": {
+          "3": "d3cc636381bdd39533ddcf5e632bba2c2d25190e8800eb2842e3d13396f33241",
+          "5": "fbed5ee8237ac843fa37c3863943b8a04cca051fb058ed744e6a92f702be55c6"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:57:55+00:00",
+      "revision": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+      "content_revision": "667ed48f55f2382a29359ad256328383bb514a3d32680083b0a4c39126eeb2cc",
+      "approved_at": "2026-12-31T11:57:55+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T11:56:41+00:00",
+      "revision": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+      "content_revision": "667ed48f55f2382a29359ad256328383bb514a3d32680083b0a4c39126eeb2cc"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:56:54+00:00",
+      "revision": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+      "content_revision": "667ed48f55f2382a29359ad256328383bb514a3d32680083b0a4c39126eeb2cc"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:56:54+00:00",
+      "revision": "6f8058164e5e8f3358d3fe14780209a26fc951559dd0af6564f360146fe01327",
+      "content_revision": "667ed48f55f2382a29359ad256328383bb514a3d32680083b0a4c39126eeb2cc"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

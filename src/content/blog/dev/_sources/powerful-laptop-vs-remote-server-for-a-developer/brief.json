@@ -1,0 +1,1068 @@
+{
+  "article": "src/content/blog/dev/powerful-laptop-vs-remote-server-for-a-developer.md",
+  "revision": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+  "content_revision": "b675c8bbbc091009133fcf1887a77cd23fc59ce8afd0e6e50d6a961a15b9073b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Что выгоднее разработчику: мощный ноутбук или собственный удалённый сервер?",
+  "answer": "Универсального победителя нет: ноутбук выигрывает на интерактивной работе, в дороге и при неровной загрузке, потому что разовая покупка (CapEx) списывается на годы вперёд, а ввод остаётся локальным. Удалённый сервер выгоднее при длительной плотной нагрузке, где тонкий корпус упирается в батарею и нагрев, и при командном использовании одной машины — при условии, что в расчёт честно включены простой, хранение диска и время на обслуживание.",
+  "reader_stake": "Помогает посчитать полную стоимость владения (TCO) мощного ноутбука и удалённого сервера через амортизацию, реальные часы загрузки, оплату простоя диска, задержку ввода и тепловой потолок корпуса.",
+  "second_turn": "Интуитивно облачный сервер кажется дешевле, ведь за процессор платишь лишь пока он включён. На практике диск и образы окружений оплачиваются круглосуточно, пока инстанс существует, а корпоративные планы лишаются бесплатной квоты; свой сервер тоже окупается за месяцы лишь на постоянной нагрузке, тогда как на редких задачах и дорогих сборках окупаемость растягивается на годы — при этом базовые модели часто опускают труд на поддержку и охлаждение.",
+  "why_link": "Спокойный расчёт «ноутбук против удалённого сервера» с амортизацией, реальной ценой простоя диска, замерами задержки SSH и падения скорости под длительной нагрузкой.",
+  "dropped_sources": [
+    {
+      "title": "Barroso L. A., Hölzle U. (2007). The Case for Energy-Proportional Computing. IEEE Computer 40(12):33–37.",
+      "url": "https://research.google/pubs/the-case-for-energy-proportional-computing/",
+      "reason": "На странице Google Research размещена только карточка публикации без открытого PDF; альтернативные копии на университетских серверах вернули HTTP 404/405."
+    },
+    {
+      "title": "Le-Anh T., Phung-Duc T. (2026). Energy-performance tradeoffs in server farms with batch services and setup times. arXiv:2610.04881v1.",
+      "url": "https://arxiv.org/html/2610.04881v1",
+      "reason": "Абстрактная модель массового обслуживания (очереди и время запуска в дата-центре) без прямой связи с экономикой рабочего места разработчика."
+    },
+    {
+      "title": "Lu H., Fan L., Chen J., Chen Q., Wei Z., Liu Z. (2026). Balancing Latency and Accuracy of Code Completion via Local-Cloud Model Cascading. arXiv:2603.05974v2.",
+      "url": "https://arxiv.org/html/2603.05974v2",
+      "reason": "Посвящена каскадному автодополнению кода (локальная SLM плюс облачная LLM), а не сравнению ноутбука и удалённого сервера для разработки."
+    },
+    {
+      "title": "Liu Y., Ye H., Li M., Li W. (2026). Automated Tensor Scheduling for Hybrid CPU-GPU LLM Inference on Consumer Devices. arXiv:2607.10183v2.",
+      "url": "https://arxiv.org/html/2607.10183v2",
+      "reason": "Рассматривает распределение тензоров между CPU и GPU внутри одного потребительского устройства без удалённой инфраструктуры и TCO."
+    },
+    {
+      "title": "Jindal A. et al. (2026). Reverse Migration of Cloud Applications to On-premises. arXiv:2608.11640v1.",
+      "url": "https://arxiv.org/html/2608.11640v1",
+      "reason": "Описывает инструмент реверс-миграции корпоративных облачных продуктов в регулируемых отраслях, что выходит за рамки выбора рабочей машины разработчика."
+    }
+  ],
+  "form": "two-ways-one-task",
+  "opening": "Вопрос в лоб",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Как считать ноутбук",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Где ломается «плачу только за работу»",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "А если купить свой сервер",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что чувствуют пальцы и корпус",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Pan G., Chodnekar V., Roy A., Wang H. (2025). A Cost-Benefit Analysis of On-Premise Large Language Model Deployment: Breaking Even with Commercial LLM Services. arXiv:2509.18101v3.",
+      "tip": "Pan G., Chodnekar V., Roy A., Wang H. (2025). Модель TCO и точки безубыточности локального сервера против облачных LLM-сервисов. arXiv:2509.18101v3.",
+      "url": "https://arxiv.org/html/2509.18101v3",
+      "locator": "Methodology / Cost Model / Break-Even Analysis",
+      "snapshot": "sources/source-01.html",
+      "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "3ce5129dfc141457450edd5ef60cbe5c355064cdc1cf4df89974bbd598522b39",
+      "downloaded_at": "2026-12-31T11:35:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Internal Revenue Service (IRS). Publication 946: How To Depreciate Property.",
+      "tip": "IRS. Publication 946: официальные правила и таблицы амортизации компьютеров и серверов (MACRS, 5-year property).",
+      "url": "https://www.irs.gov/publications/p946",
+      "locator": "Chapter 4 (Property Classes) / Appendix A Table A-1",
+      "snapshot": "sources/source-02.html",
+      "sha256": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "d897a5a6437e1d65d0c085c29cc269159a2a4371d73919cece7e934380223fef",
+      "downloaded_at": "2026-12-31T11:35:05+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00"
+    },
+    {
+      "id": 3,
+      "title": "GitHub Docs. GitHub Codespaces billing.",
+      "tip": "GitHub Docs. Официальные правила тарификации GitHub Codespaces: ядро-часы, хранение остановленных окружений и личные квоты.",
+      "url": "https://docs.github.com/en/billing/concepts/product-billing/github-codespaces",
+      "locator": "About billing for GitHub Codespaces / Pricing / Monthly included usage",
+      "snapshot": "sources/source-03.html",
+      "sha256": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "373812f66f4c8b54fdc68fab34fa075b3b6917e2bc23a2a5d7e8b7d336321120",
+      "downloaded_at": "2026-12-31T11:35:05+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Winstein K., Balakrishnan H. (2012). Mosh: An Interactive Remote Shell for Mobile Clients. USENIX ATC '12.",
+      "tip": "Winstein K., Balakrishnan H. (2012). Mosh: интерактивный удалённый шелл для мобильных клиентов, USENIX ATC 12.",
+      "url": "https://www.usenix.org/system/files/conference/atc12/atc12-final32.pdf",
+      "locator": "Abstract / Section 1 / Evaluation",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "d10e83e0673e37da345592d2d7ab9cacbd9a87dfe995c296b573d5e4d7821bbe",
+      "downloaded_at": "2026-12-31T11:35:06+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Tummalapalli P., Arayakandy S., Pal R., Kundan K. (2026). LLM Inference at the Edge: Mobile, NPU, and GPU Performance Efficiency Trade-offs Under Sustained Load. arXiv:2603.23640v2.",
+      "tip": "Tummalapalli P., Arayakandy S., Pal R., Kundan K. (2026). Термальный троттлинг и производительность мобильных чипов, NPU и GPU под длительной нагрузкой. arXiv:2603.23640v2.",
+      "url": "https://arxiv.org/html/2603.23640v2",
+      "locator": "Abstract / Sustained Load Results / Discussion",
+      "snapshot": "sources/source-05.html",
+      "sha256": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "140b6b62f6d873f4344c7cebb228a8b593f40def50437e896a0286058cc54d84",
+      "downloaded_at": "2026-12-31T11:35:06+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Траты на железо делят на капитальные (CapEx: техника, настройка, сеть), текущие (OpEx: свет, охлаждение, лицензии, персонал, обслуживание) и расширение мощностей.",
+      "article_span": "Траты на железо делят на капитальные (CapEx: техника, настройка, сеть), текущие (OpEx: свет, охлаждение, лицензии, персонал, обслуживание) и расширение мощностей[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We decompose the cost structure into these 3 aspects: • Capital Expenditures (CapEx) : Hardware (GPUs, servers, storage), initial setup, networking. [ 56 ] • Operational Expenditures (OpEx) : Electricity, cooling, maintenance, personnel, software licensing. [ 56 ]",
+          "locator": "Section V (On-Premise Deployment: A Cost Breakdown)",
+          "limits": "Препринт arXiv (2025): модель посвящена локальному развёртыванию LLM-серверов в организациях, не универсальной разработке кода; состав статей CapEx/OpEx применим как общая рамка учёта.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "086529f8b3b39ffed8881be86768e554946a9d144bff94cdd1f970feea82d67b",
+        "evidence": "8b6eb4e98d5d48fe86aac7ab81eafa57446fc560ad5706cb63fafdecb6e276bf",
+        "sources": {
+          "1": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В налоговом учёте США списывают деловую технику со сроком службы дольше 1 года.",
+      "article_span": "В налоговом учёте США списывают деловую технику со сроком службы дольше 1 года[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "To be depreciable, the property must meet all the following requirements. It must be property you own. It must be used in your business or income-producing activity. It must have a determinable useful life. It must be expected to last more than 1 year.",
+          "locator": "Chapter 1 (What Property Can Be Depreciated?)",
+          "limits": "Официальное налоговое руководство США (IRS Publication 946, 2025 returns): правила относятся к налоговому учёту США; в других юрисдикциях сроки и правила списания техники отличаются.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: To be depreciable, the property must meet all the following requirements. It must be property you own. It must be used i"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "012eeb42f190e0c5921b6cedc333f20d647080e66e5d11e9a2f7bbac5882b444",
+        "evidence": "0166637dd567e28a79c0e494b54fca8be7d8761dbc4a95801ebe50318e02146e",
+        "sources": {
+          "2": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Компьютеры и серверы попадают в класс на 5 лет.",
+      "article_span": "Компьютеры и серверы попадают в класс на 5 лет[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "5-year property. Automobiles, taxis, buses, helicopters, and trucks. Non-commercial (that is not used in commercial or contract carrying of passengers or freight). Any qualified technological equipment.",
+          "locator": "Chapter 4 (Which Property Class Applies Under GDS)",
+          "limits": "IRS Publication 946 (2025): класс GDS 5-year охватывает компьютеры и серверы как qualified technological equipment; отдельно в ADS-таблице (Ch. 4) Computers and peripheral equipment также имеют срок 5 лет.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q7: 5-year property. Automobiles, taxis, buses, helicopters, and trucks. Non-commercial (that is not used in commercial or c"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "3d05f8178a27ce47bed5ef32853aced9cc855c65c1e2b0707e3642ebd900a0f2",
+        "evidence": "1ef5729a573525b3e392c582d6d6f1dc91dc6deda0118cb79972d3868cf5f416",
+        "sources": {
+          "2": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Стандартная ускоренная кривая тянется на шесть налоговых лет: 20% в первый год, 32% во второй, 19,2% в третий, дважды примерно по 11,5% и около 5,8% в конце.",
+      "article_span": "Стандартная ускоренная кривая тянется на шесть налоговых лет: 20% в первый год, 32% во второй, 19,2% в третий, дважды примерно по 11,5% и около 5,8% в конце[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 3,050 2022 11.52 3,629 1,875 1,875 2023 11.52 3,629 1,875 1,875 2024 5.76 1,814 1,875 1,875 Total $16,935",
+          "locator": "Chapter 5 (Deductions After the Recovery Period — Example)",
+          "limits": "IRS Publication 946 (2025): в примере показан автомобиль за $31,500 (тот же класс 5-year property по GDS MACRS, полугодовая конвенция и 200% DB); проценты 20.0 / 32.0 / 19.2 / 11.52 / 11.52 / 5.76 задают стандартную 5-летнюю кривую без ускоренных вычетов, а колонка Limit относится только к легковому автомобилю.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "source_value": "20.0",
+          "unit": "",
+          "context": "Q8: Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 "
+        },
+        {
+          "value": "32",
+          "source_value": "32.0",
+          "unit": "",
+          "context": "Q8: Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 "
+        },
+        {
+          "value": "19,2",
+          "unit": "",
+          "context": "Q8: Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 "
+        },
+        {
+          "value": "11,5",
+          "source_value": "11.52",
+          "unit": "",
+          "context": "Q8: Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 "
+        },
+        {
+          "value": "5,8",
+          "source_value": "5.76",
+          "unit": "",
+          "context": "Q8: Year Percentage Amount Limit Allowed 2019 20.0% $6,300 $3,160 $3,160 2020 32.0 10,080 5,100 5,100 2021 19.2 6,048 3,050 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "cec4ab86e12367fe12eab6d838ea61fbba03988ba524617bb6b50d69b1ea4101",
+        "evidence": "f8867414aedb60e60abd9e8a5fecee1ddfe5874f2d4c100311fe5b0c6ef2de69",
+        "sources": {
+          "2": "7da1502bbc586749af27b9b86376c2ee0fba70a4babe2391f8ecac3db0f64803"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "У GitHub Codespaces две строки счёта: вычисления в активном состоянии и диск, пока окружение и образы лежат на месте.",
+      "article_span": "У GitHub Codespaces две строки счёта: вычисления в активном состоянии и диск, пока окружение и образы лежат на месте[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "A GitHub Codespaces instance (a \"codespace\") incurs two types of charges. Compute time : processing time and power, while the codespace is active. Storage : amount of disk space the codespace or prebuild occupies, while it exists.",
+          "locator": "How use of GitHub Codespaces is measured",
+          "limits": "Официальная документация GitHub (снимок 2026): описывает конкретный SaaS-сервис Codespaces; детали у других облачных IDE и VPS отличаются, хотя разделение на compute и storage типично.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "a2af44ae18a940c3289dbd9444fcc92ef1bc5c360ade1d5603a7c832ab604a69",
+        "evidence": "d0032f1d02c631351f0e3652aba235205aa42d1814163ab9a450dd4dc7a0bf90",
+        "sources": {
+          "3": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Личные аккаунты получают месячную квоту: Free даёт 120 ядро-часов и 15 ГБ-месяцев диска, Pro даёт 180 ядро-часов и 20 ГБ-месяцев, а организации платят с первого часа.",
+      "article_span": "Личные аккаунты получают месячную квоту: Free даёт 120 ядро-часов и 15 ГБ-месяцев диска, Pro даёт 180 ядро-часов и 20 ГБ-месяцев, а организации платят с первого часа[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "GitHub plans for organizations and enterprises do not include a free quota for GitHub Codespaces. Free quota All GitHub personal accounts include a quota of free compute time and storage for GitHub Codespaces. Any usage beyond the included amounts is billed to the personal account. Account plan Storage per month Compute time per month GitHub Free for personal accounts 15 GB-month 120 hrs GitHub Pro 20 GB-month 180 hrs",
+          "locator": "Free and billed use by personal accounts",
+          "limits": "Официальная документация GitHub (2026): бесплатные квоты (120/180 ядро-часов и 15/20 GB-month) даются только личным аккаунтам; организации и команды оплачивают весь объём с первого часа. Тарифы могут обновляться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "120",
+          "unit": "",
+          "context": "Q10: GitHub plans for organizations and enterprises do not include a free quota for GitHub Codespaces. Free quota All GitHub "
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q10: GitHub plans for organizations and enterprises do not include a free quota for GitHub Codespaces. Free quota All GitHub "
+        },
+        {
+          "value": "180",
+          "unit": "",
+          "context": "Q10: GitHub plans for organizations and enterprises do not include a free quota for GitHub Codespaces. Free quota All GitHub "
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q10: GitHub plans for organizations and enterprises do not include a free quota for GitHub Codespaces. Free quota All GitHub "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "a1fee9fa8f443ac3c7c1a25c44251efb033bc0af136057e845af8868b503bad1",
+        "evidence": "412327404df25b33e09711e23a9f07f05ea3876603cc37e354d4d505b022a38d",
+        "sources": {
+          "3": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Час дорожает линейно: 2 ядра стоят 0,18 доллара, 8 ядер 0,72, 16 ядер 1,44, 32 ядра 2,88, плюс 0,07 доллара за ГБ-месяц диска.",
+      "article_span": "Час дорожает линейно: 2 ядра стоят 0,18 доллара, 8 ядер 0,72, 16 ядер 1,44, 32 ядра 2,88, плюс 0,07 доллара за ГБ-месяц диска[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0.72 Codespaces compute 16 core 1 hour 16 $1.44 Codespaces compute 32 core 1 hour 32 $2.88 Codespaces storage Storage 1 GB-month Not applicable $0.07",
+          "locator": "Pricing table",
+          "limits": "Официальная документация GitHub (2026): линейная почасовая ставка в USD за активный compute (от $0.18/ч за 2 ядра до $2.88/ч за 32 ядра) и $0.07 за GB-month диска; без налогов, региональных надбавок и Actions-минут на prebuilds.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "0,18",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "0,72",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "1,44",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "2,88",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        },
+        {
+          "value": "0,07",
+          "unit": "",
+          "context": "Q11: Codespaces compute 2 core 1 hour 2 $0.18 Codespaces compute 4 core 1 hour 4 $0.36 Codespaces compute 8 core 1 hour 8 $0."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "086d4ac211e26bea27db377d0c099cf3dfb31110432bd1448c8945b0c7221dff",
+        "evidence": "fc55838c35654b6c6bab60a52566d7ee64580c9426c42d0e931d98bee5fb2536",
+        "sources": {
+          "3": "5abca3723e47c88bb5ae24a8930261bcfe23e4c5834af30abedbd3957bc0ce8d"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Модель локального запуска языковых моделей складывает цену видеокарт и свет за 8 часов в день и 20 дней в месяц.",
+      "article_span": "Модель локального запуска языковых моделей складывает цену видеокарт и свет за 8 часов в день и 20 дней в месяц[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P GPU ⋅ H operation ⋅ R electricity C_{\\text{electricity}}=N_{\\text{GPU}}\\cdot P_{\\text{GPU}}\\cdot H_{\\text{operation}}\\cdot R_{\\text{electricity}} (2) The total local deployment cost becomes: C local ​ ( t ) = C hardware + C electricity ⋅ t C_{\\text{local}}(t)=C_{\\text{hardware}}+C_{\\text{electricity}}\\cdot t (3) where t t is the number of months after deployment, C GPU C_{\\text{GPU}} and N GPU N_{\\text{GPU}} denote per-unit GPU cost and quantity, P GPU P_{\\text{GPU}} power consumption, R electricity R_{\\text{electricity}} the electricity rate, and H operation H_{\\text{operation}} the monthly operating hours.",
+          "locator": "Section VI-B (Cost Model, equations 2–3)",
+          "limits": "Препринт (2025): формула учитывает только покупку GPU и электричество (8 ч/день, 20 дней/мес по $0.15/кВт·ч в Table III), без серверного корпуса, сети, охлаждения, налогов и простоев.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q2: Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q2: Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "d7fc9e222d6b69abbae6a45fc2dd925f153f1f15467e83e8e0401ee3050cab3e",
+        "evidence": "b0f08ef6afd2a80460d00aff0a9f2bf0f0c1a5bff01fba5573ecd43585fc8aab",
+        "sources": {
+          "1": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Даже одна карта ощутима: RTX 5090 на 32 ГБ и 575 Вт оценена в 2 000 долларов, а серверная A100 на 80 ГБ и 400 Вт в 15 000 долларов.",
+      "article_span": "Даже одна карта ощутима: RTX 5090 на 32 ГБ и 575 Вт оценена в 2 000 долларов, а серверная A100 на 80 ГБ и 400 Вт в 15 000 долларов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB 575 W $2,000 NVIDIA A100-80GB [ 58 ] 80 GB 400 W $15,000",
+          "locator": "Section V-A, Table II",
+          "limits": "Ориентировочные цены GPU на 2025 год из препринта (USD, без НДС, доставки, CPU, RAM, диска и блока питания); рыночные цены и доступность меняются.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5090",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "575",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "2 000",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "400",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        },
+        {
+          "value": "15 000",
+          "unit": "",
+          "context": "Q3: TABLE II: Comparison of A100-80GB and RTX 5090-32GB GPUs GPU Memory Power Price (USD) NVIDIA RTX 5090-32GB [ 57 ] 32 GB "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "ee35403e5627f3b202ec668fd34ade620f0da65116c01d207d630d171c376bff",
+        "evidence": "97b541114c9d5e2057753b4cab718b63bcee4367a2e61ddf80f97bfeb4867bbf",
+        "sources": {
+          "1": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "По этой модели железо окупается за несколько месяцев на малых моделях, около 2 лет на средних и около 5 лет на крупных, и подходит в основном организациям с загрузкой от 50 млн ток",
+      "article_span": "По этой модели железо окупается за несколько месяцев на малых моделях, около 2 лет на средних и около 5 лет на крупных, и подходит в основном организациям с загрузкой от 50 млн токенов в месяц или запретом выносить данные[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few months for small models, 2 years for medium models and 5 years for larger models, making it viable primarily for organizations with extreme high-volume processing requirements ( ≥ \\geq 50M tokens/month) or strict data residency mandates.",
+          "locator": "Section I (Introduction)",
+          "limits": "Препринт (2025): расчёт по 54 сценариям предполагает постоянную загрузку 8 ч/день и 20 дней/мес в токенах/мес относительно API-тарифов OpenAI/Anthropic/Google 2025 года; без затрат на администрирование.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q4: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q4: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q4: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "6f1c5267c8ab8ef05674128b07ebc3380ab3e26fae76b3a242c9df2185aae382",
+        "evidence": "eeaeb5fcfbae8411a38c749b5d2b737a0bb00e0a2a33f5fcbb3904eb31960886",
+        "sources": {
+          "1": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Авторы называют предел формулы: они предлагают в будущих работах проверить оценки на практике, включить персонал и обслуживание и изучить гибридные схемы.",
+      "article_span": "Авторы называют предел формулы: они предлагают в будущих работах проверить оценки на практике, включить персонал и обслуживание и изучить гибридные схемы[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Further research should empirically validate these break-even estimates and extend TCO models to include staffing and maintenance, and explore hybrid paradigms that combine economic efficiency with reliability.",
+          "locator": "Section VII (Conclusion — Future Work)",
+          "limits": "Прямое ограничение самой модели (препринт, 2025): оценки окупаемости аналитические и не включают труд персонала на поддержку, обновление и замену узлов.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "d3d93a4f3551e04ce3e557caf2e2c1e0ecf312211faad7714b3c0e9754162c1b",
+        "evidence": "7388ca7f69b6b5e59d21e8c9a1a7d9ef4edf3b329db418316e0329eddf323811",
+        "sources": {
+          "1": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В опытах с Mosh на трассах шести пользователей (сорок часов) в сети 3G медиана SSH доходила до 503 мс, а Mosh отвечал быстрее 5 мс, локально рисуя 70% нажатий.",
+      "article_span": "В опытах с Mosh на трассах шести пользователей (сорок часов) в сети 3G медиана SSH доходила до 503 мс, а Mosh отвечал быстрее 5 мс, локально рисуя 70% нажатий[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Mosh was able to immediately display the ef- fects of 70% of the user keystrokes. Over a commer- cial EV-DO (3G) network, median keystroke response mote servers feel more like the local computer, because latency with Mosh was less than 5 ms, compared with most keystrokes are reflected immediately on the user’s 503 ms for SSH.",
+          "locator": "Abstract (p. 1; two-column PDF layout)",
+          "limits": "Статья 2012 года (USENIX ATC 12): замеры на коммерческой сети EV-DO (3G) по трассам 6 пользователей (40 часов, 9 986 нажатий); в современных 5G и оптоволокне базовый RTT ниже, но проблема TCP и удалённого эхо сохраняется. Из-за двухколоночной вёрстки PDF внутри снимка присутствует вставка соседней колонки.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q12: Mosh was able to immediately display the ef- fects of 70% of the user keystrokes. Over a commer- cial EV-DO (3G) network"
+        },
+        {
+          "value": "503",
+          "unit": "",
+          "context": "Q12: Mosh was able to immediately display the ef- fects of 70% of the user keystrokes. Over a commer- cial EV-DO (3G) network"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q12: Mosh was able to immediately display the ef- fects of 70% of the user keystrokes. Over a commer- cial EV-DO (3G) network"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q12: Mosh was able to immediately display the ef- fects of 70% of the user keystrokes. Over a commer- cial EV-DO (3G) network"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "6d73fdb477902e1988f7f827b91d9469f5b677f9de3b1179284f92be1d4ab9ba",
+        "evidence": "1d99eed4c6d885f340b19d4583ee955863b867fd1a6411c4c799333e170c6d23",
+        "sources": {
+          "4": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "На проводном канале от MIT до Amazon EC2 в Сингапуре медиана SSH держалась на 273 мс против менее чем 5 мс у Mosh.",
+      "article_span": "На проводном канале от MIT до Amazon EC2 в Сингапуре медиана SSH держалась на 273 мс против менее чем 5 мс у Mosh[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s the response was nearly instant. This occurred about MIT-Singapore Internet path (to Amazon EC2 70% of the time. But many of the remaining keystrokes data center): were “navigation,” such as moving to the next e-mail message, and Mosh cannot make a prediction in these Median latency Mean σ cases. For keystrokes it could not predict, Mosh’s SSH 273 ms 272 ms 9 ms latency distribution was similar to that of SSH. Mosh < 5 ms 86 ms 132 ms",
+          "locator": "Section 4 — Predictive echo on other networks (p. 5; two-column PDF layout)",
+          "limits": "USENIX ATC 12 (2012): сравнение для Verizon LTE с одной параллельной TCP-загрузкой (верхняя таблица) и проводного канала MIT–Сингапур до EC2 (нижняя таблица); выборка — те же 6 пользователей, локальное предсказание не покрывает навигацию и ошибается в 0.9% нажатий. В текстовом снимке pdftotext -layout строки пересекаются с соседней колонкой.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q13: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s the response"
+        },
+        {
+          "value": "273",
+          "unit": "",
+          "context": "Q13: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s the response"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q13: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s the response"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "7cbdf813f7fb67c773d0b2bcc2a5d0aa41023bdf8bbd79522f4b3596056463df",
+        "evidence": "df770560e1faa3df1db793be57adaef3df68b4e4e1483a7532470fd0ad9db6de",
+        "sources": {
+          "4": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Но клавиши навигации предсказать нельзя, и там задержка откатывается к SSH.",
+      "article_span": "Но клавиши навигации предсказать нельзя, и там задержка откатывается к SSH[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s the response was nearly instant. This occurred about MIT-Singapore Internet path (to Amazon EC2 70% of the time. But many of the remaining keystrokes data center): were “navigation,” such as moving to the next e-mail message, and Mosh cannot make a prediction in these Median latency Mean σ cases. For keystrokes it could not predict, Mosh’s SSH 273 ms 272 ms 9 ms latency distribution was similar to that of SSH. Mosh < 5 ms 86 ms 132 ms",
+          "locator": "Section 4 — Predictive echo on other networks (p. 5; two-column PDF layout)",
+          "limits": "USENIX ATC 12 (2012): сравнение для Verizon LTE с одной параллельной TCP-загрузкой (верхняя таблица) и проводного канала MIT–Сингапур до EC2 (нижняя таблица); выборка — те же 6 пользователей, локальное предсказание не покрывает навигацию и ошибается в 0.9% нажатий. В текстовом снимке pdftotext -layout строки пересекаются с соседней колонкой.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "1c6ff7e0ac661fb7473e444b81ccb035135c73dcf54836796debde86af543e71",
+        "evidence": "df770560e1faa3df1db793be57adaef3df68b4e4e1483a7532470fd0ad9db6de",
+        "sources": {
+          "4": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Один ноутбук с RTX 4050 на компактной языковой модели от батареи держал 131,7 токена в секунду (разброс 2,2%), тянул 34,1 Вт и грел видеочип с 55 до 70 градусов без теплового сброс",
+      "article_span": "Один ноутбук с RTX 4050 на компактной языковой модели от батареи держал 131,7 токена в секунду (разброс 2,2%), тянул 34,1 Вт и грел видеочип с 55 до 70 градусов без теплового сброса частот[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output length (1789 tokens per run). Run 1 is excluded as it reflects cold-start model loading (93.8 tok/s, 52.8 W average power). Under battery power, average power stabilises at 34.1 ± 0.2 34.1\\pm 0.2 W with transient peaks reaching 35.73 W, confirming the workload is memory-bandwidth bound rather than compute bound. GPU temperature rises from 55°C at run 2 to 70°C by run 20, reflecting gradual heat buildup, though no thermal throttling is observed—the throughput CV of 2.2% confirms stable performance throughout.",
+          "locator": "Section 4.1 (NVIDIA RTX 4050)",
+          "limits": "Препринт (2026): один ноутбучный образец (Acer Nitro V, RTX 4050, Qwen 2.5 1.5B INT4 через vLLM) строго от батареи — мощность ограничена ~34.1 Вт из 75 Вт TGP. От розетки потолок выше; одна модель и один экземпляр ограничивают обобщение.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4050",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        },
+        {
+          "value": "131,7",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        },
+        {
+          "value": "2,2",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        },
+        {
+          "value": "34,1",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        },
+        {
+          "value": "55",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q14: The RTX 4050 sustains a mean throughput of 131.7 tok/s ( σ = 2.87 \\sigma=2.87 , CV = 2.2%) with deterministic output len"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "1833905cbf1d1f23fd5004566c8b6d26247baa0ef496d2da61f9fbab8d68d01b",
+        "evidence": "2a8d0e6a3f05ab418ce4a351c31f07894e18c0483d05b37a3d31b652c648b662",
+        "sources": {
+          "5": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "За 20 прогонов ушло 12% заряда (примерно 2-3 часа непрерывной работы по оценке авторов).",
+      "article_span": "За 20 прогонов ушло 12% заряда (примерно 2-3 часа непрерывной работы по оценке авторов)[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "At 12% battery drain over 20 inference runs, continuous battery-powered operation would deplete a typical laptop battery in approximately 2–3 hours under sustained workloads, and genuine always-on battery deployment is not viable at this power envelope.",
+          "locator": "Section 5.3 (Deployment Implications)",
+          "limits": "Препринт (2026): оценка автономности (2–3 ч) экстраполирована по расходу 12% заряда за 20 итераций на одном ноутбуке под постоянной нагрузкой LLM-инференса; при обычном наборе кода с паузами батарея работает заметно дольше.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q15: At 12% battery drain over 20 inference runs, continuous battery-powered operation would deplete a typical laptop battery"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q15: At 12% battery drain over 20 inference runs, continuous battery-powered operation would deplete a typical laptop battery"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q15: At 12% battery drain over 20 inference runs, continuous battery-powered operation would deplete a typical laptop battery"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: At 12% battery drain over 20 inference runs, continuous battery-powered operation would deplete a typical laptop battery"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "591ef9078e72b44bd38503dc91360292e597d7362f8c3148565f6056d2a2273c",
+        "evidence": "96631a246ac550bbb0180f451aeefe3f813fb75c5d58ffa3d282a9ed17f53111",
+        "sources": {
+          "5": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Тепловой сброс авторы поймали на безвентиляторном iPhone 16 Pro: за 20 прогонов он вышел на пик 40,5 токена в секунду, на прогонах 3-16 просел в среднем до 25 (на 38,4% ниже пика)",
+      "article_span": "Тепловой сброс авторы поймали на безвентиляторном iPhone 16 Pro: за 20 прогонов он вышел на пик 40,5 токена в секунду, на прогонах 3-16 просел в среднем до 25 (на 38,4% ниже пика) и с 17-го прогона остановился на 23,7[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (Normal state), throughput peaks at 40.49 tok/s and averages 36.83 tok/s. By iteration 3 the device transitions to a Warm state; across iterations 3–16 throughput averages 24.96 tok/s ( − - 38.4% from peak), stabilising within ± \\pm 1 tok/s after iteration 4. From iteration 17 onwards the device enters the Hot state, where throughput settles at 23.67 ± 0.28",
+          "locator": "Section 4.3 (iPhone 16 Pro)",
+          "limits": "Препринт (2026): пример пассивного охлаждения компактного корпуса (смартфон, не ноутбук с вентилятором); иллюстрирует расхождение пикового буста и устойчивого плато при непрерывной нагрузке. В Abstract сказано «roughly 40% within three iterations», а в Section 4.3 — среднее -38.4% за итерации 3–16 и -41.5% на плато Hot (17–20).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "40,5",
+          "source_value": "40.49",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "25",
+          "source_value": "24.96",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "38,4",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        },
+        {
+          "value": "23,7",
+          "source_value": "23.67",
+          "unit": "",
+          "context": "Q16: The iPhone 16 Pro exhibits a clear three-phase thermal trajectory over 20 iterations. During the first two iterations (N"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:45:10+00:00",
+      "hashes": {
+        "article": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+        "claim": "d81d11004f6950a46381005a47d74e471e82420a13fea935628158d040882908",
+        "evidence": "bfe9c40393a68a164cab52b14b6d4dfd86e9eabc08c0b9efa4c15ebf860b8d4c",
+        "sources": {
+          "5": "305243fb5f102928a469c77c19e4552d126bfea2ae560f994971031ef5910648"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.33,
+      "share": 4.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:46:23+00:00",
+      "revision": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+      "content_revision": "b675c8bbbc091009133fcf1887a77cd23fc59ce8afd0e6e50d6a961a15b9073b",
+      "approved_at": "2026-12-31T11:46:23+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 93,
+      "checked_at": "2026-12-31T11:44:56+00:00",
+      "revision": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+      "content_revision": "b675c8bbbc091009133fcf1887a77cd23fc59ce8afd0e6e50d6a961a15b9073b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:45:10+00:00",
+      "revision": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+      "content_revision": "b675c8bbbc091009133fcf1887a77cd23fc59ce8afd0e6e50d6a961a15b9073b"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:45:10+00:00",
+      "revision": "f3d1b316f728f98113facb99a35b2d6de7c06bb8f26d838907f449a546a0993d",
+      "content_revision": "b675c8bbbc091009133fcf1887a77cd23fc59ce8afd0e6e50d6a961a15b9073b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

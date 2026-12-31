@@ -1,0 +1,1350 @@
+{
+  "article": "src/content/blog/ai/why-an-expensive-gpu-can-lose-to-a-cheap-api.md",
+  "revision": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+  "content_revision": "f2526360db1e684c5bbe357e8ed5396e11eea868436a340302a724a719b797ed",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему видеокарта за несколько тысяч долларов может проиграть дешёвому API?",
+  "answer": "Своя видеокарта продаётся как фиксированный расход на железо, питание и простой, а при низкой загрузке её реальная цена за миллион токенов взлетает на порядок. Дешёвый API выигрывает там, где трафик рваный или небольшой, потому что провайдер объединяет тысячи чужих запросов в один проход весов (continuous batching), загружает вычислительные ядра поверх узкого места памяти и делит серверную инфраструктуру между клиентами.",
+  "reader_stake": "Читатель, который подумывает купить дорогую видеокарту для локального инференса или перевести продукт с облачного API на своё железо, перестаёт считать окупаемость по наивному делению цены карты на пиковую скорость токенов и видит, какие реальные факторы (загрузка, память, инфраструктура и устаревание моделей) определяют итоговый счёт.",
+  "second_turn": "Упрощённые калькуляторы окупаемости обещают, что небольшая локальная карта отобьётся за считанные месяцы — но только при ровной потоковой загрузке и без учёта простоя, охлаждения, обслуживания и амортизации. При реальном редком трафике (1–10 запросов/с) цена токена на той же H100 вырастает в 2,5–24 раза (до 36,3× у простоя), тогда как облачный API дополнительно срезает чек за счёт кэширования префиксов, batch-тарифов и падения цены за сопоставимое качество на 71% в год — хотя при стабильной высокой нагрузке и строгих требованиях к приватности или хвостовой задержке (p99 SLO) маятник способен качнуться обратно к своему железу.",
+  "why_link": "Когда коллега говорит «давай купим свою GPU и перестанем платить за API», в этой статье есть вся математика в одном месте: почему при 1 запросе/с своя H100 обходится дороже коммерческого API, как continuous batching спасает от упёртой в память генерации и почему модели обесцениваются в 10 раз быстрее серверов.",
+  "dropped_sources": [
+    {
+      "title": "Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H. et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. arXiv:2309.06180, 2023.",
+      "url": "https://arxiv.org/html/2309.06180",
+      "reason": "Первоисточник vLLM и PagedAttention; его механизм блочного управления KV-кэшем и влияние на пропускную способность уже охвачены в контексте обзора Yuan et al. (2024) и бенчмарков vLLM в Patil (2026), поэтому выведен за пределы 5 основных источников."
+    },
+    {
+      "title": "Agrawal A., Kedia N., Panwar A., Mohan J., Kwatra N., Gulavani B. S. et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. arXiv:2403.02310v3, 2024.",
+      "url": "https://arxiv.org/html/2403.02310",
+      "reason": "Детализирует планирование chunked-prefills и компромисс throughput/latency; для этой статьи базовый механизм уже покрыт обзором Yuan et al. (2024), где упомянуты ORCA и SARATHI."
+    },
+    {
+      "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models (USENIX OSDI '22).",
+      "url": "https://www.usenix.org/system/files/osdi22-yu.pdf",
+      "reason": "Основополагающая работа по continuous batching (iteration-level scheduling), однако PDF-статья 2022 года узко сфокусирована на движке без анализа TCO, цен API и устаревания моделей; в тексте оставлен более свежий обзор Yuan et al. (2024)."
+    },
+    {
+      "title": "Delavande J., Pierrard R., Luccioni S. Understanding Efficiency: Quantization, Batching, and Serving Strategies in LLM Energy Use. arXiv:2601.22362v1, 2026.",
+      "url": "https://arxiv.org/html/2601.22362v1",
+      "reason": "Полезное эмпирическое исследование энергопотребления H100 при разном батчинге и квантовании, но без модели полной стоимости владения (CapEx/OpEx) и сравнения с тарифами API; дата-центровый угол точнее закрыт Kim et al. (2025)."
+    },
+    {
+      "title": "Jiang Y., Fu F., Yao X., He G., Miao X. Demystifying Cost-Efficiency in LLM Serving over Heterogeneous GPUs. arXiv:2502.00722v2, 2025.",
+      "url": "https://arxiv.org/html/2502.00722v2",
+      "reason": "Сфокусирована на маршрутизации запросов по гетерогенным облачным кластерам GPU, что выходит за рамки вопроса про сравнение одной локальной карты с дешёвым API."
+    },
+    {
+      "title": "Lawrence Berkeley National Laboratory. 2024 United States Data Center Energy Usage Report, 2024.",
+      "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report_1.pdf",
+      "reason": "URL вернул HTTP 403 при проверке доступа; невозможен открытый архивный снимок для верификации."
+    }
+  ],
+  "form": "answer-first",
+  "opening": "Вердикт",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Калькулятор обещает окупаемость за месяцы. Откуда ошибка?",
+      "claim_ids": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему редкий трафик душит мощную видеокарту?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Может, просто купить карту попроще?",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Когда своя видеокарта всё-таки окупается?",
+      "claim_ids": [
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Patil C. Beyond Per-Token Pricing: A Concurrency-Aware Methodology for LLM Infrastructure Cost Estimation. arXiv:2606.11690v1, 2026.",
+      "tip": "Patil (2026) — Beyond Per-Token Pricing: влияние загрузки GPU и параллельных запросов на цену токенов (arXiv:2606.11690v1)",
+      "url": "https://arxiv.org/html/2606.11690v1",
+      "locator": "arXiv HTML v1: abstract, cost methodology, utilization penalty benchmarks on H100 and A100",
+      "snapshot": "sources/source-01.html",
+      "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "698af3dc3202ccbcce3f6d2092b098546d2568b845269fa824ee86c78be21476",
+      "downloaded_at": "2026-12-31T11:50:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:04+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Pan G., Chodnekar V., Roy A., Wang H. A Cost-Benefit Analysis of On-Premise Large Language Model Deployment: Breaking Even with Commercial LLM Services. arXiv:2509.18101v3, 2025.",
+      "tip": "Pan et al. (2025) — On-Premise LLM Deployment: амортизация, эксплуатационные расходы и точка безубыточности против API (arXiv:2509.18101v3)",
+      "url": "https://arxiv.org/html/2509.18101v3",
+      "locator": "arXiv HTML v3: cost model, hardware amortization, electricity and operations, break-even analysis",
+      "snapshot": "sources/source-04.html",
+      "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "3ce5129dfc141457450edd5ef60cbe5c355064cdc1cf4df89974bbd598522b39",
+      "downloaded_at": "2026-12-31T11:50:31+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:04+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Yuan Z., Shang Y., Zhou Y., Dong Z., Zhou Z. et al. LLM Inference Unveiled: Survey and Roofline Model Insights. arXiv:2402.16363v6, 2024.",
+      "tip": "Yuan et al. (2024) — LLM Inference Unveiled: модель roofline, узкое место памяти и continuous batching (arXiv:2402.16363v6)",
+      "url": "https://arxiv.org/html/2402.16363v6",
+      "locator": "arXiv HTML v6: roofline analysis, memory bandwidth bottleneck, batching and serving systems",
+      "snapshot": "sources/source-02.html",
+      "sha256": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "c46823659414921dec6e86780aa51713aec476a3a325f02b434ff43d2737ec2b",
+      "downloaded_at": "2026-12-31T11:50:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:04+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Kim J., Lee J., Park G., Kim B., Kwon S. J., Lee D., Lee Y. An Inquiry into Datacenter TCO for LLM Inference with FP8. arXiv:2502.01070v4, 2025.",
+      "tip": "Kim et al. (2025) — Datacenter TCO for LLM Inference with FP8: полная стоимость владения, питание, охлаждение и утилизация (arXiv:2502.01070v4)",
+      "url": "https://arxiv.org/html/2502.01070v4",
+      "locator": "arXiv HTML v4: TCO model, CapEx/OpEx, power and cooling parameters, thin GEMM utilization",
+      "snapshot": "sources/source-03.html",
+      "sha256": "2610a92f2bee23c32a072af58758cbcc1b14d6bb742aeabde6d5db3370677894",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "88e91796893a4282ca0571f9374b906e9bb1d75588a192226bb20976bac27b69",
+      "downloaded_at": "2026-12-31T11:50:31+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:04+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Zhang Y., Zhang T., Xu Q. The Economic Depreciation of Artificial Intelligence Capital. arXiv:2601.12339v2, 2026.",
+      "tip": "Zhang, Zhang & Xu (2026) — Economic Depreciation of AI Capital: быстрое обесценение версий моделей на рынке инференса (arXiv:2601.12339v2)",
+      "url": "https://arxiv.org/html/2601.12339v2",
+      "locator": "arXiv HTML v2: abstract, revenue-share decay, version retirement and depreciation rates",
+      "snapshot": "sources/source-05.html",
+      "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "a059594d43224be8f30218548d8a00cd52622240ab31b4f20cbb5c67355bf58a",
+      "downloaded_at": "2026-12-31T11:50:31+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:04+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "При потоке от 1 до 10 запросов в секунду миллион выходных токенов на серверной H100 дорожает в 2,5-24 раза, а почти у простоя взлетает до 36,3 раза.",
+      "article_span": "При потоке от 1 до 10 запросов в секунду миллион выходных токенов на серверной H100 дорожает в 2,5-24 раза, а почти у простоя взлетает до 36,3 раза[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty of 2.5–24 × \\times across low-to-moderate enterprise offered loads (1–10 rps) and up to 36.3 × \\times near idle ( λ = 1 \\lambda{=}1 rps) 1 1 1 At λ = 1 \\lambda{=}1 the per-configuration penalty spans 17.5 × \\times (Mixtral 8x7B FP16; the cost ratio between λ = 1 \\lambda{=}1 and saturation) to 36.3 × \\times (Qwen3-30B-A3B FP8, measured the same way); 36.3 × \\times is the idle-edge extreme of the underutilization penalty.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.11690v1, один автор, июнь 2026); синтетические запросы фиксированной длины (512 входных и 256 выходных токенов), движок vLLM и почасовая цена Azure on-demand для H100 NVL. Множители отражают отношение цены при λ=1 rps к насыщению и зависят от движка (на SGLang разброс меньше).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "2,5",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "36,3",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "9d95b93122a7e1f0640892b66489d8f49db15a21d5419012421d061bf57b4fe4",
+        "evidence": "626e924f4937192a5cf35078b4e82f1ef410d42381e2e16861527b3cc3d3b255",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В упрощённой модели из препринта малые модели действительно окупаются за считанные месяцы, средние за 2 года, а крупные за 5 лет.",
+      "article_span": "В упрощённой модели из препринта малые модели действительно окупаются за считанные месяцы, средние за 2 года, а крупные за 5 лет[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few months for small models, 2 years for medium models and 5 years for larger models, making it viable primarily for organizations with extreme high-volume processing requirements ( ≥ \\geq 50M tokens/month) or strict data residency mandates.",
+          "locator": "Section I (Introduction)",
+          "limits": "Препринт (arXiv:2509.18101v3, ноябрь 2025); упрощённая модель окупаемости, предполагающая ровную загрузку 8 ч/день × 20 дней/мес и не учитывающая простои, охлаждение, персонал и списание железа.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q12: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q12: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "fc53ecb919ab640ab522808940c37b162407353f97772b9321378901a9271c56",
+        "evidence": "bd8322b0205d69efc50a11c837be13319698a842c1fec50ff7c244f213719477",
+        "sources": {
+          "2": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Она считает, что сервер ровно работает по 8 часов в день и 20 дней в месяц, и складывает только железо с электричеством.",
+      "article_span": "Она считает, что сервер ровно работает по 8 часов в день и 20 дней в месяц, и складывает только железо с электричеством[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P GPU ⋅ H operation ⋅ R electricity C_{\\text{electricity}}=N_{\\text{GPU}}\\cdot P_{\\text{GPU}}\\cdot H_{\\text{operation}}\\cdot R_{\\text{electricity}} (2) The total local deployment cost becomes: C local ​ ( t ) = C hardware + C electricity ⋅ t C_{\\text{local}}(t)=C_{\\text{hardware}}+C_{\\text{electricity}}\\cdot t (3)",
+          "locator": "Section VI-B (Cost Model, Eqs. 2–3)",
+          "limits": "Упрощённая формула не включает охлаждение, обслуживание, труд инженеров, простой, резервирование и амортизацию железа; при низкой или рваной нагрузке фактический срок окупаемости резко растёт.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q13: Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q13: Assuming business operation of 8 hours/day and 20 days/month, the monthly electricity cost is: C electricity = N GPU ⋅ P"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "1bdd7af8807ffe7efc2b67f5ba03a8665f68a3f009ad94b82a8a8a7284e43c89",
+        "evidence": "a592f127ad6b8f025d56335b286540c05cfdbf7d3e2be334430e20b627e290fb",
+        "sources": {
+          "2": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Исследователь Патил проверил больше 15 публичных калькуляторов: все просят угадать, насколько загружена карта, или молча ставят 100%.",
+      "article_span": "Исследователь Патил проверил больше 15 публичных калькуляторов: все просят угадать, насколько загружена карта, или молча ставят 100%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Every calculator we surveyed—15+ of them—makes the same mistake: it treats GPU utilization as an input parameter the user is trusted to guess (or quietly assumes 100%). Utilization is not an input. It is the output of the interaction between arrival rate, model architecture, quantization, and SLO. A calculator that accepts utilization as a field is asking its users to solve the paper they came to the calculator to avoid solving. That is why the headline error is an order of magnitude and not, say, 2 × \\times : the entire class of tools has the causal direction of its own input backwards.",
+          "locator": "Section 6.1 (Why Existing Calculators Fail)",
+          "limits": "Выборка публичных калькуляторов (15+ инструментов) на середину 2026 года; критика относится к моделированию утилизации, а не к случаям устойчивого высокого трафика, где своё железо может окупаться.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q6: Every calculator we surveyed—15+ of them—makes the same mistake: it treats GPU utilization as an input parameter the use"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q6: Every calculator we surveyed—15+ of them—makes the same mistake: it treats GPU utilization as an input parameter the use"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "437d98b795088ccc33eb20634c6c06909f6954684a2b36d68e52e389c09f9ba7",
+        "evidence": "bc59bbe5f318e30b3e8f1d4a2dc31acf3a2274a1555b53fa19eb495162a8f84f",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Но загрузка зависит от потока запросов, архитектуры, квантования и нужной задержки, поэтому таблицы промахиваются на порядок и куда сильнее, чем в 2 раза.",
+      "article_span": "Но загрузка зависит от потока запросов, архитектуры, квантования и нужной задержки, поэтому таблицы промахиваются на порядок и куда сильнее, чем в 2 раза[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Every calculator we surveyed—15+ of them—makes the same mistake: it treats GPU utilization as an input parameter the user is trusted to guess (or quietly assumes 100%). Utilization is not an input. It is the output of the interaction between arrival rate, model architecture, quantization, and SLO. A calculator that accepts utilization as a field is asking its users to solve the paper they came to the calculator to avoid solving. That is why the headline error is an order of magnitude and not, say, 2 × \\times : the entire class of tools has the causal direction of its own input backwards.",
+          "locator": "Section 6.1 (Why Existing Calculators Fail)",
+          "limits": "Выборка публичных калькуляторов (15+ инструментов) на середину 2026 года; критика относится к моделированию утилизации, а не к случаям устойчивого высокого трафика, где своё железо может окупаться.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q6: Every calculator we surveyed—15+ of them—makes the same mistake: it treats GPU utilization as an input parameter the use"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "7430f5441eab577f4aa3d2e053899fcaacac0243f341d743ccd402ca201d2008",
+        "evidence": "bc59bbe5f318e30b3e8f1d4a2dc31acf3a2274a1555b53fa19eb495162a8f84f",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На паре H100 при 1 запросе в секунду модель Mixtral 8x7B FP16 стоила 15,25 доллара за миллион выходных токенов, дороже тарифа Claude Sonnet 4.6.",
+      "article_span": "На паре H100 при 1 запросе в секунду модель Mixtral 8x7B FP16 стоила 15,25 доллара за миллион выходных токенов, дороже тарифа Claude Sonnet 4.6[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claude Sonnet 4.6. At 25 rps, the same hardware costs $0.87. Same GPU. Same model. A 17.5 × \\times cost ratio between λ = 1 \\lambda{=}1 rps and saturation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт, один тариф облачной GPU (Azure on-demand H100) и публичный прайс-лист Claude Sonnet 4.6 на середину 2026 года; на spot/reserved инстансах, других движках или при более дешёвых моделях разрыв меняется.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "15,25",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "4.6",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "82820ffc2f6a4265919617506ba036e7a5d7c3fa989014c02eb5aae9837150ba",
+        "evidence": "04ec783a81fbdfbf11a2961d456c02c0a125d00aba70bd21af032839c4113e79",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Стоило разогнать те же карты и ту же модель до 25 запросов в секунду, и цена упала до 0,87 доллара, в 17,5 раза.",
+      "article_span": "Стоило разогнать те же карты и ту же модель до 25 запросов в секунду, и цена упала до 0,87 доллара, в 17,5 раза[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claude Sonnet 4.6. At 25 rps, the same hardware costs $0.87. Same GPU. Same model. A 17.5 × \\times cost ratio between λ = 1 \\lambda{=}1 rps and saturation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт, один тариф облачной GPU (Azure on-demand H100) и публичный прайс-лист Claude Sonnet 4.6 на середину 2026 года; на spot/reserved инстансах, других движках или при более дешёвых моделях разрыв меняется.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "0,87",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        },
+        {
+          "value": "17,5",
+          "unit": "",
+          "context": "Q2: At 1 request/second on an H100, a Mixtral 8x7B FP16 deployment costs $15.25 per million tokens—more expensive than Claud"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "1c68f531820afa60a0f078b9b51d32b318ddddbcd595804e46b16cc6d723fd61",
+        "evidence": "04ec783a81fbdfbf11a2961d456c02c0a125d00aba70bd21af032839c4113e79",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В обычных прайсах API берёт за входные токены примерно в 5 раз меньше, чем за выходные.",
+      "article_span": "В обычных прайсах API берёт за входные токены примерно в 5 раз меньше, чем за выходные[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Three real-world discounts are not applied and would move the API lines down: (i) list input -token prices are typically ∼ \\sim 5 × \\times lower than output prices, so a workload whose output:input ratio is smaller than our 512:256 assumption has a lower blended API cost; (ii) prompt-caching tiers now offered by Anthropic, OpenAI, and Google can reduce cached-input token cost by roughly an order of magnitude for workloads with substantial prefix sharing (system prompts, RAG preambles, agentic loops); (iii) batch APIs ( ∼ \\sim 50% off) and volume/enterprise contracts further compress the effective API price. In all three cases the comparison in Figure 5 is conservative in favour of self-hosting",
+          "locator": "Section 5.6 (Caveat on the API comparison)",
+          "limits": "Оценка скидок API (входные токены, кэширование префиксов, batch API) качественная и основана на публичных тарифах 2026 года без закрытых корпоративных контрактов; итоговая экономия зависит от доли повторных префиксов и отношения входа к выходу.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q5: Three real-world discounts are not applied and would move the API lines down: (i) list input -token prices are typically"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "d794071ece0e325072ad9a26623b561443fe6891d643b288d14a8a987815081e",
+        "evidence": "e8fd573a7409a4501ac1cab103502411ec1599009060c7d1695899833c9f075b",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Если кэшировать повторяющиеся префиксы, повторный вход дешевеет примерно на порядок, а пакетный API скидывает около 50%.",
+      "article_span": "Если кэшировать повторяющиеся префиксы, повторный вход дешевеет примерно на порядок, а пакетный API скидывает около 50%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Three real-world discounts are not applied and would move the API lines down: (i) list input -token prices are typically ∼ \\sim 5 × \\times lower than output prices, so a workload whose output:input ratio is smaller than our 512:256 assumption has a lower blended API cost; (ii) prompt-caching tiers now offered by Anthropic, OpenAI, and Google can reduce cached-input token cost by roughly an order of magnitude for workloads with substantial prefix sharing (system prompts, RAG preambles, agentic loops); (iii) batch APIs ( ∼ \\sim 50% off) and volume/enterprise contracts further compress the effective API price. In all three cases the comparison in Figure 5 is conservative in favour of self-hosting",
+          "locator": "Section 5.6 (Caveat on the API comparison)",
+          "limits": "Оценка скидок API (входные токены, кэширование префиксов, batch API) качественная и основана на публичных тарифах 2026 года без закрытых корпоративных контрактов; итоговая экономия зависит от доли повторных префиксов и отношения входа к выходу.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q5: Three real-world discounts are not applied and would move the API lines down: (i) list input -token prices are typically"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "84b45ea4cb3201680d78543c786806680fc00843412571cd6ed3c07341a88486",
+        "evidence": "e8fd573a7409a4501ac1cab103502411ec1599009060c7d1695899833c9f075b",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Все пять работ здесь вышли как препринты и обзоры на arXiv, а главные замеры загрузки шли на облачных H100 и A100 с фиксированной длиной запросов и движком vLLM.",
+      "article_span": "Все пять работ здесь вышли как препринты и обзоры на arXiv, а главные замеры загрузки шли на облачных H100 и A100 с фиксированной длиной запросов и движком vLLM[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty of 2.5–24 × \\times across low-to-moderate enterprise offered loads (1–10 rps) and up to 36.3 × \\times near idle ( λ = 1 \\lambda{=}1 rps) 1 1 1 At λ = 1 \\lambda{=}1 the per-configuration penalty spans 17.5 × \\times (Mixtral 8x7B FP16; the cost ratio between λ = 1 \\lambda{=}1 and saturation) to 36.3 × \\times (Qwen3-30B-A3B FP8, measured the same way); 36.3 × \\times is the idle-edge extreme of the underutilization penalty.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.11690v1, один автор, июнь 2026); синтетические запросы фиксированной длины (512 входных и 256 выходных токенов), движок vLLM и почасовая цена Azure on-demand для H100 NVL. Множители отражают отношение цены при λ=1 rps к насыщению и зависят от движка (на SGLang разброс меньше).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "86039ad9b0210299f3b7925bad29aaca163ed2e5dcec2372cad4b3ea951d23a4",
+        "evidence": "626e924f4937192a5cf35078b4e82f1ef410d42381e2e16861527b3cc3d3b255",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Скидочные серверы сбивают итоговый тариф, оставляя форму перепада прежней, на SGLang разброс сжимается вместе с потолком скорости, а домашние игровые карты в этих замерах не провер",
+      "article_span": "Скидочные серверы сбивают итоговый тариф, оставляя форму перепада прежней, на SGLang разброс сжимается вместе с потолком скорости, а домашние игровые карты в этих замерах не проверяли[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty of 2.5–24 × \\times across low-to-moderate enterprise offered loads (1–10 rps) and up to 36.3 × \\times near idle ( λ = 1 \\lambda{=}1 rps) 1 1 1 At λ = 1 \\lambda{=}1 the per-configuration penalty spans 17.5 × \\times (Mixtral 8x7B FP16; the cost ratio between λ = 1 \\lambda{=}1 and saturation) to 36.3 × \\times (Qwen3-30B-A3B FP8, measured the same way); 36.3 × \\times is the idle-edge extreme of the underutilization penalty.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.11690v1, один автор, июнь 2026); синтетические запросы фиксированной длины (512 входных и 256 выходных токенов), движок vLLM и почасовая цена Azure on-demand для H100 NVL. Множители отражают отношение цены при λ=1 rps к насыщению и зависят от движка (на SGLang разброс меньше).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "7d6edb4706260eabf05b71c3e11b17e6769562cfd8429d6daa20dd6d4546107f",
+        "evidence": "626e924f4937192a5cf35078b4e82f1ef410d42381e2e16861527b3cc3d3b255",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В линейных слоях Llama-2-7b при длине 2 048 и одном запросе чтение промпта даёт 1 024-1 215 операций на байт, а когда модель печатает токен, нагрузка падает до 1.",
+      "article_span": "В линейных слоях Llama-2-7b при длине 2 048 и одном запросе чтение промпта даёт 1 024-1 215 операций на байт, а когда модель печатает токен, нагрузка падает до 1[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence length is 2048 and the batch size is 1. Layer Name OPs Memory Access Arithmetic Intensity Max Performance Bound Prefill q_proj 69G 67M 1024 155T compute k_proj 69G 67M 1024 155T compute v_proj 69G 67M 1024 155T compute o_proj 69G 67M 1024 155T compute gate_proj 185G 152M 1215 155T compute up_proj 185G 152M 1215 155T compute down_proj 185G 152M 1215 155T compute qk_matmul 34G 302M 114 87T memory sv_matmul 34G 302M 114 87T memory softmax 671M 537M 1.25 960G memory norm 59M 34M 1.75 1T memory add 8M 34M 0.25 192G memory Decode q_proj 34M 34M 1 768G memory",
+          "locator": "Section 2.2 (Roofline Model, Table 1)",
+          "limits": "Аналитический расчёт по модели roofline (обзор/препринт arXiv:2402.16363v6, май 2024) для Llama-2-7b на одной Nvidia A6000 при длине 2048 и batch size=1; на архитектурах MoE/GQA и больших батчах арифметическая интенсивность меняется.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        },
+        {
+          "value": "2 048",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        },
+        {
+          "value": "1 024",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        },
+        {
+          "value": "1 215",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q7: Table 1 : Analysis for layers in Llama-2-7b using the Roofline model of Nvidia A6000 GPU. In this example, the sequence "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "835685797e63875c2e8f77ba3bb93d90af5aa5a04beada727ac4659196ed19da",
+        "evidence": "524f6682b52497a91db5d90998db3f7d7922b5ef1da753d75530ebd45e0d1bb2",
+        "sources": {
+          "3": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Когда вычислений на байт так мало, память пашет на пределе, а часть вычислительных блоков может простаивать.",
+      "article_span": "Когда вычислений на байт так мало, память пашет на пределе, а часть вычислительных блоков может простаивать[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "When the model’s computational intensity is below the turning point, residing in the red zone, it implies that the computational workload required per memory access is low. Even saturating the peak bandwidth does not fully utilize all computational resources. In such cases, the layer is constrained by memory access (memory-bound), and some computational units may remain idle. If the layer is memory-bound, consider optimization techniques such as quantization, kernel fusion and increasing batch size to alleviate the memory footprint.",
+          "locator": "Section 2.2 (Roofline Model)",
+          "limits": "Теоретическая модель roofline (обзор 2024 года) без учёта накладных расходов планировщика, сетевых задержек и особенностей кэширования в продакшене.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "760c355b8e8d93d69889c56ca5932a67311684a73699a55b877c4758813ae5b6",
+        "evidence": "b1aac25fc334848eac334e55c7b86f7fb0d24e50e5c510cf0ebf14829affc523",
+        "sources": {
+          "3": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Облачные сервисы спасаются тем, что склеивают чужие запросы: ORCA соединяет ответы разных людей в общий проход весов, а SARATHI подмешивает куски промптов к печати ответов.",
+      "article_span": "Облачные сервисы спасаются тем, что склеивают чужие запросы: ORCA соединяет ответы разных людей в общий проход весов, а SARATHI подмешивает куски промптов к печати ответов[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Batching is a fundamental approach to improve throughput by processing multiple user requests together. Figure 19 shows that increasing the batch size during the decode stage significantly enhances throughput. However, increasing batch size can increase the response latency and memory consumption. Figure 19 : The parallel serving settings have an impact on the throughput, latency, and memory usage of the Nvidia A6000 GPU (Llama-2-13b). Several techniques have been proposed to optimize the batching method. For example, ORCA [ 229 ] introduces continuous batching (also known as iterative or rolling batching) to combine inferences from different users. SARATHI [ 3 ] employs chunked-prefills and decode-maximal batching. It combines prefill chunks and decode requests to create batches, which increases the arithmetic intensity and improves throughput.",
+          "locator": "Section 5.3 (Parallel Serving)",
+          "limits": "Качественное описание непрерывного батчирования (ORCA) и chunked-prefills (SARATHI) в обзоре 2024 года; численные приросты пропускной способности и рост задержки зависят от длины ответов и объёма видеопамяти.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "0e4c9102c820544ccc9c3cf4a631cdee021c51ffe3446a385c5d32188b184bac",
+        "evidence": "736a409206ba1f93c5e6900b0dd72218588e8629e4306ac57bea81b7905de743",
+        "sources": {
+          "3": "7f6e4615d19202aedfa6e3c01380a6213fde89fdec4247754a687b53259d2096"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На A100 час стоит на 47% меньше, и разброс между 1 запросом в секунду и пиком сжимается до 7,0-11,4 раза против 17,5-36,3 раза на H100.",
+      "article_span": "На A100 час стоит на 47% меньше, и разброс между 1 запросом в секунду и пиком сжимается до 7,0-11,4 раза против 17,5-36,3 раза на H100[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–36.3 × \\times observed on H100. Two mechanisms explain the compression: (i) the A100’s lower peak throughput brings the saturation plateau closer to the idle-edge cost, and (ii) the A100’s 47% lower hourly rate proportionally shrinks the numerator of C eff C_{\\mathrm{eff}} at idle.",
+          "locator": "Section 5.9 (Cross-Hardware Validation, A100 80GB PCIe)",
+          "limits": "Повторный замер (56 прогонов) на A100 80GB PCIe против 42 на H100; не охватывает потребительские карты (RTX) и новое поколение B200/MI300X, где абсолютная крутизна спада будет другой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        },
+        {
+          "source_id": 1,
+          "quote": "on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty of 2.5–24 × \\times across low-to-moderate enterprise offered loads (1–10 rps) and up to 36.3 × \\times near idle ( λ = 1 \\lambda{=}1 rps) 1 1 1 At λ = 1 \\lambda{=}1 the per-configuration penalty spans 17.5 × \\times (Mixtral 8x7B FP16; the cost ratio between λ = 1 \\lambda{=}1 and saturation) to 36.3 × \\times (Qwen3-30B-A3B FP8, measured the same way); 36.3 × \\times is the idle-edge extreme of the underutilization penalty.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2606.11690v1, один автор, июнь 2026); синтетические запросы фиксированной длины (512 входных и 256 выходных токенов), движок vLLM и почасовая цена Azure on-demand для H100 NVL. Множители отражают отношение цены при λ=1 rps к насыщению и зависят от движка (на SGLang разброс меньше).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        },
+        {
+          "value": "47",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q1: on identical H100 hardware, effective cost spans $0.21 to $15.25 per million output tokens—an underutilization penalty o"
+        },
+        {
+          "value": "7,0",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        },
+        {
+          "value": "11,4",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        },
+        {
+          "value": "17,5",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        },
+        {
+          "value": "36,3",
+          "unit": "",
+          "context": "Q4: Quantitatively, the A100 data exhibits a 7.0–11.4 × \\times per-configuration spread (Table 6 ), narrower than the 17.5–3"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "0e4b4aa8ec46f8acdc5c530e42ee840d6f19762d4b86cf747f63fdb0c52a46e2",
+        "evidence": "580b08c1fdeda311c8094bb338d19b2f3e631f9462cf0a255b9fce25a2a3fec5",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В дата-центрах сеть, охлаждение и питание часто обходятся как сами чипы или дороже.",
+      "article_span": "В дата-центрах сеть, охлаждение и питание часто обходятся как сами чипы или дороже[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "the purchase price of the chips, while significant, constitutes only part of the TCO [ 21 ] . For example, the purchase cost of the networking, cooling, and power infrastructure necessary to maintain the processors is frequently as large as the purchase cost of the chips and may even exceed it [ 22 ] .",
+          "locator": "Section II-A (Understanding the TCO Model)",
+          "limits": "Препринт (arXiv:2502.01070v4, август 2025, модель TCO для облачных дата-центров); соотношение цены чипов и инфраструктуры (сеть, охлаждение, питание) опирается на отраслевые оценки и сильно варьирует по регионам и масштабу.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2610a92f2bee23c32a072af58758cbcc1b14d6bb742aeabde6d5db3370677894"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "fac97e158efe38f223012e64cea39c43e8fdfd41ee72ec101e5de553ba4dcafb",
+        "evidence": "ecab7dfb4be0d2aa2bcd1c69549f2d811b2bf78e40de055197a13fdda9c92a2c",
+        "sources": {
+          "4": "2610a92f2bee23c32a072af58758cbcc1b14d6bb742aeabde6d5db3370677894"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Электричество растёт почти линейно с числом карт, а стойки и охладители висят на всём шкафу сразу.",
+      "article_span": "Электричество растёт почти линейно с числом карт, а стойки и охладители висят на всём шкафу сразу[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "while the cost of electricity consumption increases almost linearly with regard to the number of processors, the cost of the associated infrastructure, such as power racks and cooling equipment, is nearly constant. Because datacenter racks can only provide a limited amount of power, the per-chip cost of infrastructure is inversely proportional to the number of servers that fit in a single rack, which in turn depends on the power consumption of the server. Therefore, the benefits of lower power consumption are twofold: the electricity consumption goes down, and the number of processors per rack increases, spreading fixed infrastructure costs among a greater number of servers.",
+          "locator": "Section II-A (Understanding the TCO Model)",
+          "limits": "Аналитическая модель дата-центрового TCO для плотных моделей на одном устройстве (Llama, H100/H200/Gaudi 2–3); не учитывает тарифы розничного электричества у частного владельца и межсерверные коммуникации.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2610a92f2bee23c32a072af58758cbcc1b14d6bb742aeabde6d5db3370677894"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "14e9262d2c6bd5e2831703e527aafa7e2e5bffd589adb320884e925403873611",
+        "evidence": "406dc11f4fa9a3950f880e922ebdc5d0308c7ef62dd12f7036eec641ee13b3ed",
+        "sources": {
+          "4": "2610a92f2bee23c32a072af58758cbcc1b14d6bb742aeabde6d5db3370677894"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В той же упрощённой модели своё железо окупается от 50 миллионов токенов в месяц или при строгих правилах хранения.",
+      "article_span": "В той же упрощённой модели своё железо окупается от 50 миллионов токенов в месяц или при строгих правилах хранения[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few months for small models, 2 years for medium models and 5 years for larger models, making it viable primarily for organizations with extreme high-volume processing requirements ( ≥ \\geq 50M tokens/month) or strict data residency mandates.",
+          "locator": "Section I (Introduction)",
+          "limits": "Препринт (arXiv:2509.18101v3, ноябрь 2025); упрощённая модель окупаемости, предполагающая ровную загрузку 8 ч/день × 20 дней/мес и не учитывающая простои, охлаждение, персонал и списание железа.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q12: Our analysis reveals that on-premise deployment are economically viable, with break-even periods typically within a few "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "a458e5fc1e7bd640d959dc0cacedc826cc935b2f9eab14f67b95945410d63649",
+        "evidence": "bd8322b0205d69efc50a11c837be13319698a842c1fec50ff7c244f213719477",
+        "sources": {
+          "2": "c33aaa2fa52f77b087f2b8a1b4378c86bea2dda411a2b9a3886abbd4a06fcee8"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На плотной модели при 1 запросе в секунду переплата на H100 держится на 24,4 раза, при 25 запросах падает до 1,18 раза, а после 50 приближается к пределу железа.",
+      "article_span": "На плотной модели при 1 запросе в секунду переплата на H100 держится на 24,4 раза, при 25 запросах падает до 1,18 раза, а после 50 приближается к пределу железа[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times the naive estimate. The penalty declines non-linearly: by λ = 25 \\lambda{=}25 rps it falls to 1.18 × \\times , and beyond λ = 50 \\lambda{=}50 rps throughput approaches the hardware ceiling. Importantly, at λ ≥ 100 \\lambda\\geq 100 rps, throughput plateaus at ∼ \\sim 6,230 tok/s while TTFT P50 rises to 2,561–3,748 ms, indicating queue saturation.",
+          "locator": "Section 5.4 (The Underutilization Penalty, Table 3)",
+          "limits": "Один плотный эталон (Llama 3.1 8B FP16) на одной H100 ($6.98/ч) с vLLM и фиксированными длинами 512/256; на насыщении (≥100 rps) хвосты задержки TTFT резко растут и не укладываются в жёсткий SLO.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "24,4",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "1,18",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "e493fbe35efd61add45ae7e7b2358623e4aca551446f5da3368b03c721c25852",
+        "evidence": "329a7f946b165383cd21b408323f2e45fb25e4f95b11f2d0253b3678ba8f666b",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "От 100 запросов в секунду скорость замирает около 6 230 токенов в секунду, а медианно ждать первый токен приходится 2 561-3 748 мс.",
+      "article_span": "От 100 запросов в секунду скорость замирает около 6 230 токенов в секунду, а медианно ждать первый токен приходится 2 561-3 748 мс[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times the naive estimate. The penalty declines non-linearly: by λ = 25 \\lambda{=}25 rps it falls to 1.18 × \\times , and beyond λ = 50 \\lambda{=}50 rps throughput approaches the hardware ceiling. Importantly, at λ ≥ 100 \\lambda\\geq 100 rps, throughput plateaus at ∼ \\sim 6,230 tok/s while TTFT P50 rises to 2,561–3,748 ms, indicating queue saturation.",
+          "locator": "Section 5.4 (The Underutilization Penalty, Table 3)",
+          "limits": "Один плотный эталон (Llama 3.1 8B FP16) на одной H100 ($6.98/ч) с vLLM и фиксированными длинами 512/256; на насыщении (≥100 rps) хвосты задержки TTFT резко растут и не укладываются в жёсткий SLO.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "6 230",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "2 561",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        },
+        {
+          "value": "3 748",
+          "unit": "",
+          "context": "Q3: Table 3 quantifies the penalty for our dense reference model. At λ = 1 \\lambda{=}1 rps, effective cost is 24.4 × \\times "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "3b85e9e872ddd1d17f7ca2f2c66efa8c72042a70a190313f875fcbf101539a21",
+        "evidence": "329a7f946b165383cd21b408323f2e45fb25e4f95b11f2d0253b3678ba8f666b",
+        "sources": {
+          "1": "4830df4e5d19249741c87211b708702739806a65398e88956e802580f3bfa235"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "На OpenRouter, где разработчики быстро прыгают между моделями, доля выручки новой флагманской версии падает вдвое за двенадцать недель, теряя 96% за год, а через шестнадцать месяце",
+      "article_span": "На OpenRouter, где разработчики быстро прыгают между моделями, доля выручки новой флагманской версии падает вдвое за двенадцать недель, теряя 96% за год, а через шестнадцать месяцев её отключают[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "A frontier version’s revenue share halves within twelve weeks, 96 percent a year, newer rival versions take four fifths of the lost share, and the estimated demand system predicts its rate. Developers retire versions after sixteen months, when little value remains, so schedules based on service lives or hardware lives understate depreciation several-fold.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2601.12339v2, ред. декабрь 2026); данные маркетплейса OpenRouter, где преобладают чувствительные к цене и качеству разработчики приложений и агентов, быстро меняющие модели; крупные корпорации мигрируют медленнее.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "96",
+          "unit": "",
+          "context": "Q14: A frontier version’s revenue share halves within twelve weeks, 96 percent a year, newer rival versions take four fifths "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "63d6c9385cef28dca26d4f0b5b331d64a90204d73b62ccfd8321bd5621b58d41",
+        "evidence": "06c3d2790bd9594ed7a64985bfb978271534628805afea60c3077a34f768f019",
+        "sources": {
+          "5": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Крупные компании списывают серверы за пять или шесть лет, хотя Amazon в 2025 году уже укоротил срок части парка из-за темпа перемен в ИИ.",
+      "article_span": "Крупные компании списывают серверы за пять или шесть лет, хотя Amazon в 2025 году уже укоротил срок части парка из-за темпа перемен в ИИ[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "the largest firms depreciate servers and accelerators over five to six years ( Microsoft Corporation, 2023 ; Alphabet Inc., 2023 ; Meta Platforms, Inc., 2026 ; CoreWeave, Inc., 2026 ) , and Amazon shortened part of its fleet’s life in 2025, citing the pace of progress in AI ( Amazon.com, Inc., 2026 ) . Versions depreciate ten times as fast as the servers that train and serve them;",
+          "locator": "Section 7.1 (Which rate, for which asset)",
+          "limits": "Сравнение бухгалтерских сроков списания серверов (по отчётности Microsoft, Alphabet, Meta, CoreWeave, Amazon) со скоростью обесценения версий моделей на OpenRouter; физические серверы действительно продолжают служить дольше, но конкретные версии моделей устаревают на порядок быстрее.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q16: the largest firms depreciate servers and accelerators over five to six years ( Microsoft Corporation, 2023 ; Alphabet In"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "ddf73ead4aca33d3bf68ba18a7e498e2d1a82da82fc76779ec00caffc88ae0e4",
+        "evidence": "82fbd4652f90009d5d19e6ae9853677636dfebfb1597312ba42d9ed751f4c8fc",
+        "sources": {
+          "5": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Выходит, по оценке авторов, сами версии моделей обесцениваются в десять раз быстрее железа, на котором крутятся.",
+      "article_span": "Выходит, по оценке авторов, сами версии моделей обесцениваются в десять раз быстрее железа, на котором крутятся[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "the largest firms depreciate servers and accelerators over five to six years ( Microsoft Corporation, 2023 ; Alphabet Inc., 2023 ; Meta Platforms, Inc., 2026 ; CoreWeave, Inc., 2026 ) , and Amazon shortened part of its fleet’s life in 2025, citing the pace of progress in AI ( Amazon.com, Inc., 2026 ) . Versions depreciate ten times as fast as the servers that train and serve them;",
+          "locator": "Section 7.1 (Which rate, for which asset)",
+          "limits": "Сравнение бухгалтерских сроков списания серверов (по отчётности Microsoft, Alphabet, Meta, CoreWeave, Amazon) со скоростью обесценения версий моделей на OpenRouter; физические серверы действительно продолжают служить дольше, но конкретные версии моделей устаревают на порядок быстрее.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "ae38b2d85514efbec1ff6599a31b3ddcdb4e5543ecbab5f185f7f51a6d78c105",
+        "evidence": "82fbd4652f90009d5d19e6ae9853677636dfebfb1597312ba42d9ed751f4c8fc",
+        "sources": {
+          "5": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Индекс цен OpenRouter с поправкой на качество падает на 71% за год: сопоставимое качество дешевеет вдвое меньше чем за семь месяцев.",
+      "article_span": "Индекс цен OpenRouter с поправкой на качество падает на 71% за год: сопоставимое качество дешевеет вдвое меньше чем за семь месяцев[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price changes of versions present in consecutive weeks, falls at 14 percent per year unweighted and rises by about 11 percent token-weighted, because two heavily used versions raised their promotional launch prices once adoption was established (Gemini 2.5 Flash in July 2025 and DeepSeek V4 Flash in August 2026).",
+          "locator": "Section 3.3 (Fact 3: Quality-adjusted price index)",
+          "limits": "Гедонистический индекс (поправка на качество, скорость вывода, окно контекста, рассуждения и открытые веса) по ценам прайс-листов OpenRouter за 2024–2026 годы; цены уже вышедших конкретных версий почти не снижаются, падает цена нового сопоставимого качества.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "71",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "17dc0490fc8c61927ff6b730a776749a20c3c30164ab183b0b0a5507b85fd489",
+        "evidence": "2b4af35f7590b8ab347fb26e7f5cae6b62f031cbadd291ef44dc655aa3f30734",
+        "sources": {
+          "5": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Зато по уже вышедшим версиям взвешенный по токенам индекс рос примерно на 11% в год, потому что Gemini 2.5 Flash в 2025 году и DeepSeek V4 Flash в 2026 году подняли промо-тарифы, к",
+      "article_span": "Зато по уже вышедшим версиям взвешенный по токенам индекс рос примерно на 11% в год, потому что Gemini 2.5 Flash в 2025 году и DeepSeek V4 Flash в 2026 году подняли промо-тарифы, как только набрали аудиторию[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price changes of versions present in consecutive weeks, falls at 14 percent per year unweighted and rises by about 11 percent token-weighted, because two heavily used versions raised their promotional launch prices once adoption was established (Gemini 2.5 Flash in July 2025 and DeepSeek V4 Flash in August 2026).",
+          "locator": "Section 3.3 (Fact 3: Quality-adjusted price index)",
+          "limits": "Гедонистический индекс (поправка на качество, скорость вывода, окно контекста, рассуждения и открытые веса) по ценам прайс-листов OpenRouter за 2024–2026 годы; цены уже вышедших конкретных версий почти не снижаются, падает цена нового сопоставимого качества.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        },
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        },
+        {
+          "value": "2026",
+          "unit": "",
+          "context": "Q15: It falls at 71 percent per year, a halving time of under seven months. The matched-model index, which chains the price c"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:57:04+00:00",
+      "hashes": {
+        "article": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+        "claim": "64247719859a880e2710e085164b42116a04042272304029284743478924c054",
+        "evidence": "2b4af35f7590b8ab347fb26e7f5cae6b62f031cbadd291ef44dc655aa3f30734",
+        "sources": {
+          "5": "a36700ad612c836b405900e916eb50fe39e731da0deebaa55e764a6007bc2e9b"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 7.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:59:33+00:00",
+      "revision": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+      "content_revision": "f2526360db1e684c5bbe357e8ed5396e11eea868436a340302a724a719b797ed",
+      "approved_at": "2026-12-31T11:59:33+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T11:56:51+00:00",
+      "revision": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+      "content_revision": "f2526360db1e684c5bbe357e8ed5396e11eea868436a340302a724a719b797ed"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:57:05+00:00",
+      "revision": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+      "content_revision": "f2526360db1e684c5bbe357e8ed5396e11eea868436a340302a724a719b797ed"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:57:05+00:00",
+      "revision": "684fd04bdd1252031570fe213f7edb43bcb8ed6ba6650033ff1c0cd9825a74f5",
+      "content_revision": "f2526360db1e684c5bbe357e8ed5396e11eea868436a340302a724a719b797ed"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

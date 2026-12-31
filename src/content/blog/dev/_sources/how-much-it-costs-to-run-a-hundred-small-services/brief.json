@@ -1,0 +1,1373 @@
+{
+  "article": "src/content/blog/dev/how-much-it-costs-to-run-a-hundred-small-services.md",
+  "revision": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+  "content_revision": "2585de41a7ae569642261d890c0801fe6062b15b869c0cdf353aff6ae31d52e0",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Сколько стоит держать собственную инфраструктуру из ста маленьких сервисов?",
+  "answer": "Цена ста маленьких сервисов определяется не бизнес-логикой, а постоянным налогом на каждый процесс: базовой памятью рантайма и sidecar-прокси (десятки и сотни мегабайт на инстанс), накладными расходами на mTLS, логи, метрики, отдельные конвейеры CI/CD, патчинг уязвимостей и минимумом дежурной команды. В эмулированном сравнении консолидация 9 сервисов в 3 хоста сокращает пиковую память более чем вдвое и снижает расчётный счёт за compute на 11–24%, но расширяет радиус сбоя.",
+  "reader_stake": "Читатель поймёт, откуда набегает счёт за десятки почти пустых сервисов в облаке и на дежурствах, и получит проверяемый ориентир по скрытым постоянным расходам до решения о дроблении системы.",
+  "second_turn": "Упаковка сервисов в меньшее число хостов действительно снижает память и стоимость compute, но одновременно увеличивает радиус отказа (одно падение API-хоста отключает все пять модулей) и не убирает цену шифрования mTLS и наблюдаемости — значит, упирается выбор не в моду, а в баланс между стоимостью границ и стоимостью сбоя.",
+  "why_link": "Наглядная арифметика скрытого налога на один маленький сервис — от 60 МБ на sidecar и 512 МБ на задачу Fargate до 1 667 уязвимостей в четырёх тестовых приложениях и 8 инженеров на круглосуточную ротацию.",
+  "dropped_sources": [
+    {
+      "title": "Zhu X. et al. (2022). Dissecting Service Mesh Overheads (MeshInsight). arXiv:2207.00592v1",
+      "url": "https://arxiv.org/html/2207.00592v1",
+      "reason": "Сильная работа о накладных расходах Envoy (до +185% задержки и +92% CPU в gRPC), но в лимите из 5 источников уступила связке официальной документации Istio 1.24 и отчёту Bremler Barr et al. (2024), который напрямую выделяет цену mTLS и сравнивает sidecar с sidecarless-моделью."
+    },
+    {
+      "title": "Su R., Li X. (2024). Modular Monolith: Is This the Trend in Software Architecture? arXiv:2401.11867v1",
+      "url": "https://arxiv.org/html/2401.11867v1",
+      "reason": "Обзор серой литературы без первичных замеров памяти, CPU и стоимости; для сравнения модульного монолита с микросервисами выбран воспроизводимый эксперимент Fagbola (2026)."
+    },
+    {
+      "title": "Faustino D. et al. (2022). Stepwise Migration of a Monolith to a Microservices Architecture. arXiv:2201.07226v1",
+      "url": "https://arxiv.org/html/2201.07226v1",
+      "reason": "Фокус на трудозатратах самой миграции и рефакторинга, а не на постоянных ежемесячных расходах уже работающей инфраструктуры из многих сервисов."
+    },
+    {
+      "title": "Lenarduzzi V. et al. (2019). Does Migrate a Monolithic System to Microservices Decrease the Technical Debt? arXiv:1902.06282v3",
+      "url": "https://arxiv.org/html/1902.06282v3",
+      "reason": "Измеряет технический долг кода по SonarQube на одном SME-проекте с 5 выделенными процессами, а не инфраструктурный налог на RAM, TLS, патчинг и дежурства."
+    },
+    {
+      "title": "Ghemawat S. et al. (2023). Towards Modern Development of Cloud Applications (Service Weaver). HotOS '23",
+      "url": "https://sigops.org/s/conferences/hotos/2023/papers/ghemawat.pdf",
+      "reason": "Двухколоночный PDF, в котором pdftotext -layout перемешивает колонки на строках и мешает чистой дословной проверке цитат; предпочтены одноколоночные HTML-первоисточники."
+    },
+    {
+      "title": "Sahu P. et al. (2023). Sidecars on the Central Lane: Impact of Network Proxies on Microservices. arXiv:2306.15792v2",
+      "url": "https://arxiv.org/html/2306.15792v2",
+      "reason": "Короткая позиционная статья воркшопа HotInfra'23 без собственных количественных бенчмарков."
+    },
+    {
+      "title": "Google SRE Book, Chapter 5: Eliminating Toil",
+      "url": "https://sre.google/sre-book/eliminating-toil/",
+      "reason": "Пересекается с главой 11 Being On-Call по лимиту 50% и размеру ротации; выбрана глава 11, потому что она напрямую добавляет норматив 6 часов на инцидент, лимит 2 инцидентов за 12-часовую смену и когнитивный контекст дежурств."
+    }
+  ],
+  "form": "number-anchor",
+  "opening": "Цифра",
+  "ending": "Переворот заголовка",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Откуда берётся налог на каждый сервис?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему просто не склеить всё в один хост?",
+      "claim_ids": [
+        "C18",
+        "C19",
+        "C20"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что прячется мимо облачного счёта?",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Istio Authors. Performance and Scalability (Istio 1.24 benchmarks). Official Istio Documentation",
+      "tip": "Документация Istio — бенчмарки производительности и потребления CPU/RAM sidecar-прокси и ztunnel в Istio 1.24",
+      "url": "https://istio.io/latest/docs/ops/deployment/performance-and-scalability/",
+      "locator": "Performance summary for Istio 1.24, Control plane performance, Sidecar and ztunnel resource usage",
+      "snapshot": "sources/source-02.html",
+      "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "11159fd0e1d92a40d0f8351f6bdc0b162a8adefb503e502e3590200314ffe203",
+      "downloaded_at": "2026-12-31T11:36:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:05+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Fagbola T. (2026). A Consolidated Deployment Edition of a Microservice Core-Banking Platform: Composing Services by Reference into Three Hosts. arXiv:2610.30212v1",
+      "tip": "Fagbola (2026), arXiv:2610.30212 — сравнение 9 микросервисов и 3 объединённых хостов на эмулированном AWS ECS Fargate",
+      "url": "https://arxiv.org/html/2610.30212v1",
+      "locator": "Abstract, Section IV, Table III, Section XIII, Table XVII, Table XVIII",
+      "snapshot": "sources/source-01.html",
+      "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "869e941ed36f148df3bceef255a867a39e26837f878f70946bca6f0f4df77ffb",
+      "downloaded_at": "2026-12-31T11:36:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:05+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Bremler Barr A., Lavi O., Naor Y., Rampal S., Tavori J. (2024). Technical Report: Performance Comparison of Service Mesh Frameworks: the MTLS Test Case. arXiv:2411.02267v1",
+      "tip": "Bremler Barr et al. (2024), arXiv:2411.02267 — сравнение накладных расходов mTLS и памяти в Istio, Istio Ambient, Linkerd и Cilium",
+      "url": "https://arxiv.org/html/2411.02267v1",
+      "locator": "Section V-A, V-B, V-D, V-E",
+      "snapshot": "sources/source-03.html",
+      "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "3a7b0b909c9c43e60c507572dd38b1cec408af27755065ff160239fdc7c16a95",
+      "downloaded_at": "2026-12-31T11:36:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:05+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Jayalath R. K., Ahmad H., Goel D., Syed M. S., Ullah F. (2024). Microservice Vulnerability Analysis: A Literature Review with Empirical Insights. arXiv:2408.03960v1",
+      "tip": "Jayalath et al. (2024), arXiv:2408.03960 — обзор 62 исследований, таксономия из 126 уязвимостей и сканирование четырёх микросервисных приложений",
+      "url": "https://arxiv.org/html/2408.03960v1",
+      "locator": "Section III-D, IV (Taxonomy), Table V, Section V-D",
+      "snapshot": "sources/source-04.html",
+      "sha256": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "ae65bda0736be20140953e1469203d05ff58a6e3265bf681ac97d9aa9da144d5",
+      "downloaded_at": "2026-12-31T11:36:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:05+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Spadaccini A. (2016). Being On-Call. In Site Reliability Engineering: How Google Runs Production Systems, Ch. 11. Google SRE",
+      "tip": "Google SRE Book, гл. 11 Being On-Call — лимит 50% операционной работы, не более 2 инцидентов за 12-часовую смену и когнитивная цена стресса",
+      "url": "https://sre.google/sre-book/being-on-call/",
+      "locator": "Chapter 11: Balanced On-Call, Life of an On-Call Engineer, Feeling Safe, Avoiding Inappropriate Operational Load",
+      "snapshot": "sources/source-05.html",
+      "sha256": "20368b0170349fed5f9f62d4a80108966a03335cc7552ef473d369c429403db8",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "d9067139c78d7c5ac6788d209f993a51439e9bc5a3ceb023345edc4f1bd9bef3",
+      "downloaded_at": "2026-12-31T11:36:05+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:05+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Около 60 МБ памяти и 0,20 vCPU забирает один sidecar-прокси: в классическом режиме Istio его ставят в каждый под.",
+      "article_span": "Около 60 МБ памяти и 0,20 vCPU забирает один sidecar-прокси: в классическом режиме Istio его ставят в каждый под[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker threads consumes about 0.20 vCPU and 60 MB of memory. a single waypoint proxy with 2 worker threads consumes about 0.25 vCPU and 60 MB of memory a single ztunnel proxy consumes about 0.06 vCPU and 12 MB of memory. The memory consumption of the proxy depends on the total configuration state the proxy holds. A large number of listeners, clusters, and routes can increase memory usage.",
+          "locator": "Sidecar and ztunnel resource usage (Istio 1.24)",
+          "limits": "Замер относится к синтетическому потоку 1000 HTTP RPS с полезной нагрузкой 1 КБ на один прокси в Istio 1.24 и не включает память самого приложения, сборщиков логов или агентов мониторинга. Для 100 сервисов с иным RPS, числом реплик и объёмом конфигурации маршрутов итоговые цифры нелинейны.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "0,20",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "148cd970eff0e3510917c0c4be01aa4bda0ac3fc328db218e0691956ccd31aeb",
+        "evidence": "83f2825f098680f6b7bcd0e6e970a262a103b7991669fbdec9af43a787de7682",
+        "sources": {
+          "1": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Так ведёт себя одиночный прокси с 2 рабочими потоками в бенчмарке Istio 1.24 на 1 000 HTTP-запросов в секунду по 1 КБ.",
+      "article_span": "Так ведёт себя одиночный прокси с 2 рабочими потоками в бенчмарке Istio 1.24 на 1 000 HTTP-запросов в секунду по 1 КБ[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker threads consumes about 0.20 vCPU and 60 MB of memory. a single waypoint proxy with 2 worker threads consumes about 0.25 vCPU and 60 MB of memory a single ztunnel proxy consumes about 0.06 vCPU and 12 MB of memory. The memory consumption of the proxy depends on the total configuration state the proxy holds. A large number of listeners, clusters, and routes can increase memory usage.",
+          "locator": "Sidecar and ztunnel resource usage (Istio 1.24)",
+          "limits": "Замер относится к синтетическому потоку 1000 HTTP RPS с полезной нагрузкой 1 КБ на один прокси в Istio 1.24 и не включает память самого приложения, сборщиков логов или агентов мониторинга. Для 100 сервисов с иным RPS, числом реплик и объёмом конфигурации маршрутов итоговые цифры нелинейны.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "1.24",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "a36525b300c3bce7851620216746df279b8cb7c57d675d6ca92bc02370ad73f3",
+        "evidence": "83f2825f098680f6b7bcd0e6e970a262a103b7991669fbdec9af43a787de7682",
+        "sources": {
+          "1": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В эмуляции девяти сервисов сборка в три общих хоста срезала пиковую память больше чем вдвое и удешевила расчётный compute на 11-24%, зато расширила зону сбоя.",
+      "article_span": "В эмуляции девяти сервисов сборка в три общих хоста срезала пиковую память больше чем вдвое и удешевила расчётный compute на 11-24%[2], зато расширила зону сбоя.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estimated service-task compute at list prices was 11–24% lower, excluding the shared gateway, load balancer, data stores and other operating costs. The consolidation also enlarges the failure domain: one API-host crash takes all five modules offline. Of 16 injected faults, the edition’s checks detected 10, behavioural tests detected five additional faults, and one fault escaped both. These findings concern one platform and an emulated deployment that mirrors its topology, task sizes and configuration; they are not production-AWS measurements.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года, одно приложение (core banking на .NET) и эмулированное развёртывание, а не замеры в продакшн AWS. Отношение 2,3× и экономия 11–24% получены для 9 сервисов против 3 хостов и зависят от профиля нагрузки и размеров задач.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "c845d95cb72d09b9a53e8a3b8459bd55d4433b0c1b691f864013577406829cc9",
+        "evidence": "9b1a2a3543c9f4d2ca89aa18e1bc8ed47c492c728eb4aac900e8fadda8017d5d",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Каждый сервис заново тащит compute, правило балансировщика, подписчика очереди, соединения к базе и потоки логов и метрик.",
+      "article_span": "Каждый сервис заново тащит compute, правило балансировщика, подписчика очереди, соединения к базе и потоки логов и метрик[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Cost behaviour. Repeated for every deployed service: compute allocation, load-balancer routing rule, queue consumer, database connections, log and metric streams. Paid once whatever the number of services: load-balancer base charge, database instance, cache, queue.",
+          "locator": "Fig. 3 caption, Section III/IV (Generic reference deployment)",
+          "limits": "Описывает архитектуру одной мультиарендной .NET-платформы на AWS ECS Fargate (9 сервисов против 3 хостов); не включает замеры на 100 сервисах и не оценивает человеко-часы в деньгах.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "fd113a59d2318d64c8892547d230a803197ce4d85c9b187102e83eae705a69ba",
+        "evidence": "6ee2643754d1ee96129012f499b5b4fd7609ac5f6fde4db3c31e88c5127ba266",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Один раз на всю систему оплачиваются только сам балансировщик, база, кэш и очередь.",
+      "article_span": "Один раз на всю систему оплачиваются только сам балансировщик, база, кэш и очередь[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Cost behaviour. Repeated for every deployed service: compute allocation, load-balancer routing rule, queue consumer, database connections, log and metric streams. Paid once whatever the number of services: load-balancer base charge, database instance, cache, queue.",
+          "locator": "Fig. 3 caption, Section III/IV (Generic reference deployment)",
+          "limits": "Описывает архитектуру одной мультиарендной .NET-платформы на AWS ECS Fargate (9 сервисов против 3 хостов); не включает замеры на 100 сервисах и не оценивает человеко-часы в деньгах.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "18abbf691d7592a8358b112ce990846f34db901efd41c05e2ac8ef7086fafc91",
+        "evidence": "6ee2643754d1ee96129012f499b5b4fd7609ac5f6fde4db3c31e88c5127ba266",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Девять процессов на пике съели 2 071 МиБ из 4,5 ГиБ, а три хоста уложились в 995 МиБ из 4 ГиБ, ведь каждый процесс держит свой рантайм, библиотеки и кэши.",
+      "article_span": "Девять процессов на пике съели 2 071 МиБ из 4,5 ГиБ, а три хоста уложились в 995 МиБ из 4 ГиБ, ведь каждый процесс держит свой рантайм, библиотеки и кэши[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine services at 2,071 MiB against 4.5 GiB, because each process carries its own runtime, shared library and caches. In the nine-service edition, tasks whose resident memory exceeded their 512 MiB size were: accounts 524 MiB in 6 of 10 rounds. Resident memory only approximates what a task’s memory limit counts, but on Fargate a task that exceeds its hard limit is stopped, so the accounts service is sized too small for the load measured here.",
+          "locator": "Section XIII, RQ3: Performance and Cost (Emulated), Memory and sizing / Table XVII",
+          "limits": "Препринт, один стек (.NET), эмулированное окружение на общем хосте вместо продакшн AWS, 10 прогонов по 1 задаче каждого вида. Резидентная память (RSS) лишь приближённо отражает жёсткий лимит контейнера Fargate; сравнение касается 9 сервисов против 3 хостов, не 100.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 071",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "4,5",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "995",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "8659ef8f28371f0e8421d5df3b0e80da4e18a87af66bf2490053d3989252c0cd",
+        "evidence": "1899a568a4fedeb9724fba56438b7e648c4ff3eb933ed8cf825fd394db8e7370",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Резидентная память задачи accounts в 6 из 10 прогонов превысила 512 МиБ и дошла до 524 МиБ, а Fargate при превышении жёсткого лимита задачу гасит.",
+      "article_span": "Резидентная память задачи accounts в 6 из 10 прогонов превысила 512 МиБ и дошла до 524 МиБ, а Fargate при превышении жёсткого лимита задачу гасит[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine services at 2,071 MiB against 4.5 GiB, because each process carries its own runtime, shared library and caches. In the nine-service edition, tasks whose resident memory exceeded their 512 MiB size were: accounts 524 MiB in 6 of 10 rounds. Resident memory only approximates what a task’s memory limit counts, but on Fargate a task that exceeds its hard limit is stopped, so the accounts service is sized too small for the load measured here.",
+          "locator": "Section XIII, RQ3: Performance and Cost (Emulated), Memory and sizing / Table XVII",
+          "limits": "Препринт, один стек (.NET), эмулированное окружение на общем хосте вместо продакшн AWS, 10 прогонов по 1 задаче каждого вида. Резидентная память (RSS) лишь приближённо отражает жёсткий лимит контейнера Fargate; сравнение касается 9 сервисов против 3 хостов, не 100.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        },
+        {
+          "value": "524",
+          "unit": "",
+          "context": "Q2: Memory and sizing. The three hosts of the edition peaked at 995 MiB together against 4 GiB allocated, and the nine servi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "b8c93b0832d1a70f0c0f0f7c2dfe7eb1f493e3c52e61be53aa5a22ff148d4eb6",
+        "evidence": "1899a568a4fedeb9724fba56438b7e648c4ff3eb933ed8cf825fd394db8e7370",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "По прайсу региона eu-west-1 за 730 часов (месяц, по одной задаче, без шлюза, балансировщика ALB, баз, трафика, логов и дисков) вышло 81 доллар за девять сервисов против 72 за три х",
+      "article_span": "По прайсу региона eu-west-1 за 730 часов (месяц, по одной задаче, без шлюза, балансировщика ALB, баз, трафика, логов и дисков) вышло 81 доллар за девять сервисов против 72 за три хоста, разница 11%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, logs and storage excluded. Nine-service Edition Change As allocated: vCPU / GiB 2.25 / 4.5 2.0 / 4 $ per month 81.09 72.08 − 11 % -11\\% Measured sizing: vCPU / GiB 2.25 / 5.0 a 1.75 / 3.5 b $ per month 82.72 63.07 − 24 % -24\\% a accounts raised to 1 GiB (above 512 MiB in 6 of 10 rounds). b background host lowered to 0.25 vCPU / 0.5 GiB.",
+          "locator": "Section XIII, Table XVIII (Monthly Fargate compute cost estimate, E4)",
+          "limits": "Оценочная модель по прайс-листу AWS eu-west-1 Linux/x86 на 730 часов без скидок и резервов; исключены шлюз, ALB, базы данных, трафик, логи и хранилище. Показывает только compute сервисных задач, а не полный TCO инфраструктуры.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "730",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "81",
+          "source_value": "81.09",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "72",
+          "source_value": "72.08",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "91a73b7446d73128d8cc47084ce3ca88694a830d016f03908e81d410abf4474f",
+        "evidence": "5a2bdeed115fa38ff8ea60f121dd73978fe479026a3940a7e706b9a73a06242a",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Если accounts поднять до 1 ГиБ, а фоновый хост урезать до 0,25 vCPU и 0,5 ГиБ, выйдет 83 против 63 долларов, на 24% дешевле.",
+      "article_span": "Если accounts поднять до 1 ГиБ, а фоновый хост урезать до 0,25 vCPU и 0,5 ГиБ, выйдет 83 против 63 долларов, на 24% дешевле[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, logs and storage excluded. Nine-service Edition Change As allocated: vCPU / GiB 2.25 / 4.5 2.0 / 4 $ per month 81.09 72.08 − 11 % -11\\% Measured sizing: vCPU / GiB 2.25 / 5.0 a 1.75 / 3.5 b $ per month 82.72 63.07 − 24 % -24\\% a accounts raised to 1 GiB (above 512 MiB in 6 of 10 rounds). b background host lowered to 0.25 vCPU / 0.5 GiB.",
+          "locator": "Section XIII, Table XVIII (Monthly Fargate compute cost estimate, E4)",
+          "limits": "Оценочная модель по прайс-листу AWS eu-west-1 Linux/x86 на 730 часов без скидок и резервов; исключены шлюз, ALB, базы данных, трафик, логи и хранилище. Показывает только compute сервисных задач, а не полный TCO инфраструктуры.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "0,25",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "0,5",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "83",
+          "source_value": "82.72",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "63",
+          "source_value": "63.07",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q3: Estimated monthly Fargate compute, eu-west-1 list prices, 730 h, one task each. Gateway, ALB, data stores, transfer, log"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "d92c024232ee86049339481ddc9dcf56aed2b7b85bd617ae2b5df391c265fbcc",
+        "evidence": "5a2bdeed115fa38ff8ea60f121dd73978fe479026a3940a7e706b9a73a06242a",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Стенд Istio 1.24 гоняет 1 000 сервисов и 2 000 подов при 70 000 запросов в секунду.",
+      "article_span": "Стенд Istio 1.24 гоняет 1 000 сервисов и 2 000 подов при 70 000 запросов в секунду[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Performance summary for Istio 1.24 The Istio load tests mesh consists of 1000 services and 2000 pods in an Istio mesh with 70,000 mesh-wide requests per second.",
+          "locator": "Performance summary for Istio 1.24",
+          "limits": "Официальный стендовый бенчмарк вендора (Istio 1.24), нацеленный на крупный mesh из 1000 сервисов и 2000 подов; накладные расходы на 100 сервисах или при других версиях Kubernetes/Envoy и профилях трафика могут отличаться.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.24",
+          "unit": "",
+          "context": "Q5: Performance summary for Istio 1.24 The Istio load tests mesh consists of 1000 services and 2000 pods in an Istio mesh wi"
+        },
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q5: Performance summary for Istio 1.24 The Istio load tests mesh consists of 1000 services and 2000 pods in an Istio mesh wi"
+        },
+        {
+          "value": "2 000",
+          "unit": "",
+          "context": "Q5: Performance summary for Istio 1.24 The Istio load tests mesh consists of 1000 services and 2000 pods in an Istio mesh wi"
+        },
+        {
+          "value": "70 000",
+          "unit": "",
+          "context": "Q5: Performance summary for Istio 1.24 The Istio load tests mesh consists of 1000 services and 2000 pods in an Istio mesh wi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "49c691a1ec4457b67ced2ea61e72519f40cb7ca164f207e10d1bce90009feff4",
+        "evidence": "158020eaa674e1c6ba6eadd3d6308a5ccc177453d1ae38b4a45d10b1bf55f427",
+        "sources": {
+          "1": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На тех же 1 000 HTTP-запросов в секунду по 1 КБ один общий waypoint-прокси с 2 потоками берёт 60 МБ и 0,25 vCPU против 0,20 vCPU у sidecar, а один прокси узла ztunnel около 0,06 vC",
+      "article_span": "На тех же 1 000 HTTP-запросов в секунду по 1 КБ один общий waypoint-прокси с 2 потоками берёт 60 МБ и 0,25 vCPU против 0,20 vCPU у sidecar, а один прокси узла ztunnel около 0,06 vCPU и 12 МБ[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker threads consumes about 0.20 vCPU and 60 MB of memory. a single waypoint proxy with 2 worker threads consumes about 0.25 vCPU and 60 MB of memory a single ztunnel proxy consumes about 0.06 vCPU and 12 MB of memory. The memory consumption of the proxy depends on the total configuration state the proxy holds. A large number of listeners, clusters, and routes can increase memory usage.",
+          "locator": "Sidecar and ztunnel resource usage (Istio 1.24)",
+          "limits": "Замер относится к синтетическому потоку 1000 HTTP RPS с полезной нагрузкой 1 КБ на один прокси в Istio 1.24 и не включает память самого приложения, сборщиков логов или агентов мониторинга. Для 100 сервисов с иным RPS, числом реплик и объёмом конфигурации маршрутов итоговые цифры нелинейны.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "0,25",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "0,20",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "0,06",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q6: In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "9030384c4c9817bd7f86086d2ee460108db32b4ae440711bfefaeb017bb74d71",
+        "evidence": "83f2825f098680f6b7bcd0e6e970a262a103b7991669fbdec9af43a787de7682",
+        "sources": {
+          "1": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Память растёт, когда копятся маршруты и кластеры, а управляющий сервис Istiod, который раздаёт конфиги, сильнее грузит CPU при частых деплоях и новых прокси.",
+      "article_span": "Память растёт, когда копятся маршруты и кластеры, а управляющий сервис Istiod, который раздаёт конфиги, сильнее грузит CPU при частых деплоях и новых прокси[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In Istio 1.24, with 1000 http requests per second containing 1 KB of payload each a single sidecar proxy with 2 worker threads consumes about 0.20 vCPU and 60 MB of memory. a single waypoint proxy with 2 worker threads consumes about 0.25 vCPU and 60 MB of memory a single ztunnel proxy consumes about 0.06 vCPU and 12 MB of memory. The memory consumption of the proxy depends on the total configuration state the proxy holds. A large number of listeners, clusters, and routes can increase memory usage.",
+          "locator": "Sidecar and ztunnel resource usage (Istio 1.24)",
+          "limits": "Замер относится к синтетическому потоку 1000 HTTP RPS с полезной нагрузкой 1 КБ на один прокси в Istio 1.24 и не включает память самого приложения, сборщиков логов или агентов мониторинга. Для 100 сервисов с иным RPS, числом реплик и объёмом конфигурации маршрутов итоговые цифры нелинейны.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        },
+        {
+          "source_id": 1,
+          "quote": "Istiod’s CPU and memory requirements scale with the amount of configurations and possible system states. The CPU consumption scales with the following factors: The rate of deployment changes. The rate of configuration changes. The number of proxies connecting to Istiod. However, this part is inherently horizontally scalable. You can increase the number of Istiod instances to reduce the amount of time it takes for the configuration to reach all proxies. At large scale, configuration scoping is highly recommended.",
+          "locator": "Control plane performance (Istio 1.24)",
+          "limits": "Качественное описание поведения плоскости управления Istio без приведения конкретных коэффициентов роста в МБ или vCPU на один дополнительный сервис.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "f300977010a7e02aca1125b2f4bcb98beecd8fb42346d9e5409c77d9877d950c",
+        "evidence": "b42f0495ed807d7ec0486710d70204bbb6939521c8882c3269e5bb0ba77040c6",
+        "sources": {
+          "1": "59481e52199bd36ddd87c1fcb2b911d4e27f5b22df8b4715a6c0c2cc5a706019"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Без service mesh задержка самого медленного процента запросов, 99-го перцентиля, выросла не больше чем на 3%, похоже вела себя и медиана.",
+      "article_span": "Без service mesh задержка самого медленного процента запросов, 99-го перцентиля, выросла не больше чем на 3%, похоже вела себя и медиана[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The latency increase in the baseline-mTLS test is relatively low. There is up to 3% increase in the 99th percentile. Even under high load conditions (larger number of connections), the latency overhead introduced by mTLS was relatively small. The results for the 50th percentile were similar. However, Fig 3 , shows that enabling mTLS led to a notable increase in resource usage, with CPU and memory consumption increasing by up to 100% in client pods (and similarly in server pods - see -A ).",
+          "locator": "Section V-A, Baseline Test: mTLS impact",
+          "limits": "Технический отчёт (препринт arXiv, 2024) на лабораторном кластере Kubernetes 1.24.6 (узлы n2d-highcpu-8, 8 vCPU / 8 ГБ) с синтетической нагрузкой Fortio (задержка сервера 200 мс). Рост CPU и памяти до 100% измерен без service mesh при 320–12 800 RPS; реальные бизнес-приложения имеют иной баланс работы CPU/сети.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "99",
+          "unit": "",
+          "context": "Q8: The latency increase in the baseline-mTLS test is relatively low. There is up to 3% increase in the 99th percentile. Eve"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q8: The latency increase in the baseline-mTLS test is relatively low. There is up to 3% increase in the 99th percentile. Eve"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "de28e633cde876e71c6b73053388d02ec50b39f5367338c7830a0b26f8a77030",
+        "evidence": "7ad1289f227296af025ad64f7113c9741a2f2418a728e753ec5cc2498033bf99",
+        "sources": {
+          "3": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Зато CPU и память на подах подскочили до двух раз, прибавив до 100%.",
+      "article_span": "Зато CPU и память на подах подскочили до двух раз, прибавив до 100%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The latency increase in the baseline-mTLS test is relatively low. There is up to 3% increase in the 99th percentile. Even under high load conditions (larger number of connections), the latency overhead introduced by mTLS was relatively small. The results for the 50th percentile were similar. However, Fig 3 , shows that enabling mTLS led to a notable increase in resource usage, with CPU and memory consumption increasing by up to 100% in client pods (and similarly in server pods - see -A ).",
+          "locator": "Section V-A, Baseline Test: mTLS impact",
+          "limits": "Технический отчёт (препринт arXiv, 2024) на лабораторном кластере Kubernetes 1.24.6 (узлы n2d-highcpu-8, 8 vCPU / 8 ГБ) с синтетической нагрузкой Fortio (задержка сервера 200 мс). Рост CPU и памяти до 100% измерен без service mesh при 320–12 800 RPS; реальные бизнес-приложения имеют иной баланс работы CPU/сети.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q8: The latency increase in the baseline-mTLS test is relatively low. There is up to 3% increase in the 99th percentile. Eve"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "786e4373e90bf1d8ba2806b9a847b8c5be36ddbb96e257f00b174917c49d1d0e",
+        "evidence": "7ad1289f227296af025ad64f7113c9741a2f2418a728e753ec5cc2498033bf99",
+        "sources": {
+          "3": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На 3 200 запросов в секунду задержка этого перцентиля прибавила 166%.",
+      "article_span": "На 3 200 запросов в секунду задержка этого перцентиля прибавила 166%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Istio exhibited the highest latency increase, with a 166% rise at 3,200 RPS, and failed to reach the target at 12,800 RPS due to its sidecar model. This architecture, which adds a proxy for each pod and extra network hops, also resulted in the highest CPU and memory overhead.",
+          "locator": "Section V-E 1, Discussions: Istio",
+          "limits": "Выводы тех-отчёта (препринт, 2024) для синтетического теста с mTLS на одном типе подов и нагрузке 3200 и 12 800 RPS; процент роста задержки (+166%) зависит от базовой задержки сервиса (200 мс) и настроек прокси.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3 200",
+          "unit": "",
+          "context": "Q10: Istio exhibited the highest latency increase, with a 166% rise at 3,200 RPS, and failed to reach the target at 12,800 RP"
+        },
+        {
+          "value": "166",
+          "unit": "",
+          "context": "Q10: Istio exhibited the highest latency increase, with a 166% rise at 3,200 RPS, and failed to reach the target at 12,800 RP"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "834f402b94592da1fda2eb7ac487dcae4fcc02f904fc6aafba8d620210e87b9f",
+        "evidence": "95e5205d1ca85b079b215aad311b6e184a0bdd0abd4e64febd2af94e1f312c2f",
+        "sources": {
+          "3": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "При цели 12 800 запросов в секунду генератор нагрузки упёрся в задержки и выжал 6 868.",
+      "article_span": "При цели 12 800 запросов в секунду генератор нагрузки упёрся в задержки и выжал 6 868[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the test with the highest load (12,800 RPS), the load generator could not even achieve the target RPS with the Istio sidecar due to the high latency (achieved 6868 RPS).",
+          "locator": "Section V-B, Service Mesh: mTLS impact",
+          "limits": "Стендовый тест Fortio с 6400 одновременными соединениями и mTLS в Kubernetes 1.24.6; падение до 6868 RPS отражает конкретную конфигурацию Istio sidecar по умолчанию в этом эксперименте (2024), а не все версии Istio или реальные продуктивные нагрузки.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12 800",
+          "unit": "",
+          "context": "Q9: In the test with the highest load (12,800 RPS), the load generator could not even achieve the target RPS with the Istio "
+        },
+        {
+          "value": "6 868",
+          "unit": "",
+          "context": "Q9: In the test with the highest load (12,800 RPS), the load generator could not even achieve the target RPS with the Istio "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "75fb6982faad34f3bbb87732d5f3eed658f91a7e3ef67a98876c127ae9e0d67f",
+        "evidence": "f647e9b972464ba0446856bddbe9279baf44504e14edef53dc77c38195db0655",
+        "sources": {
+          "3": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В режиме Ambient память клиента росла линейно с числом соединений, прибавляя постоянный кусок на каждый канал, причём включение mTLS при росте соединений заметной прибавки не давал",
+      "article_span": "В режиме Ambient память клиента росла линейно с числом соединений, прибавляя постоянный кусок на каждый канал, причём включение mTLS при росте соединений заметной прибавки не давало[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "As shown in Fig. 8 , memory consumption increased linearly with the number of connections, indicating each connection adds a constant memory overhead. The coefficient of determination ( R 2 R^{2} ) was 0.99, confirming a strong linear relationship.",
+          "locator": "Section V-D, Memory Consumption Analysis (Fig. 8)",
+          "limits": "Линейная зависимость памяти от числа соединений (R² = 0,99) измерена на клиенте для Istio Ambient (при 3200 RPS и 1000–3200 соединениях, меж-узловой трафик); абсолютные значения в мегабайтах на соединение в основном тексте не вынесены (дана фигура Fig. 8).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "e4ddfec7ce1f6fee87b4f038889c177684f5439fb8421cc7228da5317a383591",
+        "evidence": "df0388a4b57f16c691479d22358ff4387a4a158c2bcd2ceb3cd64830e571295a",
+        "sources": {
+          "3": "2bd6f4ac35f8522bfcfb8dc7a20772cd1ad96940f335a568c65758ca91ce2d55"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Когда девять сервисов собрали в три общих хоста, пропускная способность на чтение выросла в 2,3 раза, а расчётный compute подешевел на 11-24%.",
+      "article_span": "Когда девять сервисов собрали в три общих хоста, пропускная способность на чтение выросла в 2,3 раза, а расчётный compute подешевел на 11-24%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estimated service-task compute at list prices was 11–24% lower, excluding the shared gateway, load balancer, data stores and other operating costs. The consolidation also enlarges the failure domain: one API-host crash takes all five modules offline. Of 16 injected faults, the edition’s checks detected 10, behavioural tests detected five additional faults, and one fault escaped both. These findings concern one platform and an emulated deployment that mirrors its topology, task sizes and configuration; they are not production-AWS measurements.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года, одно приложение (core banking на .NET) и эмулированное развёртывание, а не замеры в продакшн AWS. Отношение 2,3× и экономия 11–24% получены для 9 сервисов против 3 хостов и зависят от профиля нагрузки и размеров задач.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,3",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "b416cd71a2450f5f1679d4b4c52bb2972949247aa66ffa4e04b28e689ebb236c",
+        "evidence": "9b1a2a3543c9f4d2ca89aa18e1bc8ed47c492c728eb4aac900e8fadda8017d5d",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В собранной версии пять модулей живут на одном API-хосте, и его падение отключает все пять сразу.",
+      "article_span": "В собранной версии пять модулей живут на одном API-хосте, и его падение отключает все пять сразу[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estimated service-task compute at list prices was 11–24% lower, excluding the shared gateway, load balancer, data stores and other operating costs. The consolidation also enlarges the failure domain: one API-host crash takes all five modules offline. Of 16 injected faults, the edition’s checks detected 10, behavioural tests detected five additional faults, and one fault escaped both. These findings concern one platform and an emulated deployment that mirrors its topology, task sizes and configuration; they are not production-AWS measurements.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года, одно приложение (core banking на .NET) и эмулированное развёртывание, а не замеры в продакшн AWS. Отношение 2,3× и экономия 11–24% получены для 9 сервисов против 3 хостов и зависят от профиля нагрузки и размеров задач.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "2e0dbd31309e0a25f9df32d45146cc5ec9870f43d3bfffbb1b3e679090a40014",
+        "evidence": "9b1a2a3543c9f4d2ca89aa18e1bc8ed47c492c728eb4aac900e8fadda8017d5d",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В той же объединённой сборке из 16 искусственных поломок встроенные проверки поймали 10, поведенческие тесты добрали ещё пять, а одна прошла мимо обеих защит.",
+      "article_span": "В той же объединённой сборке из 16 искусственных поломок встроенные проверки поймали 10, поведенческие тесты добрали ещё пять, а одна прошла мимо обеих защит[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estimated service-task compute at list prices was 11–24% lower, excluding the shared gateway, load balancer, data stores and other operating costs. The consolidation also enlarges the failure domain: one API-host crash takes all five modules offline. Of 16 injected faults, the edition’s checks detected 10, behavioural tests detected five additional faults, and one fault escaped both. These findings concern one platform and an emulated deployment that mirrors its topology, task sizes and configuration; they are not production-AWS measurements.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года, одно приложение (core banking на .NET) и эмулированное развёртывание, а не замеры в продакшн AWS. Отношение 2,3× и экономия 11–24% получены для 9 сервисов против 3 хостов и зависят от профиля нагрузки и размеров задач.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q4: In the emulation, the composed edition delivered 2.3 times the read throughput and used less than half the memory. Estim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "65000be2e747fc547327fb29aef4458859384828ac26be7d8cafed654901bad3",
+        "evidence": "9b1a2a3543c9f4d2ca89aa18e1bc8ed47c492c728eb4aac900e8fadda8017d5d",
+        "sources": {
+          "2": "924ba4daae7a1b6aaf6f536edf3343746072342db52ffd4951af700da2e83b70"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Разбор 62 работ выявил 126 типов уязвимостей, присущих такой архитектуре.",
+      "article_span": "Разбор 62 работ выявил 126 типов уязвимостей, присущих такой архитектуре[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Through a thorough examination of 62 studies, we identify, analyze, and report 126 security vulnerabilities inherent in microservice architectures.",
+          "locator": "Section I (Introduction)",
+          "limits": "Обзор 62 первичных исследований (препринт arXiv, июль 2024); число 126 описывает типы/категории уязвимостей в таксономии литературы, а не среднее число CVE в одном реальном продакшн-сервисе.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "62",
+          "unit": "",
+          "context": "Q12: Through a thorough examination of 62 studies, we identify, analyze, and report 126 security vulnerabilities inherent in "
+        },
+        {
+          "value": "126",
+          "unit": "",
+          "context": "Q12: Through a thorough examination of 62 studies, we identify, analyze, and report 126 security vulnerabilities inherent in "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "029f9981917e0e6a93f5087df02146cf373dfcc36a6f07242fe394f25c6a3e04",
+        "evidence": "ad010d8a495470ccf4d835161ea447205a21ed21b88b41ee850d5edadfacd7c6",
+        "sources": {
+          "4": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Отдельно описано, как тяжело координировать и накатывать патчи на множество сервисов, пока задержка открывает окно для атаки.",
+      "article_span": "Отдельно описано, как тяжело координировать и накатывать патчи на множество сервисов, пока задержка открывает окно для атаки[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "V 90 - Patch Management Complexity: This vulnerability arises from the complexity of patch management within the decentralized nature of microservices. Coordinating and applying patches across multiple services and components be challenging. Delayed patching of critical vulnerabilities increases the risk of exploitation by attackers.",
+          "locator": "Section IV, Taxonomy — V 90: Patch Management Complexity",
+          "limits": "Качественное описание класса риска из систематического обзора литературы; не измеряет среднее время закрытия CVE или стоимость патчинга в часах на один дополнительный сервис.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "92abbadbf17eacc3671f774ed6d389017854cd459e6eb7e2169682dfcaffeeab",
+        "evidence": "2a036fce765dc550b541cbeffade3a5078bdbd65bb5f1a7a9438777aa11a69f4",
+        "sources": {
+          "4": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Три сканера прогнали по четырём открытым тестовым приложениям и нашли 1 667 уязвимостей: 618 в каталоге книг, 128 в интернет-магазине, 477 в проекте на Spring Boot и 444 в базе зна",
+      "article_span": "Три сканера прогнали по четырём открытым тестовым приложениям и нашли 1 667 уязвимостей: 618 в каталоге книг, 128 в интернет-магазине, 477 в проекте на Spring Boot и 444 в базе знаний[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Management System, 128 in the Cloud Native E-Shop, 477 in the Spring Boot application, and 444 in the Knowledge Base application.",
+          "locator": "Section V-C, Phase 3: Vulnerability Scanning and Recording (Table V)",
+          "limits": "Эмпирическое сканирование четырёх открытых учебных/бенчмарк-приложений тремя автоматическими сканерами (Snyk, Trivy, OWASP Dependency Check); автоматические сканеры дают пересечения и ложные срабатывания, а не все 1667 находок эксплуатируемы в продакшне. В работе не проводится контрольного сравнения с эквивалентным монолитом.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 667",
+          "unit": "",
+          "context": "Q13: A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Man"
+        },
+        {
+          "value": "618",
+          "unit": "",
+          "context": "Q13: A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Man"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q13: A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Man"
+        },
+        {
+          "value": "477",
+          "unit": "",
+          "context": "Q13: A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Man"
+        },
+        {
+          "value": "444",
+          "unit": "",
+          "context": "Q13: A total of 1667 vulnerabilities are discovered across all four applications, distributed as follows: 618 in the Book Man"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "ab67702be0f48601df67ad54349cb0595a6074a59433c1a88a113bbb50ff3510",
+        "evidence": "f58de1f21a76b038989fd3307d5e07990ee390bf2781b2a53e9a9002da2595c9",
+        "sources": {
+          "4": "c7c6f75101a2c54f92eecad0ef64b79330ec5fc6e4f313df20b277e807522097"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Один инцидент с поиском причины, починкой и постмортемом отнимает в среднем 6 часов, поэтому на 12-часовую смену влезает максимум 2 инцидента.",
+      "article_span": "Один инцидент с поиском причины, починкой и постмортемом отнимает в среднем 6 часов, поэтому на 12-часовую смену влезает максимум 2 инцидента[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We’ve found that on average, dealing with the tasks involved in an on-call incident —root-cause analysis, remediation, and follow-up activities like writing a postmortem and fixing bugs—takes 6 hours. It follows that the maximum number of incidents per day is 2 per 12-hour on-call shift.",
+          "locator": "Chapter 11: Being On-Call — Balanced On-Call",
+          "limits": "Внутреннее эмпирическое наблюдение и норматив команды Google SRE (книга 2016 года); среднее время 6 часов на инцидент с постмортемом и фиксами отражает крупные распределённые сервисы Google и не является универсальной константой для маленьких команд и простых сервисов.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "20368b0170349fed5f9f62d4a80108966a03335cc7552ef473d369c429403db8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q15: We’ve found that on average, dealing with the tasks involved in an on-call incident —root-cause analysis, remediation, a"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q15: We’ve found that on average, dealing with the tasks involved in an on-call incident —root-cause analysis, remediation, a"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q15: We’ve found that on average, dealing with the tasks involved in an on-call incident —root-cause analysis, remediation, a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "c5c5fc9ffd1607618a726136f0cd7063c3c297383e7c9dabf59adf63001473de",
+        "evidence": "045708632c7a8d04cfac2c72e675e84ff09d68d2c46612ba9f98bef677183fdd",
+        "sources": {
+          "5": "20368b0170349fed5f9f62d4a80108966a03335cc7552ef473d369c429403db8"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Чтобы всегда дежурили двое, первичный и резервный, и тратили на это не больше 25% времени, одной площадке нужны минимум восемь инженеров: каждый дежурит по неделе в месяц.",
+      "article_span": "Чтобы всегда дежурили двое, первичный и резервный, и тратили на это не больше 25% времени, одной площадке нужны минимум восемь инженеров: каждый дежурит по неделе в месяц[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Using the 25% on-call rule, we can derive the minimum number of SREs required to sustain a 24/7 on-call rotation. Assuming that there are always two people on-call (primary and secondary, with different duties), the minimum number of engineers needed for on-call duty from a single-site team is eight: assuming week-long shifts, each engineer is on-call (primary or secondary) for one week every month.",
+          "locator": "Chapter 11: Being On-Call — Balanced On-Call",
+          "limits": "Расчёт Google SRE (2016) исходит из строгого стандарта 24/7 с двумя дежурными (primary и secondary), недельных смен и потолка 50% операционной работы (25% on-call + 25% прочего toil); для небольших сервисов без круглосуточного SLA или с общей ротацией на много сервисов минимум команды ниже, но выше риск потери контекста.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "20368b0170349fed5f9f62d4a80108966a03335cc7552ef473d369c429403db8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q16: Using the 25% on-call rule, we can derive the minimum number of SREs required to sustain a 24/7 on-call rotation. Assumi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T11:48:05+00:00",
+      "hashes": {
+        "article": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+        "claim": "3a9189325f40572ef1a1c6f13459a57c5343a90c27dab37807a838f58670db77",
+        "evidence": "3734998e6b59f57cfc8720b88164327dcb75d796b1a4acbdaaf3613c71967209",
+        "sources": {
+          "5": "20368b0170349fed5f9f62d4a80108966a03335cc7552ef473d369c429403db8"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.33,
+      "share": 4.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:49:14+00:00",
+      "revision": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+      "content_revision": "2585de41a7ae569642261d890c0801fe6062b15b869c0cdf353aff6ae31d52e0",
+      "approved_at": "2026-12-31T11:49:14+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T11:47:47+00:00",
+      "revision": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+      "content_revision": "2585de41a7ae569642261d890c0801fe6062b15b869c0cdf353aff6ae31d52e0"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T11:48:06+00:00",
+      "revision": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+      "content_revision": "2585de41a7ae569642261d890c0801fe6062b15b869c0cdf353aff6ae31d52e0"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:48:06+00:00",
+      "revision": "c8df63fb916ed6e0cf409aaf66c4e6ebf959689544b9df572071a880fa316d1d",
+      "content_revision": "2585de41a7ae569642261d890c0801fe6062b15b869c0cdf353aff6ae31d52e0"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
