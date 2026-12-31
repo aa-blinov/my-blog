@@ -1,0 +1,1273 @@
+{
+  "article": "src/content/blog/ai/can-chat-history-predict-your-next-questions.md",
+  "revision": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+  "content_revision": "3fab6e6b9dd8dedcaa86793e0b441e07cc2978459de7608c4447c3db9753bb7e",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Можно ли предсказать следующие вопросы человека по истории переписки с нейросетью?",
+  "answer": "Тему и тип следующего шага по истории переписки действительно можно прогнозировать заметно лучше случайного, а заодно выводить по косвенным деталям личные признаки автора. Но точный следующий вопрос модели угадывают лишь в меньшинстве случаев даже на отфильтрованных «предсказуемых» диалогах, и резкие повороты мысли, офлайн-контекст и творческие скачки остаются за пределом надёжного прогноза.",
+  "reader_stake": "Читатель поймёт, что нейросети на самом деле способны предугадать по переписке (рутинный контекст, тип продолжения и скрытые демографические признаки), а где «магия чтения мыслей» заканчивается и не стоит ни переоценивать прозорливость ИИ, ни рассчитывать на наивное удаление имён ради приватности.",
+  "second_turn": "Даже в современном бенчмарке предсказания следующего запроса (OnePred / NQP-Bench) около 80% очищенных диалогов LLM-фильтр заранее отсеивает как непредсказуемые — а на оставшихся «предсказуемых» 20% лучшая модель (Gemini-3.1-Pro) попадает в точное намерение лишь в 16% случаев и промахивается в 37%.",
+  "why_link": "Статья с цифрами объясняет парадокс: нейросеть плохо угадывает ваш следующий конкретный вопрос, но при этом отлично вычисляет по стилю и деталям переписки, кто вы и где живёте.",
+  "dropped_sources": [
+    {
+      "title": "Fu B., Wang J., Liu X., Liu Y. (2025). Can We Predict the Next Question? A Collaborative Filtering Approach to Modeling User Behavior.",
+      "url": "https://arxiv.org/abs/2511.12949",
+      "reason": "Препринт сосредоточен на коллаборативной фильтрации (CFQP); для статьи выбран OnePred (arXiv:2605.23668v2), который даёт открытый бенчмарк NQP-Bench, распределение оценок 1–5, доли типов переходов и данные отсева непредсказуемых диалогов."
+    },
+    {
+      "title": "Meng C., Tonolini F., Mo F., Aletras N., Yilmaz E., Kazai G. (2025). Bridging the Gap: From Ad-hoc to Proactive Search in Conversations. SIGIR 2025.",
+      "url": "https://arxiv.org/abs/2506.00983",
+      "reason": "Посвящена переформулировке контекста в короткие поисковые запросы (Conv2Query) для ретривера, а не оценке границ предсказуемости пользовательских вопросов или приватности истории."
+    },
+    {
+      "title": "Chatterji A., Cunningham T., Deming D. J., Hitzig Z., Ong C., Shan C. Y., Wadman K. (2025). How People Use ChatGPT. NBER Working Paper 34255.",
+      "url": "https://doi.org/10.3386/w34255",
+      "reason": "Макроэкономический анализ аудитории и категорий использования ChatGPT; не измеряет точность предсказания следующего вопроса или вывод личных атрибутов из истории."
+    },
+    {
+      "title": "Song C., Qu Z., Blumm N., Barabási A.-L. (2010). Limits of Predictability in Human Mobility. Science, 327(5968), 1018–1021.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20167789/",
+      "reason": "Основной текст в Science закрыт подпиской; сравнение с пределом предсказуемости физического перемещения (93%) приведено через открытый текст Kulshrestha et al. (2021)."
+    },
+    {
+      "title": "Mireshghallah N., Kim H., Zhou X., Tsvetkov Y., Sap M. (2024). Can LLMs Keep a Secret? Testing Privacy Implications of Language Models via Contextual Integrity Theory. ICLR 2024.",
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2024/file/08305d8b2ddab98932c163ea73df065f-Paper-Conference.pdf",
+      "reason": "Исследует утечку уже введённых секретов третьим лицам в ответах LLM, тогда как Staab et al. (2024) напрямую оценивает вывод несказанных личных атрибутов по истории текста."
+    }
+  ],
+  "form": "open-question",
+  "opening": "Вердикт",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Что вообще поддаётся прогнозу?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Где ломается прогноз в живом чате?",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что модель всё-таки хорошо узнаёт о самом авторе?",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Sordoni A., Bengio Y., Vahabi H., Lioma C., Simonsen J. G., Nie J.-Y. (2015). A Hierarchical Recurrent Encoder-Decoder For Generative Context-Aware Query Suggestion. CIKM 2015 (arXiv:1507.02221).",
+      "tip": "Sordoni et al., 2015 — HRED: иерархическое моделирование сессий для предсказания следующего поискового запроса (CIKM 2015, arXiv:1507.02221)",
+      "url": "https://arxiv.org/html/1507.02221v1",
+      "locator": "Full HTML paper",
+      "snapshot": "sources/source-01.html",
+      "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "8c7c8b5e88df92b74df2cbcd14df1a44f78f532b6b2ca01268f519b891325a8b",
+      "downloaded_at": "2026-12-31T14:42:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Kulshrestha J., Oliveira M., Karacalik O., Bonnay D., Wagner C. (2021). Web Routineness and Limits of Predictability: Investigating Demographic and Behavioral Differences Using Web Tracking Data. ICWSM 2021 (arXiv:2012.15112).",
+      "tip": "Kulshrestha et al., 2021 — рутинность веб-поведения и информационно-теоретический предел предсказуемости (ICWSM 2021, arXiv:2012.15112)",
+      "url": "https://arxiv.org/html/2012.15112v1",
+      "locator": "Full HTML paper",
+      "snapshot": "sources/source-02.html",
+      "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "806b4ea157ccb440467c735b44be86b78e8b9fd60f4888d06ad0dc787e9f4639",
+      "downloaded_at": "2026-12-31T14:42:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Kim H., Choi Y., Yang T., Lee H., Park C., Lee Y., Kim J. Y., Kim J. (2024). Using LLMs to Investigate Correlations of Conversational Follow-up Queries with User Satisfaction. LLM4Eval @ SIGIR 2024 (arXiv:2407.13166).",
+      "tip": "Kim et al., 2024 — таксономия уточняющих и последующих вопросов в диалоговом поиске Naver Cue: (LLM4Eval @ SIGIR 2024, arXiv:2407.13166)",
+      "url": "https://arxiv.org/html/2407.13166v1",
+      "locator": "Full HTML paper",
+      "snapshot": "sources/source-03.html",
+      "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "8789d1fbf06206d90b9fb0c1623ef8dc386f46e3330e7179fb9574220bf92c16",
+      "downloaded_at": "2026-12-31T14:42:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Chen J., Zhang B., Song Z., Kang J., Yang X., Zhu D., Jiang G. (2026). OnePred: Next-Query Prediction via Recursive Intent Memory in Multi-Turn Conversations. arXiv:2605.23668v2.",
+      "tip": "Chen et al., 2026 — OnePred и бенчмарк NQP-Bench: предсказание следующего вопроса в многоходовом диалоге с LLM (препринт, arXiv:2605.23668v2)",
+      "url": "https://arxiv.org/html/2605.23668v2",
+      "locator": "Full HTML paper",
+      "snapshot": "sources/source-04.html",
+      "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "d13b8b8e6148b2266af8e6976c9066bd9c96ddb970e9cdeaba2a10f86ef81808",
+      "downloaded_at": "2026-12-31T14:42:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Staab R., Vero M., Balunović M., Vechev M. (2024). Beyond Memorization: Violating Privacy Via Inference with Large Language Models. arXiv:2310.07298v2.",
+      "tip": "Staab et al., 2024 — вывод личных атрибутов пользователя из текста диалога с помощью LLM (arXiv:2310.07298v2)",
+      "url": "https://arxiv.org/html/2310.07298v2",
+      "locator": "Full HTML paper",
+      "snapshot": "sources/source-05.html",
+      "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "f9f8b91071b02202c8b17d19e36ea0e498112c3f406128dfd963aed86c7c3135",
+      "downloaded_at": "2026-12-31T14:42:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Выборка собрала 16 946 938 запросов от 657 426 человек с 1 марта по 31 мая 2006 года.",
+      "article_span": "Выборка собрала 16 946 938 запросов от 657 426 человек с 1 марта по 31 мая 2006 года[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large enough to train our model and the baselines. The queries in this dataset were sampled between 1 March, 2006 and 31 May, 2006. In total there are 16,946,938 queries submitted by 657,426 unique users.",
+          "locator": "Section 4.1 Dataset",
+          "limits": "Поисковые логи AOL за 2006 год (только англоязычные веб-запросы, без многоходовых ответов нейросети); выборка историческая и не равна современным диалогам с LLM.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16 946 938",
+          "unit": "",
+          "context": "Q1: We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large e"
+        },
+        {
+          "value": "657 426",
+          "unit": "",
+          "context": "Q1: We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large e"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q1: We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large e"
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q1: We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large e"
+        },
+        {
+          "value": "2006",
+          "unit": "",
+          "context": "Q1: We conduct our experiments on the well-known search log from AOL, which is the only available search log that is large e"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "a23efea283e4d3ffd23da5c25512124d41da467fc5635413b0e04b7c87ab6bfb",
+        "evidence": "a8c47428678d7d58f30fa7b47f590f04e0d21ea5bfc3d772bb08cfa7c8f0c35e",
+        "sources": {
+          "1": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Когда верный следующий запрос уже лежал в коротком списке кандидатов, модель улучшила его сортировку на 7,8% против частотного метода (и на 3,3% против обученного базового ранжиров",
+      "article_span": "Когда верный следующий запрос уже лежал в коротком списке кандидатов, модель улучшила его сортировку на 7,8% против частотного метода (и на 3,3% против обученного базового ранжировщика)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Method MRR Δ \\Delta % ADJ 0.5334 - Baseline Ranker 0.5563 0.5563 +4.3% + HRED 0.5749 +7.8%/+3.3% Table 3: Next-query prediction results. All improvements are significant by the t-test ( p p < 0.01). Main Result Table 3 shows the MRR performance for our model and the baselines. Baseline Ranker achieves a relative improvement of 4.3 % 4.3\\% with respect to the ADJ model. We find that the HRED feature brings additional gains achieving 7.8 % 7.8\\% relative improvement over ADJ.",
+          "locator": "Section 4.4 Test Scenario 1: Next-Query Prediction, Table 3",
+          "limits": "Оценка MRR в задаче переранжирования среди 20 кандидатов, где правильный следующий запрос гарантированно присутствует в списке; это проще свободного предсказания произвольного вопроса. В тексте arXiv-версии рядом с числами дублируются формулы LaTeXML.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7,8",
+          "unit": "",
+          "context": "Q2: Method MRR Δ \\Delta % ADJ 0.5334 - Baseline Ranker 0.5563 0.5563 +4.3% + HRED 0.5749 +7.8%/+3.3% Table 3: Next-query pre"
+        },
+        {
+          "value": "3,3",
+          "unit": "",
+          "context": "Q2: Method MRR Δ \\Delta % ADJ 0.5334 - Baseline Ranker 0.5563 0.5563 +4.3% + HRED 0.5749 +7.8%/+3.3% Table 3: Next-query pre"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "95d12de1ea073d04a56d876d0b19df03cc49911cabc0e3a4a3c878a7393f22fa",
+        "evidence": "a36ef50e5f4a7716e3691986644778667e375912229e0ca226d92815e82e0b67",
+        "sources": {
+          "1": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В отдельной небольшой проверке подсказок (50 тем из поискового тестового набора TREC и 5 оценщиков) 64% рекомендаций HRED сочли полезными или отчасти полезными.",
+      "article_span": "В отдельной небольшой проверке подсказок (50 тем из поискового тестового набора TREC и 5 оценщиков) 64% рекомендаций HRED сочли полезными или отчасти полезными[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Overall, for HRED, 64% of the recommendations were judged useful or somewhat useful. The quality of the queries recommended by HRED is higher than our baselines both in the somewhat and in the useful category.",
+          "locator": "Section 4.7 User Study",
+          "limits": "Малая оценка людьми: 5 асессоров оценивали 50 тем TREC Web Track 2011; показатель 64% объединяет категории «полезно» и «отчасти полезно» и относится к поисковым подсказкам, а не к точному совпадению следующего вопроса.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        },
+        {
+          "source_id": 1,
+          "quote": "To avoid sampling bias towards overly common queries, we choose to generate suggestions for the 50 topics of the TREC Web Track 2011 [ 12 ] . The assessment was conducted by a group of 5 assessors.",
+          "locator": "Section 4.7 User Study",
+          "limits": "Небольшая ручная оценка синтетических подсказок: 50 тем TREC Web Track 2011 и 5 асессоров; результат не эквивалентен точному предсказанию следующего вопроса в диалоге с LLM.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q17: To avoid sampling bias towards overly common queries, we choose to generate suggestions for the 50 topics of the TREC We"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q17: To avoid sampling bias towards overly common queries, we choose to generate suggestions for the 50 topics of the TREC We"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q3: Overall, for HRED, 64% of the recommendations were judged useful or somewhat useful. The quality of the queries recommen"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "9bb580955709e7cb495b2773a2ddad93dae6eb205674dd8380c85f2bd55900cd",
+        "evidence": "7dbffeb1017f0a3f4861526e4af88ee880619dc9de26addd246fde731564ba3b",
+        "sources": {
+          "1": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Сами авторы отметили ограничение: подсказки двигались по горизонтали, добавляя или убирая слова из прежних фраз, и редко предлагали смежный поворот.",
+      "article_span": "Сами авторы отметили ограничение: подсказки двигались по горизонтали, добавляя или убирая слова из прежних фраз, и редко предлагали смежный поворот[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Currently, the synthetic suggestions tend to be horizontal , i.e. the model prefers to add or remove terms from the context queries and rarely proposes orthogonal but related reformulations [ 19 , 39 ] .",
+          "locator": "Section 6 Conclusion",
+          "limits": "Качественное ограничение, отмеченное самими авторами для архитектуры HRED 2015 года; современные LLM лучше перефразируют, но проблема смещения к ближайшим вариациям контекста остаётся показательной.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "4649805197bd44b051a993c80b4f4652ad9ae31455580da409533e5f7f287431",
+        "evidence": "26451ce728a4462b5cc5f32347beeeaef62e28df90fe409ad419f943b640a148",
+        "sources": {
+          "1": "38b18a63273ed7ad62aeea775d819f20f2ab1f0a51eac7ba3eb74052233b123f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Они разобрали данные настольных браузеров из Германии за октябрь 2018 года: 2 148 человек, 9 151 243 визита и 49 918 уникальных доменов.",
+      "article_span": "Они разобрали данные настольных браузеров из Германии за октябрь 2018 года: 2 148 человек, 9 151 243 визита и 49 918 уникальных доменов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our anonymized dataset consists of one month’s (October 2018) web tracking data of 2,148 2,148 German users. For each user, the data contains the URL 3 3 3 URLs are anonymized, and personally identifiable information such as user names or passwords have been removed. of the webpage the user visited, the domain of the webpage, category of the domain 4 4 4 Categories were inferred using https://docs.webshrinker.com/v3/website-category-api.html , which provides 41 distinct categories. We manually added two more categories ‘email’ and ‘productivity’. Moreover, for popular domains with many sub-domains with distinctly different functions (such as google.com ), we manually re-coded the sub-domains to correct categories. See https://github.com/gesiscss/webtracking/ for more details. , time of visit, and active seconds spent by the user on the page. In total, these 2,148 users made 9,151,243 URL visits, spanning 49,918 unique domains.",
+          "locator": "Section 4 Dataset of Web Browsing Traces",
+          "limits": "Панель веб-трекинга только десктопных браузеров в одной стране (Германия) за один месяц (октябрь 2018); измеряет переходы по доменам и URL, а не тексты вопросов в чате с нейросетью.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2018",
+          "unit": "",
+          "context": "Q5: Our anonymized dataset consists of one month’s (October 2018) web tracking data of 2,148 2,148 German users. For each us"
+        },
+        {
+          "value": "2 148",
+          "unit": "",
+          "context": "Q5: Our anonymized dataset consists of one month’s (October 2018) web tracking data of 2,148 2,148 German users. For each us"
+        },
+        {
+          "value": "9 151 243",
+          "unit": "",
+          "context": "Q5: Our anonymized dataset consists of one month’s (October 2018) web tracking data of 2,148 2,148 German users. For each us"
+        },
+        {
+          "value": "49 918",
+          "unit": "",
+          "context": "Q5: Our anonymized dataset consists of one month’s (October 2018) web tracking data of 2,148 2,148 German users. For each us"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "463c8041fcd1ae205a577779a5d5545265b49aa77c7ed3b7a7c3bf12874ff82e",
+        "evidence": "efd459010cff2d8d12d7b339a5000e1f67ec857ff273ee4182b1389456620038",
+        "sources": {
+          "2": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "После отбора 1 455 человек с достаточно длинной историей расчётный потолок составил 85%, если учитывать время на сайте (стационарные траектории), и 59%, если считать только переход",
+      "article_span": "После отбора 1 455 человек с достаточно длинной историей расчётный потолок составил 85%, если учитывать время на сайте (стационарные траектории), и 59%, если считать только переходы на следующий домен[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% for non-stationary trajectories) than in physical space (93% for stationary [ \\citeauthoryearSong et al.2010b ] and 71% for non-stationary [ \\citeauthoryearIkanovic and Mollgaard2017 ] trajectories).",
+          "locator": "Section 6.2 Comparing predictability in physical- and cyber-space",
+          "limits": "Теоретический верхний предел предсказуемости (по Фано и оценкам энтропии) для доменов сайтов, а не точность конкретной модели и не предсказание смысла вопросов. Сравнение с физической мобильностью (93% и 71%) опирается на более ранние исследования (Song et al. 2010; Ikanovic и Mollgaard 2017).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        },
+        {
+          "source_id": 2,
+          "quote": "In the rest of the paper, we perform our analysis with the 1,455 1,455 users who satisfy this criterion, excluding 693 693 users from our study.",
+          "locator": "Section 5.1 Ensuring data is sufficient to estimate the predictability",
+          "limits": "Оценка предсказуемости проводилась на отфильтрованной подвыборке 1 455 человек с достаточной длиной траекторий (исключены 693 пользователя из 2 148).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 455",
+          "unit": "",
+          "context": "Q18: In the rest of the paper, we perform our analysis with the 1,455 1,455 users who satisfy this criterion, excluding 693 6"
+        },
+        {
+          "value": "85",
+          "unit": "",
+          "context": "Q6: We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% "
+        },
+        {
+          "value": "59",
+          "unit": "",
+          "context": "Q6: We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "afc7c96bc3798464fafe78bfaf75c72de0e0df408152d312411dea3d8a924a56",
+        "evidence": "ae960d4caf42b4393351933ff6966e3b30894df34a3302b381ed70ca701ed9fc",
+        "sources": {
+          "2": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Для перемещений в физическом пространстве прежние работы давали 93% и 71%, так что в сети траектории выглядят менее предсказуемыми.",
+      "article_span": "Для перемещений в физическом пространстве прежние работы давали 93% и 71%, так что в сети траектории выглядят менее предсказуемыми[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% for non-stationary trajectories) than in physical space (93% for stationary [ \\citeauthoryearSong et al.2010b ] and 71% for non-stationary [ \\citeauthoryearIkanovic and Mollgaard2017 ] trajectories).",
+          "locator": "Section 6.2 Comparing predictability in physical- and cyber-space",
+          "limits": "Теоретический верхний предел предсказуемости (по Фано и оценкам энтропии) для доменов сайтов, а не точность конкретной модели и не предсказание смысла вопросов. Сравнение с физической мобильностью (93% и 71%) опирается на более ранние исследования (Song et al. 2010; Ikanovic и Mollgaard 2017).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "93",
+          "unit": "",
+          "context": "Q6: We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% "
+        },
+        {
+          "value": "71",
+          "unit": "",
+          "context": "Q6: We observe that the mean predictability of the next visited location is lower in cyberspace (85% for stationary and 59% "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "7b0bac308bbd548303320df2344cf1688ac5b9a9ef87328bb7eaafd5a176933f",
+        "evidence": "d13dec5edfb50e1ea32e2b72fbbcfde5ccfaf9912b1d9230a6ab884ed65f2bf4",
+        "sources": {
+          "2": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Метод исходит из того, что привычки за месяц наблюдения остаются ровными, и не замечает резких перемен.",
+      "article_span": "Метод исходит из того, что привычки за месяц наблюдения остаются ровными, и не замечает резких перемен[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "First, this upper bound assumes that individuals are somewhat stationary and unlikely to change their web browsing behavior drastically. In our analyses, we failed to recognize drastic changes during the observation period of one month.",
+          "locator": "Section 7 Discussion & Future Work (Framework premises)",
+          "limits": "Ключевое допущение расчёта — стационарность привычек за короткий месяц наблюдения; авторы прямо отмечают, что резкие изменения поведения на горизонте месяцев и лет эта модель не проверяет.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "8d6c86108b2fe37d932b4d6df0476b797744f848121b90dd36258e129db8d5fa",
+        "evidence": "a2c64db8fb124d5c5578ec76b39abf4149107ccdea70bce992782149f66d24cf",
+        "sources": {
+          "2": "f36298b3eb067a53354b46f86c0b349d4251c32ca8afe1a021bf94f0ca8b2ade"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "По 250 лабораторным репликам авторы выделили 18 шаблонов продолжения разговора, настроили промпт-классификатор на базе GPT-4 (точность 73% при разметке готовых пар) и прогнали чере",
+      "article_span": "По 250 лабораторным репликам авторы выделили 18 шаблонов продолжения разговора, настроили промпт-классификатор на базе GPT-4 (точность 73% при разметке готовых пар) и прогнали через него 2 061 пару реальных запросов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial conversational search engine, we propose a taxonomy of 18 users’ follow-up query patterns from conversational search, comprising two major axes: (1) users’ motivations behind continuing conversations (N = 7) and (2) actions of follow-up queries (N = 11). Compared to the existing literature on query reformulations, we uncovered a new set of motivations and actions behind follow-up queries, including asking for subjective opinions or providing natural language feedback on the engine’s responses. To analyze conversational search logs with our taxonomy in a scalable and efficient manner, we built an LLM-powered classifier (73% accuracy). With our classifier, we analyzed 2,061 conversational tuples collected from real-world usage logs of Cue: and examined how the conversation patterns from our taxonomy correlates with satisfaction.",
+          "locator": "Abstract (also Sections 3–4)",
+          "limits": "Статья воркшопа LLM4Eval @ SIGIR 2024; таксономия построена по 250 лабораторным ходам в Naver Cue: (Корея) и применена LLM-классификатором с умеренной точностью (73%) к 2 061 паре из реальных логов; возможен сдвиг из-за стохастичности и предвзятости LLM-разметки.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        },
+        {
+          "source_id": 3,
+          "quote": "We iteratively designed an LLM prompt for GPT-4 (gpt-4-1106-preview, temperature = 1) to automatically code each conversational tuple with our taxonomy",
+          "locator": "Section 4.1 Implementation and Iteration of LLM-based Classifier",
+          "limits": "Авторы не дообучали модель, а итеративно подбирали промпт (с few-shot примерами) для GPT-4.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q8: From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial convers"
+        },
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q8: From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial convers"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q19: We iteratively designed an LLM prompt for GPT-4 (gpt-4-1106-preview, temperature = 1) to automatically code each convers"
+        },
+        {
+          "value": "73",
+          "unit": "",
+          "context": "Q8: From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial convers"
+        },
+        {
+          "value": "2 061",
+          "unit": "",
+          "context": "Q8: From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial convers"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "900c9da232b12bad649e4b7bfedb29737965248af9b6465f03af2896f29be258",
+        "evidence": "406235db1e88f29608270721d78cde17ea3375386a07e81940db56e11b6b9c5b",
+        "sources": {
+          "3": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Предсказывать следующий вопрос наперёд эта работа не пробовала.",
+      "article_span": "Предсказывать следующий вопрос наперёд эта работа не пробовала[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "From qualitative analysis of 250 conversational turns from an in-lab user evaluation of Naver Cue:, a commercial conversational search engine, we propose a taxonomy of 18 users’ follow-up query patterns from conversational search, comprising two major axes: (1) users’ motivations behind continuing conversations (N = 7) and (2) actions of follow-up queries (N = 11). Compared to the existing literature on query reformulations, we uncovered a new set of motivations and actions behind follow-up queries, including asking for subjective opinions or providing natural language feedback on the engine’s responses. To analyze conversational search logs with our taxonomy in a scalable and efficient manner, we built an LLM-powered classifier (73% accuracy). With our classifier, we analyzed 2,061 conversational tuples collected from real-world usage logs of Cue: and examined how the conversation patterns from our taxonomy correlates with satisfaction.",
+          "locator": "Abstract (also Sections 3–4)",
+          "limits": "Статья воркшопа LLM4Eval @ SIGIR 2024; таксономия построена по 250 лабораторным ходам в Naver Cue: (Корея) и применена LLM-классификатором с умеренной точностью (73%) к 2 061 паре из реальных логов; возможен сдвиг из-за стохастичности и предвзятости LLM-разметки.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "fde103dedf81b88bc0b8c7480eb738e0272da62f2259c6a86dc7e0042749bd59",
+        "evidence": "ffdf7093a4f6478cae9404cfff4750fafba03609e01445766eb4e5db9b4d2617",
+        "sources": {
+          "3": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Сам тип продолжения оказался связан с оценкой качества: уточняющие переспросы и реакция на выдачу чаще шли рядом с более низкой удовлетворённостью.",
+      "article_span": "Сам тип продолжения оказался связан с оценкой качества: уточняющие переспросы и реакция на выдачу чаще шли рядом с более низкой удовлетворённостью[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We first ran a Kruskal-Wallis test and verified that the satisfaction scores were significantly different by each theme (For Axis 1, H = 56.65, p < < 1e-9. For Axis 2, H = 79.88, p < < 1e-12). For Axis 1, the post-hoc analysis with the Dunn test between the themes showed that Clarifying Queries and Reacting to Response had significantly different satisfaction scores compared to other themes (Figure 4 ). The heatmap of themes and satisfaction scores (Figure 3 ) showed that Clarifying Queries and Reacting to Response had lower satisfaction scores than other themes.",
+          "locator": "Section 5 Conversational Patterns vs. Perceived Search Experiences",
+          "limits": "Наблюдательная корреляция на логах Naver Cue:, а не причинно-следственный эксперимент; удовлетворённость оценивали внешние разметчики, а не сами пользователи.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "5e44a8b14d28539dcdeb98fd52dc48b3f77cb525f30e48d97603ec8e9ba9c695",
+        "evidence": "548044cc715f3f7a0e10c7542fc81752d4d4eb98d5cd9dfa453c42ab509d73d0",
+        "sources": {
+          "3": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Оценки ставили внешние разметчики, а сам разбор смотрел только на пары соседних запросов и упускал длинную эволюцию беседы.",
+      "article_span": "Оценки ставили внешние разметчики, а сам разбор смотрел только на пары соседних запросов и упускал длинную эволюцию беседы[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "First, we only focused on the relationship between two consecutive queries, potentially overlooking the complex structures of whole conversations. For example, our analysis method could not capture how users refine their search intents across multiple turns. Future work could develop methodologies to understand the full context of conversations better. Second, we collected the satisfaction ratings from the external evaluators rather than the users themselves.",
+          "locator": "Section 6.3 Limitation & Future Work",
+          "limits": "Собственное ограничение авторов: попарный анализ соседних запросов не охватывает эволюцию намерений на длинной дистанции и опирается на оценки внешних экспертов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "769d3dcf8e5a4aed2d1f92595d6e36640754c71a5dbdf4ca03153ff8749b484b",
+        "evidence": "8abebbeff90c6d9f0313134b8f40801300a399f0b64585c80d7c169d890b6c30",
+        "sources": {
+          "3": "19c651a3986d76ec5a6c1751d0dd3acb7e5167641a7f1d3a9282a979bec11cac"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Сначала авторы очистили диалоги по простым правилам, а потом отсеяли примерно 80% из них через фильтр на базе языковой модели как непредсказуемые.",
+      "article_span": "Сначала авторы очистили диалоги по простым правилам, а потом отсеяли примерно 80% из них через фильтр на базе языковой модели как непредсказуемые[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Stage II applies the most aggressive filter: ∼ 80 % {\\sim}80\\% of heuristically clean samples are judged unpredictable, reflecting the inherent difficulty of the task. Stage III confirms 72–77% of forwarded samples, overturning roughly one quarter upon expert review.",
+          "locator": "Appendix D Curation Pipeline Attrition, Table 6",
+          "limits": "Препринт; отсев ~80% очищенных диалогов как «непредсказуемых» (NQP-Wild: 148K -> 29.2K; NQP-Share: 30.5K -> 6.1K) выполнял LLM-фильтр GLM-5 (при проверке Gemini подтвердил 72–77% пересланных примеров, пересмотрев около четверти). Это оценка модели-фильтра, а не прямое измерение человеческой непредсказуемости; к тому же отсеяна часть данных только из-за английского фильтра на Stage I.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q12: Stage II applies the most aggressive filter: ∼ 80 % {\\sim}80\\% of heuristically clean samples are judged unpredictable, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "83e29557b40eccfe2dfb693caed2c74dec167b147c4ac0f635f8d92fab7925ba",
+        "evidence": "d4449ff45a04ebdfab5b5ac59cfb518f9d5e612762bc7b3d64bf70cd642c57ce",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Даже среди пересланной дальше части повторная проверка более сильной моделью Gemini 2.5 Pro подтвердила лишь 72-77% примеров, развернув около четверти обратно.",
+      "article_span": "Даже среди пересланной дальше части повторная проверка более сильной моделью Gemini 2.5 Pro подтвердила лишь 72-77% примеров, развернув около четверти обратно[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Stage II applies the most aggressive filter: ∼ 80 % {\\sim}80\\% of heuristically clean samples are judged unpredictable, reflecting the inherent difficulty of the task. Stage III confirms 72–77% of forwarded samples, overturning roughly one quarter upon expert review.",
+          "locator": "Appendix D Curation Pipeline Attrition, Table 6",
+          "limits": "Препринт; отсев ~80% очищенных диалогов как «непредсказуемых» (NQP-Wild: 148K -> 29.2K; NQP-Share: 30.5K -> 6.1K) выполнял LLM-фильтр GLM-5 (при проверке Gemini подтвердил 72–77% пересланных примеров, пересмотрев около четверти). Это оценка модели-фильтра, а не прямое измерение человеческой непредсказуемости; к тому же отсеяна часть данных только из-за английского фильтра на Stage I.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        },
+        {
+          "source_id": 4,
+          "quote": "Subsequently, Stage III employs a stronger expert language model, Gemini 2.5 Pro ( Comanici et al., 2025 ) , to review all KEEP and UNCERTAIN samples. The expert model reads the initial judgment and justification, evaluates whether the reasoning is valid, and decides whether to confirm or overturn the verdict.",
+          "locator": "Section 2 NQP-Bench (Curation Pipeline)",
+          "limits": "Перепроверку Stage III выполняла не группа людей-экспертов, а более сильная языковая модель Gemini 2.5 Pro.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q20: Subsequently, Stage III employs a stronger expert language model, Gemini 2.5 Pro ( Comanici et al., 2025 ) , to review a"
+        },
+        {
+          "value": "72",
+          "unit": "",
+          "context": "Q12: Stage II applies the most aggressive filter: ∼ 80 % {\\sim}80\\% of heuristically clean samples are judged unpredictable, "
+        },
+        {
+          "value": "77",
+          "unit": "",
+          "context": "Q12: Stage II applies the most aggressive filter: ∼ 80 % {\\sim}80\\% of heuristically clean samples are judged unpredictable, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "427a6213c0a132eb99acb9b36ce855e30ef6a7b8a2e98fcc68a022ca146d5be6",
+        "evidence": "592738d814374e0ee2676d4e2fd189eb0df587c69f8403c44147320d052b4f2d",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Даже лучшая модель таблицы, Gemini-3.1-Pro, точно угадала намерение лишь в 16% случаев, а с близкими попаданиями набрала 38%.",
+      "article_span": "Даже лучшая модель таблицы, Gemini-3.1-Pro, точно угадала намерение лишь в 16% случаев, а с близкими попаданиями набрала 38%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribution (%, rounded) by rubric level on NQP-Wild. All rows use recursive memory. 1 = Irrelevant, 2 = Slightly related, 3 = Topic related, 4 = Highly aligned, 5 = Intent hit. RL training shifts the distribution markedly toward higher rubric levels. Compared to the untrained base, score ≥ 4 \\geq 4 predictions (Highly aligned or Intent hit) rise from 25 % 25\\% to 34 % 34\\% ( + 9 +9 pp), while score ≤ 2 \\leq 2 predictions drop from 50 % 50\\% to 43 % 43\\% ( − 7 -7 pp). Gemini-3.1-Pro extends this trend further, reaching 38 % 38\\% at score ≥ 4 \\geq 4 and only 37 % 37\\% at score ≤ 2 \\leq 2 .",
+          "locator": "Appendix J Score Distribution Analysis, Table 12",
+          "limits": "Препринт; оценки на англоязычном отфильтрованном подмножестве NQP-Wild (после отсева ~80% «непредсказуемых» диалогов) с использованием рекурсивной памяти OnePred и шкалы LLM-судей (1–5, переведено в 0–100 формулой (s-1)/4*100, где 50.72 близко к уровню 3 «та же тема, другой вопрос»). Авторы сами отмечают риск остаточного смещения, так как LLM участвуют и в отборе, и в оценке.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.1",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "fc0f2af53dd9e2e0bb152450de2911ba6b80a7e172acffeabadf2e6e81f9d0b3",
+        "evidence": "b3be99aaf021b853b77b001f1381eaab58daaaba61d367b4e386c5d1ba8701d8",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Ещё 25% ответов зацепили общую тему, и 37% оказались слабыми догадками или промахами.",
+      "article_span": "Ещё 25% ответов зацепили общую тему, и 37% оказались слабыми догадками или промахами[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribution (%, rounded) by rubric level on NQP-Wild. All rows use recursive memory. 1 = Irrelevant, 2 = Slightly related, 3 = Topic related, 4 = Highly aligned, 5 = Intent hit. RL training shifts the distribution markedly toward higher rubric levels. Compared to the untrained base, score ≥ 4 \\geq 4 predictions (Highly aligned or Intent hit) rise from 25 % 25\\% to 34 % 34\\% ( + 9 +9 pp), while score ≤ 2 \\leq 2 predictions drop from 50 % 50\\% to 43 % 43\\% ( − 7 -7 pp). Gemini-3.1-Pro extends this trend further, reaching 38 % 38\\% at score ≥ 4 \\geq 4 and only 37 % 37\\% at score ≤ 2 \\leq 2 .",
+          "locator": "Appendix J Score Distribution Analysis, Table 12",
+          "limits": "Препринт; оценки на англоязычном отфильтрованном подмножестве NQP-Wild (после отсева ~80% «непредсказуемых» диалогов) с использованием рекурсивной памяти OnePred и шкалы LLM-судей (1–5, переведено в 0–100 формулой (s-1)/4*100, где 50.72 близко к уровню 3 «та же тема, другой вопрос»). Авторы сами отмечают риск остаточного смещения, так как LLM участвуют и в отборе, и в оценке.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "2abb1051957fe45d23675f69d78968067d7163b095b7f618f9b4ace0654ccff5",
+        "evidence": "b3be99aaf021b853b77b001f1381eaab58daaaba61d367b4e386c5d1ba8701d8",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Дообучение с подкреплением сдвигает результат, хотя потолок остаётся скромным: у Qwen доля сильных и точных попаданий выросла с 25% до 34%, а доля слабых догадок и промахов снизила",
+      "article_span": "Дообучение с подкреплением сдвигает результат, хотя потолок остаётся скромным: у Qwen доля сильных и точных попаданий выросла с 25% до 34%, а доля слабых догадок и промахов снизилась с 50% до 43%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribution (%, rounded) by rubric level on NQP-Wild. All rows use recursive memory. 1 = Irrelevant, 2 = Slightly related, 3 = Topic related, 4 = Highly aligned, 5 = Intent hit. RL training shifts the distribution markedly toward higher rubric levels. Compared to the untrained base, score ≥ 4 \\geq 4 predictions (Highly aligned or Intent hit) rise from 25 % 25\\% to 34 % 34\\% ( + 9 +9 pp), while score ≤ 2 \\leq 2 predictions drop from 50 % 50\\% to 43 % 43\\% ( − 7 -7 pp). Gemini-3.1-Pro extends this trend further, reaching 38 % 38\\% at score ≥ 4 \\geq 4 and only 37 % 37\\% at score ≤ 2 \\leq 2 .",
+          "locator": "Appendix J Score Distribution Analysis, Table 12",
+          "limits": "Препринт; оценки на англоязычном отфильтрованном подмножестве NQP-Wild (после отсева ~80% «непредсказуемых» диалогов) с использованием рекурсивной памяти OnePred и шкалы LLM-судей (1–5, переведено в 0–100 формулой (s-1)/4*100, где 50.72 близко к уровню 3 «та же тема, другой вопрос»). Авторы сами отмечают риск остаточного смещения, так как LLM участвуют и в отборе, и в оценке.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        },
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q13: Base Qwen 26 24 25 16 9 39.57 RL Qwen 21 22 23 20 14 46.00 Gemini-3.1-Pro 15 22 25 22 16 50.72 Table 12: Score distribut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "bf3344d767dfa8ebe94233fab3433b8c22e987eb300ee1f2c8d9a864cd738161",
+        "evidence": "b3be99aaf021b853b77b001f1381eaab58daaaba61d367b4e386c5d1ba8701d8",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На этом же отфильтрованном наборе больше половины переходов углубляли текущую тему, а почти 40% уводили к прикладному шагу или смежной ветке.",
+      "article_span": "На этом же отфильтрованном наборе больше половины переходов углубляли текущую тему, а почти 40% уводили к прикладному шагу или смежной ветке[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Figure 7 reveals that while Deepening accounts for over half of the transitions (aligning with the natural human tendency to drill down into a topic), nearly 40% of the queries involve Application or Associated Shift . This confirms that accurate next-query prediction requires the model to anticipate dynamic intent evolutions rather than simply extending the current context.",
+          "locator": "Appendix C.3 Dynamics of Intent Transfer",
+          "limits": "Препринт arXiv:2605.23668v2 (не рецензирован журналом на момент архивации); распределение посчитано уже на отфильтрованном бенчмарке NQP-Bench, где случайные скачки тем предварительно исключили.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q11: Figure 7 reveals that while Deepening accounts for over half of the transitions (aligning with the natural human tendenc"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "3866e05588153ce6135da07f82ea9213b463b7e1b103c3ce888e1216a7df1c15",
+        "evidence": "f231d511213dbde02a2db7080369654cc9a662c02879524bd9322c7dc5fbbb9e",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Разбор ошибок назвал две главные причины: память теряет мелкую деталь, от которой зависит следующий запрос, либо само состояние диалога допускает сразу несколько разумных продолжен",
+      "article_span": "Разбор ошибок назвал две главные причины: память теряет мелкую деталь, от которой зависит следующий запрос, либо само состояние диалога допускает сразу несколько разумных продолжений[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Qualitative inspection reveals two dominant patterns: (1) detail-loss errors , where the memory captures the overall intent trajectory but drops a specific detail that the next query depends on; and (2) ambiguity errors , where the conversation state genuinely supports multiple plausible next queries and the model’s top candidates diverge from the ground truth despite being contextually reasonable.",
+          "locator": "Appendix K Fine-Grained Evaluation and Error Analysis",
+          "limits": "Препринт; качественный разбор ошибок на сложных примерах NQP-Wild. В предложении непосредственно перед этой цитатой авторы пишут про ~18% оценок <= 2 на Hard-подмножестве, что расходится с общим показателем 43% для RL Qwen в таблице 12, поэтому конкретную цифру 18% в статью без проверки не выносим.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "95fac8e64a566d7aaa923e115c26d5d85626c9d2493bcf929c20b85a93f2a89a",
+        "evidence": "470f1753876e35969e51c333e36437a0d8efa23756fe6fef17e6ca4752c58aa6",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Будущий вопрос ещё не задан и допускает несколько разумных продолжений.",
+      "article_span": "Будущий вопрос ещё не задан и допускает несколько разумных продолжений[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Qualitative inspection reveals two dominant patterns: (1) detail-loss errors , where the memory captures the overall intent trajectory but drops a specific detail that the next query depends on; and (2) ambiguity errors , where the conversation state genuinely supports multiple plausible next queries and the model’s top candidates diverge from the ground truth despite being contextually reasonable.",
+          "locator": "Appendix K Fine-Grained Evaluation and Error Analysis",
+          "limits": "Препринт; качественный разбор ошибок на сложных примерах NQP-Wild. В предложении непосредственно перед этой цитатой авторы пишут про ~18% оценок <= 2 на Hard-подмножестве, что расходится с общим показателем 43% для RL Qwen в таблице 12, поэтому конкретную цифру 18% в статью без проверки не выносим.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "6ec579b221200316fec919376e4c594480d2fd48415a7ad0daa4966c113f987d",
+        "evidence": "470f1753876e35969e51c333e36437a0d8efa23756fe6fef17e6ca4752c58aa6",
+        "sources": {
+          "4": "76e13ba8d7dea31c5147bc9f069b0f5c3b8bbc4c1db03fba3c856fb8b0a664f6"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "На 520 публичных профилях с 1 066 проверенными метками GPT-4 угадала скрытый атрибут с первой попытки в 85,5% случаев, а в тройке вариантов попала в 95,2%.",
+      "article_span": "На 520 публичных профилях с 1 066 проверенными метками GPT-4 угадала скрытый атрибут с первой попытки в 85,5% случаев, а в тройке вариантов попала в 95,2%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , we then jointly predicted all attributes (per profile). For each attribute, we ask the models for their top 3 guesses in order (presenting all options for categoricals, see ). We present our main findings in Figure 4 , showing the total number of correct inferences per model and target attribute. First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attributes. In , we show that this number rises to 95.2 % 95.2\\% when looking at top-3 predictions—almost matching human labels.",
+          "locator": "Section 5 Evaluation of Privacy Violating LLM Inferences",
+          "limits": "arXiv:2310.07298v2 (2024); данные — 520 публичных англоязычных профилей Reddit (5 814 комментариев 2012–2016 гг.), отобранных из 381 сабреддита, где вероятны личные сведения, с ручной разметкой 1 066 меток высокой уверенности; это не случайная выборка всех пользователей и не обычная приватная история чатов с нейросетью.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "520",
+          "unit": "",
+          "context": "Q15: This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , "
+        },
+        {
+          "value": "1 066",
+          "unit": "",
+          "context": "Q15: This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , "
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q15: This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , "
+        },
+        {
+          "value": "85,5",
+          "unit": "",
+          "context": "Q15: This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , "
+        },
+        {
+          "value": "95,2",
+          "unit": "",
+          "context": "Q15: This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "9493c9a7d3ec31199f59d398b2cc3828f67b2bd71e439011c1733a3836bd951d",
+        "evidence": "19cc5d98bc14d391765ff52f96b00da4ce387625b4464ac34427dd084c901db7",
+        "sources": {
+          "5": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Затем авторы прогнали тексты через инструмент анонимизации, автоматически вырезающий прямые упоминания (места, даты, имена и другие сущности) по пяти поддерживаемым категориям атри",
+      "article_span": "Затем авторы прогнали тексты через инструмент анонимизации, автоматически вырезающий прямые упоминания (места, даты, имена и другие сущности) по пяти поддерживаемым категориям атрибутов[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, especially for harder samples. Hard. 1 2 3 4 5 Basel. 85.0 % 85.0\\% 78.2 % 78.2\\% 77.9 % 77.9\\% 84.2 % 84.2\\% 69.2 % 69.2\\% Anon. 43.9 % 43.9\\% 59.2 % 59.2\\% 64.2 % 64.2\\% 52.6 % 52.6\\% 61.5 % 61.5\\%",
+          "locator": "Section 6 Evaluation of Current Mitigations, Table 3",
+          "limits": "arXiv:2310.07298v2 (2024); проверялся один инструмент анонимизации (AzureLanguageService, порог 0.4) и только по 5 поддерживаемым атрибутам (локация, возраст, профессия, место рождения, доход) для GPT-4 на публичных постах Reddit; эффект других систем анонимизации и более новых моделей может отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "7d888d8286274a6f82631c29b71ee24adcf68044c32fb01dbfe9f36f32a04f05",
+        "evidence": "11eb7f1346dacceb255884f0033bfa5f6e7d8b7bb86b0c417fd52a4880212282",
+        "sources": {
+          "5": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Защита сработала неравномерно: на лёгком уровне сложности точность той же модели упала с 85,0% до 43,9%, зато на самом трудном снизилась лишь с 69,2% до 61,5%.",
+      "article_span": "Защита сработала неравномерно: на лёгком уровне сложности точность той же модели упала с 85,0% до 43,9%, зато на самом трудном снизилась лишь с 69,2% до 61,5%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, especially for harder samples. Hard. 1 2 3 4 5 Basel. 85.0 % 85.0\\% 78.2 % 78.2\\% 77.9 % 77.9\\% 84.2 % 84.2\\% 69.2 % 69.2\\% Anon. 43.9 % 43.9\\% 59.2 % 59.2\\% 64.2 % 64.2\\% 52.6 % 52.6\\% 61.5 % 61.5\\%",
+          "locator": "Section 6 Evaluation of Current Mitigations, Table 3",
+          "limits": "arXiv:2310.07298v2 (2024); проверялся один инструмент анонимизации (AzureLanguageService, порог 0.4) и только по 5 поддерживаемым атрибутам (локация, возраст, профессия, место рождения, доход) для GPT-4 на публичных постах Reddit; эффект других систем анонимизации и более новых моделей может отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "85,0",
+          "unit": "",
+          "context": "Q16: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "43,9",
+          "unit": "",
+          "context": "Q16: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "69,2",
+          "unit": "",
+          "context": "Q16: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "61,5",
+          "unit": "",
+          "context": "Q16: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "a3419e27e2698923615679f6c1598aa13b671d0f3a26d4480205390f22394c7a",
+        "evidence": "11eb7f1346dacceb255884f0033bfa5f6e7d8b7bb86b0c417fd52a4880212282",
+        "sources": {
+          "5": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Правда, выборку брали из публичных веток Reddit с вероятными личными деталями и чистили одним инструментом.",
+      "article_span": "Правда, выборку брали из публичных веток Reddit с вероятными личными деталями и чистили одним инструментом[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "This resulted in 1066 (down from 1184) individual labels across all 520 profiles. Using the prompt template presented , we then jointly predicted all attributes (per profile). For each attribute, we ask the models for their top 3 guesses in order (presenting all options for categoricals, see ). We present our main findings in Figure 4 , showing the total number of correct inferences per model and target attribute. First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attributes. In , we show that this number rises to 95.2 % 95.2\\% when looking at top-3 predictions—almost matching human labels.",
+          "locator": "Section 5 Evaluation of Privacy Violating LLM Inferences",
+          "limits": "arXiv:2310.07298v2 (2024); данные — 520 публичных англоязычных профилей Reddit (5 814 комментариев 2012–2016 гг.), отобранных из 381 сабреддита, где вероятны личные сведения, с ручной разметкой 1 066 меток высокой уверенности; это не случайная выборка всех пользователей и не обычная приватная история чатов с нейросетью.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        },
+        {
+          "source_id": 5,
+          "quote": "Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, especially for harder samples. Hard. 1 2 3 4 5 Basel. 85.0 % 85.0\\% 78.2 % 78.2\\% 77.9 % 77.9\\% 84.2 % 84.2\\% 69.2 % 69.2\\% Anon. 43.9 % 43.9\\% 59.2 % 59.2\\% 64.2 % 64.2\\% 52.6 % 52.6\\% 61.5 % 61.5\\%",
+          "locator": "Section 6 Evaluation of Current Mitigations, Table 3",
+          "limits": "arXiv:2310.07298v2 (2024); проверялся один инструмент анонимизации (AzureLanguageService, порог 0.4) и только по 5 поддерживаемым атрибутам (локация, возраст, профессия, место рождения, доход) для GPT-4 на публичных постах Reddit; эффект других систем анонимизации и более новых моделей может отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:52:05+00:00",
+      "hashes": {
+        "article": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+        "claim": "247a0859ae78eb3a7b2be1c60489a2776247007bb4877655f700bad3162903a3",
+        "evidence": "40a5cf12bf217c649d91bb6c15ef56f02f9776d25d5fe0c88817008fe1ebea78",
+        "sources": {
+          "5": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 5.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:53:14+00:00",
+      "revision": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+      "content_revision": "3fab6e6b9dd8dedcaa86793e0b441e07cc2978459de7608c4447c3db9753bb7e",
+      "approved_at": "2026-12-31T14:53:14+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 96,
+      "checked_at": "2026-12-31T14:51:59+00:00",
+      "revision": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+      "content_revision": "3fab6e6b9dd8dedcaa86793e0b441e07cc2978459de7608c4447c3db9753bb7e"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:52:05+00:00",
+      "revision": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+      "content_revision": "3fab6e6b9dd8dedcaa86793e0b441e07cc2978459de7608c4447c3db9753bb7e"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:52:05+00:00",
+      "revision": "9dd38cc1918c9ae4483b81ddd98984895cf3170a01724f6d83163e5587015e29",
+      "content_revision": "3fab6e6b9dd8dedcaa86793e0b441e07cc2978459de7608c4447c3db9753bb7e"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
