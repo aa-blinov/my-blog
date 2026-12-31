@@ -349,7 +349,7 @@ out of the texts on his own.
 
 ## Evidence on Hand
 
-- 589 published Markdown articles (including 70 myth debunks) and 8 series in `src/content/blog/`,
+- 781 published Markdown articles (including 75 myth debunks) and 8 series in `src/content/blog/`,
   including the nine-part agent series (`dev/agent/`), the ten-part
   «Таиланд и Пхукет» series (`science/culture/thailand/`), the popular science
   long reads (`science/`), the project posts (`projects/`), and the essays
