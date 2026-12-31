@@ -1,0 +1,1647 @@
+{
+  "article": "src/content/blog/ai/how-much-electricity-one-conversation-with-an-llm-uses.md",
+  "revision": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+  "content_revision": "fdb0f2aa1dd6057d73dd12da271ff64de21694c89adcb14f3b6cbd6f12bfad92",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Сколько электричества потребляет один разговор с нейросетью?",
+  "answer": "Обычный текстовый запрос к крупной модели в 2025 году тратит доли ватт-часа: по производственному замеру Google медиана Gemini Apps составляет 0,24 Вт·ч (меньше 9 секунд работы телевизора на 100 Вт), а по оценке Jegham et al. короткий запрос к GPT-4o требует около 0,42 Вт·ч. Но длинные промпты, генерация картинок и рассуждающие модели поднимают цену одного ответа до нескольких или почти тридцати ватт-часов — а миллиарды обращений в год складываются в сотни тераватт-часов на уровне дата-центров.",
+  "reader_stake": "Читатель получает калибровку вместо устаревшей страшилки про 3 Вт·ч за вопрос и видит, какие сценарии реально жгут электричество: длинные рассуждающие цепочки, генерация картинок, выбор хостинга и совокупный масштаб трафика.",
+  "second_turn": "На первый взгляд кажется, что вопрос закрыт: короткая реплика стоит доли ватт-часа, а Google за 12 месяцев снизил энергорасход медианного промпта в 33 раза. Но параллельно индустрия переходит к моделям с рассуждением (reasoning / test-time compute) и сложным мультимодальным задачам: одна такая генерация может сжечь в разы и иногда в сто с лишним раз больше энергии, причём на неверных ответах модель зацикливается и тратит больше токенов, а удешевление запросов подстёгивает общий рост спроса на дата-центры.",
+  "why_link": "Отправить другу, который переживает за экологию из-за каждого вопроса к ChatGPT: один короткий промпт стоит как 9 секунд телевизора, но один сложный reasoning-запрос способен съесть в десятки раз больше.",
+  "dropped_sources": [
+    {
+      "title": "Epoch AI — How much energy does ChatGPT use?",
+      "url": "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use",
+      "reason": "вторичная аналитическая оценка (~0,3 Вт·ч на запрос GPT-4o) на основе допущений без прямых замеров телеметрии; выбраны прямые замеры и бенчмарки"
+    },
+    {
+      "title": "Sam Altman — The Gentle Singularity (June 2025)",
+      "url": "https://blog.samaltman.com/the-gentle-singularity",
+      "reason": "авторское эссе с заявлением о 0,34 Вт·ч на запрос без раскрытой методологии, границ учёта и разброса; упоминается в кросс-валидации у Jegham et al. (2025)"
+    },
+    {
+      "title": "IEA — Energy and AI (April 2025)",
+      "url": "https://www.iea.org/reports/energy-and-ai",
+      "reason": "прямая ссылка на полный PDF вернула HTTP 404; агрегированные ряды энергопотребления дата-центров взяты из доступного первичного отчёта LBNL-2001637 (2024)"
+    },
+    {
+      "title": "Chung J.-W., Wu R., Ma J. J., Chowdhury M. (2026). Where Do the Joules Go? Diagnosing Inference Energy Consumption (arXiv:2601.22076)",
+      "url": "https://arxiv.org/html/2601.22076",
+      "reason": "качественное профилирование ML.ENERGY v3.0 (46 моделей на H100/B200), исключено из-за лимита в 5 источников ради reasoning-исследования Jin et al. (2025) и макромасштаба LBNL (2024)"
+    }
+  ],
+  "form": "number-anchor",
+  "opening": "Цифра",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что спрятано за счётчиком",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Когда один вопрос превращается в сто",
+      "claim_ids": [
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Сколько всё это весит для электросети",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Elsworth C., Huang K., Patterson D., Schneider I., Sedivy R., Goodman S., Townsend B., Ranganathan P., Dean J., Vahdat A., Gomes B., Manyika J. (2025). Measuring the environmental impact of delivering AI at Google Scale (arXiv:2508.15734)",
+      "tip": "Elsworth et al. / Google 2025 — производственный замер расхода энергии Gemini Apps",
+      "url": "https://arxiv.org/html/2508.15734",
+      "locator": "Abstract, Section 3–4 (median prompt breakdown and efficiency gains)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "90549d62bab5b278e97223cc7ce84c1204c284be312026705a6a5aec7cc48d24",
+      "downloaded_at": "2026-12-31T12:03:45+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:51.524570+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Jegham N., Abdelatti M., Koh C. Y., Elmoubarki L., Hendawi A. (2025). How Hungry is AI? Benchmarking Energy, Water, and Carbon Footprint of LLM Inference (arXiv:2505.09598v6)",
+      "tip": "Jegham et al. 2025, How Hungry is AI — бенчмарк энергии инференса 30 коммерческих LLM",
+      "url": "https://arxiv.org/html/2505.09598",
+      "locator": "Abstract, Results and Discussion",
+      "snapshot": "sources/source-02.html",
+      "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "28be0c7d8e495eed6e22918f82386a09373b7d852c39044d2d3a7c5895506544",
+      "downloaded_at": "2026-12-31T12:03:45+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:51.524570+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Luccioni A. S., Jernite Y., Strubell E. (2024). Power Hungry Processing: Watts Driving the Cost of AI Deployment? (arXiv:2311.16863v3, ACM FAccT 2024)",
+      "tip": "Luccioni et al. 2024, Power Hungry Processing — измерение энергии инференса 88 моделей на 10 задачах",
+      "url": "https://arxiv.org/html/2311.16863",
+      "locator": "Abstract, Section 3–4 (results and tables)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "434b22ff20edf21d854acd2afcab47d80a6d8b54524b62edcee9f2c2e7c846e5",
+      "downloaded_at": "2026-12-31T12:03:45+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:51.524570+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Jin Y., Wei G.-Y., Brooks D. (2025). The Energy Cost of Reasoning: Analyzing Energy Usage in LLMs with Test-time Compute (arXiv:2505.14733v2)",
+      "tip": "Jin, Wei, Brooks 2025, The Energy Cost of Reasoning — расход энергии моделей с рассуждением (test-time compute)",
+      "url": "https://arxiv.org/html/2505.14733",
+      "locator": "Abstract, Experimental Results",
+      "snapshot": "sources/source-04.html",
+      "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "6a42714637187216368205cdf52d93346a24ee8f8c925552af607ceabbddfe24",
+      "downloaded_at": "2026-12-31T12:03:45+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:51.524570+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Shehabi A., Smith S. J., Hubbard A., Newkirk A., Lei N., Siddik M. A. B., Holecek B., Koomey J., Masanet E., Sartor D. (2024). 2024 United States Data Center Energy Usage Report (LBNL-2001637)",
+      "tip": "Lawrence Berkeley National Laboratory 2024 — отчёт об энергопотреблении дата-центров США (LBNL-2001637)",
+      "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report_1.pdf",
+      "locator": "Executive Summary / Total Electricity Use",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "4252661a6a3ec9bf249f13ea4017eff26636f578510c1643b920c0c7eb0f39d2",
+      "downloaded_at": "2026-12-31T12:03:45+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:51.524570+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "0,24 Вт·ч: столько в медиане уходит на один текстовый запрос в Gemini Apps.",
+      "article_span": "0,24 Вт·ч: столько в медиане уходит на один текстовый запрос в Gemini Apps[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text prompt in May 2025 is 0.24 Wh. As Table 1 and Figure 3 show, the primary energy draw originates from the active AI Accelerator power (0.14 Wh, 58% of total) and the necessary host CPU & DRAM power (0.06 Wh, 25%). The energy consumed by provisioned idle machines and the data center overhead (PUE) each contribute 0.02 Wh (10% and 8% respectively). This suggests that a scaling of 1.72 would need to be applied to active AI accelerator energy consumption to include the energy consumed in a production serving environment, compared to a 2 times scaling from existing estimates [ 21 ] .",
+          "locator": "Section 4.1, Gemini Energy Consumption (Table 1 discussion)",
+          "limits": "Препринт/техническое раскрытие самой компании Google (конфликт интересов не исключён, независимого аудита кода и телеметрии нет). Приведена МЕДИАНА, а не среднее арифметическое — как сами авторы оговаривают в разделе 3.4, распределение скошено вправо из-за редких тяжёлых промптов и длинных контекстов. Только текстовые запросы Gemini Apps за май 2025 года; сумма округлённых долей (58+25+10+8) равна 101% из-за округления.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,24",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "71a64b74263bc86a054119a2a89a1649549d61c819afa527601c56985546979e",
+        "evidence": "b2ad133b7c5efb9b97968d8361b7e7fe91ad948fa01b1b50baa68821900f0f42",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Так намерила сама Google в мае 2025 года.",
+      "article_span": "Так намерила сама Google в мае 2025 года[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text prompt in May 2025 is 0.24 Wh. As Table 1 and Figure 3 show, the primary energy draw originates from the active AI Accelerator power (0.14 Wh, 58% of total) and the necessary host CPU & DRAM power (0.06 Wh, 25%). The energy consumed by provisioned idle machines and the data center overhead (PUE) each contribute 0.02 Wh (10% and 8% respectively). This suggests that a scaling of 1.72 would need to be applied to active AI accelerator energy consumption to include the energy consumed in a production serving environment, compared to a 2 times scaling from existing estimates [ 21 ] .",
+          "locator": "Section 4.1, Gemini Energy Consumption (Table 1 discussion)",
+          "limits": "Препринт/техническое раскрытие самой компании Google (конфликт интересов не исключён, независимого аудита кода и телеметрии нет). Приведена МЕДИАНА, а не среднее арифметическое — как сами авторы оговаривают в разделе 3.4, распределение скошено вправо из-за редких тяжёлых промптов и длинных контекстов. Только текстовые запросы Gemini Apps за май 2025 года; сумма округлённых долей (58+25+10+8) равна 101% из-за округления.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "f0ac1f953689f42b369b31466224fc2c8637c363d14b4d3869467f654f7b9663",
+        "evidence": "b2ad133b7c5efb9b97968d8361b7e7fe91ad948fa01b1b50baa68821900f0f42",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Обычный телевизор на 100 Вт съест больше электричества, если просто поработает 9 секунд.",
+      "article_span": "Обычный телевизор на 100 Вт съест больше электричества, если просто поработает 9 секунд[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "As Table 2 shows, a median Gemini Apps text prompt generates 0.03 gCO 2 e and consumes 0.26 mL of water when measured comprehensively. These values are even lower when considering a methodology more similar to a narrow, existing approach (0.01 gCO 2 e and 0.15 mL of water consumption). To put this into context: a modern television consumes approximately 100 watts of electricity [ 36 ] , so 0.24 Wh represents less energy than watching TV for 9 seconds.",
+          "locator": "Section 4.2, Gemini Emissions & Water Consumption",
+          "limits": "Данные самой Google (см. оговорки в Q8); в узком подходе (существующих бенчмарков) указано 0,10 Вт·ч, 0,02 г CO2e в Table 2 и 0,01 г CO2e в тексте (расхождение округления/упоминания в самой статье), 0,12 мл в Table 2 и 0,15 мл в тексте. Сравнение с телевизором относится только к медианному текстовому запросу без генерации изображений и видео.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q9: As Table 2 shows, a median Gemini Apps text prompt generates 0.03 gCO 2 e and consumes 0.26 mL of water when measured co"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q9: As Table 2 shows, a median Gemini Apps text prompt generates 0.03 gCO 2 e and consumes 0.26 mL of water when measured co"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "e70db17ed3da1f54c583c61ecc5146fe364a624a9f7db48adb91b55889aeef80",
+        "evidence": "bc6e142612ecf14a769a6f8a4cc9891a7b617a6016dcebcff77f2791e65d1bcb",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Команда Джегама независимо посчитала короткий запрос к GPT-4o и получила около 0,4 Вт·ч, примерно на 40% выше старой оценки поиска Google в 0,3 Вт·ч.",
+      "article_span": "Команда Джегама независимо посчитала короткий запрос к GPT-4o и получила около 0,4 Вт·ч, примерно на 40% выше старой оценки поиска Google в 0,3 Вт·ч[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh) by approximately 40%. Scaling to a typical daily usage pattern, the cumulative energy reaches 3.73 Wh ( ± 0.358 \\pm 0.358 Wh). For medium-length queries, this increases to 9.71 Wh",
+          "locator": "Section 6.1, Energy Cost of a Single GPT-4o User Session",
+          "limits": "Препринт; расчёт основан на предположении о ~8 запросах на пользователя в день (по данным Reuters за апрель 2025 г.) и модельной оценке энергии GPT-4o на Azure DGX A100 без прямой телеметрии OpenAI. Старая цифра 0,30 Вт·ч для поиска Google взята авторами для сравнения из внешней литературы.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        },
+        {
+          "value": "0,4",
+          "source_value": "0.42",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        },
+        {
+          "value": "0,3",
+          "source_value": "0.30",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "c906a2fe438bb2d45396210cf75c263122620abe5525ba2608d5e90a5cdce5ca",
+        "evidence": "577b7a9e249f5d5e7632cfe73a2b9ad96b250e899df0fe7541aef887816de9df",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Сам ИИ-ускоритель съедает 0,14 Вт·ч, это 58% итога, а процессор и память хоста берут ещё 0,06 Вт·ч, или 25%.",
+      "article_span": "Сам ИИ-ускоритель съедает 0,14 Вт·ч, это 58% итога, а процессор и память хоста берут ещё 0,06 Вт·ч, или 25%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text prompt in May 2025 is 0.24 Wh. As Table 1 and Figure 3 show, the primary energy draw originates from the active AI Accelerator power (0.14 Wh, 58% of total) and the necessary host CPU & DRAM power (0.06 Wh, 25%). The energy consumed by provisioned idle machines and the data center overhead (PUE) each contribute 0.02 Wh (10% and 8% respectively). This suggests that a scaling of 1.72 would need to be applied to active AI accelerator energy consumption to include the energy consumed in a production serving environment, compared to a 2 times scaling from existing estimates [ 21 ] .",
+          "locator": "Section 4.1, Gemini Energy Consumption (Table 1 discussion)",
+          "limits": "Препринт/техническое раскрытие самой компании Google (конфликт интересов не исключён, независимого аудита кода и телеметрии нет). Приведена МЕДИАНА, а не среднее арифметическое — как сами авторы оговаривают в разделе 3.4, распределение скошено вправо из-за редких тяжёлых промптов и длинных контекстов. Только текстовые запросы Gemini Apps за май 2025 года; сумма округлённых долей (58+25+10+8) равна 101% из-за округления.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,14",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        },
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        },
+        {
+          "value": "0,06",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "098fe0089d310c92ac97a3015e8fdaf844fd02343b01805e4e0f56f0f549be9d",
+        "evidence": "b2ad133b7c5efb9b97968d8361b7e7fe91ad948fa01b1b50baa68821900f0f42",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "По 0,02 Вт·ч добавляют машины в резерве, которые просто ждут нагрузки, и охлаждение с прочими потерями дата-центра: 10% и 8% соответственно.",
+      "article_span": "По 0,02 Вт·ч добавляют машины в резерве, которые просто ждут нагрузки, и охлаждение с прочими потерями дата-центра: 10% и 8% соответственно[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text prompt in May 2025 is 0.24 Wh. As Table 1 and Figure 3 show, the primary energy draw originates from the active AI Accelerator power (0.14 Wh, 58% of total) and the necessary host CPU & DRAM power (0.06 Wh, 25%). The energy consumed by provisioned idle machines and the data center overhead (PUE) each contribute 0.02 Wh (10% and 8% respectively). This suggests that a scaling of 1.72 would need to be applied to active AI accelerator energy consumption to include the energy consumed in a production serving environment, compared to a 2 times scaling from existing estimates [ 21 ] .",
+          "locator": "Section 4.1, Gemini Energy Consumption (Table 1 discussion)",
+          "limits": "Препринт/техническое раскрытие самой компании Google (конфликт интересов не исключён, независимого аудита кода и телеметрии нет). Приведена МЕДИАНА, а не среднее арифметическое — как сами авторы оговаривают в разделе 3.4, распределение скошено вправо из-за редких тяжёлых промптов и длинных контекстов. Только текстовые запросы Gemini Apps за май 2025 года; сумма округлённых долей (58+25+10+8) равна 101% из-за округления.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,02",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q8: Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "26700863ab78879b994a97ec5b2c4b0d46916ad6b38fad65f8219c8ff7687798",
+        "evidence": "b2ad133b7c5efb9b97968d8361b7e7fe91ad948fa01b1b50baa68821900f0f42",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "За кадром остались твой ноутбук или телефон, внешний интернет, место под файлы и время, когда модель учили.",
+      "article_span": "За кадром остались твой ноутбук или телефон, внешний интернет, место под файлы и время, когда модель учили[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "External networking energy consumption is excluded due to a lack of operational control, and data center networking energy is estimated to be negligible for an AI assistant text prompt. • End user devices: Energy consumption of end user devices, including edge compute, is excluded due to a lack of operational control on these devices. • LLM training & data storage: This study specifically considers the inference and serving energy consumption of an AI prompt. We leave the measurement of AI model training to future work.",
+          "locator": "Section 3.1, Measurement Boundary & Exclusions",
+          "limits": "Указывает прямые границы измерения Google: цифра 0,24 Вт·ч не включает заряд телефона/ноутбука читателя, внешний интернет-трафик, хранение данных и энергию обучения самих моделей. Внутри периметра учтены только серверы инференса, их простой и PUE дата-центра.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "e846445239aa4326641b3d4702c2666cb6ec681fa7077222a365f2b8aa4616d3",
+        "evidence": "4b55e45dd3934985b1d73e4c7a12f6d26d0b4ea2651787eba2d56b94c43b0280",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Google опиралась на внутреннюю телеметрию без внешнего аудита и показала медиану, хотя редкие тяжёлые промпты тянут среднее вверх.",
+      "article_span": "Google опиралась на внутреннюю телеметрию без внешнего аудита и показала медиану, хотя редкие тяжёлые промпты тянут среднее вверх[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Applying our comprehensive measurement methodology, we find that the median energy consumption for a Gemini Apps text prompt in May 2025 is 0.24 Wh. As Table 1 and Figure 3 show, the primary energy draw originates from the active AI Accelerator power (0.14 Wh, 58% of total) and the necessary host CPU & DRAM power (0.06 Wh, 25%). The energy consumed by provisioned idle machines and the data center overhead (PUE) each contribute 0.02 Wh (10% and 8% respectively). This suggests that a scaling of 1.72 would need to be applied to active AI accelerator energy consumption to include the energy consumed in a production serving environment, compared to a 2 times scaling from existing estimates [ 21 ] .",
+          "locator": "Section 4.1, Gemini Energy Consumption (Table 1 discussion)",
+          "limits": "Препринт/техническое раскрытие самой компании Google (конфликт интересов не исключён, независимого аудита кода и телеметрии нет). Приведена МЕДИАНА, а не среднее арифметическое — как сами авторы оговаривают в разделе 3.4, распределение скошено вправо из-за редких тяжёлых промптов и длинных контекстов. Только текстовые запросы Gemini Apps за май 2025 года; сумма округлённых долей (58+25+10+8) равна 101% из-за округления.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "9c698dbd0dc8222ebb81d68d36c6fe31452900aee78bd2bc3984b959aed2d6da",
+        "evidence": "b2ad133b7c5efb9b97968d8361b7e7fe91ad948fa01b1b50baa68821900f0f42",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "С мая 2024 по май 2025 года, за 12 месяцев, Google урезала медианную цифру в 33 раза: в 23 раза помогли улучшенные модели, ещё в 1,4 раза плотнее загрузили серверы.",
+      "article_span": "С мая 2024 по май 2025 года, за 12 месяцев, Google урезала медианную цифру в 33 раза: в 23 раза помогли улучшенные модели, ещё в 1,4 раза плотнее загрузили серверы[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Gemini Apps text prompt over 12 months (Figure 4 ). This impact results from: 1. A 33x reduction in per-prompt energy consumption driven by software efficiencies—including a 23x reduction from model improvements, and a 1.4x reduction from improved machine utilization.",
+          "locator": "Section 4.3, Gemini Emissions Efficiency Gains",
+          "limits": "Внутренний отчёт Google по одному продукту (Gemini Apps) за один год (май 2024 — май 2025) без независимой верификации исходных логов. Рост эффективности на один медианный промпт не означает падения суммарного энергопотребления дата-центров Google при росте числа запросов и переходе к более тяжёлым моделям.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        },
+        {
+          "value": "33",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        },
+        {
+          "value": "1,4",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "7b4c88261a210ac63080d702e85872c80112861f8df4089b59cd7995bc7ad09d",
+        "evidence": "090cff41265f6200740d2c216ffbeb9b73013a563d3b92f41e62445d0140fc8f",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Выбросы на такой запрос упали в 44 раза.",
+      "article_span": "Выбросы на такой запрос упали в 44 раза[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Gemini Apps text prompt over 12 months (Figure 4 ). This impact results from: 1. A 33x reduction in per-prompt energy consumption driven by software efficiencies—including a 23x reduction from model improvements, and a 1.4x reduction from improved machine utilization.",
+          "locator": "Section 4.3, Gemini Emissions Efficiency Gains",
+          "limits": "Внутренний отчёт Google по одному продукту (Gemini Apps) за один год (май 2024 — май 2025) без независимой верификации исходных логов. Рост эффективности на один медианный промпт не означает падения суммарного энергопотребления дата-центров Google при росте числа запросов и переходе к более тяжёлым моделям.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "44",
+          "unit": "",
+          "context": "Q10: By tracking these metrics from May 2024 to May 2025, we demonstrate a 44x reduction in the total emissions per median Ge"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "b949e486968c76acdd59d0da3fe65d1eb4bcf0be628dc90f663de686a0db132e",
+        "evidence": "090cff41265f6200740d2c216ffbeb9b73013a563d3b92f41e62445d0140fc8f",
+        "sources": {
+          "1": "ad104bab6285effef99d2130203f96acbf95d0511677c8714b9516b9272c5e35"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Классифицировать текст или картинку стоит 0,002-0,007 кВт·ч на 1 000 запросов, а сочинять текст уже около 0,05 кВт·ч, больше чем в 10 раз выше.",
+      "article_span": "Классифицировать текст или картинку стоит 0,002-0,007 кВт·ч на 1 000 запросов, а сочинять текст уже около 0,05 кВт·ч, больше чем в 10 раз выше[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions (ranging between 0.002 and 0.007 kWh for 1,000 inferences), whereas generative tasks such as text generation and summarization use, on average, over 10 times more energy for the same number of inferences (around 0.05 kWh for 1,000 inferences), and multimodal tasks such as image captioning and image generation are on the highest end of the spectrum (0.06-2.9 kWh for 1,000 inferences).",
+          "locator": "Section 4.1, Task-specific model analysis (Table 2 discussion)",
+          "limits": "Эксперимент проведён на узле из 8 GPU NVIDIA A100-SXM4-80GB в AWS (us-west-2) с измерением через CodeCarbon, где по сноске авторов учтено и фоновое энергопотребление простаивающих карт узла; использовались открытые специализированные модели 2023–2024 гг. без продакшен-оптимизаций крупных коммерческих сервисов. Выборка: 88 моделей, 10 задач, 30 датасетов, по 1000 инференсов × 10 повторов.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,002",
+          "unit": "",
+          "context": "Q1: We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions"
+        },
+        {
+          "value": "0,007",
+          "unit": "",
+          "context": "Q1: We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions"
+        },
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q1: We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions"
+        },
+        {
+          "value": "0,05",
+          "unit": "",
+          "context": "Q1: We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: We can see that classification tasks for both images and text are on the lower end of the spectrum in terms of emissions"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "d52840f4d6b9d383317a19a864207916ef49d55775b545c397fc5cbfb1502fa7",
+        "evidence": "a70fab2a58c9634041bbf5ec86838a1c249562814ab1b37e49505c321286e447",
+        "sources": {
+          "3": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Рисовать картинки выходит в среднем свыше 60 раз энергозатратнее текста: 2,9 кВт·ч против 0,047 кВт·ч на ту же тысячу штук.",
+      "article_span": "Рисовать картинки выходит в среднем свыше 60 раз энергозатратнее текста: 2,9 кВт·ч против 0,047 кВт·ч на ту же тысячу штук[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "image generation uses, on average, over 60 times more energy than text generation (0.047 vs. 2.9 kWh).",
+          "locator": "Section 4.1, Task-specific model analysis",
+          "limits": "Среднее по выборке открытых моделей в расчёте на 1000 запросов в экспериментальной среде AWS A100 (см. условия и оговорку о простое соседних GPU в Q1); значения для коммерческих диффузионных систем и более новых квантованных LLM могут существенно отличаться.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q2: image generation uses, on average, over 60 times more energy than text generation (0.047 vs. 2.9 kWh)."
+        },
+        {
+          "value": "2,9",
+          "unit": "",
+          "context": "Q2: image generation uses, on average, over 60 times more energy than text generation (0.047 vs. 2.9 kWh)."
+        },
+        {
+          "value": "0,047",
+          "unit": "",
+          "context": "Q2: image generation uses, on average, over 60 times more energy than text generation (0.047 vs. 2.9 kWh)."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "5b9395ed3e80b9ed84a2947c25e6634da530aa7d18029980525c2763668afd38",
+        "evidence": "203c9769b6d2236fad78fcc6718bce14b693cbe5ebdc507a058bb33540aa06e7",
+        "sources": {
+          "3": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "По оценке Джегама, за типичный день на одного пользователя GPT-4o тратит 3,7 Вт·ч, а при средних по длине запросах сумма доходит до 9,7 Вт·ч.",
+      "article_span": "По оценке Джегама, за типичный день на одного пользователя GPT-4o тратит 3,7 Вт·ч, а при средних по длине запросах сумма доходит до 9,7 Вт·ч[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh) by approximately 40%. Scaling to a typical daily usage pattern, the cumulative energy reaches 3.73 Wh ( ± 0.358 \\pm 0.358 Wh). For medium-length queries, this increases to 9.71 Wh",
+          "locator": "Section 6.1, Energy Cost of a Single GPT-4o User Session",
+          "limits": "Препринт; расчёт основан на предположении о ~8 запросах на пользователя в день (по данным Reuters за апрель 2025 г.) и модельной оценке энергии GPT-4o на Azure DGX A100 без прямой телеметрии OpenAI. Старая цифра 0,30 Вт·ч для поиска Google взята авторами для сравнения из внешней литературы.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        },
+        {
+          "value": "3,7",
+          "source_value": "3.73",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        },
+        {
+          "value": "9,7",
+          "source_value": "9.71",
+          "unit": "",
+          "context": "Q5: A single short GPT-4o query consumes 0.42 Wh ( ± 0.13 \\pm 0.13 Wh), exceeding the footprint of a Google search (0.30 Wh)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "3512a5c24b6594a6dfb9ab320899af3e4ce948652ef6fec73e66453e42dd5bf3",
+        "evidence": "577b7a9e249f5d5e7632cfe73a2b9ad96b250e899df0fe7541aef887816de9df",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Когда промпт средний, минимальное рассуждение обходится в среднем в 2,3 Вт·ч, а глубокое подскакивает до 17,2 Вт·ч, больше чем в семь раз.",
+      "article_span": "Когда промпт средний, минимальное рассуждение обходится в среднем в 2,3 Вт·ч, а глубокое подскакивает до 17,2 Вт·ч, больше чем в семь раз[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For medium-length queries, the average energy consumption ranges from 2.33Wh for minimal reasoning to 17.15Wh for high reasoning, representing a more than seven-fold increase.",
+          "locator": "Section 7, GPT-5 Adaptive Model Routing Case Study",
+          "limits": "Кейс-стади для проприетарной модели GPT-5 с адаптивной маршрутизацией, основанное на API-производительности и статистической реконструкции оборудования, без раскрытой внутренней телеметрии OpenAI. Выборка ограничена запросами средней длины (1k input / 1k output в рамках методики работы).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,3",
+          "source_value": "2.33",
+          "unit": "",
+          "context": "Q7: For medium-length queries, the average energy consumption ranges from 2.33Wh for minimal reasoning to 17.15Wh for high r"
+        },
+        {
+          "value": "17,2",
+          "source_value": "17.15",
+          "unit": "",
+          "context": "Q7: For medium-length queries, the average energy consumption ranges from 2.33Wh for minimal reasoning to 17.15Wh for high r"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "a705fb7555727b49b9652fad861f2a9d7e966d650429f61d4d0bf687008f047f",
+        "evidence": "3020f2534d5de13ec42be6fe0e7c1abdcabd868a0cd8a02cc6eccb2fa3d5ddbb",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В таблице Джегама рассуждающая DeepSeek-R1 на родных серверах тратит в среднем 19,3-29,1 Вт·ч от короткого к длинному запросу при стандартном отклонении 9,4-9,7 Вт·ч.",
+      "article_span": "В таблице Джегама рассуждающая DeepSeek-R1 на родных серверах тратит в среднем 19,3-29,1 Вт·ч от короткого к длинному запросу при стандартном отклонении 9,4-9,7 Вт·ч[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 DeepSeek-R1 (AZ) 2.353 ± 1.129 4.331 ± 1.695 7.410 ± 2.159",
+          "locator": "Section 5.1, Table 4 (100-300 / 1k-1k / 10k-1.5k tokens, Wh)",
+          "limits": "Препринт (arXiv:2505.09598v6, ноябрь 2025). Это НЕ прямая телеметрия дата-центров, а модельная оценка на основе публичных замеров API, допущений об оборудовании (DGX H800 для DS, DGX H200/H100 для Azure) и коэффициентов компаний. В тексте статьи под таблицей для длинного промпта DeepSeek-R1 (DS) указано 29.075 Вт·ч при значении 29.078 ± 9.725 Вт·ч в самой таблице (расхождение 0,003 Вт·ч). Очень высокий разброс (± 9,4–9,7 Вт·ч) отражает вариативность длины рассуждений.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "19,3",
+          "source_value": "19.251",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "29,1",
+          "source_value": "29.078",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "9,4",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "9,7",
+          "source_value": "9.725",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "42578bf21bd42ddefa490f64a99615fc769cb2ac814f840bf36ffa0e3b96c44e",
+        "evidence": "172d933aa964036725359d7e662cf708430a71bb2159a63695b272bb4c16f422",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Та же модель на Azure в среднем тратит 2,4-7,4 Вт·ч, тогда как обычная DeepSeek-V3 на родной площадке съедает 2,8-13,2 Вт·ч.",
+      "article_span": "Та же модель на Azure в среднем тратит 2,4-7,4 Вт·ч, тогда как обычная DeepSeek-V3 на родной площадке съедает 2,8-13,2 Вт·ч[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 DeepSeek-R1 (AZ) 2.353 ± 1.129 4.331 ± 1.695 7.410 ± 2.159",
+          "locator": "Section 5.1, Table 4 (100-300 / 1k-1k / 10k-1.5k tokens, Wh)",
+          "limits": "Препринт (arXiv:2505.09598v6, ноябрь 2025). Это НЕ прямая телеметрия дата-центров, а модельная оценка на основе публичных замеров API, допущений об оборудовании (DGX H800 для DS, DGX H200/H100 для Azure) и коэффициентов компаний. В тексте статьи под таблицей для длинного промпта DeepSeek-R1 (DS) указано 29.075 Вт·ч при значении 29.078 ± 9.725 Вт·ч в самой таблице (расхождение 0,003 Вт·ч). Очень высокий разброс (± 9,4–9,7 Вт·ч) отражает вариативность длины рассуждений.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,4",
+          "source_value": "2.353",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "7,4",
+          "source_value": "7.410",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "2,8",
+          "source_value": "2.777",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        },
+        {
+          "value": "13,2",
+          "source_value": "13.162",
+          "unit": "",
+          "context": "Q4: DeepSeek-R1 (DS) 19.251 ± 9.449 24.596 ± 9.4 29.078 ± 9.725 DeepSeek-V3 (DS) 2.777 ± 0.223 8.864 ± 0.724 13.162 ± 1.126 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "28aefcc799c0d4029f62ef21a0ddafa14a7f8f1a440c92b048c1246f5a82d5fb",
+        "evidence": "172d933aa964036725359d7e662cf708430a71bb2159a63695b272bb4c16f422",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Почему сами рассуждения дают такой скачок и разброс, показала группа Джина из Гарварда.",
+      "article_span": "Почему сами рассуждения дают такой скачок и разброс, показала группа Джина из Гарварда[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more energy than Base for math, code, and common-sense tasks, respectively. The energy cost of RT, in particular, can escalate dramatically, with a peak increase of 113.48 × \\times for the 7B model on the HumanEval coding benchmark. This extreme rise is largely driven by a substantial growth in the number of generated tokens; RT models produce, on average, 4.4 × \\times more tokens than Base, and in extreme cases up to 46.26 × \\times more tokens.",
+          "locator": "Section 4.1, Normalized Energy",
+          "limits": "Препринт (arXiv:2505.14733v2, ноябрь 2025, Гарвард). Замеры выполнены на открытых моделях Qwen2.5 (1.5B, 7B, 14B, 32B), дистиллированных из DeepSeek-R1, в среде SGLang на GPU NVIDIA A100 (до 500 Вт) при пакетной обработке бенчмарков без очередей и реального продакшен-трафика; данные не переносятся напрямую на закрытые облачные модели.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "ff0654b6f9cf24bc5e1f508e3e3a7c72aa8a62e2eac17d6778da99a2cd3be642",
+        "evidence": "17b8673948eb1fb8ed3e28a0b787a4a9496db838fa81c82e89eeaadcfbd77b33",
+        "sources": {
+          "4": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Когда открытые модели начинают рассуждать, они тратят в среднем в 3,7 раза больше энергии на математике, в 10,4 раза на коде, а в задачах на здравый смысл почти не прибавляют, всег",
+      "article_span": "Когда открытые модели начинают рассуждать, они тратят в среднем в 3,7 раза больше энергии на математике, в 10,4 раза на коде, а в задачах на здравый смысл почти не прибавляют, всего в 1,1 раза[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more energy than Base for math, code, and common-sense tasks, respectively. The energy cost of RT, in particular, can escalate dramatically, with a peak increase of 113.48 × \\times for the 7B model on the HumanEval coding benchmark. This extreme rise is largely driven by a substantial growth in the number of generated tokens; RT models produce, on average, 4.4 × \\times more tokens than Base, and in extreme cases up to 46.26 × \\times more tokens.",
+          "locator": "Section 4.1, Normalized Energy",
+          "limits": "Препринт (arXiv:2505.14733v2, ноябрь 2025, Гарвард). Замеры выполнены на открытых моделях Qwen2.5 (1.5B, 7B, 14B, 32B), дистиллированных из DeepSeek-R1, в среде SGLang на GPU NVIDIA A100 (до 500 Вт) при пакетной обработке бенчмарков без очередей и реального продакшен-трафика; данные не переносятся напрямую на закрытые облачные модели.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3,7",
+          "source_value": "3.66",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        },
+        {
+          "value": "10,4",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        },
+        {
+          "value": "1,1",
+          "source_value": "1.08",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "d33f951d3fdfec645c579739d53553fcbd8e434f9e85196e68854f2e563af38f",
+        "evidence": "17b8673948eb1fb8ed3e28a0b787a4a9496db838fa81c82e89eeaadcfbd77b33",
+        "sources": {
+          "4": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На пике модель на 7 млрд параметров в тесте HumanEval сожгла в 113 раз больше: в среднем такие модели пишут в 4,4 раза больше токенов, а в крайних случаях до 46 раз.",
+      "article_span": "На пике модель на 7 млрд параметров в тесте HumanEval сожгла в 113 раз больше: в среднем такие модели пишут в 4,4 раза больше токенов, а в крайних случаях до 46 раз[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more energy than Base for math, code, and common-sense tasks, respectively. The energy cost of RT, in particular, can escalate dramatically, with a peak increase of 113.48 × \\times for the 7B model on the HumanEval coding benchmark. This extreme rise is largely driven by a substantial growth in the number of generated tokens; RT models produce, on average, 4.4 × \\times more tokens than Base, and in extreme cases up to 46.26 × \\times more tokens.",
+          "locator": "Section 4.1, Normalized Energy",
+          "limits": "Препринт (arXiv:2505.14733v2, ноябрь 2025, Гарвард). Замеры выполнены на открытых моделях Qwen2.5 (1.5B, 7B, 14B, 32B), дистиллированных из DeepSeek-R1, в среде SGLang на GPU NVIDIA A100 (до 500 Вт) при пакетной обработке бенчмарков без очередей и реального продакшен-трафика; данные не переносятся напрямую на закрытые облачные модели.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        },
+        {
+          "value": "113",
+          "source_value": "113.48",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        },
+        {
+          "value": "4,4",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        },
+        {
+          "value": "46",
+          "source_value": "46.26",
+          "unit": "",
+          "context": "Q12: RT demonstrates a more substantial average energy increase, using 3.66 × \\times , 10.4 × \\times , and 1.08 × \\times more"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "bac3a32298c1cc2d7959718ac9f4869ff47c7062049de05721b781a682297984",
+        "evidence": "17b8673948eb1fb8ed3e28a0b787a4a9496db838fa81c82e89eeaadcfbd77b33",
+        "sources": {
+          "4": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Верные ответы рассуждающая модель выдаёт за меньшее число токенов, а когда сомневается, зацикливается, тянет длинные тупиковые ветки и зря жжёт электричество.",
+      "article_span": "Верные ответы рассуждающая модель выдаёт за меньшее число токенов, а когда сомневается, зацикливается, тянет длинные тупиковые ветки и зря жжёт электричество[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Conversely, RT models utilize fewer tokens to reach correct answers compared to incorrect responses. For correct queries, token length distributions are consistent across model sizes, suggesting that RT effectively guides reasoning up to a certain point. However, when uncertain, RT models produce longer incorrect responses due to loops or divergent reasoning. Larger models significantly reduce the token lengths of incorrect answers, indicating a stronger capability to recognize ineffective reasoning paths and terminate more efficiently.",
+          "locator": "Section 4.2, Tokens per Correct and Incorrect Queries",
+          "limits": "Качественное наблюдение по распределениям длины вывода на академических задачах (математика, код, здравый смысл) для семейства DeepSeek-R1-Distill-Qwen2.5 (1.5B–32B); в приведённом абзаце нет числовых коэффициентов, и поведение закрытых reasoning-моделей с другими механизмами остановки может отличаться.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "fe48fde70e081fb8d074f0b5fe8e5c0d3fe1bdae052f5d4d02f8267b61e3c12c",
+        "evidence": "8383f0d4533309cb90d4b9da1c8ea24c9687967c1c1f0707263e3a127fca11e8",
+        "sources": {
+          "4": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "У моделей покрупнее неверные ветки короче: похоже, они раньше распознают тупик и останавливаются.",
+      "article_span": "У моделей покрупнее неверные ветки короче: похоже, они раньше распознают тупик и останавливаются[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Conversely, RT models utilize fewer tokens to reach correct answers compared to incorrect responses. For correct queries, token length distributions are consistent across model sizes, suggesting that RT effectively guides reasoning up to a certain point. However, when uncertain, RT models produce longer incorrect responses due to loops or divergent reasoning. Larger models significantly reduce the token lengths of incorrect answers, indicating a stronger capability to recognize ineffective reasoning paths and terminate more efficiently.",
+          "locator": "Section 4.2, Tokens per Correct and Incorrect Queries",
+          "limits": "Качественное наблюдение по распределениям длины вывода на академических задачах (математика, код, здравый смысл) для семейства DeepSeek-R1-Distill-Qwen2.5 (1.5B–32B); в приведённом абзаце нет числовых коэффициентов, и поведение закрытых reasoning-моделей с другими механизмами остановки может отличаться.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "795675a2bc742deaedb438fd8adf72e008df9d3f307015ae74ff5197b71dc127",
+        "evidence": "8383f0d4533309cb90d4b9da1c8ea24c9687967c1c1f0707263e3a127fca11e8",
+        "sources": {
+          "4": "58f8cdb46d81c6b7fe783963e144d9bfdebce8d974c30fb1612327cda2f88c0b"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "По сценарию Джегама, когда GPT-4o отвечает пользователям весь год, она забирает 391 509-463 269 МВт·ч.",
+      "article_span": "По сценарию Джегама, когда GPT-4o отвечает пользователям весь год, она забирает 391 509-463 269 МВт·ч[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MWh annually at minimum and 463,269 MWh at maximum, as seen in Figure . These values exceed the total electricity consumption of 35,000 U.S. residential households (377,685 MWh), 50 inpatient hospitals (381,550 MWh), and even 325 universities (390,650 MWh) annually.",
+          "locator": "Section 6.2, Estimated 2025 Annual Energy Consumption of GPT-4o Inference",
+          "limits": "Сценарная экстраполяция на весь 2025 год: 700 млн базовых запросов/сутки к GPT-4o (из 1 млрд у ChatGPT в декабре 2024 г.), рост 20%/мес до мая и затухающий рост до декабря (~772 млрд запросов/год), доля коротких/средних запросов 80/20%. Охватывает только инференс GPT-4o без обучения, картинок и рассуждающих моделей.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        },
+        {
+          "value": "391 509",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        },
+        {
+          "value": "463 269",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "4f5cd12e289a624948a4abfd9976cf522412e079531b3eea4d400034bfc309f3",
+        "evidence": "b33139a923f5df2c8fcec964a22fb75bf89eeea7fd5d4beef6a4712452296cec",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Это больше, чем за год тратят 35 000 американских домохозяйств, 50 больниц или 325 университетов.",
+      "article_span": "Это больше, чем за год тратят 35 000 американских домохозяйств, 50 больниц или 325 университетов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MWh annually at minimum and 463,269 MWh at maximum, as seen in Figure . These values exceed the total electricity consumption of 35,000 U.S. residential households (377,685 MWh), 50 inpatient hospitals (381,550 MWh), and even 325 universities (390,650 MWh) annually.",
+          "locator": "Section 6.2, Estimated 2025 Annual Energy Consumption of GPT-4o Inference",
+          "limits": "Сценарная экстраполяция на весь 2025 год: 700 млн базовых запросов/сутки к GPT-4o (из 1 млрд у ChatGPT в декабре 2024 г.), рост 20%/мес до мая и затухающий рост до декабря (~772 млрд запросов/год), доля коротких/средних запросов 80/20%. Охватывает только инференс GPT-4o без обучения, картинок и рассуждающих моделей.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "35 000",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        },
+        {
+          "value": "325",
+          "unit": "",
+          "context": "Q6: Scaling the per-query energy estimates accordingly, we find that GPT-4o inference would require approximately 391,509 MW"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "dd803709803e0b448137817b29c70204d8524ec8646681ab2f8867aca4ead706",
+        "evidence": "b33139a923f5df2c8fcec964a22fb75bf89eeea7fd5d4beef6a4712452296cec",
+        "sources": {
+          "2": "13df2ea2fcf9a688b229dbcdccded7f8e458fc62400e0cbca303ffc2e53ba2e1"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "По отчёту LBNL, американские серверы выросли примерно с 30 ТВт·ч в 2014 году почти до 100 ТВт·ч в 2023 году.",
+      "article_span": "По отчёту LBNL, американские серверы выросли примерно с 30 ТВт·ч в 2014 году почти до 100 ТВт·ч в 2023 году[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during that period. A large portion of this increase came from GPU-accelerated AI servers, which grew in energy usage from less than 2 TWh in 2017 to more than 40 TWh in 2023. Conventional servers, primarily dual processor servers, increased significantly during the same period as well, doubling from about 30 TWh to nearly 60 TWh.",
+          "locator": "Section 5, Server Electricity Use (p. 48)",
+          "limits": "Официальный отчёт LBNL по запросу Минэнерго США (LBNL-2001637, декабрь 2024): охватывает ТОЛЬКО США, моделирует парк серверов методом снизу вверх на базе данных поставщиков и рыночных аналитиков (Omdia, Dell'Oro, S&P Global, IDC) при ограниченной прозрачности прямого учёта. AI-серверы включают и обучение, и инференс (не только чаты с LLM).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "2014",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "ad46ea69370e790b5db782d04213a1f4ba4a49eb6bc8d0f736bf21677354cc7f",
+        "evidence": "75434a94485913dfdd61e6e4eb30ca2a50a9283e6e06b45c3442f148db086351",
+        "sources": {
+          "5": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Сильнее всего подскочили серверы с GPU для ИИ (они и учат, и запускают модели): с менее чем 2 ТВт·ч в 2017 году более чем до 40 ТВт·ч в 2023 году, хотя и обычные серверы удвоились",
+      "article_span": "Сильнее всего подскочили серверы с GPU для ИИ (они и учат, и запускают модели): с менее чем 2 ТВт·ч в 2017 году более чем до 40 ТВт·ч в 2023 году, хотя и обычные серверы удвоились примерно с 30 до почти 60 ТВт·ч[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during that period. A large portion of this increase came from GPU-accelerated AI servers, which grew in energy usage from less than 2 TWh in 2017 to more than 40 TWh in 2023. Conventional servers, primarily dual processor servers, increased significantly during the same period as well, doubling from about 30 TWh to nearly 60 TWh.",
+          "locator": "Section 5, Server Electricity Use (p. 48)",
+          "limits": "Официальный отчёт LBNL по запросу Минэнерго США (LBNL-2001637, декабрь 2024): охватывает ТОЛЬКО США, моделирует парк серверов методом снизу вверх на базе данных поставщиков и рыночных аналитиков (Omdia, Dell'Oro, S&P Global, IDC) при ограниченной прозрачности прямого учёта. AI-серверы включают и обучение, и инференс (не только чаты с LLM).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: Server energy usage grew from about 30 terawatt-hours (TWh) in 2014 to nearly 100 TWh in 2023, more than tripling during"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "b026c6a4e59705e709e6ca63a81fa598c982fa90f0d2dd7b78a128257f9b3c8a",
+        "evidence": "75434a94485913dfdd61e6e4eb30ca2a50a9283e6e06b45c3442f148db086351",
+        "sources": {
+          "5": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Все дата-центры США целиком в 2014-2016 годах держались около 60 ТВт·ч, в 2018 году вышли на 76 ТВт·ч (1,9% всего электричества страны), а в 2023 году дошли до 176 ТВт·ч, или 4,4%.",
+      "article_span": "Все дата-центры США целиком в 2014-2016 годах держались около 60 ТВт·ч, в 2018 году вышли на 76 ТВт·ч (1,9% всего электричества страны), а в 2023 году дошли до 176 ТВт·ч, или 4,4%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend observed since about 2010. In 2017, the overall server installed base started growing and Graphic Processing Unit (GPU)- accelerated servers for artificial intelligence (AI) became a significant enough portion of the data center server stock that total data center electricity use began to increase again, such that by 2018 data centers consumed about 76 TWh, representing 1.9% of total annual U.S. electricity consumption. U.S. data center energy use has continued to grow at an increasing rate, reaching 176 TWh by 2023, representing 4.4% of total U.S. electricity consumption.",
+          "locator": "Executive Summary (p. 5)",
+          "limits": "Только США (без мирового спроса); включает все рабочие нагрузки дата-центров — облачные сервисы, стриминг, базы данных, хранение и ИИ (как обучение, так и инференс), без криптомайнинга в этой сумме. Исторические оценки до 2023 года являются расчётными оценками LBNL на основе поставок оборудования, а не прямыми показаниями электросчётчиков.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "2016",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "2018",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "76",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "1,9",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "176",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        },
+        {
+          "value": "4,4",
+          "unit": "",
+          "context": "Q15: U.S. data center annual energy use remained stable between 2014– 2016 at about 60 TWh, continuing a minimal growth trend"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "d1228c3f8c5db3b863ea7b963bacf3dce5f03987707d692dbeff8ca595ef8e93",
+        "evidence": "d09bbf58ffb9897c0c90af0bb1ea2717da4b39048992318a8c82bf0cae5ce490",
+        "sources": {
+          "5": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "К 2028 году авторы прогнозируют 325-580 ТВт·ч, или 6,7-12% того, что потребуют США: если мощности загружены в среднем на 50%, нужно 74-132 ГВт.",
+      "article_span": "К 2028 году авторы прогнозируют 325-580 ТВт·ч, или 6,7-12% того, что потребуют США: если мощности загружены в среднем на 50%, нужно 74-132 ГВт[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of roughly 325 and 580 TWh in 2028, as shown in Figure ES-1. Assuming an average capacity utilization rate of 50%, this annual energy use range would translate to a total power demand for data centers between 74 and 132 GW. This annual energy use also represents 6.7% to 12.0% of total U.S. electricity consumption forecasted for 2028.",
+          "locator": "Executive Summary (p. 5)",
+          "limits": "Сценарный прогноз на 2028 год только для США, сильно чувствительный к поставкам GPU, средней загрузке (60–80% от номинала, 75–85% времени года), выбору систем охлаждения и допущению о 50% загрузке мощности; авторы прямо отмечают дефицит прозрачных первичных данных в отрасли. Это суммарные дата-центры, а не только чат-боты.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2028",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "325",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "580",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "6,7",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "12",
+          "source_value": "12.0",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "74",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        },
+        {
+          "value": "132",
+          "unit": "",
+          "context": "Q16: Together, the scenario variations provide a range of total data center energy estimates, with the low and high end of ro"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "5148fe81e90c2a595fee26a77b4e04c140f7fc1f61c8811923c0f18df2693b88",
+        "evidence": "da4487aed16f6eeaa37dfeefe959e6b65fd73e8c2133930e194ebe3a559e70c2",
+        "sources": {
+          "5": "3a2257cdf4c350356062ffd8f75e886f099b13781b0a37af5605d65d5e46c2eb"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Команда Луччони перевела свои замеры в зарядки смартфона: как посчитало агентство по охране окружающей среды США в 2024 году, одна зарядка требует 0,022 кВт·ч.",
+      "article_span": "Команда Луччони перевела свои замеры в зарядки смартфона: как посчитало агентство по охране окружающей среды США в 2024 году, одна зарядка требует 0,022 кВт·ч[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024 ) , which means that the most efficient text generation model uses as much energy as 9% of a full smartphone charge for 1,000 inferences, whereas the least efficient image generation model uses as much energy as 522 smartphone charges (11.49 kWh), or around half a charge per image generation",
+          "locator": "Section 4.1, Task-specific model analysis",
+          "limits": "В качестве эталона взята оценка EPA для средней зарядки смартфона 0,022 кВт·ч (в тексте статьи есть опечатка в написании Agencyy); крайние значения относятся к самой экономичной текстовой и самой затратной графической модели из выборки 2023–2024 гг., а не к типичному современному чат-боту.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2024",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        },
+        {
+          "value": "0,022",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "6ab34e1b8875cf68f9dbae70565c05158b29eccf001c5fa76a7d771333580afc",
+        "evidence": "32c2b8ed76caba4f9cc5fd116d7a66440debc6e3ea3e87a4379758960d523a03",
+        "sources": {
+          "3": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Самая бережливая текстовая модель, когда отвечает на 1 000 запросов, тратит 9% одной батареи, а самая прожорливая графическая, чтобы нарисовать 1 000 картинок, сжигает 522 зарядки",
+      "article_span": "Самая бережливая текстовая модель, когда отвечает на 1 000 запросов, тратит 9% одной батареи, а самая прожорливая графическая, чтобы нарисовать 1 000 картинок, сжигает 522 зарядки (11,5 кВт·ч), примерно половину аккумулятора на кадр[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024 ) , which means that the most efficient text generation model uses as much energy as 9% of a full smartphone charge for 1,000 inferences, whereas the least efficient image generation model uses as much energy as 522 smartphone charges (11.49 kWh), or around half a charge per image generation",
+          "locator": "Section 4.1, Task-specific model analysis",
+          "limits": "В качестве эталона взята оценка EPA для средней зарядки смартфона 0,022 кВт·ч (в тексте статьи есть опечатка в написании Agencyy); крайние значения относятся к самой экономичной текстовой и самой затратной графической модели из выборки 2023–2024 гг., а не к типичному современному чат-боту.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 000",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        },
+        {
+          "value": "522",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        },
+        {
+          "value": "11,5",
+          "source_value": "11.49",
+          "unit": "",
+          "context": "Q3: For comparison, charging the average smartphone requires 0.022 kWh of energy ( US Environmental Protection Agencyy, 2024"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:10:51.524570+00:00",
+      "hashes": {
+        "article": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+        "claim": "17100c4482687ae80f54865b0ad9b8928e8d912c363389efb0e0ece5da0e2436",
+        "evidence": "32c2b8ed76caba4f9cc5fd116d7a66440debc6e3ea3e87a4379758960d523a03",
+        "sources": {
+          "3": "9c9ac8d62a85c2c77b53256ada7b6389d146bc13273973db25392e415cfe9ee9"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 7.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T12:12:13+00:00",
+      "revision": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+      "content_revision": "fdb0f2aa1dd6057d73dd12da271ff64de21694c89adcb14f3b6cbd6f12bfad92",
+      "approved_at": "2026-12-31T12:12:16+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T12:10:41+00:00",
+      "revision": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+      "content_revision": "fdb0f2aa1dd6057d73dd12da271ff64de21694c89adcb14f3b6cbd6f12bfad92"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T12:10:54+00:00",
+      "revision": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+      "content_revision": "fdb0f2aa1dd6057d73dd12da271ff64de21694c89adcb14f3b6cbd6f12bfad92"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T12:10:54+00:00",
+      "revision": "33c8662e7be9af254a4f2ef5e8fc18a8e626333e4e7a67ef900503de4fdf13e6",
+      "content_revision": "fdb0f2aa1dd6057d73dd12da271ff64de21694c89adcb14f3b6cbd6f12bfad92"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

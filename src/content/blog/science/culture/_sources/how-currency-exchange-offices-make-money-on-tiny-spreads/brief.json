@@ -1,0 +1,1246 @@
+{
+  "article": "src/content/blog/science/culture/how-currency-exchange-offices-make-money-on-tiny-spreads.md",
+  "revision": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+  "content_revision": "f2cea36b8728829e640595716b7bec9f576cb653dcdfffc0dc36600538ce2f51",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Откуда обменники берут деньги и на чём зарабатывают при маленькой разнице курсов?",
+  "answer": "При маленьком спреде доход строится на обороте и взаимном зачёте встречных потоков: деньги одного клиента почти сразу уходят другому, а дилер удерживает спред между покупкой и продажей и двигает котировки так, чтобы не оставаться с перекосом в кассе. Когда спред кажется подозрительно узким или на вывеске обещают «0% комиссии», выручку часто добирают фиксированными сборами, скрытой наценкой в курсе (по механике, хорошо изученной на карточной конвертации DCC) или за счёт масштаба сети, тогда как реальная физическая работа с наличными требует отдельной дорогой логистики.",
+  "reader_stake": "Читатель поймёт, как отличать честный заработок на обороте и встречном потоке от ловушек с «нулевой комиссией» и невыгодной конвертацией за границей, и не будет ждать от кассы с наличными межбанковского курса с экрана.",
+  "second_turn": "Узкий спред работает только пока поток клиентов сбалансирован, а курс спокоен; стоит рынку дёрнуться или потоку стать односторонним, дилеру приходится сдвигать котировки и выводить остаток на внешний рынок, а в рознице вдобавок включаются асимметрия информации (наценка в курсе, как в случае DCC) и тяжёлая физическая цена самих банкнот.",
+  "why_link": "Спокойный разбор по данным BIS, ЕЦБ, математической модели маркет-мейкера и экспериментов по DCC: как обменники выживают на долях процента и почему иногда этот «маленький» процент на самом деле оказывается намного выше.",
+  "dropped_sources": [
+    {
+      "title": "Australian Competition and Consumer Commission (ACCC). Foreign Currency Conversion Services Inquiry — Final Report (2019).",
+      "url": "https://www.accc.gov.au/system/files/Foreign%20currency%20conversion%20services%20inquiry%20-%20final%20report.pdf",
+      "reason": "Автоматическая загрузка PDF вернула HTTP 403; для анализа розничных наценок и асимметрии информации использовано рецензируемое открытое исследование Gerritsen, Lancee & Rigtering (2023)."
+    },
+    {
+      "title": "Du W, Huang C, Scharfstein D. Competing rails for cross-border payments: banks, fintechs, and stablecoins. BIS Working Papers No. 1385 (2026).",
+      "url": "https://www.bis.org/publ/work1385.pdf",
+      "reason": "Прямой PDF по ожидаемым путям bis.org/publ/work1385.pdf и bis.org/publications/working-paper-1385.pdf вернул HTTP 404 при проверке; взамен взят свежий открытый PDF BIS Quarterly Review (декабрь 2025)."
+    },
+    {
+      "title": "Regulation (EU) 2019/518 of the European Parliament and of the Council (EUR-Lex).",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32019R0518&from=EN",
+      "reason": "Сервер EUR-Lex вернул HTTP 202 Accepted (проверочная страница вместо PDF); требования к раскрытию процентной наценки над курсом ЕЦБ (обновлённый регламент EU 2021/1230) описаны и протестированы внутри статьи Gerritsen et al. (2023)."
+    },
+    {
+      "title": "Schrimpf A, Sushko V. Sizing up global foreign exchange markets. BIS Quarterly Review, December 2019.",
+      "url": "https://www.bis.org/publications/qr-201912/sizing-global-foreign-exchange-markets",
+      "reason": "Статистика объёмов 2019 года перекрыта более свежим обзором BIS за апрель 2025 года (Huang, Krohn & Sushko, 2025); из выпуска 2019 года оставлена статья об исполнении сделок и интернализации."
+    },
+    {
+      "title": "Bjønnes GH, Rime D. FX Trading... LIVE! Dealer Behavior and Trading Systems in Foreign Exchange Markets. EconStor / University of Oslo (2000/2003).",
+      "url": "https://www.econstor.eu/handle/10419/80862",
+      "reason": "Прямой URL PDF-файла не извлекался со страницы-лендинга; более современные сводные показатели интернализации и хеджирования дают отчёты BIS 2019 и 2025 годов."
+    },
+    {
+      "title": "Bank of England. Codes of Practice: Wholesale Cash Distribution (March 2025).",
+      "url": "https://www.bankofengland.co.uk/-/media/boe/files/paper/2025/codes-of-practice-wholesale-cash-distribution.pdf",
+      "reason": "Прямой URL PDF вернул HTTP 404 при проверке; издержки физической инфраструктуры наличных подтверждены открытым докладом ЕЦБ Occasional Paper No. 137."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Начало с конца",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Как работает встреча двух потоков",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Когда узкий спред перестаёт работать",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему наличные и вывеска обходятся дороже экрана",
+      "claim_ids": [
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Huang W, Krohn I, Sushko V. Global FX markets when hedging takes centre stage. BIS Quarterly Review, December 2025, pp. 23–43.",
+      "tip": "Huang, Krohn, Sushko (2025), BIS Quarterly Review — итоги обзора BIS 2025: объёмы, хеджирование и интернализация FX",
+      "url": "https://www.bis.org/publications/global-fx-markets-when-hedging-takes-centre-stage_1.pdf",
+      "locator": "BIS Quarterly Review, December 2025, pp. 23–43 (incl. Box A and Box B)",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "d9d2f87cbdf2f83f563626f8a4c8826cb53215aa6bc88975c23a83687e33930b",
+      "downloaded_at": "2026-12-31T12:17:46+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:36Z"
+    },
+    {
+      "id": 2,
+      "title": "Gerritsen DF, Lancee BS, Rigtering JPC. Dynamic Currency Conversion Payment Options Specifically Harm Less Financially Literate Customers. Journal of Public Policy & Marketing. 2023;42(3):203–222.",
+      "tip": "Gerritsen, Lancee, Rigtering (2023), Journal of Public Policy & Marketing — скрытые наценки динамической конвертации валют (DCC)",
+      "url": "https://dspace.library.uu.nl/bitstreams/641c1d3f-66ef-43ce-9110-97584c033d6d/download",
+      "locator": "Accepted/published PDF, Utrecht University Repository (handle 1874/434753)",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "09efed82fb4f32ed175b2b097d883f118b95bdf99ef62940e097447fd81f3b17",
+      "downloaded_at": "2026-12-31T12:17:50+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:36Z"
+    },
+    {
+      "id": 3,
+      "title": "Guéant O, Lehalle C-A, Fernandez-Tapia J. Dealing with the Inventory Risk. A solution to the market making problem. arXiv:1105.3115v5 (July 2012 draft, posted 3 August 2012).",
+      "tip": "Guéant, Lehalle, Fernandez-Tapia (2012), arXiv:1105.3115v5 — модель маркет-мейкера, спреда и риска запаса",
+      "url": "https://arxiv.org/html/1105.3115v5",
+      "locator": "Abstract, Section 1 (Introduction), Section 6.1 and 6.3",
+      "snapshot": "sources/source-01.html",
+      "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "66e446be37c101e79e6f88f41675b641a2b3e834ca6daec463533483bf15ed51",
+      "downloaded_at": "2026-12-31T12:17:45+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:36Z"
+    },
+    {
+      "id": 4,
+      "title": "Schrimpf A, Sushko V. FX trade execution: complex and highly fragmented. BIS Quarterly Review, December 2019, pp. 39–51.",
+      "tip": "Schrimpf, Sushko (2019), BIS Quarterly Review — интернализация потока, хеджирование и исполнение сделок на валютном рынке",
+      "url": "https://www.bis.org/publications/fx-trade-execution-complex-and-highly-fragmented_0.pdf",
+      "locator": "BIS Quarterly Review, December 2019 — Internalisation and dealer market-making",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "d84702152c4e4b9ec5a301a39178d09bb8fa4c1d2e62f4fd6d08d633b36ff4fa",
+      "downloaded_at": "2026-12-31T12:17:45+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:36Z"
+    },
+    {
+      "id": 5,
+      "title": "Schmiedel H, Kostova G, Ruttenberg W. The social and private costs of retail payment instruments: a European perspective. European Central Bank, Occasional Paper Series No. 137, September 2012.",
+      "tip": "Schmiedel, Kostova, Ruttenberg (2012), ECB Occasional Paper 137 — частные и общественные издержки наличных и логистики банкнот",
+      "url": "https://www.ecb.europa.eu/pub/pdf/scpops/ecbocp137.pdf",
+      "locator": "ECB Occasional Paper No. 137 (September 2012) — cash handling, logistics and private/social costs",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "a4af9c5c3e464dc0208805e386f664a1c617c481605396bd600fc2f16b20a70a",
+      "downloaded_at": "2026-12-31T12:17:50+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:36Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В апреле 2025 года в главных мировых центрах крупные валютные дилеры гасили внутри себя больше 80% клиентского оборота по всем валютам, а по валютам группы G10 эта доля была ещё вы",
+      "article_span": "В апреле 2025 года в главных мировых центрах крупные валютные дилеры гасили внутри себя больше 80% клиентского оборота по всем валютам, а по валютам группы G10 эта доля была ещё выше[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Internalisation ratios reached levels upwards of 80% across all currencies in major FX trading hubs (those for G10 currencies were even higher). High internalisation dampens the immediate price pressure from client trades, supporting steadier quotes and reducing information revelation to the market and thus reducing the aggregate price impact. It means less need for dealers to turn to external trading venues to hedge the imbalances in customer demand, a process sometimes referred to as inter-dealer “hot potato trading”.",
+          "locator": "BIS Quarterly Review, December 2025, Box A, p. 31",
+          "limits": "Доля интернализации свыше 80% измерена у крупных дилеров в ведущих мировых FX-центрах по опросу BIS за апрель 2025 года; у небольшого розничного обменника с узким потоком клиентов доля взаимно погашенных сделок может быть существенно ниже, и открытых данных по ней нет.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        },
+        {
+          "source_id": 1,
+          "quote": "Non-visible trading and FX liquidity conditions in April 2025",
+          "locator": "BIS Quarterly Review, December 2025, Box A title, p. 31",
+          "limits": "Заголовок врезки Box A с указанием периода опроса (апрель 2025 года); относится к крупным банковским FX-дилерам.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q17: Non-visible trading and FX liquidity conditions in April 2025"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q9: Internalisation ratios reached levels upwards of 80% across all currencies in major FX trading hubs (those for G10 curre"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q9: Internalisation ratios reached levels upwards of 80% across all currencies in major FX trading hubs (those for G10 curre"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "ede657aeabb5c99a7821f49e5a465466332c6a81088a6904d9ab05ea79fc51c5",
+        "evidence": "ec42e5e79a7b6ea24f9c4c6db42c56daf1550ff4fc35e70ea29a4f4583671858",
+        "sources": {
+          "1": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На другом краю рынка, в отчёте норвежского совета потребителей (2017), который цитируют авторы статьи о розничной конвертации, при выборе расчёта в домашней валюте клиенты оказывал",
+      "article_span": "На другом краю рынка, в отчёте норвежского совета потребителей (2017), который цитируют авторы статьи о розничной конвертации, при выборе расчёта в домашней валюте клиенты оказывались в проигрыше в 99,7% случаев[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "were worse off in 99.7% of the cases.",
+          "locator": "Introduction, pp. 203–204 (citing Forbrukerrådet 2017; see also Allix & Aliyev 2017)",
+          "limits": "Вторичное цитирование исследования Forbrukerrådet (2017) в тексте Gerritsen et al. (2023): доля 99,7% касается европейских случаев выбора карточной DCC по сравнению с конвертацией через банк-эмитент, а не всех операций обмена наличной валюты.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        },
+        {
+          "source_id": 2,
+          "quote": "Forbrukerrådet (2017) reports a maximum DCC markup",
+          "locator": "Introduction, p. 203 (citing Forbrukerrådet 2017)",
+          "limits": "Вторичное цитирование отчёта норвежского совета потребителей Forbrukerrådet (2017) в статье Gerritsen et al. (2023).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Q20: Forbrukerrådet (2017) reports a maximum DCC markup"
+        },
+        {
+          "value": "99,7",
+          "unit": "",
+          "context": "Q12: were worse off in 99.7% of the cases."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "6402ee888f96d53e904bf30bbcb1719e92821771326071b7601c081e34b6fb10",
+        "evidence": "5d207007bf9c8c93299da37f059621db73f95019cf470ea8b760241bd3e191e9",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "При крошечной разнице между покупкой и продажей заработок держится на обороте и встречных сделках: валюта одного человека уходит другому, а посредник забирает спред (зазор между дв",
+      "article_span": "При крошечной разнице между покупкой и продажей заработок держится на обороте и встречных сделках: валюта одного человека уходит другому, а посредник забирает спред (зазор между двумя ценами)[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In practice, it is possible to provide liquidity to an impatient buyer (respectively seller) and maintain an inventory until the arrival of the next impatient seller (respectively buyer). Market participants focused on this kind of liquidity-providing activity are called “market makers”. On one hand they are buying at the bid price and selling at the ask price they choose, making money out of this “bid-ask spread”. On the other hand, their inventory is exposed to price fluctuations mainly driven by the volatility of the market",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Качественное описание механизма ликвидности из введения теоретической работы (arXiv:1105.3115v5, 2012); в тексте не измеряется доля прибыли реальных уличных обменников.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "5a47fdc34c383da4d081bde2721bda3a7fd4743d726078ab8ecc3e13a9f78b5c",
+        "evidence": "ae6614f597e57b21671ae213e575007b1d1f4d50398ab022b629a57d4e803dec",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Когда зазор кажется слишком узким или на экране обещают ноль процентов комиссии, переплата способна прятаться прямо внутри курса, как в сервисах розничной конвертации.",
+      "article_span": "Когда зазор кажется слишком узким или на экране обещают ноль процентов комиссии, переплата способна прятаться прямо внутри курса, как в сервисах розничной конвертации[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The authors ﬁnd that ﬁnancial literacy moderates the effect of markups, information, and defaults, and they design an intervention that eradicates the effect of ﬁnancial literacy on dynamic currency conversion usage.",
+          "locator": "Abstract, p. 203",
+          "limits": "Исследование посвящено карточной динамической конвертации валют (DCC) в онлайн-экспериментах с потребителями из ЕС и США, а не наличным обменникам; показывает механизм скрытой наценки в курсе и асимметрии информации при розничной конвертации.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "1a3b8ce253f27c4b9e3cf881faae234f1a274efb52514a5ba1d0a326a387aa7f",
+        "evidence": "8a36e1d6e3c1e550f929c125a05b4e1ea9c00bc839f1a349f76a0c02c1dc455f",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Авторы стохастической модели маркет-мейкера Геан, Леаль и Фернандес-Тапиа описали такого посредника как постоянный выбор между доходом и риском.",
+      "article_span": "Авторы стохастической модели маркет-мейкера Геан, Леаль и Фернандес-Тапиа описали такого посредника как постоянный выбор между доходом и риском[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Market makers continuously set bid and ask quotes for the stocks they have under consideration. Hence they face a complex optimization problem in which their return, based on the bid-ask spread they quote and the frequency at which they indeed provide liquidity, is challenged by the price risk they bear due to their inventory.",
+          "locator": "Abstract",
+          "limits": "Теоретическая стохастическая модель маркет-мейкера (Guéant et al., 2012, препринт arXiv:1105.3115v5) изначально записана для акций в электронном биржевом стакане; к наличному обменнику переносится только логика компромисса между спредом, частотой сделок и риском запаса, без аренды, зарплат и ограничений на инкассацию.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "9ef46b317fb548053c5df52ab9865de4ca2dd31708c1de986c299f8129868b8a",
+        "evidence": "b509556d80309c0479db68c47d22c14b0422c8cec6d9988a003fa478b17ed947",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Он выставляет две цены, покупки и продажи, зарабатывает на их спреде и на том, как часто заключает сделки, но одновременно рискует собственным запасом, если курс сдвинется.",
+      "article_span": "Он выставляет две цены, покупки и продажи, зарабатывает на их спреде и на том, как часто заключает сделки, но одновременно рискует собственным запасом, если курс сдвинется[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Market makers continuously set bid and ask quotes for the stocks they have under consideration. Hence they face a complex optimization problem in which their return, based on the bid-ask spread they quote and the frequency at which they indeed provide liquidity, is challenged by the price risk they bear due to their inventory.",
+          "locator": "Abstract",
+          "limits": "Теоретическая стохастическая модель маркет-мейкера (Guéant et al., 2012, препринт arXiv:1105.3115v5) изначально записана для акций в электронном биржевом стакане; к наличному обменнику переносится только логика компромисса между спредом, частотой сделок и риском запаса, без аренды, зарплат и ограничений на инкассацию.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "6edab61b7e68830b91e00b63280c98c47ad0b8a7557d5a387c9bf0b96d839981",
+        "evidence": "b509556d80309c0479db68c47d22c14b0422c8cec6d9988a003fa478b17ed947",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Во введении работы они сводят дело к простой связке: посредник выручает нетерпеливого покупателя и держит позицию, пока не придёт следующий нетерпеливый продавец.",
+      "article_span": "Во введении работы они сводят дело к простой связке: посредник выручает нетерпеливого покупателя и держит позицию, пока не придёт следующий нетерпеливый продавец[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In practice, it is possible to provide liquidity to an impatient buyer (respectively seller) and maintain an inventory until the arrival of the next impatient seller (respectively buyer). Market participants focused on this kind of liquidity-providing activity are called “market makers”. On one hand they are buying at the bid price and selling at the ask price they choose, making money out of this “bid-ask spread”. On the other hand, their inventory is exposed to price fluctuations mainly driven by the volatility of the market",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Качественное описание механизма ликвидности из введения теоретической работы (arXiv:1105.3115v5, 2012); в тексте не измеряется доля прибыли реальных уличных обменников.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "cd3d69a7cca50af8f19554d8e768ec4c7180f9f5bfea6bf974fb58411a41b35b",
+        "evidence": "ae6614f597e57b21671ae213e575007b1d1f4d50398ab022b629a57d4e803dec",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Чем чаще приходят заявки, тем ниже риск зависнуть с крупным односторонним остатком.",
+      "article_span": "Чем чаще приходят заявки, тем ниже риск зависнуть с крупным односторонним остатком[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The rationale behind these results is that an increase in A A reduces the inventory risk. An increase in A A indeed increases the frequency of trades and hence reduces the risk of being stuck with a large inventory (in absolute value).",
+          "locator": "Section 6.3 (Dependence on A)",
+          "limits": "Свойство модельного параметра A (базовая интенсивность прихода заявок; в извлечённом из HTML тексте символ A продублирован из-за разметки формулы) в теоретической статье 2012 года (arXiv:1105.3115v5); показывает качественный эффект высокой оборачиваемости, но не даёт порогового числа сделок в день для окупаемости офлайн-точки.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "dae97df445f540ddb3514f3dc3278da47c93e35fc89396d31901b1fca2f612c0",
+        "evidence": "fdd33f64df13286c77e28744d1841be10e6fce09a8c1971628a9c6d7364a999e",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В Банке международных расчётов (BIS) этот внутренний зачёт называют интернализацией.",
+      "article_span": "В Банке международных расчётов (BIS) этот внутренний зачёт называют интернализацией[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "This decline in electronic inter-dealer trading was driven principally by internalisation, whereby dealers temporarily warehouse risk arising from client transactions until it is offset against opposing client flow. This practice, in turn, reduces the need to offload any imbalances in inter-dealer markets.",
+          "locator": "BIS Quarterly Review, December 2019, p. 43",
+          "limits": "Описывает оптовый безналичный валютный рынок и крупных банковских дилеров по данным BIS Triennial Survey 2019 года; конкретные уличные пункты обмена наличных в статистику BIS не входят.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "170451ab74ae21c4a4da460550d99633a01d3ee4f3e5aaeb478b8d7d9a046402",
+        "evidence": "6a4612989d02f173e90f03ea3cd343530ed186333679ca2d4f06ab667afd00fc",
+        "sources": {
+          "4": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Дилер временно держит риск клиентской сделки, пока не перекроет его встречным запросом другого клиента, поэтому реже выходит на междилерский рынок.",
+      "article_span": "Дилер временно держит риск клиентской сделки, пока не перекроет его встречным запросом другого клиента, поэтому реже выходит на междилерский рынок[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "This decline in electronic inter-dealer trading was driven principally by internalisation, whereby dealers temporarily warehouse risk arising from client transactions until it is offset against opposing client flow. This practice, in turn, reduces the need to offload any imbalances in inter-dealer markets.",
+          "locator": "BIS Quarterly Review, December 2019, p. 43",
+          "limits": "Описывает оптовый безналичный валютный рынок и крупных банковских дилеров по данным BIS Triennial Survey 2019 года; конкретные уличные пункты обмена наличных в статистику BIS не входят.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "71fb56e9d81bf3af562d755cc92988b459f5f97ad9d3f21eb5d0db862dbd8958",
+        "evidence": "6a4612989d02f173e90f03ea3cd343530ed186333679ca2d4f06ab667afd00fc",
+        "sources": {
+          "4": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В апреле 2025 года среднесуточный оборот мирового валютного рынка достиг 9,5 трлн долларов, прибавив 27% к апрелю 2022 года.",
+      "article_span": "В апреле 2025 года среднесуточный оборот мирового валютного рынка достиг 9,5 трлн долларов, прибавив 27% к апрелю 2022 года[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Turnover in global foreign exchange (FX) markets averaged $9.5 trillion per day in April 2025, a 27% increase from April 2022.",
+          "locator": "BIS Quarterly Review, December 2025, p. 23 (Abstract)",
+          "limits": "Среднесуточный оборот мирового внебиржевого (OTC) рынка спот и деривативов по опросу BIS за апрель 2025 года; месяц включал всплеск волатильности после тарифных объявлений США, и этот объём почти целиком относится к финансовым институтам, а не к розничному обмену банкнот.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q7: Turnover in global foreign exchange (FX) markets averaged $9.5 trillion per day in April 2025, a 27% increase from April"
+        },
+        {
+          "value": "9,5",
+          "unit": "",
+          "context": "Q7: Turnover in global foreign exchange (FX) markets averaged $9.5 trillion per day in April 2025, a 27% increase from April"
+        },
+        {
+          "value": "27",
+          "unit": "",
+          "context": "Q7: Turnover in global foreign exchange (FX) markets averaged $9.5 trillion per day in April 2025, a 27% increase from April"
+        },
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "Q7: Turnover in global foreign exchange (FX) markets averaged $9.5 trillion per day in April 2025, a 27% increase from April"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "51047bcf8b42b6309055ffb06140e05c0136a6b3382656967fd5a819b9f35560",
+        "evidence": "4549eb71f531dbce2c0e6ee1f5c9f2ae648eb2ac5df44e2bcfa6c44611315f0e",
+        "sources": {
+          "1": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В 1992 году объём торгов превышал мировой ВВП в 12 раз, а в 2025 году добрался до 30 раз и обогнал мировую торговлю примерно в 70 раз, почти вдвое выше уровня 1992 года.",
+      "article_span": "В 1992 году объём торгов превышал мировой ВВП в 12 раз, а в 2025 году добрался до 30 раз и обогнал мировую торговлю примерно в 70 раз, почти вдвое выше уровня 1992 года[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1). They were about 70 times the volume of global trade in 2025, roughly double the ratio in 1992.",
+          "locator": "BIS Quarterly Review, December 2025, p. 23 (Introduction)",
+          "limits": "Макроэкономическое сопоставление оборота OTC FX с мировым ВВП и торговлей (BIS, 2025); отражает масштаб безналичной финансовой машины, а не оборот наличных касс.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1992",
+          "unit": "",
+          "context": "Q8: While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1)."
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q8: While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1)."
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q8: While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1)."
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q8: While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1)."
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q8: While global FX trading volumes were 12 times global GDP in 1992, they were 30 times that in 2025 (see Annex Table A.1)."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "c7d40b56de5add19dba963e709bf07bdd4d144cc38abdc54f5276672e0665bea",
+        "evidence": "d787d74bd26ffd93ddbd19ab50465422140c4fe2f511f7bf83198db564a283ed",
+        "sources": {
+          "1": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Модель Геана с коллегами показывает, как посредник спасает остаток.",
+      "article_span": "Модель Геана с коллегами показывает, как посредник спасает остаток[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "a market maker that has a long position will try to reduce his exposure and hence ask less for his stocks (to get rid of some of them) and accept to buy at a lower price (to avoid buying new stocks). Similarly, a market maker with a short position tries to buy stocks, and hence increases its bid quote, while avoiding short selling new stocks, and he increases its ask quote to that purpose. Overall, due to the increase in price risk, the bid-ask spread widens as it is well instanced in the case of a market maker with a flat position (this one wants indeed to earn more per trade to compensate the increase in inventory risk).",
+          "locator": "Section 6.1 (Dependence on σ²)",
+          "limits": "Численный вывод сравнительной статики из математической модели с экспоненциальной интенсивностью потока заявок (Guéant et al., 2012, препринт); в модели нет фиксированных комиссий и физических лимитов сейфа, а короткие позиции в наличной кассе невозможны без займа или безналичного хеджа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "8b8f7b44a24d6cc44b2e7b85fd0b4ab95a2e0a3fc688553b5992ffbb3cf6ca81",
+        "evidence": "7ce15c81b24e75517a7260a7b698c236f4f81a11c2973f27e8c878d0048a55d7",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Накопив избыток, он просит меньше при продаже, чтобы быстрее его сбыть, и опускает цену покупки, отпугивая лишних продавцов.",
+      "article_span": "Накопив избыток, он просит меньше при продаже, чтобы быстрее его сбыть, и опускает цену покупки, отпугивая лишних продавцов[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "a market maker that has a long position will try to reduce his exposure and hence ask less for his stocks (to get rid of some of them) and accept to buy at a lower price (to avoid buying new stocks). Similarly, a market maker with a short position tries to buy stocks, and hence increases its bid quote, while avoiding short selling new stocks, and he increases its ask quote to that purpose. Overall, due to the increase in price risk, the bid-ask spread widens as it is well instanced in the case of a market maker with a flat position (this one wants indeed to earn more per trade to compensate the increase in inventory risk).",
+          "locator": "Section 6.1 (Dependence on σ²)",
+          "limits": "Численный вывод сравнительной статики из математической модели с экспоненциальной интенсивностью потока заявок (Guéant et al., 2012, препринт); в модели нет фиксированных комиссий и физических лимитов сейфа, а короткие позиции в наличной кассе невозможны без займа или безналичного хеджа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "650e687c75692277457e3642ed9c5ec2c0856aed89b73f99820f4cf0f455ba53",
+        "evidence": "7ce15c81b24e75517a7260a7b698c236f4f81a11c2973f27e8c878d0048a55d7",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "При нехватке обе котировки ползут вверх, а когда рынок штормит, расширяется сам спред даже при нулевом остатке: каждая сделка должна лучше оплачивать риск.",
+      "article_span": "При нехватке обе котировки ползут вверх, а когда рынок штормит, расширяется сам спред даже при нулевом остатке: каждая сделка должна лучше оплачивать риск[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "a market maker that has a long position will try to reduce his exposure and hence ask less for his stocks (to get rid of some of them) and accept to buy at a lower price (to avoid buying new stocks). Similarly, a market maker with a short position tries to buy stocks, and hence increases its bid quote, while avoiding short selling new stocks, and he increases its ask quote to that purpose. Overall, due to the increase in price risk, the bid-ask spread widens as it is well instanced in the case of a market maker with a flat position (this one wants indeed to earn more per trade to compensate the increase in inventory risk).",
+          "locator": "Section 6.1 (Dependence on σ²)",
+          "limits": "Численный вывод сравнительной статики из математической модели с экспоненциальной интенсивностью потока заявок (Guéant et al., 2012, препринт); в модели нет фиксированных комиссий и физических лимитов сейфа, а короткие позиции в наличной кассе невозможны без займа или безналичного хеджа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "37b3d9c361b410bc4a39dca312db0c054b81893893501b26eb4418b804b7ffd4",
+        "evidence": "7ce15c81b24e75517a7260a7b698c236f4f81a11c2973f27e8c878d0048a55d7",
+        "sources": {
+          "3": "68ab9fcf6a522f5df3a77a32b42076ac272e85f650bf2796b8a2580b1ec2a1e1"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Работа Мура с коллегами за 2016 год, на которую ссылается обзор BIS, показывает: когда колебания растут, гасить сделки внутри себя становится труднее, и дилерам приходится выходить",
+      "article_span": "Работа Мура с коллегами за 2016 год, на которую ссылается обзор BIS, показывает: когда колебания растут, гасить сделки внутри себя становится труднее, и дилерам приходится выходить на первичные площадки, чтобы выровнять запасы[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Primary venues still serve as an important point of price discovery (Markets Committee (2018)), and when volatility rises, internalisation becomes more challenging and dealers need these venues to manage inventory imbalances (Moore et al (2016)).",
+          "locator": "BIS Quarterly Review, December 2019, p. 43",
+          "limits": "Статья ссылается на исследования оптовых первичных площадок (EBS Market, Refinitiv Matching) 2016 и 2018 годов; прямых данных о том, как часто розничный киоск выходит в оптовый банк для балансировки кассы, в документе нет.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2016",
+          "unit": "",
+          "context": "Q6: Primary venues still serve as an important point of price discovery (Markets Committee (2018)), and when volatility rise"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "1600c00416b2d27387ab498269adeb94a19f0ae89678b0f3e6137554de37d204",
+        "evidence": "0826dd4063b89e0aa2c9cd7cdb4605d8419f7ebe1c77387cefa589d75e8116c6",
+        "sources": {
+          "4": "109e421b977c8dfc4be9ccd56d0cff1e3d35bfc32e46657defe29e2c6524fe31"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "При низкой интернализации дилеры чаще перекидывают дисбалансы друг другу на внешних площадках, и на рынке это прозвали торговлей в «горячую картошку».",
+      "article_span": "При низкой интернализации дилеры чаще перекидывают дисбалансы друг другу на внешних площадках, и на рынке это прозвали торговлей в «горячую картошку»[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Internalisation ratios reached levels upwards of 80% across all currencies in major FX trading hubs (those for G10 currencies were even higher). High internalisation dampens the immediate price pressure from client trades, supporting steadier quotes and reducing information revelation to the market and thus reducing the aggregate price impact. It means less need for dealers to turn to external trading venues to hedge the imbalances in customer demand, a process sometimes referred to as inter-dealer “hot potato trading”.",
+          "locator": "BIS Quarterly Review, December 2025, Box A, p. 31",
+          "limits": "Доля интернализации свыше 80% измерена у крупных дилеров в ведущих мировых FX-центрах по опросу BIS за апрель 2025 года; у небольшого розничного обменника с узким потоком клиентов доля взаимно погашенных сделок может быть существенно ниже, и открытых данных по ней нет.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "de9489844d0811798d771ae6784099b0d25f5ae3c045b5e0e5f666add7db31e2",
+        "evidence": "01a70d9aa0f95b6d9e0cf4757ce08acc0cbafe8108ac312cd7744308eff8e798",
+        "sources": {
+          "1": "98b06ea04a1c62988bc074e2c0800e816f6e240477671c735a2bfa58698d3870"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Герритсен, Лансе и Ригтеринг показали, что финансовая грамотность меняет то, как люди реагируют на наценки, подсказки и кнопку по умолчанию.",
+      "article_span": "Герритсен, Лансе и Ригтеринг показали, что финансовая грамотность меняет то, как люди реагируют на наценки, подсказки и кнопку по умолчанию[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The authors ﬁnd that ﬁnancial literacy moderates the effect of markups, information, and defaults, and they design an intervention that eradicates the effect of ﬁnancial literacy on dynamic currency conversion usage.",
+          "locator": "Abstract, p. 203",
+          "limits": "Исследование посвящено карточной динамической конвертации валют (DCC) в онлайн-экспериментах с потребителями из ЕС и США, а не наличным обменникам; показывает механизм скрытой наценки в курсе и асимметрии информации при розничной конвертации.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "46811980375ae5e725495bdf2b3e96b7ae306cd459687228a13f8f2abc870802",
+        "evidence": "8a36e1d6e3c1e550f929c125a05b4e1ea9c00bc839f1a349f76a0c02c1dc455f",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В том же потребительском исследовании 2017 года, которое они цитируют, наценка доходила до 12,4% сверх официального курса Visa, а в среднем составляла 7,6%.",
+      "article_span": "В том же потребительском исследовании 2017 года, которое они цитируют, наценка доходила до 12,4% сверх официального курса Visa, а в среднем составляла 7,6%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "top of the ofﬁcial Visa rates, of 12.4%",
+          "locator": "Introduction, pp. 203–204 (citing Forbrukerrådet 2017; see also Allix & Aliyev 2017)",
+          "limits": "Вторичное цитирование внутри статьи Gerritsen et al. (2023): максимальная наценка 12,4% сверх курса Visa взята из потребительского исследования Forbrukerrådet (2017; см. также Allix & Aliyev, 2017) по европейским DCC-терминалам до внедрения правил прозрачности EU 2021/1230; не относится напрямую к уличным обменникам с узким спредом.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        },
+        {
+          "source_id": 2,
+          "quote": "Forbrukerrådet (2017) reports a maximum DCC markup",
+          "locator": "Introduction, p. 203 (citing Forbrukerrådet 2017)",
+          "limits": "Вторичное цитирование отчёта норвежского совета потребителей Forbrukerrådet (2017) в статье Gerritsen et al. (2023).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        },
+        {
+          "source_id": 2,
+          "quote": "7.6% (also see Allix and Aliyev 2017)",
+          "locator": "Introduction, p. 204 (citing Forbrukerrådet 2017; see also Allix & Aliyev 2017)",
+          "limits": "Средняя наценка DCC 7,6% сверх официального курса Visa из отчёта Forbrukerrådet (2017) в пересказе Gerritsen et al. (2023); относится к розничной карточной конвертации, а не ко всем наличным обменникам.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Q20: Forbrukerrådet (2017) reports a maximum DCC markup"
+        },
+        {
+          "value": "12,4",
+          "unit": "",
+          "context": "Q11: top of the ofﬁcial Visa rates, of 12.4%"
+        },
+        {
+          "value": "7,6",
+          "unit": "",
+          "context": "Q21: 7.6% (also see Allix and Aliyev 2017)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "78628f4cb765a506804ac3d4bf70f4a221ad6aead84a72dbec935c2749b64c1b",
+        "evidence": "8ee1d9b5ae9a7cc4f73cef46322bbfb839be690f1a1589cde02a737f61eee857",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В первой части онлайн-опыта учёные проверили пять условий наценки на 270 участниках без предвыбранного варианта.",
+      "article_span": "В первой части онлайн-опыта учёные проверили пять условий наценки на 270 участниках без предвыбранного варианта[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "270 participants and a between-subjects design with ﬁve",
+          "locator": "Experiment 1, Part A, p. 210",
+          "limits": "Размер выборки первой части онлайн-эксперимента (Gerritsen et al., 2023) с пятью условиями наценки и гипотетическим выбором оплаты в магазине; поведенческий эксперимент, а не полевой журнал реальных транзакций.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "270",
+          "unit": "",
+          "context": "Q13: 270 participants and a between-subjects design with ﬁve"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "8fe76bfbff0a9b1d4abd76f729466720ba4c1cb0dd296e69b8643d287d4eefb7",
+        "evidence": "b5c05af7ce7ef5d89eeaf3fa1efde9330045d8160439f32369ca5af180f5b9ce",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В следующей части, где невыгодная конвертация стояла по умолчанию, люди с низкой финансовой грамотностью выбирали её на 17,4 процентного пункта чаще, а со средней грамотностью на 1",
+      "article_span": "В следующей части, где невыгодная конвертация стояла по умолчанию, люди с низкой финансовой грамотностью выбирали её на 17,4 процентного пункта чаще, а со средней грамотностью на 14,2 процентного пункта; оба сдвига статистически значимы[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "DCC 17.4% (p < .05) more often when DCC was presented as",
+          "locator": "Experiment 1 Part B, p. 212",
+          "limits": "Эффект «зловредной настройки по умолчанию» (evil default) для группы с низкой финансовой грамотностью в онлайн-эксперименте (Gerritsen et al., 2023); показывает силу интерфейса в розничной конвертации, но не измеряет частоту реальных переплат в наличных кассах.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        },
+        {
+          "source_id": 2,
+          "quote": "this percentage was 14.2%",
+          "locator": "Experiment 1 Part B, p. 212",
+          "limits": "Предельный эффект предвыбранного варианта DCC для группы со средней финансовой грамотностью (probit marginal effect .142 в Table 6, то есть +14,2 п. п., хотя в тексте статьи написано «14.2%»).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        },
+        {
+          "source_id": 2,
+          "quote": "(p < .01). For more ﬁnancially literate individuals",
+          "locator": "Experiment 1 Part B, p. 212",
+          "limits": "Уровень статистической значимости эффекта предвыбранного варианта для группы со средней финансовой грамотностью (p < 0,01) в онлайн-эксперименте Gerritsen et al. (2023).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17,4",
+          "unit": "",
+          "context": "Q14: DCC 17.4% (p < .05) more often when DCC was presented as"
+        },
+        {
+          "value": "14,2",
+          "unit": "",
+          "context": "Q22: this percentage was 14.2%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "af34ab67e324d2a777135cea4f4b052ac95591e5ad4294f900abe7ce62895527",
+        "evidence": "c8db02aebc9dbba1fd1e184422ea06a10a97a9d5453d1a342bafc094020abc7b",
+        "sources": {
+          "2": "979d3dbcb829f3875344d0388cb96da564f09683fa09fd4527a6c1e07c90faa3"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В докладе 2012 года (по данным за 2009 год) Европейский центральный банк (ЕЦБ) вместе с 13 национальными центробанками оценил общественные издержки внутренних розничных платежей по",
+      "article_span": "В докладе 2012 года (по данным за 2009 год) Европейский центральный банк (ЕЦБ) вместе с 13 национальными центробанками оценил общественные издержки внутренних розничных платежей почти в 1% ВВП, причём почти половину тянут наличные[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The European Central Bank (ECB) carried out a study of the social and private costs of different payment instruments with the participation of 13 national central banks in the European System of Central Banks (ESCB). It shows that the costs to society of providing retail payment services are substantial. On average, they amount to almost 1% of GDP for the sample of participating EU countries. Half of the social costs are incurred by banks and infrastructures, while the other half of all costs are incurred by retailers. The social costs of cash payments represent nearly half of the total social costs, while cash payments have on average the lowest costs per transaction, followed closely by debit card payments. However, in some countries, cash does not always yield the lowest unit costs.",
+          "locator": "Abstract, p. 4",
+          "limits": "Снимок данных за 2009 год (опубликовано ЕЦБ в сентябре 2012 года) по 13 странам ЕС; измеряет общие общественные издержки внутренних розничных платежей (банки, инкассаторы, ритейл, ЦБ, без учёта затрат домохозяйств и без расходов на выпуск евробанкнот в отдельных случаях), а не себестоимость трансграничного обмена иностранной валюты в киоске.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        },
+        {
+          "source_id": 5,
+          "quote": "© European Central Bank, 2012",
+          "locator": "Copyright / publication year, p. 2",
+          "limits": "Год публикации доклада ЕЦБ Occasional Paper No. 137 (сентябрь 2012 года).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        },
+        {
+          "source_id": 5,
+          "quote": "The relevant data was collected by the respective central banks with 2009 as the reference year.",
+          "locator": "Methodology / data collection (reference year 2009)",
+          "limits": "Базовый год сбора данных по 13 странам ЕС — 2009-й; с тех пор структура платежей и доля наличных могли измениться.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2012",
+          "unit": "",
+          "context": "Q18: © European Central Bank, 2012"
+        },
+        {
+          "value": "2009",
+          "unit": "",
+          "context": "Q19: The relevant data was collected by the respective central banks with 2009 as the reference year."
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q15: The European Central Bank (ECB) carried out a study of the social and private costs of different payment instruments wit"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q15: The European Central Bank (ECB) carried out a study of the social and private costs of different payment instruments wit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "c33dbe804fb9cd8493069e04dea149b947db71388e238dae74462315857d3f07",
+        "evidence": "517cbdb74aedd4534361a79a5336d656edf5ca3bcf98e3f51f6842ebe6dfa4c1",
+        "sources": {
+          "5": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Правда, средняя цена одной оплаты купюрами всё равно оказывалась самой низкой, хотя в части стран выборки наличные уже проигрывали.",
+      "article_span": "Правда, средняя цена одной оплаты купюрами всё равно оказывалась самой низкой, хотя в части стран выборки наличные уже проигрывали[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The European Central Bank (ECB) carried out a study of the social and private costs of different payment instruments with the participation of 13 national central banks in the European System of Central Banks (ESCB). It shows that the costs to society of providing retail payment services are substantial. On average, they amount to almost 1% of GDP for the sample of participating EU countries. Half of the social costs are incurred by banks and infrastructures, while the other half of all costs are incurred by retailers. The social costs of cash payments represent nearly half of the total social costs, while cash payments have on average the lowest costs per transaction, followed closely by debit card payments. However, in some countries, cash does not always yield the lowest unit costs.",
+          "locator": "Abstract, p. 4",
+          "limits": "Снимок данных за 2009 год (опубликовано ЕЦБ в сентябре 2012 года) по 13 странам ЕС; измеряет общие общественные издержки внутренних розничных платежей (банки, инкассаторы, ритейл, ЦБ, без учёта затрат домохозяйств и без расходов на выпуск евробанкнот в отдельных случаях), а не себестоимость трансграничного обмена иностранной валюты в киоске.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "db47b4c8266177541feabd3b76308890196b6a613bbaabe2997abff3d54f4a66",
+        "evidence": "bd9acc2ad0d862554dc9c70a42f61c334f5414ddd94152a68883d3151d9fd9e0",
+        "sources": {
+          "5": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Если пересчитать на тогдашний ЕС-27, общественные издержки розничных платежей тоже близки к 1% ВВП, или 130 млрд евро: половину платят банки и инфраструктура, ещё 46% берёт на себя",
+      "article_span": "Если пересчитать на тогдашний ЕС-27, общественные издержки розничных платежей тоже близки к 1% ВВП, или 130 млрд евро: половину платят банки и инфраструктура, ещё 46% берёт на себя торговля[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of retail payment instruments are comparable to those of the sample countries and close to 1% of GDP (€130 billion) irrespective of the estimation method used. Half of the social costs are incurred by banks and infrastructures, while retailers incur 46% of all costs. However, retailers incur higher private costs than do banks, as they face higher external costs to be paid to other payment chain participants.",
+          "locator": "Section 7 (Conclusion), p. 43",
+          "limits": "Экстраполяция выборки 13 стран на весь ЕС-27 по данным за 2009 год (доклад ЕЦБ 2012 года); отражает макроэкономическую цену обслуживания розничных платежей (включая наличные и перечисления), но не даёт прямой сметы аренды, охраны и инкассации отдельного пункта обмена валют.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "27",
+          "unit": "",
+          "context": "Q16: When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of re"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q16: When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of re"
+        },
+        {
+          "value": "130",
+          "unit": "",
+          "context": "Q16: When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of re"
+        },
+        {
+          "value": "46",
+          "unit": "",
+          "context": "Q16: When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "28ac005f9b6e75cdb936e5f3f36ffd07d21ab09c2851f8af95112254a654d201",
+        "evidence": "bf4fc8283452343883f744195a2b667ba41b901cd7ed4dc8e477a2423ade5bc3",
+        "sources": {
+          "5": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Частные траты магазинов при этом выше банковских, потому что им приходится платить внешним участникам цепочки.",
+      "article_span": "Частные траты магазинов при этом выше банковских, потому что им приходится платить внешним участникам цепочки[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "When extrapolating the sample results from the participating countries to all EU27 Member States, the social costs of retail payment instruments are comparable to those of the sample countries and close to 1% of GDP (€130 billion) irrespective of the estimation method used. Half of the social costs are incurred by banks and infrastructures, while retailers incur 46% of all costs. However, retailers incur higher private costs than do banks, as they face higher external costs to be paid to other payment chain participants.",
+          "locator": "Section 7 (Conclusion), p. 43",
+          "limits": "Экстраполяция выборки 13 стран на весь ЕС-27 по данным за 2009 год (доклад ЕЦБ 2012 года); отражает макроэкономическую цену обслуживания розничных платежей (включая наличные и перечисления), но не даёт прямой сметы аренды, охраны и инкассации отдельного пункта обмена валют.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:25:36Z",
+      "hashes": {
+        "article": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+        "claim": "bf1950fc3aadb20393a4eba1aed12cdf4e6d62843c9b4f19013f16caacb70615",
+        "evidence": "bf4fc8283452343883f744195a2b667ba41b901cd7ed4dc8e477a2423ade5bc3",
+        "sources": {
+          "5": "11cc1bfa7cb48d805f4a343fee65cd5aa4edbbed649f333b71e004c10705ed75"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 5.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T12:26:47+00:00",
+      "revision": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+      "content_revision": "f2cea36b8728829e640595716b7bec9f576cb653dcdfffc0dc36600538ce2f51",
+      "approved_at": "2026-12-31T12:26:47+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 96,
+      "checked_at": "2026-12-31T12:25:29+00:00",
+      "revision": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+      "content_revision": "f2cea36b8728829e640595716b7bec9f576cb653dcdfffc0dc36600538ce2f51"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T12:25:39+00:00",
+      "revision": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+      "content_revision": "f2cea36b8728829e640595716b7bec9f576cb653dcdfffc0dc36600538ce2f51"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T12:25:39+00:00",
+      "revision": "2cb9548b9566f7d64b7a193838d30a37f1e43ba41b9835e20bab703d7d607a04",
+      "content_revision": "f2cea36b8728829e640595716b7bec9f576cb653dcdfffc0dc36600538ce2f51"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
