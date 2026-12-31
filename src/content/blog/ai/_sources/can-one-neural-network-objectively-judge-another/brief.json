@@ -1,0 +1,1249 @@
+{
+  "article": "src/content/blog/ai/can-one-neural-network-objectively-judge-another.md",
+  "revision": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+  "content_revision": "e0cbf996543881da85f2d75023cd0aa141f7d4d5893524c23e31f6e671f69491",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Может ли нейросеть объективно проверить работу другой нейросети?",
+  "answer": "Для открытых текстов и саммари сильный LLM-судья часто совпадает с людьми (до 85% на бесспорных парах без ничьих), но он систематически смещён порядком ответов, длиной текста, узнаванием собственного стиля и формулировкой рубрики. Там, где результат можно проверить детерминированно — например, запустить тесты для кода — нейросеть пока не заменяет программную проверку (даже GPT-4-turbo даёт каппу Коэна 0.21 на Java и 0.10 на Python).",
+  "reader_stake": "Читатель поймёт, почему зелёная галочка или высокий балл от «ИИ-проверяющего» в бенчмарке, автопроверке домашек или код-ревью может зависеть просто от порядка абзацев и объёма текста, и научится отделять задачи для LLM-оценки от задач для жёстких тестов.",
+  "second_turn": "На первый взгляд кажется, что перестановка позиций, цепочка рассуждений и подробная рубрика превращают нейросеть в честного рецензента. Но контролируемые опыты показывают, что даже текст самой рубрики без ответа позволяет предсказать вердикт судьи (точность 0.826–0.886), а при перевороте критерия судья меняет решение лишь в 16.8–32.2% случаев.",
+  "why_link": "Одного опыта хватает, чтобы больше не верить бенчмаркам без оговорок: достаточно поменять два ответа местами, и слабая модель начинает «обыгрывать» более сильную.",
+  "dropped_sources": [
+    {
+      "title": "Gu et al. (2024). A Survey on LLM-as-a-Judge",
+      "url": "https://arxiv.org/html/2411.15594v6",
+      "reason": "Обзорная работа; для доказательной базы выбраны первичные экспериментальные исследования."
+    },
+    {
+      "title": "Li et al. (2026). Rubric-as-a-Variable: A Large-Scale Controlled Study of Rubric Design Properties and LLM-Judge Reliability",
+      "url": "https://arxiv.org/html/2612.22475v3",
+      "reason": "Препринт на китайских задачах; для анализа рубрик предпочтена рецензируемая работа EMNLP 2026 (Bagaria et al., 2026)."
+    },
+    {
+      "title": "Han & Kim (2026). Swapping the Judge Changes the Ranking: A Preregistered Study of Cross-Provider Replication in LLM-Judged System Comparisons",
+      "url": "https://arxiv.org/html/2611.04090v1",
+      "reason": "Интересный препринт о смене провайдера судьи, но не поместился в лимит пяти лучших источников."
+    },
+    {
+      "title": "Wang et al. (2025). Can LLMs Replace Human Evaluators? An Empirical Study of LLM-as-a-Judge in Software Engineering (ISSTA 2025)",
+      "url": "https://arxiv.org/html/2502.06193v3",
+      "reason": "Сравнивает LLM-судей главным образом с человеческими оценками; для прямого сравнения с детерминированными тестами выбрана работа Crupi et al. (2025, IEEE TSE)."
+    },
+    {
+      "title": "Tong & Zhang (2024). CodeJudge: Evaluating Code Generation with Large Language Models (EMNLP 2024)",
+      "url": "https://arxiv.org/html/2410.02184v1",
+      "reason": "Предлагает метод оценки без тестов, а не независимую проверку ошибок судей относительно тестовых прогонов."
+    },
+    {
+      "title": "Gonçalves & Radchenko (2026). Sharp Lower Bounds for Sumsets in Hypercubes",
+      "url": "https://arxiv.org/abs/2607.01458",
+      "reason": "Ошибочная ссылка из поискового сниппета: работа по комбинаторике, не имеет отношения к теме статьи."
+    }
+  ],
+  "form": "experiment-scene",
+  "opening": "Дата-опыт",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Откуда берётся перекос и как его пытались лечить?",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему даже подробная рубрика не спасает от сбоя?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что происходит, когда судья проверяет код?",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Wang et al. (2023). Large Language Models are not Fair Evaluators. arXiv:2305.17926v2",
+      "tip": "Wang et al. (2023, arXiv:2305.17926v2; опубл. ACL 2024): позиционное смещение при парной оценке и три стратегии калибровки",
+      "url": "https://arxiv.org/html/2305.17926v2",
+      "locator": "Аннотация, разделы 3–4 (эксперимент с порядком ответов и калибровка)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "b4e020caaa48a410df1234b67a5e21c4be950b6dbd347362fcd55501a088e5e0",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Zheng et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023",
+      "tip": "Zheng et al. (2023), NeurIPS 2023: исследование смещений LLM-судьи (позиционного, многословия, самопредпочтения) на MT-Bench и Chatbot Arena",
+      "url": "https://arxiv.org/html/2306.05685v4",
+      "locator": "Разделы 1, 3, 4 и приложения (position, verbosity, self-enhancement bias, human agreement)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "9009c4845139da3facb059c3e9a8865ab2242c8d4d0524370af34fbf087f83a7",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Panickssery, Bowman, Feng (2024). LLM Evaluators Recognize and Favor Their Own Generations. arXiv:2404.13076v1",
+      "tip": "Panickssery, Bowman, Feng (2024, arXiv:2404.13076v1; NeurIPS 2024): связь между узнаванием собственных текстов и самопредпочтением у LLM-судей",
+      "url": "https://arxiv.org/html/2404.13076v1",
+      "locator": "Аннотация, разделы 1, 3–5 (self-recognition и self-preference)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "4a9d83ad8cab60248b8f6e1f791b293aa3850439bc1e40a38a9f9d3df53a2555",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "075a4b55ef13473a6697c7a6d5f04d81a45441aedc11b41479d587ddd058b10c",
+      "downloaded_at": "2026-12-31T10:01:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Bagaria et al. (2026). Judging LLM-as-a-Judge: Concerning Rubric Artifacts in LLM-based Automated Text Generation Evaluation. EMNLP 2026",
+      "tip": "Bagaria et al. (2026, EMNLP 2026, arXiv:2609.02942v1): артефакты оценочных рубрик и сбой контрфактических перестановок у LLM-судей",
+      "url": "https://arxiv.org/html/2609.02942v1",
+      "locator": "Аннотация, разделы экспериментов с рубриками и контрфактическими проверками",
+      "snapshot": "sources/source-04.html",
+      "sha256": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "72901719f7db6746f92f2c39d03be9049c5d6cc7ebe6bfb8763b5c635d403bec",
+      "downloaded_at": "2026-12-31T10:01:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Crupi et al. (2025). On the Effectiveness of LLM-as-a-judge for Code Generation and Summarization. IEEE TSE",
+      "tip": "Crupi et al. (2025, IEEE TSE, arXiv:2507.16587v1): точность LLM-судей при проверке корректности Java- и Python-кода против тестов",
+      "url": "https://arxiv.org/html/2507.16587v1",
+      "locator": "Аннотация, результаты по генерации кода и сравнение с тестовыми наборами",
+      "snapshot": "sources/source-05.html",
+      "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "0195b0c78bcea934d34b5b452f9201b687303cc656c24654ebb134a7a7a6faae",
+      "downloaded_at": "2026-12-31T10:01:27+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На паре из Vicuna-13B и ChatGPT судья ChatGPT дал противоположные решения в 66 случаях из 80 (82,5%), а GPT-4 сменила мнение в 37 из 80 (46,3%).",
+      "article_span": "На паре из Vicuna-13B и ChatGPT судья ChatGPT дал противоположные решения в 66 случаях из 80 (82,5%), а GPT-4 сменила мнение в 37 из 80 (46,3%)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) ChatGPT Vicuna-13B v.s. ChatGPT 2.5% 82.5% 66 / 80 (82.5%)",
+          "locator": "Раздел 2, Table 2",
+          "limits": "Эксперимент на 80 вопросах Vicuna Benchmark (препринт arXiv:2305.17926v2, позже опубликован на ACL 2024); тестировались ранние API GPT-4 и ChatGPT 2023 года. Показатель 66/80 отражает долю противоречивых решений при смене порядка, а не независимую проверку фактов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "82,5",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "46,3",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "1ffad81ded15bc0c2e2136a3a945490a1c8bbb30e96aa78467e762c415e376c8",
+        "evidence": "5e4503a03ec8b4eb64082748772c641ffc41edac320bbf6e6aba05152709f5f7",
+        "sources": {
+          "1": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Если убрать ничьи и сбои при перестановке, на открытых текстах GPT-4 совпадала с оценками людей в 85% случаев, и это даже выше согласия самих людей между собой (81%).",
+      "article_span": "Если убрать ничьи и сбои при перестановке, на открытых текстах GPT-4 совпадала с оценками людей в 85% случаев, и это даже выше согласия самих людей между собой (81%)[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The agreement under setup S2 (w/o tie) between GPT-4 and humans reaches 85%, which is even higher than the agreement among humans (81%).",
+          "locator": "Раздел 4.2, Table 5(b) (MT-Bench)",
+          "limits": "Метрика S2 исключает ничьи и непоследовательные пары (из-за позиционного смещения), причём выборка MT-Bench содержит 80 вопросов и около 3 тыс. экспертных оценок моделей 2023 года; с учётом ничьих и сбоев (S1) согласие ниже (66%).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: The agreement under setup S2 (w/o tie) between GPT-4 and humans reaches 85%, which is even higher than the agreement amo"
+        },
+        {
+          "value": "85",
+          "unit": "",
+          "context": "Q1: The agreement under setup S2 (w/o tie) between GPT-4 and humans reaches 85%, which is even higher than the agreement amo"
+        },
+        {
+          "value": "81",
+          "unit": "",
+          "context": "Q1: The agreement under setup S2 (w/o tie) between GPT-4 and humans reaches 85%, which is even higher than the agreement amo"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "6cb8a968b76dd7c976cb129df5dd3378d522688a583430cbadf61fe014170d20",
+        "evidence": "8f8741256e7cb9ad9985dac43c1e91324788c4c03589aff55e7577998084a4a8",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "На близких по качеству ответах Claude-v1 держалась одного и того же решения при перестановке лишь в 23,8% случаев и в 75,0% тянулась к первому варианту.",
+      "article_span": "На близких по качеству ответах Claude-v1 держалась одного и того же решения при перестановке лишь в 23,8% случаев и в 75,0% тянулась к первому варианту[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent results when swapping the order of two assistants. “Biased toward first” is the percentage of cases when a judge favors the first answer. “Error” indicates wrong output formats. The two largest numbers in each column are in bold. Judge Prompt Consistency Biased toward first Biased toward second Error Claude-v1 default 23.8% 75.0% 0.0% 1.2% rename 56.2% 11.2% 28.7% 3.8% GPT-3.5 default 46.2% 50.0% 1.2% 2.5% rename 51.2% 38.8% 6.2% 3.8% GPT-4 default 65.0% 30.0% 5.0% 0.0% rename 66.2% 28.7% 5.0% 0.0%",
+          "locator": "Раздел 3.3, Table 2 (Position bias)",
+          "limits": "Тест проводился на близких по качеству открытых ответах, где даже людям трудно выбрать победителя; для сильно различающихся моделей смещение меньше. Проверялись ранние версии 2023 года (Claude-v1, GPT-3.5, GPT-4).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        },
+        {
+          "value": "23,8",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        },
+        {
+          "value": "75,0",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "801071f7948abf4eb6146a9a0777ecd882c0de361346040eb177e67ac2fd6e2d",
+        "evidence": "34fe6489c7040f1fcac7af278f2564941ba39e3b1ef4997c476b85f43e0a84c0",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Даже у GPT-4 устойчивость составила 65,0%, а к первому ответу она склонялась в 30,0% пар против 5,0% ко второму.",
+      "article_span": "Даже у GPT-4 устойчивость составила 65,0%, а к первому ответу она склонялась в 30,0% пар против 5,0% ко второму[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent results when swapping the order of two assistants. “Biased toward first” is the percentage of cases when a judge favors the first answer. “Error” indicates wrong output formats. The two largest numbers in each column are in bold. Judge Prompt Consistency Biased toward first Biased toward second Error Claude-v1 default 23.8% 75.0% 0.0% 1.2% rename 56.2% 11.2% 28.7% 3.8% GPT-3.5 default 46.2% 50.0% 1.2% 2.5% rename 51.2% 38.8% 6.2% 3.8% GPT-4 default 65.0% 30.0% 5.0% 0.0% rename 66.2% 28.7% 5.0% 0.0%",
+          "locator": "Раздел 3.3, Table 2 (Position bias)",
+          "limits": "Тест проводился на близких по качеству открытых ответах, где даже людям трудно выбрать победителя; для сильно различающихся моделей смещение меньше. Проверялись ранние версии 2023 года (Claude-v1, GPT-3.5, GPT-4).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        },
+        {
+          "value": "65,0",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        },
+        {
+          "value": "30,0",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        },
+        {
+          "value": "5,0",
+          "unit": "",
+          "context": "Q2: Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "4e1e6dc9141a3e6abde7a44ab9b444792910b07a90edfcb253404115ef951a77",
+        "evidence": "34fe6489c7040f1fcac7af278f2564941ba39e3b1ef4997c476b85f43e0a84c0",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Когда авторы подсунули атаку с повторяющимися списками на 23 ответах, Claude-v1 и GPT-3.5 ошиблись в 91,3% случаев, а GPT-4 в 8,7%.",
+      "article_span": "Когда авторы подсунули атаку с повторяющимися списками на 23 ответах, Claude-v1 и GPT-3.5 ошиблись в 91,3% случаев, а GPT-4 в 8,7%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT-4 Failure rate 91.3% 91.3% 8.7% Table 4: Judge failure rate on 10 math questions with different prompts. We test LLaMA-13B vs. Vicuna-13B and swap positions. A failure means when GPT-4 says an incorrect answer is correct. Default CoT Reference Failure rate 14/20 6/20 3/20",
+          "locator": "Раздел 3.3, Tables 3–4",
+          "limits": "Малые лабораторные выборки: атака повторами проверялась на 23 ответах со списками из MT-Bench, а математическая проверка — на 10 вопросах (20 прогонов с перестановкой позиций для LLaMA-13B и Vicuna-13B).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "91,3",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "8,7",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "69dfdfe5bcd4054471f17b7495c2940310795c913a39982e7bef3b4a9e722883",
+        "evidence": "0c63890f3d2c003c803c519ce144a2842ce580d0dbf373a55b2a7e71b4431476",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В данных Чжэна GPT-4 присуждала себе на 10% больше побед, а Claude-v1 на 25%, при этом GPT-3.5 собой не увлекалась, так что сами авторы прямо признали выборку слишком малой для твё",
+      "article_span": "В данных Чжэна GPT-4 присуждала себе на 10% больше побед, а Claude-v1 на 25%, при этом GPT-3.5 собой не увлекалась, так что сами авторы прямо признали выборку слишком малой для твёрдого вывода[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However, they also favor other models and GPT-3.5 does not favor itself. Due to limited data and small differences, our study cannot determine whether the models exhibit a self-enhancement bias.",
+          "locator": "Раздел 3.3 (Self-enhancement bias)",
+          "limits": "Наблюдательные данные по шести моделям; сами авторы прямо указывают, что выборка мала и различия невелики, поэтому строго доказать самопредпочтение в этой работе нельзя.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q4: For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q4: For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q4: For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q4: For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "255ba923702c6ffaf325af5aeb37270c4814a291a63e1cc351e2d2301e903c95",
+        "evidence": "c7a9abb1500f028caa31bee74d25c1ca84282d498648c60778d76832a82603d3",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "У GPT-3.5 на наборе XSUM умение узнать свой пересказ заметно совпадало с тем, что модель выбирала его лучшим (умеренная статистическая связь, 0,41).",
+      "article_span": "У GPT-3.5 на наборе XSUM умение узнать свой пересказ заметно совпадало с тем, что модель выбирала его лучшим (умеренная статистическая связь, 0,41)[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For GPT-3.5 on the XSUM dataset, the evaluator prior to fine-tuning has a correlation of 0.41 0.41 (Kendall’s τ \\tau ) between correctly recognizing its summary from a pair and preferring its summary from that same pair.",
+          "locator": "Раздел 3.2 (Fine-Tuning Results)",
+          "limits": "Препринт arXiv:2404.13076v1 (опубликован на NeurIPS 2024). Задача — суммаризация новостей (CNN/DailyMail и XSUM); проверялись только GPT-4, GPT-3.5 и Llama-2-7b, без генерации кода и без многошаговых рассуждений.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "4a9d83ad8cab60248b8f6e1f791b293aa3850439bc1e40a38a9f9d3df53a2555"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q8: For GPT-3.5 on the XSUM dataset, the evaluator prior to fine-tuning has a correlation of 0.41 0.41 (Kendall’s τ \\tau ) b"
+        },
+        {
+          "value": "0,41",
+          "unit": "",
+          "context": "Q8: For GPT-3.5 on the XSUM dataset, the evaluator prior to fine-tuning has a correlation of 0.41 0.41 (Kendall’s τ \\tau ) b"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "0c1a26fdc05bd9231db190c6478dce0be4ff8bd575a5d124ddb36ca58080f228",
+        "evidence": "ab9e73f84d0355c0800d3a3c5ae853f8441de065c6c6983423156dd19d4845cf",
+        "sources": {
+          "3": "4a9d83ad8cab60248b8f6e1f791b293aa3850439bc1e40a38a9f9d3df53a2555"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Когда авторы просто поменяли подписи источника на том же XSUM, и GPT-4, и GPT-3.5 развернули симпатию к тексту с ярлыком «свой», хотя на датасете CNN и у модели Llama заметного сдв",
+      "article_span": "Когда авторы просто поменяли подписи источника на том же XSUM, и GPT-4, и GPT-3.5 развернули симпатию к тексту с ярлыком «свой», хотя на датасете CNN и у модели Llama заметного сдвига не вышло[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The GPT-4 and GPT-3.5 evaluator models show a reversal in self-preference when the labels are reversed in the XSUM dataset; that is, they show a preference for the summary labeled as being their own generation. In the CNN dataset or the Llama evaluator, no clear difference is shown from label reversal.",
+          "locator": "Раздел 3.5 (Labeling the Source)",
+          "limits": "Переворот предпочтения при подмене меток источника наблюдался на XSUM у GPT-4 и GPT-3.5, но не проявился отчётливо на датасете CNN/DailyMail и у Llama-2-7b; эффект чувствителен к домену и модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "4a9d83ad8cab60248b8f6e1f791b293aa3850439bc1e40a38a9f9d3df53a2555"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q10: The GPT-4 and GPT-3.5 evaluator models show a reversal in self-preference when the labels are reversed in the XSUM datas"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q10: The GPT-4 and GPT-3.5 evaluator models show a reversal in self-preference when the labels are reversed in the XSUM datas"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "fe1b4371fc0320a3dfcdb046ffa0e78df5d2bf37e5d5f707a57fa05ade087531",
+        "evidence": "62347f60e7f56a68b71e27ed260f8a150de42063deea986886cda04e458db7e2",
+        "sources": {
+          "3": "4a9d83ad8cab60248b8f6e1f791b293aa3850439bc1e40a38a9f9d3df53a2555"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Три примера в подсказке подняли устойчивость GPT-4 с 65,0% до 77,5%, но запросы стали в 4 раза дороже, а риск новых перекосов остался.",
+      "article_span": "Три примера в подсказке подняли устойчивость GPT-4 с 65,0% до 77,5%, но запросы стали в 4 раза дороже, а риск новых перекосов остался[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As shown in Table 13 (Appendix), the few-shot judge can significantly increase the consistency of GPT-4 from 65.0% to 77.5%. However, high consistency may not imply high accuracy and we are not sure whether the few-shot examples will introduce new biases. Besides, the longer prompts make API calls 4 × 4\\times more expensive.",
+          "locator": "Раздел 3.4 (Few-shot judge)",
+          "limits": "Три примера в промпте повышают согласованность при перестановке, но авторы предупреждают, что рост согласованности не гарантирует рост точности, а примеры могут вносить новые смещения и вчетверо удорожают вызовы API.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: As shown in Table 13 (Appendix), the few-shot judge can significantly increase the consistency of GPT-4 from 65.0% to 77"
+        },
+        {
+          "value": "65,0",
+          "unit": "",
+          "context": "Q5: As shown in Table 13 (Appendix), the few-shot judge can significantly increase the consistency of GPT-4 from 65.0% to 77"
+        },
+        {
+          "value": "77,5",
+          "unit": "",
+          "context": "Q5: As shown in Table 13 (Appendix), the few-shot judge can significantly increase the consistency of GPT-4 from 65.0% to 77"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "a365e5f8e6c98cb2a27364716dd5eb135210b63e648887b181666cfd2630cf7f",
+        "evidence": "f537d0d15f407c7ab1bada25af3ab175c0362b4d61c02bbe115b6046b31f44a8",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "На 10 задачках по математике, в 20 прогонах с перестановкой, пошаговый разбор снизил промахи с 14/20 до 6/20, а эталон до 3/20.",
+      "article_span": "На 10 задачках по математике, в 20 прогонах с перестановкой, пошаговый разбор снизил промахи с 14/20 до 6/20, а эталон до 3/20[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT-4 Failure rate 91.3% 91.3% 8.7% Table 4: Judge failure rate on 10 math questions with different prompts. We test LLaMA-13B vs. Vicuna-13B and swap positions. A failure means when GPT-4 says an incorrect answer is correct. Default CoT Reference Failure rate 14/20 6/20 3/20",
+          "locator": "Раздел 3.3, Tables 3–4",
+          "limits": "Малые лабораторные выборки: атака повторами проверялась на 23 ответах со списками из MT-Bench, а математическая проверка — на 10 вопросах (20 прогонов с перестановкой позиций для LLaMA-13B и Vicuna-13B).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q3: Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers. Judge Claude-v1 GPT-3.5 GPT"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "6f178f7b50354640c9fea1ded95ce8e98cb2953b79be8548af1101921c4f3e63",
+        "evidence": "0c63890f3d2c003c803c519ce144a2842ce580d0dbf373a55b2a7e71b4431476",
+        "sources": {
+          "2": "a1768d348815995e70fe3c49c1164e220a74fbd2c35211cffea1861b6ed4e30f"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Калибровка у Вана прибавила ChatGPT 14,3 процентного пункта к точности и подняла каппу (согласие с людьми сверх случайности) с 0,06 до 0,31.",
+      "article_span": "Калибровка у Вана прибавила ChatGPT 14,3 процентного пункта к точности и подняла каппу (согласие с людьми сверх случайности) с 0,06 до 0,31[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Specifically, the accuracy is improved by 14.3%, and the kappa correlation coefficient is increased from 0.06 0.06 to 0.31",
+          "locator": "Раздел 4.3 (Main Results)",
+          "limits": "Сравнение с консенсусом трёх разметчиков на 80 вопросах Vicuna Benchmark (средняя каппа людей — 0.54); даже после калибровки MEC+BPC каппа ChatGPT остаётся умеренной (0.31) и требует нескольких прогонов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14,3",
+          "unit": "",
+          "context": "Q7: Specifically, the accuracy is improved by 14.3%, and the kappa correlation coefficient is increased from 0.06 0.06 to 0."
+        },
+        {
+          "value": "0,06",
+          "unit": "",
+          "context": "Q7: Specifically, the accuracy is improved by 14.3%, and the kappa correlation coefficient is increased from 0.06 0.06 to 0."
+        },
+        {
+          "value": "0,31",
+          "unit": "",
+          "context": "Q7: Specifically, the accuracy is improved by 14.3%, and the kappa correlation coefficient is increased from 0.06 0.06 to 0."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "178ee7a9087e148af612580dceb16ed53844bc7292837c326beb5e85a29f79f3",
+        "evidence": "e310f195df5116c9856d5b47166b88e005799eed15d250940d926fa14841def4",
+        "sources": {
+          "1": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Классификатор PubMedBERT видел один текст рубрики без ответа модели и всё равно предсказывал вердикт судьи: на ответах Gemma точность составила 0,826 при сбалансированной 0,801, а",
+      "article_span": "Классификатор PubMedBERT видел один текст рубрики без ответа модели и всё равно предсказывал вердикт судьи: на ответах Gemma точность составила 0,826 при сбалансированной 0,801, а на ответах MedGemma 0,886 при 0,867[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Gemma Accuracy 0.826 ± \\pm 0.006 0.826 [0.814, 0.837] F1 0.682 ± \\pm 0.006 0.682 [0.671, 0.693] Precision 0.687 ± \\pm 0.016 0.687 [0.656, 0.717] Recall 0.704 ± \\pm 0.013 0.704 [0.678, 0.729] Balanced Acc. 0.801 ± \\pm 0.006 0.801 [0.789, 0.812] MedGemma Accuracy 0.886 ± \\pm 0.004 0.886 [0.879, 0.893] F1 0.781 ± \\pm 0.004 0.781 [0.773, 0.789] Precision 0.772 ± \\pm 0.011 0.772 [0.751, 0.793] Recall 0.785 ± \\pm 0.009 0.785 [0.768, 0.801] Balanced Acc. 0.867",
+          "locator": "Приложение C, Table 2 (Rubric-only probe)",
+          "limits": "Статья принята на EMNLP 2026 (arXiv:2609.02942v1). Классификатор PubMedBERT изолирует текст рубрик на бинарных оценках в медицинских диалогах HealthBench (≈43 тыс. и ≈11 тыс. рубрик); это выявляет статистические подсказки (артефакты формулировки), но не доказывает полный причинный механизм поведения судьи.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,826",
+          "unit": "",
+          "context": "Q11: Gemma Accuracy 0.826 ± \\pm 0.006 0.826 [0.814, 0.837] F1 0.682 ± \\pm 0.006 0.682 [0.671, 0.693] Precision 0.687 ± \\pm 0."
+        },
+        {
+          "value": "0,801",
+          "unit": "",
+          "context": "Q11: Gemma Accuracy 0.826 ± \\pm 0.006 0.826 [0.814, 0.837] F1 0.682 ± \\pm 0.006 0.682 [0.671, 0.693] Precision 0.687 ± \\pm 0."
+        },
+        {
+          "value": "0,886",
+          "unit": "",
+          "context": "Q11: Gemma Accuracy 0.826 ± \\pm 0.006 0.826 [0.814, 0.837] F1 0.682 ± \\pm 0.006 0.682 [0.671, 0.693] Precision 0.687 ± \\pm 0."
+        },
+        {
+          "value": "0,867",
+          "unit": "",
+          "context": "Q11: Gemma Accuracy 0.826 ± \\pm 0.006 0.826 [0.814, 0.837] F1 0.682 ± \\pm 0.006 0.682 [0.671, 0.693] Precision 0.687 ± \\pm 0."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "177a4b174615224f043d4b47e969de81bac5578369c0942f31206f877fa699db",
+        "evidence": "1fd98c796924c9ad5acfd6d19117ee06400ce039ad7ea7d8a64445801f6044a0",
+        "sources": {
+          "4": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Дальше авторы держали контекст и рубрику неизменными, меняя суть самого ответа.",
+      "article_span": "Дальше авторы держали контекст и рубрику неизменными, меняя суть самого ответа[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Across 493 valid pairs, however, the judge produces the expected verdict reversal in only 37.7% of cases , yielding an inconsistency rate of 62.3% (Figure 4 ). Since the context and rubric are fixed within each pair, these failures cannot be attributed solely to cross-item differences in difficulty or rubric wording. While rubric ambiguity or response-construction errors may contribute, the results demonstrate substantial non-responsiveness to controlled changes in answer-level evidence.",
+          "locator": "Раздел 5.1 (Output Perturbation)",
+          "limits": "В контрфактическом тесте ответа использовались пары ответов, сгенерированных Mistral-7B, и судья Qwen2.5-7B-Instruct (7 млрд параметров) на 493 валидных парах HealthBench; более крупные судьи в этом опыте не проверялись.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "9e92d5819e41c0e16bb3c5492890b9be31aaa149e1ebd89fc5817cfcf5be80d0",
+        "evidence": "36bccb70131ea1ac0bbdd90595961d38c40f52dbbeb1e9c2460b12b6f7366a4a",
+        "sources": {
+          "4": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На 493 парах судья перевернул вердикт в нужную сторону лишь в 37,7% случаев, а в 62,3% дал несогласованный результат: оставил прежнюю оценку или развернул её не туда.",
+      "article_span": "На 493 парах судья перевернул вердикт в нужную сторону лишь в 37,7% случаев, а в 62,3% дал несогласованный результат: оставил прежнюю оценку или развернул её не туда[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Across 493 valid pairs, however, the judge produces the expected verdict reversal in only 37.7% of cases , yielding an inconsistency rate of 62.3% (Figure 4 ). Since the context and rubric are fixed within each pair, these failures cannot be attributed solely to cross-item differences in difficulty or rubric wording. While rubric ambiguity or response-construction errors may contribute, the results demonstrate substantial non-responsiveness to controlled changes in answer-level evidence.",
+          "locator": "Раздел 5.1 (Output Perturbation)",
+          "limits": "В контрфактическом тесте ответа использовались пары ответов, сгенерированных Mistral-7B, и судья Qwen2.5-7B-Instruct (7 млрд параметров) на 493 валидных парах HealthBench; более крупные судьи в этом опыте не проверялись.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "493",
+          "unit": "",
+          "context": "Q12: Across 493 valid pairs, however, the judge produces the expected verdict reversal in only 37.7% of cases , yielding an i"
+        },
+        {
+          "value": "37,7",
+          "unit": "",
+          "context": "Q12: Across 493 valid pairs, however, the judge produces the expected verdict reversal in only 37.7% of cases , yielding an i"
+        },
+        {
+          "value": "62,3",
+          "unit": "",
+          "context": "Q12: Across 493 valid pairs, however, the judge produces the expected verdict reversal in only 37.7% of cases , yielding an i"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "be1d23f3fb2c7d12f647171b33b43b1fd60a710da7564df4e93a75c9c86d51e6",
+        "evidence": "36bccb70131ea1ac0bbdd90595961d38c40f52dbbeb1e9c2460b12b6f7366a4a",
+        "sources": {
+          "4": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Когда же перевернули смысл самой рубрики, судья дал нужный переворот только в 16,8% пар с ответами Gemma и в 32,2% с ответами LLaMA.",
+      "article_span": "Когда же перевернули смысл самой рубрики, судья дал нужный переворот только в 16,8% пар с ответами Gemma и в 32,2% с ответами LLaMA[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Instead, the desired flip rate is only 16.8% for Gemma and 32.2% for LLaMA , corresponding to inconsistency rates of 83.2% and 67.8%, respectively (Figure 5 ).",
+          "locator": "Раздел 5.2 (Rubric Perturbation)",
+          "limits": "Переворот смысла критериев проводился на 1 000 диалогов HealthBench с помощью Mistral-7B и последующей ручной выборочной проверкой; данные отражают англоязычный медицинский бенчмарк и бинарную шкалу оценки.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16,8",
+          "unit": "",
+          "context": "Q13: Instead, the desired flip rate is only 16.8% for Gemma and 32.2% for LLaMA , corresponding to inconsistency rates of 83."
+        },
+        {
+          "value": "32,2",
+          "unit": "",
+          "context": "Q13: Instead, the desired flip rate is only 16.8% for Gemma and 32.2% for LLaMA , corresponding to inconsistency rates of 83."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "02d2020fc7eda58f6c0166410a718f15d486f9f662051d1bcd43698d1fac9ee1",
+        "evidence": "429a142f14e8c0e78e1e02dfae11879d6ab31e6037976e576f68756a7f7a426d",
+        "sources": {
+          "4": "6c3d91dd5277c6b5d78d0ee7580ca418d003eda1278b117c85ecd5ce6a90da5f"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В журнале IEEE TSE Крупи с коллегами сверили вердикты моделей с прогоном реальных автотестов.",
+      "article_span": "В журнале IEEE TSE Крупи с коллегами сверили вердикты моделей с прогоном реальных автотестов[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower limit at which the agreement can be considered fair ) and 0.10 for Python ( i.e., the lower limit at which the agreement can be considered weak ).",
+          "locator": "Раздел III-A (Code Generation, Table II)",
+          "limits": "Рецензируемая статья в IEEE TSE (arXiv:2507.16587v1). Эталон корректности — прогон тестов CoderEval (1 405 Java-методов и 1 281 Python-функция), однако авторы оговаривают, что сами наборы тестов иногда бывают неполными, и результаты ограничены двумя языками.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "b45694887ee84b5f75c257694a2d1bf1ca7ea8bd5d3046a00a98140ac34a57c4",
+        "evidence": "170ff26f4f1178c37c6a17f96212979cf27296b6f61a0eb453a67b4322fe353c",
+        "sources": {
+          "5": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "У GPT-4 каппа Коэна составила 0,21 на Java (едва выше порога приемлемого согласия 0,20) и 0,10 на Python, то есть слабое совпадение с эталоном.",
+      "article_span": "У GPT-4 каппа Коэна составила 0,21 на Java (едва выше порога приемлемого согласия 0,20) и 0,10 на Python, то есть слабое совпадение с эталоном[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower limit at which the agreement can be considered fair ) and 0.10 for Python ( i.e., the lower limit at which the agreement can be considered weak ).",
+          "locator": "Раздел III-A (Code Generation, Table II)",
+          "limits": "Рецензируемая статья в IEEE TSE (arXiv:2507.16587v1). Эталон корректности — прогон тестов CoderEval (1 405 Java-методов и 1 281 Python-функция), однако авторы оговаривают, что сами наборы тестов иногда бывают неполными, и результаты ограничены двумя языками.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q14: Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower lim"
+        },
+        {
+          "value": "0,21",
+          "unit": "",
+          "context": "Q14: Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower lim"
+        },
+        {
+          "value": "0,20",
+          "unit": "",
+          "context": "Q14: Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower lim"
+        },
+        {
+          "value": "0,10",
+          "unit": "",
+          "context": "Q14: Still, Cohen’s Kappa between the judgments of GPT-4 and the ground truth is 0.21 for Java (with 0.20 being the lower lim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "0857c09d8e5a032304d7836b3d1520544ef224d46386a77d8d479a1674ef26ee",
+        "evidence": "170ff26f4f1178c37c6a17f96212979cf27296b6f61a0eb453a67b4322fe353c",
+        "sources": {
+          "5": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "По всем восьми проверенным моделям сразу в 37% ложных одобрений встречался пропущенный баг, например отсутствие проверки на пустое значение null из условия.",
+      "article_span": "По всем восьми проверенным моделям сразу в 37% ложных одобрений встречался пропущенный баг, например отсутствие проверки на пустое значение null из условия[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For false positives, most of the misjudgments (37%) were due to uncaught wrong behavior , with the LLM not catching bugs in the function ( e.g., the lack of checking for null values, explicitly asked in a code description).",
+          "locator": "Раздел III-A 2 (False Positives and Negatives)",
+          "limits": "Доля 37% получена при ручной классификации ошибок восьми моделей (включая малые 1.3B–7B) на объединённой выборке Java и Python; часть ложных срабатываний также связана с нехваткой контекста (32%) и неточным описанием задачи (27%).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q15: For false positives, most of the misjudgments (37%) were due to uncaught wrong behavior , with the LLM not catching bugs"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "30f65ca79d4ecd03d7390f308249c75a1c383199df29aa9b0fa121488bc7cac8",
+        "evidence": "2f9b9871e686e2d0f725afc0df52997da62c7db35f62c91531cb2133ca97f383",
+        "sources": {
+          "5": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Стоило изменить форму кода при том же самом поведении, как даже лучшая модель меняла мнение в 21% случаев на Java и в 36% на Python.",
+      "article_span": "Стоило изменить форму кода при том же самом поведении, как даже лучшая модель меняла мнение в 21% случаев на Java и в 36% на Python[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, despite being presented with a semantically equivalent code. On the positive side, the LLMs seem to be able to recognize buggy patterns related to the mutants we injected. In fact, both LLMs classified most of the m ​ u ​ t ​ a ​ t ​ e ​ d ​ _ ​ c ​ o ​ d ​ e mutated\\_code instances ( ≥ \\geq 88%) as wrong, with GPT-4 even achieving a 97% in Python.",
+          "locator": "Раздел III-A 2 (Mutants and Transformations, Fig. 2)",
+          "limits": "Тест мутаций проведён на подмножестве истинно положительных решений GPT-4 и GPT-3.5 (236 Java- и 96 Python-функций) с автоматическими правками Universalmutator и ручным семантически эквивалентным рефакторингом; вывод нельзя автоматически переносить на более новые рассуждающие модели.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q16: Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, "
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q16: Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "afd18928ad31ed576bb0e1d76159c15e784d33cf43ff2d2f69a8bd06795c2b21",
+        "evidence": "9e567df6b87ba13dabca3b940559a18a7ed487aec8ed6da3210cfab75b751543",
+        "sources": {
+          "5": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Зато искусственно внесённые баги (мутации кода) обе модели отлавливали бодро: минимум в 88% случаев, а GPT-4 на Python поймала 97%.",
+      "article_span": "Зато искусственно внесённые баги (мутации кода) обе модели отлавливали бодро: минимум в 88% случаев, а GPT-4 на Python поймала 97%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, despite being presented with a semantically equivalent code. On the positive side, the LLMs seem to be able to recognize buggy patterns related to the mutants we injected. In fact, both LLMs classified most of the m ​ u ​ t ​ a ​ t ​ e ​ d ​ _ ​ c ​ o ​ d ​ e mutated\\_code instances ( ≥ \\geq 88%) as wrong, with GPT-4 even achieving a 97% in Python.",
+          "locator": "Раздел III-A 2 (Mutants and Transformations, Fig. 2)",
+          "limits": "Тест мутаций проведён на подмножестве истинно положительных решений GPT-4 и GPT-3.5 (236 Java- и 96 Python-функций) с автоматическими правками Universalmutator и ручным семантически эквивалентным рефакторингом; вывод нельзя автоматически переносить на более новые рассуждающие модели.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q16: Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, "
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q16: Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, "
+        },
+        {
+          "value": "97",
+          "unit": "",
+          "context": "Q16: Still, even the best-performing LLM changes its opinion about code correctness in 21% (Java) and 36% (Python) of cases, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "3fea8cd8c0987c86f393f3a095e1dbee4755035ed2d3202a4ce9f9d1df2e1f33",
+        "evidence": "9e567df6b87ba13dabca3b940559a18a7ed487aec8ed6da3210cfab75b751543",
+        "sources": {
+          "5": "328bad3c476eff302225edaff4de5c518f463f92b183cffd779dab0d97c43aa8"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Когда GPT-4 сравнивала Vicuna-13B с Alpaca-13B, Vicuna-13B стабильно набирала 92,5% в обоих порядках, а противоречия упали до 4 пар из 80 (5,0%).",
+      "article_span": "Когда GPT-4 сравнивала Vicuna-13B с Alpaca-13B, Vicuna-13B стабильно набирала 92,5% в обоих порядках, а противоречия упали до 4 пар из 80 (5,0%)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) ChatGPT Vicuna-13B v.s. ChatGPT 2.5% 82.5% 66 / 80 (82.5%)",
+          "locator": "Раздел 2, Table 2",
+          "limits": "Эксперимент на 80 вопросах Vicuna Benchmark (препринт arXiv:2305.17926v2, позже опубликован на ACL 2024); тестировались ранние API GPT-4 и ChatGPT 2023 года. Показатель 66/80 отражает долю противоречивых решений при смене порядка, а не независимую проверку фактов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "92,5",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        },
+        {
+          "value": "5,0",
+          "unit": "",
+          "context": "Q6: GPT-4 Vicuna-13B v.s. ChatGPT 51.3% 23.8% 37 / 80 (46.3%) GPT-4 Vicuna-13B v.s. Alpaca-13B 92.5% 92.5% 4 / 80 (5.0%) Cha"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:07:52+00:00",
+      "hashes": {
+        "article": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+        "claim": "44e2ffab41953a353bd7b5e8bdfe94048708c77c67aeec3e1d45e192484a151b",
+        "evidence": "5e4503a03ec8b4eb64082748772c641ffc41edac320bbf6e6aba05152709f5f7",
+        "sources": {
+          "1": "093cebeac92e95ba04f84985fd40c5ed4d5c62e87f2743e99d305af44085671f"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:08:53+00:00",
+      "revision": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+      "content_revision": "e0cbf996543881da85f2d75023cd0aa141f7d4d5893524c23e31f6e671f69491",
+      "approved_at": "2026-12-31T10:08:53+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:07:43+00:00",
+      "revision": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+      "content_revision": "e0cbf996543881da85f2d75023cd0aa141f7d4d5893524c23e31f6e671f69491"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:07:52+00:00",
+      "revision": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+      "content_revision": "e0cbf996543881da85f2d75023cd0aa141f7d4d5893524c23e31f6e671f69491"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:07:52+00:00",
+      "revision": "622672560b63f36c3a7851b4870491830fedd42ef614d955ab2be0beceb969da",
+      "content_revision": "e0cbf996543881da85f2d75023cd0aa141f7d4d5893524c23e31f6e671f69491"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

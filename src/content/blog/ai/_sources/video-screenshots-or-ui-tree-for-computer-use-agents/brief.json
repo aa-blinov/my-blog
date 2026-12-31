@@ -1,0 +1,1178 @@
+{
+  "article": "src/content/blog/ai/video-screenshots-or-ui-tree-for-computer-use-agents.md",
+  "revision": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+  "content_revision": "cf014862aba12eb513f6da18fd9126ec2020c0028cfb5dff086aa602272c3f03",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Что выгоднее для компьютерного агента: видео, скриншоты или дерево интерфейса?",
+  "answer": "Самый выгодный режим почти всегда гибридный: отфильтрованное дерево интерфейса (DOM или accessibility tree) работает как дешёвая основа для кликов и текста, скриншоты подключаются там, где важны пиксели, вёрстка или плотные визуальные сетки, а видео оправдано только в виде сжатой ленты ключевых кадров для контроля динамических переходов.",
+  "reader_stake": "Читатель перестанет считать текстовое дерево интерфейса автоматически маленьким, а скриншоты — безусловно лучшими, и поймёт, за что именно агент переплачивает токены и где теряет точность.",
+  "second_turn": "На первый взгляд дерево интерфейса всегда дешевле скриншотов. Но на практике сырое XML-дерево рабочего стола превышает миллион токенов, а средний DOM-снимок веба тянет на 44,8 тысячи токенов и содержит скрытые элементы; с другой стороны, попытка заменить скриншот плотной сетки товаров подробным текстовым описанием иногда тратит больше токенов, чем сама картинка, но всё равно проигрывает ей по точности примерно на 19–22 процентных пункта.",
+  "why_link": "Сырое дерево интерфейса может весить больше миллиона токенов, текстовый пересказ сетки товаров — дороже скриншота и на 20 пунктов хуже, а видео без отсечения кадров роняет даже A100 на 80 ГБ.",
+  "dropped_sources": [
+    {
+      "title": "WebArena: A Realistic Web Environment for Building Autonomous Agents (arXiv:2307.13854v4, 2023)",
+      "url": "https://arxiv.org/html/2307.13854v4",
+      "reason": "Foundational text/accessibility-tree web benchmark; visual-vs-tree comparison is covered by VisualWebArena (Koh et al., 2024), and DOM token bloat on live WebArena pages by Schiepanski & Shulitski (2026)."
+    },
+    {
+      "title": "Chen D. et al. GUI-World: A Video Benchmark and Dataset for Multimodal GUI-oriented Understanding (arXiv:2406.10819v2, 2024)",
+      "url": "https://arxiv.org/html/2406.10819v2",
+      "reason": "Dynamic GUI video understanding benchmark using 10 sampled frames; lacks direct per-frame token and GPU memory measurements comparable to Song et al. (2026)."
+    },
+    {
+      "title": "Lin et al. VideoGUI: A Benchmark for GUI Automation from Instructional Videos (arXiv:2406.10227v1, 2024)",
+      "url": "https://arxiv.org/html/2406.10227v1",
+      "reason": "Evaluates following instructional videos rather than directly comparing token cost and trade-offs across video, screenshots, and UI trees."
+    },
+    {
+      "title": "Zhang J. et al. Prune4Web: DOM Tree Pruning Programming for Web Agent (arXiv:2511.21398v1, 2025)",
+      "url": "https://arxiv.org/html/2511.21398v1",
+      "reason": "Proposes programmatic DOM pruning citing 10k–100k DOM tokens; empirical live-WebArena DOM token size and task-success tests are covered directly by Schiepanski & Shulitski (2026)."
+    },
+    {
+      "title": "Rethinking Token Pruning for Historical Screenshots in GUI Visual Agents: Semantic, Spatial, and Temporal Perspectives (arXiv:2603.26041v1, 2026)",
+      "url": "https://arxiv.org/html/2603.26041v1",
+      "reason": "Studies pruning historical screenshot tokens rather than comparing video, screenshots, and DOM/accessibility trees side by side."
+    },
+    {
+      "title": "ReVision: Scaling Computer-Use Agents via Temporal Visual Redundancy Reduction (arXiv:2605.11212v1, 2026)",
+      "url": "https://arxiv.org/html/2605.11212v1",
+      "reason": "Focuses on temporal visual redundancy reduction during trajectory scaling; Song et al. (2026) already covers execution-video token and VRAM scaling alongside accuracy."
+    },
+    {
+      "title": "GUI-KV: Efficient GUI Agents via KV Cache with Spatio-Temporal Awareness (arXiv:2510.00536v1, 2025)",
+      "url": "https://arxiv.org/html/2510.00536v1",
+      "reason": "KV-cache compression technique for long screenshot sequences; outside our core three-modality comparison."
+    },
+    {
+      "title": "Google AI for Developers. Understand and count tokens — Gemini API Documentation",
+      "url": "https://ai.google.dev/gemini-api/docs/tokens",
+      "reason": "Vendor API documentation with changeable pricing/token rules and an internal discrepancy between summary bullet (263 tokens/s) and mode table (~100/~300 tokens/s at 1 FPS); excluded in favor of primary arXiv papers."
+    }
+  ],
+  "form": "two-ways-one-task",
+  "opening": "Сцена читателя",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Два способа показать экран: дерево и пиксели",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что прячется в веб-дереве и сколько экономит фильтр",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Когда текстовый пересказ памяти дороже скриншота",
+      "claim_ids": [
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Зачем тогда вообще вспоминать про видео",
+      "claim_ids": [
+        "C18",
+        "C19",
+        "C20"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Xie T., Zhang D., Chen J., Li X., Zhao S., Cao R., Hua T. J., Cheng Z., Shin D., Lei F., Liu Y., Xu Y., Zhou S., Savarese S., Xiong C., Zhong V., Yu T. OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments. arXiv:2404.07972v2, 2024.",
+      "tip": "Xie et al., OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments, arXiv:2404.07972v2 (2024)",
+      "url": "https://arxiv.org/html/2404.07972v2",
+      "locator": "Section 4, Table 5, Appendix C.3",
+      "snapshot": "sources/source-01.html",
+      "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "6528f5763cc8a4c6e93d594fd4ab19cac2798a7afea04c088ad363b97d0b2799",
+      "downloaded_at": "2026-12-31T10:02:29+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Koh J. Y., Lo R., Jang L., Duvvur V., Lim M. C., Huang P.-Y., Neubig G., Zhou S., Salakhutdinov R., Fried D. VisualWebArena: Evaluating Multimodal Agents on Realistic Visual Web Tasks. arXiv:2401.13649v2, 2024.",
+      "tip": "Koh et al., VisualWebArena: Evaluating Multimodal Agents on Realistic Visual Web Tasks, arXiv:2401.13649v2 (2024)",
+      "url": "https://arxiv.org/html/2401.13649v2",
+      "locator": "Abstract, Section 3.1, Section 6",
+      "snapshot": "sources/source-02.html",
+      "sha256": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "629658b8b1dba85126d2cd054d3fb249f1fd0e75a3149d5dedb954b3708f3a6f",
+      "downloaded_at": "2026-12-31T10:02:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Schiepanski T. M., Shulitski Y. Beyond Markup: Interactivity-Aware DOM Filtering for LLM-Based Web Agents. arXiv:2612.38033v1, 2026.",
+      "tip": "Schiepanski & Shulitski, Beyond Markup: Interactivity-Aware DOM Filtering for LLM-Based Web Agents, arXiv:2612.38033v1 (2026)",
+      "url": "https://arxiv.org/html/2612.38033v1",
+      "locator": "Section 1, Section 3.2 (RQ 1, RQ 2)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "3ff5e9412a657b4a608943a82f303d9988a6a1fdcb728425b0252024b5cff8f9",
+      "downloaded_at": "2026-12-31T10:02:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Luo J., Shi X., Jia Y., Zheng W., Tan Y., Gu F. Screenshot or Text Memory for GUI Agents? Public Benchmarks Almost Never Test When Pixels Matter. arXiv:2612.16433v1, 2026.",
+      "tip": "Luo et al., Screenshot or Text Memory for GUI Agents? Public Benchmarks Almost Never Test When Pixels Matter, arXiv:2612.16433v1 (2026)",
+      "url": "https://arxiv.org/html/2612.16433v1",
+      "locator": "Abstract, Section 1, Experiments",
+      "snapshot": "sources/source-04.html",
+      "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "58bb80a39bbe1a09ea7bc0c7acad3d3425940d2dbe5425111e07c6535dd6bfae",
+      "downloaded_at": "2026-12-31T10:02:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Song L., Zhang J., Sheng H., Shi T., Gupta R., Liu Y., Krishna R., Kang J., Zhao J. Video-Based Reward Modeling for Computer-Use Agents. arXiv:2603.10178v1, 2026.",
+      "tip": "Song et al., Video-Based Reward Modeling for Computer-Use Agents, arXiv:2603.10178v1 (2026)",
+      "url": "https://arxiv.org/html/2603.10178v1",
+      "locator": "Abstract, Section 3, Section 4",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "1863d9943dabbf181f9c29e8420bee7bc48530612ab45e11dd10174ef2d492c5",
+      "downloaded_at": "2026-12-31T10:02:30+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На деле сырой формат раздувается мгновенно: в бенчмарке OSWorld исходное XML-дерево рабочего стола обычно переваливает за 1 миллион токенов, поэтому авторы вычищали узлы по тегам,",
+      "article_span": "На деле сырой формат раздувается мгновенно: в бенчмарке OSWorld исходное XML-дерево рабочего стола обычно переваливает за 1 миллион токенов, поэтому авторы вычищали узлы по тегам, видимости и доступности[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Since the original tree is large (usually over 1 million tokens in XML format), we filter the accessibility tree nodes by their tags, visibilities, availabilities, etc .",
+          "locator": "Appendix C.3 (Accessibility Tree Filtering)",
+          "limits": "Оценка относится к сырому XML-формату дерева доступности (AT-SPI/UIA) в десктопных ОС на задачах OSWorld (2024, arXiv:2404.07972v2); конкретный размер сильно зависит от приложения и способа сериализации.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q1: Since the original tree is large (usually over 1 million tokens in XML format), we filter the accessibility tree nodes b"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "cf17fd185031ec70296ef6f82336a347f33361586c59795907706a5c64bbe2aa",
+        "evidence": "7e748f9c7d5dcf4d83bab8eb2192c4990b6b02f4f6ff9c9c400cce00da8254ff",
+        "sources": {
+          "1": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На тех же задачах OSWorld режим одних скриншотов у GPT-4V в ранней проверке показал самую низкую точность среди её настроек, всего 5,3%, зато оказался единственным вариантом, котор",
+      "article_span": "На тех же задачах OSWorld режим одних скриншотов у GPT-4V в ранней проверке показал самую низкую точность среди её настроек, всего 5,3%, зато оказался единственным вариантом, которому вообще не нужна поддержка дерева доступности со стороны программы[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The setting that relies solely on screenshots exhibits the lowest performance, at only 5.26%, among all. Surprisingly, it still achieves a decent outcome when managing workflow tasks (involving multiple applications) that involve multiple applications. Despite the performance, it is worth mentioning that this is the only configuration that does not require additional information, such as an accessibility (a11y) tree, making it concise and in alignment with intuitive human perception since the a11y tree may not be well-supported across all software",
+          "locator": "Section 4.1 (VLM agents with screenshot-only setting)",
+          "limits": "5,26% — это общий результат GPT-4V (2024) только по скриншотам на 369 задачах OSWorld (vs 72,36% у человека); у более новых моделей показатели чисто визуального управления выросли, но довод об универсальности без поддержки a11y-дерева остаётся структурным.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        },
+        {
+          "source_id": 1,
+          "quote": "GPT-4V 12.50% 1.86% 7.58% 4.08% 6.04% 5.26%",
+          "locator": "Table 5 (Screenshot row for GPT-4V)",
+          "limits": "Строка таблицы 5 для GPT-4V в режиме Screenshot-only (OS 12,50%, Office 1,86%, Daily 7,58%, Profess. 4,08%, Workflow 6,04%, Overall 5,26%).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q17: GPT-4V 12.50% 1.86% 7.58% 4.08% 6.04% 5.26%"
+        },
+        {
+          "value": "5,3",
+          "source_value": "5.26",
+          "unit": "",
+          "context": "Q2: The setting that relies solely on screenshots exhibits the lowest performance, at only 5.26%, among all. Surprisingly, i"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "b97ed39fca5d298c363489703eb1eede8a9a23dd500b43e17485126e6975e6fd",
+        "evidence": "2629e0e0c9c610d9037a4e060c8b842174b1dc78190edc7880c279a4cda62d7c",
+        "sources": {
+          "1": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В тех же опытах добавление дерева доступности к скриншоту помогало GPT-4V и Claude-3, а у Gemini-Pro, напротив, точность падала.",
+      "article_span": "В тех же опытах добавление дерева доступности к скриншоту помогало GPT-4V и Claude-3, а у Gemini-Pro, напротив, точность падала[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The performance gap illustrated in Table 5 between GPT-4V and Claude-3 with additional a11y tree information and under a pure screenshot setup suggests that it still has significant room for improvement in accurately perceiving and reasoning GUI elements. Conclusions are reversed for Gemini-Pro.",
+          "locator": "Section 4.1 (A11y tree and SoM’s effectiveness varies by models)",
+          "limits": "Сравнение относится к моделям 2024 года (GPT-4V, Claude-3-Opus, Gemini-ProV) в OSWorld без оценки стоимости в долларах или токенах; вывод показывает зависимость эффекта дерева от конкретной модели, а не универсальное превосходство.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q3: The performance gap illustrated in Table 5 between GPT-4V and Claude-3 with additional a11y tree information and under a"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q3: The performance gap illustrated in Table 5 between GPT-4V and Claude-3 with additional a11y tree information and under a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "6ce2b7367f1384e4de8610edef2525c5f390ad16a8215c82666c9f02a93a3eab",
+        "evidence": "3a621cdbf4c526f3f94b2785c3fe9acb02f1448151b2ad28ef8d391cb32fe88a",
+        "sources": {
+          "1": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "А рамки с номерами элементов поверх картинки, по предположению авторов, способны утонуть в шуме на экране с множеством ячеек таблицы, и они не подходят для точного клика по координ",
+      "article_span": "А рамки с номерами элементов поверх картинки, по предположению авторов, способны утонуть в шуме на экране с множеством ячеек таблицы, и они не подходят для точного клика по координатам[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We speculate that this is due to the tasks performed within operating systems having higher resolution and much more elements, ( e.g. , the cells in a spread table), leading to a significant amount of noise that counteracts the auxiliary role of bounding boxes. Some tasks also require detailed operation on coordinate-level, which cannot be modeled by the bounding box that SoM marks.",
+          "locator": "Section 4.1 (A11y tree and SoM’s effectiveness varies by models)",
+          "limits": "Авторы формулируют это именно как гипотезу (\"we speculate\") для объяснения падения GPT-4V с SoM на задачах OSWorld (в отличие от более простых веб-интерфейсов); прямой абляции шума рамок не приведено.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "12dc09b46fe5fec0069837b5dcd43f8080e303853e79b36c3cbc7a6adc31f3d1",
+        "evidence": "0a6d123e74ae1d9a4330aafe0e2f4aa44cc5ca50f58821ae96ce30a5127709af",
+        "sources": {
+          "1": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В бенчмарке VisualWebArena (910 заданий с опорой на картинки на сайтах объявлений, форумах и в магазинах) лучший чисто текстовый агент (GPT-4) решал лишь 7,3% задач.",
+      "article_span": "В бенчмарке VisualWebArena (910 заданий с опорой на картинки на сайтах объявлений, форумах и в магазинах)[2] лучший чисто текстовый агент (GPT-4) решал лишь 7,3% задач[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "VisualWebArena is a benchmark suite of 910 realistic, visually grounded tasks on self-hosted web environments that involve web navigation and visual understanding.",
+          "locator": "Section 1 (Introduction, Fig. 1 caption)",
+          "limits": "Препринт/статья 2024 года (arXiv:2401.13649v2); задачи намеренно отобраны так, чтобы требовать визуального понимания (сайты Classifieds, Reddit, Shopping), поэтому доля провалов текстовых агентов здесь выше, чем на чисто текстовых веб-бенчмарках.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        },
+        {
+          "source_id": 2,
+          "quote": "State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success rate of 7.25%. When we augment the LLMs with captions, this considerably improves success rate (7.25% to 12.75% for GPT-4). Multimodality Helps Using multimodal agents significantly improves the success rate: GPT-4V ( gpt-4-1106-vision-preview ) achieves an overall success rate of 15.05%, substantially improving over the text-only agents.",
+          "locator": "Section 6 (Results and Analysis)",
+          "limits": "Модели конца 2023 — начала 2024 года (GPT-4, GPT-4V gpt-4-1106-vision-preview, подписи BLIP-2-T5XL); стоимость запросов в токенах в этой таблице не измеряется. В следующем абзаце раздела 6 у авторов перепутаны подписи сайтов Classifieds и Reddit относительно таблицы 3, поэтому здесь цитируются только общие итоги.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "910",
+          "unit": "",
+          "context": "Q5: VisualWebArena is a benchmark suite of 910 realistic, visually grounded tasks on self-hosted web environments that invol"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success"
+        },
+        {
+          "value": "7,3",
+          "source_value": "7.25",
+          "unit": "",
+          "context": "Q6: State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "aeade09eb11dce83605a639f61061fb270ae49df241d13ae8e7814d66c7149b3",
+        "evidence": "825957805e8f36224dd57ab054da1f6bb4d9c79b0031353e463e566fa3e08498",
+        "sources": {
+          "2": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Текстовые подписи подняли результат GPT-4 до 12,8%, мультимодальная GPT-4V дотянула до 15,1%, а лучшая базовая связка GPT-4V с разметкой рамок показала 16,4% против 88,7% у людей.",
+      "article_span": "Текстовые подписи подняли результат GPT-4 до 12,8%, мультимодальная GPT-4V дотянула до 15,1%[2], а лучшая базовая связка GPT-4V с разметкой рамок показала 16,4% против 88,7% у людей[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success rate of 7.25%. When we augment the LLMs with captions, this considerably improves success rate (7.25% to 12.75% for GPT-4). Multimodality Helps Using multimodal agents significantly improves the success rate: GPT-4V ( gpt-4-1106-vision-preview ) achieves an overall success rate of 15.05%, substantially improving over the text-only agents.",
+          "locator": "Section 6 (Results and Analysis)",
+          "limits": "Модели конца 2023 — начала 2024 года (GPT-4, GPT-4V gpt-4-1106-vision-preview, подписи BLIP-2-T5XL); стоимость запросов в токенах в этой таблице не измеряется. В следующем абзаце раздела 6 у авторов перепутаны подписи сайтов Classifieds и Reddit относительно таблицы 3, поэтому здесь цитируются только общие итоги.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        },
+        {
+          "source_id": 2,
+          "quote": "GPT-4V 9.83% 17.14% 19.31% 16.37% Human Performance - - Webpage 91.07% 87.10% 88.39% 88.70%",
+          "locator": "Table 3 (Success rates of baseline LLM and VLM agents on VisualWebArena, Multimodal SoM vs Human)",
+          "limits": "Строка таблицы 3 для GPT-4V с Image+Caps+SoM (Classifieds 9,83%, Reddit 17,14%, Shopping 19,31%, Overall 16,37%) против людей (7 студентов, Overall 88,70%); даже лучший базовый VLM 2024 года сильно отстаёт от человека, и цена в токенах не раскрыта.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success"
+        },
+        {
+          "value": "12,8",
+          "source_value": "12.75",
+          "unit": "",
+          "context": "Q6: State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success"
+        },
+        {
+          "value": "15,1",
+          "source_value": "15.05",
+          "unit": "",
+          "context": "Q6: State-of-the-art text-only LLMs generally achieve poor results, with the best model (GPT-4) achieving an overall success"
+        },
+        {
+          "value": "16,4",
+          "source_value": "16.37",
+          "unit": "",
+          "context": "Q7: GPT-4V 9.83% 17.14% 19.31% 16.37% Human Performance - - Webpage 91.07% 87.10% 88.39% 88.70%"
+        },
+        {
+          "value": "88,7",
+          "source_value": "88.70",
+          "unit": "",
+          "context": "Q7: GPT-4V 9.83% 17.14% 19.31% 16.37% Human Performance - - Webpage 91.07% 87.10% 88.39% 88.70%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "5109c546aa0ef101057042c060a763d9c9de10ab695de87c6d7beb88a845a895",
+        "evidence": "5786acc9a2bba7a9f0a4c847c43c799c094d8207624b05155b8dbab8a1c157e6",
+        "sources": {
+          "2": "3978286d8ed9635592b306b4cd71eedb2c4d1b228d4e6f3f515d0d5baa9218e7"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "На первый взгляд DOM выглядит надёжным источником истины: почти весь текст на экране действительно связан с его узлами.",
+      "article_span": "На первый взгляд DOM выглядит надёжным источником истины: почти весь текст на экране действительно связан с его узлами[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "By design, the DOM is the authoritative representation of the user interface (UI) WHATWG (2026a) : most UI content maps back to the DOM (e.g., rendered text to a text node). The converse does not generally hold: the DOM often contains information not reflected in the UI, such as a hidden modal Atkins Jr. and Etemad (2023) .",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт 2026 года (arXiv:2612.38033v1); утверждение описывает архитектуру веб-DOM (HTML), а не нативных десктопных приложений.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "6b2df3694eb29db1d36432248920b82fb06758638c743c0c9439b2945fc925ef",
+        "evidence": "357845220ecc42eb5a009943e225bb2a3822cedbdd4495ffba56439689ebe3eb",
+        "sources": {
+          "3": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Но обратное правило ломается, потому что внутри дерева часто висят элементы, которых не видно на экране, например скрытые модальные окна.",
+      "article_span": "Но обратное правило ломается, потому что внутри дерева часто висят элементы, которых не видно на экране, например скрытые модальные окна[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "By design, the DOM is the authoritative representation of the user interface (UI) WHATWG (2026a) : most UI content maps back to the DOM (e.g., rendered text to a text node). The converse does not generally hold: the DOM often contains information not reflected in the UI, such as a hidden modal Atkins Jr. and Etemad (2023) .",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт 2026 года (arXiv:2612.38033v1); утверждение описывает архитектуру веб-DOM (HTML), а не нативных десктопных приложений.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "dd818747d596d2e61c53c4bfe01cc3805dd778f8e8556f14a419b6d764623bd4",
+        "evidence": "357845220ecc42eb5a009943e225bb2a3822cedbdd4495ffba56439689ebe3eb",
+        "sources": {
+          "3": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "А там, где интерфейс рисуется графикой, вроде интерактивной карты, нужных сведений в DOM попросту нет.",
+      "article_span": "А там, где интерфейс рисуется графикой, вроде интерактивной карты, нужных сведений в DOM попросту нет[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We exclude tasks that (1) run on the map site, as the rendered map is graphics-based and its content hence not represented in the DOM;",
+          "locator": "Section 3.1 (Experimental Setup, Environment)",
+          "limits": "Показывает структурную слепую зону DOM на графических/картографических элементах в WebArena, но сами эти задачи были исключены из итогового набора из 42 задач, поэтому количественной доли провалов на картах работа не даёт.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "ae9a36c2bb025d23983380f8d86a88677a5cc34305a6dfde9e1c4dca59d280d1",
+        "evidence": "a4c57ac7d37d2d02a0562c206aed4829ccec60767af252d9d10959fd870d2dda",
+        "sources": {
+          "3": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Фильтрация веб-DOM по интерактивности и по видимости ужимала средний размер выгрузки DOM на 56% и 54%, а доля решённых задач выросла с 57,1% до 60,3%, хотя на малой выборке (42 зад",
+      "article_span": "Фильтрация веб-DOM по интерактивности и по видимости ужимала средний размер выгрузки DOM на 56% и 54%, а доля решённых задач выросла с 57,1% до 60,3%, хотя на малой выборке (42 задачи) этот прирост не дотянул до статистической значимости[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots per run) using a snapshot-agnostic LLM-based web agent. Pooled across three lightweight LLMs, interactivity- and perceivability-filtered DOM snapshots both attain an agent success rate of 60.3% against 57.1% for unfiltered snapshots, whilst mean snapshot size is reduced by 56% and 54%;",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года (arXiv:2612.38033v1), небольшая выборка: 42 задачи WebArena-Verified с уникальными стартовыми страницами × 3 LLM = 126 парных запусков. Разница успеха (+3,2 п.п.) статистически незначима (p=0,25 и p=0,29); размер снимков оценён в токенах ввода LLM (среднее падает с 44,8 тыс. до 20,5 и 19,6 тыс., медианное сокращение 71,8% и 70,6%).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56",
+          "unit": "",
+          "context": "Q10: Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots pe"
+        },
+        {
+          "value": "54",
+          "unit": "",
+          "context": "Q10: Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots pe"
+        },
+        {
+          "value": "57,1",
+          "unit": "",
+          "context": "Q10: Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots pe"
+        },
+        {
+          "value": "60,3",
+          "unit": "",
+          "context": "Q10: Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots pe"
+        },
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q10: Second, we evaluate the resulting filtered DOM snapshots on 42 WebArena tasks Zhou et al. (2024) (about 3.4 snapshots pe"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "851a0a9a343976e8f77ce437424f331aad573bfb30d6deb23726cfd3d2ca90d3",
+        "evidence": "c38ed35101c89a599700d135c20eb3efb507dd90d1431cf114fc450138839b9c",
+        "sources": {
+          "3": "ce68e35034a56f7d7bdb641fdaed4691e852f3133d3dea5c5153b84c97e7438b"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Luo и соавторы сравнивают скриншоты с пересказами и распознанным текстом прошлых экранов, так что эти выводы не переносятся на DOM текущей страницы.",
+      "article_span": "Luo и соавторы сравнивают скриншоты с пересказами и распознанным текстом прошлых экранов, так что эти выводы не переносятся на DOM текущей страницы[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Auditing 5,152 tasks across 14 benchmarks, we find that every visual item outside MemU-Bench can be reopened; even within MemU-Bench, none of its five unrecoverable visual tasks keeps a pixel advantage over frontier task-blind captions.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года (arXiv:2612.16433v1); аудит касается именно «пиксельной памяти» (когда визуальный объект уже ушёл с экрана и его нельзя открыть заново), а не текущего экрана управления и не динамического видео.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        },
+        {
+          "source_id": 4,
+          "quote": "and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as on single-product screens, while notes, task-blind and look-alike captions lose 17 to 25 points against Table 3 ’s One line items; the gap between screenshots and 150-word look-alike captions grows by 25.0 ± 12.5 25.0\\pm 12.5 points. Longer captions close only part of it: at 1,800 words they trail screenshots by 20.8 ± 12.5 20.8\\pm 12.5 points although they cost 1.29 times the screenshot’s tokens for Opus and 1.31 times for Qwen3-VL, and at about 100 words per product, 881 words, they still trail by 14.6 ± 10.4 14.6\\pm 10.4 .",
+          "locator": "Section 5.2 (Table 13 analysis, 12 products on source screen)",
+          "limits": "Контролируемый парный набор из 48 тестовых заданий (по 16 чехлов, пар обуви и ковров на экране с 12 похожими товарами); записи генерировал Claude Opus 5.5 (ни одно описание «похожих» товаров не достигло лимита в 1 800 слов — максимум составил 1 045 слов, среднее для этой строки 685 слов). Синтетический тест визуальной памяти, не полный цикл управления десктопом; на моделях Qwen3-VL-32B и объединённой тройке 8B–9B отставание длинных описаний составило 18,8 ± 16,7 и 21,5 (−14,6/+13,2) п.п.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "f1fa58a8b9477ecd956e0ff388e1081df9a4d0a280dc5940b90e72f55e859f84",
+        "evidence": "96ca662c45c1ffd57370202fddae62f5e92c3881af29f45f864631b86b73b1a7",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Аудит 5 152 задач на 14 публичных бенчмарках показал: почти везде объект можно открыть заново (вернуться к экрану), а среди пяти задач, где он пропал безвозвратно, пиксели не выигр",
+      "article_span": "Аудит 5 152 задач на 14 публичных бенчмарках показал: почти везде объект можно открыть заново (вернуться к экрану), а среди пяти задач, где он пропал безвозвратно, пиксели не выиграли у сильных описаний[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Auditing 5,152 tasks across 14 benchmarks, we find that every visual item outside MemU-Bench can be reopened; even within MemU-Bench, none of its five unrecoverable visual tasks keeps a pixel advantage over frontier task-blind captions.",
+          "locator": "Abstract",
+          "limits": "Препринт 2026 года (arXiv:2612.16433v1); аудит касается именно «пиксельной памяти» (когда визуальный объект уже ушёл с экрана и его нельзя открыть заново), а не текущего экрана управления и не динамического видео.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5 152",
+          "unit": "",
+          "context": "Q11: Auditing 5,152 tasks across 14 benchmarks, we find that every visual item outside MemU-Bench can be reopened; even withi"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q11: Auditing 5,152 tasks across 14 benchmarks, we find that every visual item outside MemU-Bench can be reopened; even withi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "54916bce8a7e2d95b71a549b9735e86d0ee144ef5f4a53ca26219965ececc23e",
+        "evidence": "931a5210987042a224dc155d472cfe1f51c4e3013e6344195d6478ffa8726a8f",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В методе памяти DualMem переход со скриншотов на распознавание текста с картинки (OCR) или подписи снизил расход с 17,7 тысячи до 5,0 тысячи токенов.",
+      "article_span": "В методе памяти DualMem переход со скриншотов на распознавание текста с картинки (OCR) или подписи снизил расход с 17,7 тысячи до 5,0 тысячи токенов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "the memory method DualMem from DMV-Bench ( Tang et al., 2026 ) uses 17.7 thousand prompt tokens with screenshots and only 5.0 thousand with OCR or captions.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Замер относится к конкретному методу памяти DualMem на Android-бенчмарке AndroTMem; абсолютные числа токенов зависят от разрешения, кодировщика и числа сохранённых шагов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17,7",
+          "unit": "",
+          "context": "Q12: the memory method DualMem from DMV-Bench ( Tang et al., 2026 ) uses 17.7 thousand prompt tokens with screenshots and onl"
+        },
+        {
+          "value": "5,0",
+          "unit": "",
+          "context": "Q12: the memory method DualMem from DMV-Bench ( Tang et al., 2026 ) uses 17.7 thousand prompt tokens with screenshots and onl"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "34104fb67d0df39489ff4a982738118320997fbb1472cb3d0cd1037f775b60d6",
+        "evidence": "d5a64f16dd94041fc6c6806c84130a7d6ade7a0d1557fb071b43f39655f99467",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "А у Claude Opus 5.5 на мобильных экранах 576 на 1 280 пикселей каждый скриншот добавлял 985 токенов, тогда как одно слово записи стоило 1,85 токена.",
+      "article_span": "А у Claude Opus 5.5 на мобильных экранах 576 на 1 280 пикселей каждый скриншот добавлял 985 токенов, тогда как одно слово записи стоило 1,85 токена[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Opus’s token counts come from its own prompt usage: each 576 × 1280 576\\times 1280 screenshot added 985 tokens and each record word 1.85.",
+          "locator": "Section 5.2 (Table 13 context)",
+          "limits": "Точный замер относится к конкретной модели (Claude Opus 5.5 в обозначении авторов препринта 2026 года) и разрешению мобильного экрана 576×1280; для настольных 1080p/4K скриншотов и других кодировщиков цена за кадр будет выше.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        },
+        {
+          "source_id": 4,
+          "quote": "Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote",
+          "locator": "Table 13 caption",
+          "limits": "Контролируемый набор из 48 тестовых заданий (12 похожих товаров на исходном экране), записи подготовлены Opus 5.5.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q18: Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote"
+        },
+        {
+          "value": "576",
+          "unit": "",
+          "context": "Q13: Opus’s token counts come from its own prompt usage: each 576 × 1280 576\\times 1280 screenshot added 985 tokens and each "
+        },
+        {
+          "value": "1 280",
+          "unit": "",
+          "context": "Q13: Opus’s token counts come from its own prompt usage: each 576 × 1280 576\\times 1280 screenshot added 985 tokens and each "
+        },
+        {
+          "value": "985",
+          "unit": "",
+          "context": "Q13: Opus’s token counts come from its own prompt usage: each 576 × 1280 576\\times 1280 screenshot added 985 tokens and each "
+        },
+        {
+          "value": "1,85",
+          "unit": "",
+          "context": "Q13: Opus’s token counts come from its own prompt usage: each 576 × 1280 576\\times 1280 screenshot added 985 tokens and each "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "3257376b115fbfd886f39ec1653e1889c44089d26deb1bf14e0cab6af41cd6b7",
+        "evidence": "dac0c2a31c63a3d8890e618dc53d942ec560879345bea8fc02b252ff128ad80e",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В тесте на 48 заданиях с одним экраном из 12 похожих товаров (записи писала Claude Opus 5.5) скриншоты держали 94% точности, как и для одного товара.",
+      "article_span": "В тесте на 48 заданиях с одним экраном из 12 похожих товаров (записи писала Claude Opus 5.5) скриншоты держали 94% точности, как и для одного товара[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as on single-product screens, while notes, task-blind and look-alike captions lose 17 to 25 points against Table 3 ’s One line items; the gap between screenshots and 150-word look-alike captions grows by 25.0 ± 12.5 25.0\\pm 12.5 points. Longer captions close only part of it: at 1,800 words they trail screenshots by 20.8 ± 12.5 20.8\\pm 12.5 points although they cost 1.29 times the screenshot’s tokens for Opus and 1.31 times for Qwen3-VL, and at about 100 words per product, 881 words, they still trail by 14.6 ± 10.4 14.6\\pm 10.4 .",
+          "locator": "Section 5.2 (Table 13 analysis, 12 products on source screen)",
+          "limits": "Контролируемый парный набор из 48 тестовых заданий (по 16 чехлов, пар обуви и ковров на экране с 12 похожими товарами); записи генерировал Claude Opus 5.5 (ни одно описание «похожих» товаров не достигло лимита в 1 800 слов — максимум составил 1 045 слов, среднее для этой строки 685 слов). Синтетический тест визуальной памяти, не полный цикл управления десктопом; на моделях Qwen3-VL-32B и объединённой тройке 8B–9B отставание длинных описаний составило 18,8 ± 16,7 и 21,5 (−14,6/+13,2) п.п.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        },
+        {
+          "source_id": 4,
+          "quote": "Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote",
+          "locator": "Table 13 caption",
+          "limits": "Контролируемый набор из 48 тестовых заданий (12 похожих товаров на исходном экране), записи подготовлены Opus 5.5.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "48",
+          "unit": "",
+          "context": "Q18: Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q18: Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote"
+        },
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q18: Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote"
+        },
+        {
+          "value": "94",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "c2d075db8a6e6bb7710b997f2783c03ef2844ad89f7fd2748e9922641ec30ee9",
+        "evidence": "4163fb406dd7f4af48d96be3e682a80e9dd05dc6e1213da0a1fee313396b7cb6",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Короткие заметки теряли от 17 до 25 пунктов к экрану с одним товаром, а отставание 150-словного описания от скриншота увеличилось примерно на 25 пунктов против простого экрана (раз",
+      "article_span": "Короткие заметки теряли от 17 до 25 пунктов к экрану с одним товаром, а отставание 150-словного описания от скриншота увеличилось примерно на 25 пунктов против простого экрана (разброс широкий)[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as on single-product screens, while notes, task-blind and look-alike captions lose 17 to 25 points against Table 3 ’s One line items; the gap between screenshots and 150-word look-alike captions grows by 25.0 ± 12.5 25.0\\pm 12.5 points. Longer captions close only part of it: at 1,800 words they trail screenshots by 20.8 ± 12.5 20.8\\pm 12.5 points although they cost 1.29 times the screenshot’s tokens for Opus and 1.31 times for Qwen3-VL, and at about 100 words per product, 881 words, they still trail by 14.6 ± 10.4 14.6\\pm 10.4 .",
+          "locator": "Section 5.2 (Table 13 analysis, 12 products on source screen)",
+          "limits": "Контролируемый парный набор из 48 тестовых заданий (по 16 чехлов, пар обуви и ковров на экране с 12 похожими товарами); записи генерировал Claude Opus 5.5 (ни одно описание «похожих» товаров не достигло лимита в 1 800 слов — максимум составил 1 045 слов, среднее для этой строки 685 слов). Синтетический тест визуальной памяти, не полный цикл управления десктопом; на моделях Qwen3-VL-32B и объединённой тройке 8B–9B отставание длинных описаний составило 18,8 ± 16,7 и 21,5 (−14,6/+13,2) п.п.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "150",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "87ddeb2b5885c89e76f4dd711cffe69a622e1769b513a48e357ccf253fb8b316",
+        "evidence": "cb18ca68e5244a0c3f95b5851bc2958a5bd2c21ab169e43704ab57a7e9c7c05e",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Даже при потолке 1 800 слов (максимум на деле составил 1 045 слов) тексты отставали от скриншотов на 20,8 пункта (разброс тоже заметный), хотя стоили в 1,29 раза больше токенов у O",
+      "article_span": "Даже при потолке 1 800 слов (максимум на деле составил 1 045 слов) тексты отставали от скриншотов на 20,8 пункта (разброс тоже заметный), хотя стоили в 1,29 раза больше токенов у Opus 5.5 и в 1,31 раза у Qwen3-VL, чем картинка[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as on single-product screens, while notes, task-blind and look-alike captions lose 17 to 25 points against Table 3 ’s One line items; the gap between screenshots and 150-word look-alike captions grows by 25.0 ± 12.5 25.0\\pm 12.5 points. Longer captions close only part of it: at 1,800 words they trail screenshots by 20.8 ± 12.5 20.8\\pm 12.5 points although they cost 1.29 times the screenshot’s tokens for Opus and 1.31 times for Qwen3-VL, and at about 100 words per product, 881 words, they still trail by 14.6 ± 10.4 14.6\\pm 10.4 .",
+          "locator": "Section 5.2 (Table 13 analysis, 12 products on source screen)",
+          "limits": "Контролируемый парный набор из 48 тестовых заданий (по 16 чехлов, пар обуви и ковров на экране с 12 похожими товарами); записи генерировал Claude Opus 5.5 (ни одно описание «похожих» товаров не достигло лимита в 1 800 слов — максимум составил 1 045 слов, среднее для этой строки 685 слов). Синтетический тест визуальной памяти, не полный цикл управления десктопом; на моделях Qwen3-VL-32B и объединённой тройке 8B–9B отставание длинных описаний составило 18,8 ± 16,7 и 21,5 (−14,6/+13,2) п.п.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        },
+        {
+          "source_id": 4,
+          "quote": "Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote",
+          "locator": "Table 13 caption",
+          "limits": "Контролируемый набор из 48 тестовых заданий (12 похожих товаров на исходном экране), записи подготовлены Opus 5.5.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 800",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "1 045",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "20,8",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "1,29",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q18: Table 13: Accuracy in % on the 48 variant items with 12 products on the source screen, from records Opus 5.5 wrote"
+        },
+        {
+          "value": "1,31",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q14: and no look-alike caption came near 1,800 words, the longest having 1,045. As Table 13 shows, screenshots score 94% as o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "51994435f7ff1ca2c60022f7faf1b08c159041ab89726550f967126d5b84338f",
+        "evidence": "4163fb406dd7f4af48d96be3e682a80e9dd05dc6e1213da0a1fee313396b7cb6",
+        "sources": {
+          "4": "a17d3983bd37ee0ae0df87bdb7e190ab97f01a23b77e4f33a1a96768564ce51a"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В оценке готовых траекторий агента методы с редкими кадрами уступали по точности: авторы объясняют это тем, что без промежуточных переходов теряются причинные связи по ходу действи",
+      "article_span": "В оценке готовых траекторий агента методы с редкими кадрами уступали по точности: авторы объясняют это тем, что без промежуточных переходов теряются причинные связи по ходу действия[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "these sparse-observation methods underperform ( Table 3 ), indicating that ignoring causal transitions throughout the interaction makes accurate completion judgment difficult. SE-WSM [ 57 ] and ZeroGUI [ 73 ] instead feed every key frame to the model, which leads to OOM on a single A100 (80GB) without token pruning. If we reduce the resolution to 360p to meet the constraint, performance can even fall below AER [ 47 ] that only judges final state.",
+          "locator": "Section 4.2 (Findings 1: Video-based modeling outperforms sparse-frame evaluation)",
+          "limits": "Препринт 2026 года (arXiv:2603.10178v1); речь идёт о видео-модели оценки успеха (reward modeling) по готовым траекториям (ExeVR-Bench, 789 примеров, до 100 кадров 720p на 1 FPS), а не о пошаговом онлайн-управлении; OOM измерен на одной GPU A100 (80 ГБ) без отсечения токенов.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "1951f8e14a8311f1472425bc764edb617a79ddcc56db2adfb61c2dc061e15f66",
+        "evidence": "6adec109b27062cb67a49d66e9c8e9ce1968ab7a847efd5a42e0dc9e7fe37243",
+        "sources": {
+          "5": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Без отсечения токенов такой поток переполнял память одной видеокарты A100 на 80 ГБ, а если сжать разрешение до 360p, качество может упасть даже ниже оценки по одному финальному сос",
+      "article_span": "Без отсечения токенов такой поток переполнял память одной видеокарты A100 на 80 ГБ, а если сжать разрешение до 360p, качество может упасть даже ниже оценки по одному финальному состоянию[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "these sparse-observation methods underperform ( Table 3 ), indicating that ignoring causal transitions throughout the interaction makes accurate completion judgment difficult. SE-WSM [ 57 ] and ZeroGUI [ 73 ] instead feed every key frame to the model, which leads to OOM on a single A100 (80GB) without token pruning. If we reduce the resolution to 360p to meet the constraint, performance can even fall below AER [ 47 ] that only judges final state.",
+          "locator": "Section 4.2 (Findings 1: Video-based modeling outperforms sparse-frame evaluation)",
+          "limits": "Препринт 2026 года (arXiv:2603.10178v1); речь идёт о видео-модели оценки успеха (reward modeling) по готовым траекториям (ExeVR-Bench, 789 примеров, до 100 кадров 720p на 1 FPS), а не о пошаговом онлайн-управлении; OOM измерен на одной GPU A100 (80 ГБ) без отсечения токенов.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q15: these sparse-observation methods underperform ( Table 3 ), indicating that ignoring causal transitions throughout the in"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q15: these sparse-observation methods underperform ( Table 3 ), indicating that ignoring causal transitions throughout the in"
+        },
+        {
+          "value": "360",
+          "unit": "",
+          "context": "Q15: these sparse-observation methods underperform ( Table 3 ), indicating that ignoring causal transitions throughout the in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "4762b51d1f060611a69a8fd9709be5f6d1f8a95e040eaab99a9c3ea0b44bb849",
+        "evidence": "6adec109b27062cb67a49d66e9c8e9ce1968ab7a847efd5a42e0dc9e7fe37243",
+        "sources": {
+          "5": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Когда ролик кодируют в Qwen3-VL, один кадр после пространственного слияния (укрупнения соседних фрагментов картинки) занимает 880 токенов, а соседние кадры затем объединяются во вр",
+      "article_span": "Когда ролик кодируют в Qwen3-VL, один кадр после пространственного слияния (укрупнения соседних фрагментов картинки) занимает 880 токенов, а соседние кадры затем объединяются во времени[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Under Qwen3-VL tokenization, each frame is represented by 880 tokens after spatial patch merging, and adjacent frames are further merged temporally.",
+          "locator": "Appendix (Visualization of STP and TTP)",
+          "limits": "Значение 880 токенов на кадр специфично для токенизации Qwen3-VL при входном разрешении эксперимента (720p) и пространственном слиянии патчей; для других видеомоделей и частот кадров расход будет отличаться. При 100 кадрах (до 100 с при 1 FPS) и без отсечения даже с временным слиянием объём токенов вызывает OOM на A100 (80 ГБ).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Under Qwen3-VL tokenization, each frame is represented by 880 tokens after spatial patch merging, and adjacent frames ar"
+        },
+        {
+          "value": "880",
+          "unit": "",
+          "context": "Q16: Under Qwen3-VL tokenization, each frame is represented by 880 tokens after spatial patch merging, and adjacent frames ar"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:13:07+00:00",
+      "hashes": {
+        "article": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+        "claim": "393a2021a22baac7d78a241ec1fb1c082c28fda7275f71f2188a354377f60a91",
+        "evidence": "130eb80f4b670d3146d5b2f7447abb1a094e6a6be9817c88d45c7ea777053092",
+        "sources": {
+          "5": "c3d9511198883716656ffa8e4a59c00d01498b15c36e567b8e690aa954b8ab91"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:14:13+00:00",
+      "revision": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+      "content_revision": "cf014862aba12eb513f6da18fd9126ec2020c0028cfb5dff086aa602272c3f03",
+      "approved_at": "2026-12-31T10:14:14+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "checked_at": "2026-12-31T10:11:31+00:00",
+      "revision": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+      "content_revision": "cf014862aba12eb513f6da18fd9126ec2020c0028cfb5dff086aa602272c3f03"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:13:07+00:00",
+      "revision": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+      "content_revision": "cf014862aba12eb513f6da18fd9126ec2020c0028cfb5dff086aa602272c3f03"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:13:07+00:00",
+      "revision": "a329cec263bb331faf4c37d688c6c3b3f924664dda5e23947c3c9d38d0193103",
+      "content_revision": "cf014862aba12eb513f6da18fd9126ec2020c0028cfb5dff086aa602272c3f03"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

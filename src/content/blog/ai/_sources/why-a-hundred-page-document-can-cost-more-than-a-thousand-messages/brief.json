@@ -1,0 +1,933 @@
+{
+  "article": "src/content/blog/ai/why-a-hundred-page-document-can-cost-more-than-a-thousand-messages.md",
+  "revision": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+  "content_revision": "58a3336e10c6f615e985c018b96436c9e586c8ecfc2b1a070b25ba08b0cf2e8a",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему документ на сто страниц может оказаться дороже тысячи сообщений?",
+  "answer": "Цена запроса зависит от длины перечитываемого контекста и способа его кодирования. Стостраничный PDF раздувается за счёт одновременной подачи текста и картинок страниц, нагружает трансформер квадратичным по длине вычислением на этапе prefill и при промахе кэша заново оплачивается целиком, тогда как короткий диалог с попаданием в KV-кэш пересчитывает только новую реплику.",
+  "reader_stake": "Читатель, который каждый раз кидает в чат тяжёлый PDF или держит его открытым между длинными паузами, поймёт, куда улетают лимиты подписки, деньги в API и качество ответов из середины файла.",
+  "second_turn": "Кажется, что проблему целиком решает кэш промптов, но у кэша есть жёсткие условия жизни: пауза дольше пяти минут (куда засчитывается и само время генерации ответа) или правка системной инструкции и набора инструментов перед документом сбрасывает префикс и заставляет платить за повторную запись; при этом полное заполнение окна контекста всё равно ухудшает точность поиска факта в середине текста.",
+  "why_link": "Вот почему стостраничный PDF жрёт токены и тупит на середине быстрее, чем тысяча коротких сообщений в одном чате.",
+  "dropped_sources": [
+    {
+      "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (Dao et al., 2022)",
+      "url": "https://arxiv.org/html/2205.14135v2",
+      "reason": "Фокус статьи уходит в IO-оптимизацию SRAM/HBM на GPU, а базовый тезис о квадратичной сложности самовнимания уже прямо подтверждён в источниках [4] и [5]."
+    },
+    {
+      "title": "Splitwise: Efficient Generative LLM Inference Using Phase Splitting (Patel et al., 2024)",
+      "url": "https://arxiv.org/html/2311.18677v2",
+      "reason": "Архитектурное разделение кластеров на prefill и decode выходит за пределы выбранного угла статьи; тема повторного пересчёта KV-кэша в диалогах полнее раскрыта в CachedAttention [1]."
+    },
+    {
+      "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving (Zhong et al., 2024)",
+      "url": "https://arxiv.org/html/2401.09670v1",
+      "reason": "Посвящён планированию пропускной способности и SLO на уровне пулов GPU, что избыточно для объяснения цены документа против короткого чата."
+    },
+    {
+      "title": "LayoutLite: Token-Level Implicit Layout Analysis for Efficient Document OCR (Liu et al., 2026)",
+      "url": "https://arxiv.org/html/2607.22200v1",
+      "reason": "Новый препринт об оптимизации визуального токенайзера; для сравнения расхода токенов и оптического сжатия выбрана более цитируемая и прямая работа DeepSeek-OCR [5]."
+    },
+    {
+      "title": "LLMs Get Lost In Multi-Turn Conversation (Laban et al., 2025)",
+      "url": "https://arxiv.org/html/2505.06120v1",
+      "reason": "Исследует потерю качества в недоопределённых многоходовых диалогах, тогда как центральная линия статьи посвящена стоимости и размыванию поиска при загрузке большого документа."
+    },
+    {
+      "title": "OpenAI API Documentation: Prompt caching",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "reason": "Для иллюстрации тарифных множителей и правил инвалидации кэша выбран единый связный набор официальной документации Anthropic [2, 3], где рядом описаны и PDF, и кэш."
+    },
+    {
+      "title": "Google Gemini API Documentation: Document processing",
+      "url": "https://ai.google.dev/gemini-api/docs/document-processing",
+      "reason": "В текстовом снимке HTML оказалось всего 54 байта (SPA-оболочка без основного текста), поэтому источник исключён как непригодный для архивации."
+    }
+  ],
+  "form": "object-lesson",
+  "opening": "Предмет",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Сколько весит одна страница",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему кэш спасает только на время",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Зачем платить больше за худший ответ",
+      "claim_ids": [
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Неожиданный разворот с картинками",
+      "claim_ids": [
+        "C15",
+        "C16"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Claude API Documentation: PDF support (Anthropic, snapshot 2026-12-31)",
+      "tip": "Anthropic, Claude API PDF support: оценка токенов текста и изображений на страницу, официальная документация (снимок 2026-12-31)",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support",
+      "locator": "Requirements, Estimate your costs, Optimize PDF processing",
+      "snapshot": "sources/source-02.html",
+      "sha256": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "da9bc59e42b54ea1bf4694b02d53e5f5a7a47391da73588ad257409045bea59b",
+      "downloaded_at": "2026-12-31T10:15:39+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention (Gao et al., 2024, arXiv:2403.19708v3)",
+      "tip": "Gao et al., CachedAttention: повторный пересчёт KV-кэша в диалогах и снижение стоимости инференса, arXiv:2403.19708v3 (2024)",
+      "url": "https://arxiv.org/html/2403.19708v3",
+      "locator": "Abstract, Sections 1, 2.3, 4.2",
+      "snapshot": "sources/source-01.html",
+      "sha256": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "0926ee4bca25c74a36e6ee8c9a35ff592933dc7560a91f24b78eb4858580bad4",
+      "downloaded_at": "2026-12-31T10:15:39+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Claude API Documentation: Prompt caching (Anthropic, snapshot 2026-12-31)",
+      "tip": "Anthropic, Claude API Prompt caching: множители цены записи и чтения кэша, TTL и инвалидация префикса (снимок 2026-12-31)",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "locator": "Overview, Pricing, What invalidates the cache",
+      "snapshot": "sources/source-03.html",
+      "sha256": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "a77d39d321c30a1f9aec5021fdd7bcc6c2666ec1c909d3c16d9179df2fb8ebb4",
+      "downloaded_at": "2026-12-31T10:15:40+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023, arXiv:2307.03172v3)",
+      "tip": "Liu et al., Lost in the Middle: квадратичная сложность трансформеров и падение точности в середине длинного контекста, arXiv:2307.03172v3 (2023)",
+      "url": "https://arxiv.org/html/2307.03172v3",
+      "locator": "Abstract, Sections 1, 3.1, 3.2, Table 1",
+      "snapshot": "sources/source-04.html",
+      "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "9fab3a75670e9c95aecaf3a556aa761da67a5f383e2a91009b2ac5f0fef6590d",
+      "downloaded_at": "2026-12-31T10:15:40+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00"
+    },
+    {
+      "id": 5,
+      "title": "DeepSeek-OCR: Contexts Optical Compression (Wei et al., 2025, arXiv:2510.18234v1)",
+      "tip": "Wei et al., DeepSeek-OCR: расход токенов у OCR-парсеров и оптическое сжатие текста, arXiv:2510.18234v1 (2025)",
+      "url": "https://arxiv.org/html/2510.18234v1",
+      "locator": "Abstract, Section 1 Introduction, Section 4.1, Section 4.2",
+      "snapshot": "sources/source-05.html",
+      "sha256": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "09f128ed4aed28ec947f77ae68534945cc2fdd414355153961005dff080dfbef",
+      "downloaded_at": "2026-12-31T10:15:40+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В документации Claude API стоит жёсткий предел: один запрос принимает до 600 страниц, а если окно меньше миллиона токенов, потолок падает до 100 страниц.",
+      "article_span": "В документации Claude API стоит жёсткий предел: один запрос принимает до 600 страниц, а если окно меньше миллиона токенов, потолок падает до 100 страниц[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Maximum pages per request 600 (100 when the request’s context window is under 1M tokens) Format Standard PDF (no passwords/encryption)",
+          "locator": "Before you start / Check PDF requirements",
+          "limits": "Официальная документация Claude API (снимок 2026-12-31): лимит в 100 страниц относится к моделям с окном контекста менее 1M токенов (и 600 страниц при большем окне); лимиты и поддержка PDF зависят от платформы и версии модели.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "600",
+          "unit": "",
+          "context": "Q6: Maximum pages per request 600 (100 when the request’s context window is under 1M tokens) Format Standard PDF (no passwor"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q6: Maximum pages per request 600 (100 when the request’s context window is under 1M tokens) Format Standard PDF (no passwor"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "f3d1da96a26834ef00e05996d4e61e9351f7b51f9b0293ae934cde3df40deaa7",
+        "evidence": "a39e3597d08e17246c47c5baa2eb410bc77c9e5659267bc73eb1918f38b5c9b7",
+        "sources": {
+          "1": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Claude API переводит каждую страницу в картинку и прикладывает её рядом с извлечённым текстом.",
+      "article_span": "Claude API переводит каждую страницу в картинку и прикладывает её рядом с извлечённым текстом[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The system converts each page of the document into an image. The system extracts the text from each page and provides it alongside that page’s image.",
+          "locator": "How Claude processes PDFs",
+          "limits": "Официальная документация Claude API (снимок 2026-12-31): описывает пайплайн обработки PDF конкретно у Anthropic; другие провайдеры и собственные RAG-системы могут передавать только извлечённый текст либо только изображения страниц.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "f26a8ddd2a6811fdfb48b18d63ac64d33aa44ccba2b456982c24a1eba5d26d49",
+        "evidence": "ffa1c4ad067ba76b2c64cbd95e2098cd2dc477b7a5867dd66107c13e325dc583",
+        "sources": {
+          "1": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Текст страницы обычно занимает 1500-3000 токенов, а картинка докидывает ещё до 1568 визуальных токенов в стандартном разрешении.",
+      "article_span": "Текст страницы обычно занимает 1500-3000 токенов, а картинка докидывает ещё до 1568 визуальных токенов в стандартном разрешении[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Text token costs: Each page typically uses 1,500–3,000 tokens depending on content density. Standard API pricing applies with no additional PDF fees. Image token costs: Each page’s image uses at most 1,568 visual tokens on every model because the API fits page images within the Standard resolution tier’s limits.",
+          "locator": "Estimate your costs",
+          "limits": "Официальная оценка Claude API (снимок 2026-12-31): диапазон 1500–3000 текстовых токенов на страницу указан как типичный для плотного текста, а верхняя граница 1568 визуальных токенов действует в пределах Standard resolution tier и применима к Claude API; фактический расход зависит от языка, вёрстки и таблиц.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1500",
+          "unit": "",
+          "context": "Q7: Text token costs: Each page typically uses 1,500–3,000 tokens depending on content density. Standard API pricing applies"
+        },
+        {
+          "value": "3000",
+          "unit": "",
+          "context": "Q7: Text token costs: Each page typically uses 1,500–3,000 tokens depending on content density. Standard API pricing applies"
+        },
+        {
+          "value": "1568",
+          "unit": "",
+          "context": "Q7: Text token costs: Each page typically uses 1,500–3,000 tokens depending on content density. Standard API pricing applies"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "ea9614ec86a7114b3cdd5ed5f4f5c90e4912758017b408595808018cc3c11e14",
+        "evidence": "9cfdeed35e09ae0c57563fc1f52613bd1447deb80fee973c12830dc02c656739",
+        "sources": {
+          "1": "59d27656f51e57bd03c95f5834ae5c37de41685d69d791ce82ecbe12c732c2cf"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В работе о CachedAttention на диалогах ShareGPT больше 99% токенов в поздних ходах брались из истории, а повторные вычисления съедали до 99% времени до первого токена.",
+      "article_span": "В работе о CachedAttention на диалогах ShareGPT больше 99% токенов в поздних ходах брались из истории, а повторные вычисления съедали до 99% времени до первого токена[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "with the increase of the conversation turns, the percentage of historical tokens will be more than 99% in a new conversation. The repetitive computation time occupies 99% of the prefilling time (a.k.a., time to the first token) in the new conversation, as shown in Figure .",
+          "locator": "Section 2.3 Multi-turn Conversation Inference",
+          "limits": "Препринт USENIX ATC 2024 (arXiv:2403.19708v3); оценка построена на реальном датасете ShareGPT (более 90 тыс. диалогов ChatGPT, 73% многоходовые) при отсутствии повторного использования KV-кэша между ходами; доля 99% относится к длинным поздним ходам переписки, а не к первому вопросу.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "99",
+          "unit": "",
+          "context": "Q1: with the increase of the conversation turns, the percentage of historical tokens will be more than 99% in a new conversa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "0894e1de93f65ee680e7cba24711baef0565cc12dba3a5e4ad02c900e3504bd6",
+        "evidence": "fe6359a6ba255569d33051993c220adfe1ee60c7fcf6e97deabb07800bd4b0e9",
+        "sources": {
+          "2": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Когда модели переиспользуют кэш ключей и значений, время до первого ответа у LLaMA и Falcon падает на 61-87%.",
+      "article_span": "Когда модели переиспользуют кэш ключей и значений, время до первого ответа у LLaMA и Falcon падает на 61-87%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "CA significantly reduces the TTFT by 85%, 61%, 87%, and 86% for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B respectively, in comparison to RE.",
+          "locator": "Section 4.2 End-to-end Performance (Time to first token)",
+          "limits": "Сравнение времени до первого токена (TTFT) выполнено в arXiv:2403.19708v3 относительно базового пересчёта (RE) на ShareGPT; снижение зависит от доли попаданий в кэш (от 71% у LLaMA-65B до 90% у Falcon-40B) и размера хранилища DRAM/SSD.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "61",
+          "unit": "",
+          "context": "Q4: CA significantly reduces the TTFT by 85%, 61%, 87%, and 86% for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B respecti"
+        },
+        {
+          "value": "87",
+          "unit": "",
+          "context": "Q4: CA significantly reduces the TTFT by 85%, 61%, 87%, and 86% for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B respecti"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "a27b1c3a5c80c01cf40ec693ed87338a229ceb4024f68910717d5a6bd9c5b502",
+        "evidence": "a95fd19cb5141febe134b085a9504e7ae98036b85d436ecff0248c46d0913020",
+        "sources": {
+          "2": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Расходы на кластер снижаются на 43-70%.",
+      "article_span": "Расходы на кластер снижаются на 43-70%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Compared to RE, CA achieves significant cost savings for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B, amounting to 70%, 43%, 66%, and 68%, respectively.",
+          "locator": "Section 4.2 End-to-end Performance (Inference cost)",
+          "limits": "Экономия от 43% до 70% рассчитана авторами arXiv:2403.19708v3 на 42 тыс. тестовых ходов (после прогрева на 10 тыс.) из 9 тыс. диалогов ShareGPT по тарифам AWS EC2 2024 года ($5/час за A100, $0.0088/час/ГБ DRAM, $0.000082/час/ГБ SSD); это инфраструктурная себестоимость кластера, а не розничные цены коммерческих API.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q3: Compared to RE, CA achieves significant cost savings for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B, amounting to 7"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q3: Compared to RE, CA achieves significant cost savings for LLaMA-13B, LLaMA-65B, LLaMA-70B, and Falcon-40B, amounting to 7"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "b7ee2eeeda8fed329ec22209f8a907628a4d7313e16b05e19de9154112b4c8f0",
+        "evidence": "ac18d61351ef78ce1ab2f7c483b3a2bab594fff017d8c23b83cff53d2edc063e",
+        "sources": {
+          "2": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Память при этом дорогая: один токен занимает от 0,12 мегабайта у Falcon-40B до 2,5 мегабайта у LLaMA-65B.",
+      "article_span": "Память при этом дорогая: один токен занимает от 0,12 мегабайта у Falcon-40B до 2,5 мегабайта у LLaMA-65B[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Specifically, LLaMA-65B necessitates 2.5MB of space for each token in the KV cache. LLaMA-13B requires 0.78MB. LLaMA-70B and Falcon-40B require only 0.31MB and 0.12MB of space per token due to using the group query attention with a GQA factor of 8 and 16.",
+          "locator": "Section 4.2 End-to-end Performance (Cache hit rate)",
+          "limits": "Замеры памяти KV-кэша из arXiv:2403.19708v3 относятся к открытым моделям 2023 года (LLaMA-13B/65B/70B, Falcon-40B); у современных моделей с другим числом слоёв, размерностью голов, GQA/MLA и квантованием кэша объём на токен отличается.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,12",
+          "unit": "",
+          "context": "Q2: Specifically, LLaMA-65B necessitates 2.5MB of space for each token in the KV cache. LLaMA-13B requires 0.78MB. LLaMA-70B"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q2: Specifically, LLaMA-65B necessitates 2.5MB of space for each token in the KV cache. LLaMA-13B requires 0.78MB. LLaMA-70B"
+        },
+        {
+          "value": "2,5",
+          "unit": "",
+          "context": "Q2: Specifically, LLaMA-65B necessitates 2.5MB of space for each token in the KV cache. LLaMA-13B requires 0.78MB. LLaMA-70B"
+        },
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q2: Specifically, LLaMA-65B necessitates 2.5MB of space for each token in the KV cache. LLaMA-13B requires 0.78MB. LLaMA-70B"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "9537dba401e8e696fe7072c672b1a073107a37ba46d417a7bc555a427417f49a",
+        "evidence": "b96d4735dff21569b2482f5ba9a7f661b047b796f3b2f8ad1e778d85f834572f",
+        "sources": {
+          "2": "70e1eca19ed30e5fb8596f6fe0d8a9ca006333375efa2be52000d2983b463ae1"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Claude API держит запись по умолчанию 5 минут и считает срок от начала запроса, включая ответ: если тот идёт потоком 4 минуты, на следующий вопрос остаётся около 1 минуты.",
+      "article_span": "Claude API держит запись по умолчанию 5 минут и считает срок от начала запроса, включая ответ: если тот идёт потоком 4 минуты, на следующий вопрос остаётся около 1 минуты[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached content is used. The lifetime is measured from the start of the request that writes or reads the cache entry, not from the end of its response. Time spent generating a response counts against the lifetime: if a response takes 4 minutes to stream, a follow-up request that reuses the same cached prefix must start within about 1 minute of that response completing.",
+          "locator": "Overview (5-minute cache lifetime)",
+          "limits": "Официальная документация Claude API (снимок 2026-12-31): 5-минутный TTL относится к режиму по умолчанию в API Anthropic и отсчитывается от старта запроса; веб-интерфейсы и другие провайдеры могут использовать собственные политики хранения и продления кэша.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q8: By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached conten"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q8: By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached conten"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q8: By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached conten"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "8ae0c742cab8b41ed6cc5ee892a121450521df81420fcb1704b12694d1c0eeb4",
+        "evidence": "4f1c4858de4a0e50fc1f1b528f92e7eb88aa75278140907b8cd10dbac2d965b0",
+        "sources": {
+          "3": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В стандартных тарифах Claude API читать из кэша стоит 0,1 базовой цены входного токена (у части моделей ещё меньше), записывать на 5 минут тянет уже на 1,25, на час вдвое дороже ба",
+      "article_span": "В стандартных тарифах Claude API читать из кэша стоит 0,1 базовой цены входного токена (у части моделей ещё меньше), записывать на 5 минут тянет уже на 1,25, на час вдвое дороже базы с множителем 2[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price. Cache write tokens with a 1-hour TTL are 2 times the base input tokens price. Cache read tokens are 0.1 times the base input tokens price (see the table footnote for per-model exceptions).",
+          "locator": "Pricing multipliers",
+          "limits": "Официальная документация Claude API (снимок 2026-12-31): множители 1,25x, 2x и 0,1x действуют для базового тарифа входных токенов в Anthropic с оговорёнными исключениями по отдельным моделям и могут со временем пересматриваться; для моделей с тарификацией по длине промпта кэшированные чтения и записи также учитываются в длине промпта.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,1",
+          "unit": "",
+          "context": "Q9: Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price. Cache write tokens with a 1-hour TTL "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q9: Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price. Cache write tokens with a 1-hour TTL "
+        },
+        {
+          "value": "1,25",
+          "unit": "",
+          "context": "Q9: Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price. Cache write tokens with a 1-hour TTL "
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q9: Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price. Cache write tokens with a 1-hour TTL "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "6be3611b93e5bd872adc4e422747496d61b255d92814dc980beb705af069cff9",
+        "evidence": "efe8c35c3222da9c230fad2cf86b1f82028ea52383008303687b519179ed5439",
+        "sources": {
+          "3": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Сбросит кэш даже мелкая правка сверху: префикс идёт строго от инструментов к системной инструкции и потом к сообщениям, так что любое изменение наверху стирает всё ниже.",
+      "article_span": "Сбросит кэш даже мелкая правка сверху: префикс идёт строго от инструментов к системной инструкции и потом к сообщениям, так что любое изменение наверху стирает всё ниже[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Modifications to cached content can invalidate some or all of the cache. As described in Structuring your prompt , the cache follows the hierarchy: tools → system → messages . Changes at each level invalidate that level and all subsequent levels.",
+          "locator": "What invalidates the cache",
+          "limits": "Официальная документация Claude API (снимок 2026-12-31): описывает строгую префиксную иерархию инвалидации кэша в Messages API Anthropic (tools → system → messages); в других движках, допускающих нестрогое блочное кэширование, правила сброса могут отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "d681bd57c82ef5f7e02161a7bd3de482f2c653dd8dd0ca93e0c7248e56bc6d77",
+        "evidence": "89a3cd594609a9d599ae5349a6d3cc413c33fed9934d0c3678d82acc268e1b8b",
+        "sources": {
+          "3": "06ec068bf87898f3141c45c87eddb0f49ec1307712921ca27d480c01408fd10a"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Большинство языковых моделей опирается на архитектуру трансформеров 2017 года, где память и расчёты растут квадратично с длиной текста.",
+      "article_span": "Большинство языковых моделей опирается на архитектуру трансформеров 2017 года, где память и расчёты растут квадратично с длиной текста[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Existing language models are generally implemented with Transformers ( Vaswani et al., 2017 ) , which require memory and compute that increases quadratically in sequence length.",
+          "locator": "Section 1 Introduction",
+          "limits": "Теоретическая оценка базового самовнимания в стандартных трансформерах (цитата из arXiv:2307.03172v3, ноябрь 2023); оптимизации вроде FlashAttention снижают обращения к памяти HBM, а линейные или гибридные архитектуры уменьшают квадратичную зависимость.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Q11: Existing language models are generally implemented with Transformers ( Vaswani et al., 2017 ) , which require memory and"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "7cdd9342cd748ac5910eb25bb9c23970fbc002a8e55b7e8f6cffcb16bb3abfba",
+        "evidence": "e75a29ca4f2f5106d126f4c4163a5cf37d5002ba160f1b0e77b9618013bcf183",
+        "sources": {
+          "4": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Авторы DeepSeek-OCR называют этот рост серьёзной вычислительной проблемой на длинных документах.",
+      "article_span": "Авторы DeepSeek-OCR называют этот рост серьёзной вычислительной проблемой на длинных документах[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Current Large Language Models (LLMs) face significant computational challenges when processing long textual content due to quadratic scaling with sequence length.",
+          "locator": "Section 1 Introduction",
+          "limits": "Постановка проблемы из исследовательского препринта DeepSeek-OCR (arXiv:2510.18234v1, октябрь 2025, не рецензированный журнал); отражает ограничения стандартного текстового трансформера при длинных последовательностях.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "3e40c88824ce0daa999d9f9432800ef6d512fb74d5705b0dcca103835fed8702",
+        "evidence": "ff1d34bd6e4516819a103f291488bacf1d327aa85f81de7eb7f732b97c1567c4",
+        "sources": {
+          "5": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "У GPT-3.5-Turbo качество падало больше чем на 20%, а с 20 и 30 документами порой опускалось ниже ответа совсем без документов, где модель по памяти набирала 56,1%.",
+      "article_span": "У GPT-3.5-Turbo качество падало больше чем на 20%, а с 20 и 30 документами порой опускалось ниже ответа совсем без документов, где модель по памяти набирала 56,1%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents (i.e., closed-book performance; 56.1%).",
+          "locator": "Section 3.1 Multi-Document Question Answering (Results)",
+          "limits": "Эксперимент 2023 года (arXiv:2307.03172v3) на 2655 вопросах из NaturalQuestions-Open и моделях поколения 2023 года (GPT-3.5-Turbo-0613, Claude-1.3, MPT-30B-Instruct, LongChat-13B); современные длинноконтекстные модели ослабили провал, но U-образный профиль и сама задача поиска в большом окне остаются показательным ориентиром.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q12: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q12: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q12: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        },
+        {
+          "value": "56,1",
+          "unit": "",
+          "context": "Q12: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "fea768e992a2399636c81ca13ef05b0aa2f598b9f161c3721a9352c1d398f64e",
+        "evidence": "4e372cfb5b15f8cad6610e9245bb319f4d045e225ed6b2321b22a04b958c4592",
+        "sources": {
+          "4": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В поиске по Википедии точность быстро упиралась в потолок: если дать 50 документов против 20, ответ улучшался едва заметно.",
+      "article_span": "В поиске по Википедии точность быстро упиралась в потолок: если дать 50 документов против 20, ответ улучшался едва заметно[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "When retrieving from Wikipedia to answer queries from NaturalQuestions-Open, we find that model performance saturates long before retriever recall saturates, indicating that current models fail to effectively use additional retrieved documents—using 50 documents instead of 20 retrieved documents only marginally improves performance",
+          "locator": "Section 1 Introduction (Summary of retrieval case study)",
+          "limits": "Качественный вывод из кейса с открытым поиском по Википедии (NaturalQuestions-Open, фрагменты до 100 токенов) на моделях 2023 года (arXiv:2307.03172v3); на задачах, требующих связывания фактов по всему файлу, дополнительный контекст может давать больший выигрыш.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q13: When retrieving from Wikipedia to answer queries from NaturalQuestions-Open, we find that model performance saturates lo"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q13: When retrieving from Wikipedia to answer queries from NaturalQuestions-Open, we find that model performance saturates lo"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "bf35f38a85244b69bf0f0a9d21f6c57ef08d1ed54302495e294c9fff5fc3855d",
+        "evidence": "366a6163efd575a602276e0a51a4856cc308154518f62f0e1fa938134de7c043",
+        "sources": {
+          "4": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В препринте DeepSeek-OCR исследователи сжимают текст страниц обратно в картинки: когда текстовых токенов меньше чем в 10 раз больше визуальных, модель расшифровывает страницу с точ",
+      "article_span": "В препринте DeepSeek-OCR исследователи сжимают текст страниц обратно в картинки: когда текстовых токенов меньше чем в 10 раз больше визуальных, модель расшифровывает страницу с точностью примерно 97%, а при сжатии в 20 раз держит около 60%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Experiments show that when the number of text tokens is within 10 times that of vision tokens (i.e., a compression ratio < 10 × \\times ), the model can achieve decoding (OCR) precision of 97%. Even at a compression ratio of 20 × \\times , the OCR accuracy still remains at about 60%.",
+          "locator": "Abstract (also Section 4.1 Vision-text Compression Study)",
+          "limits": "Препринт DeepSeek-OCR (arXiv:2510.18234v1, октябрь 2025): точность 97% при сжатии менее 10x и ~60% при 20x измерена на английской части бенчмарка Fox (100 страниц документов объёмом 600–1300 текстовых токенов); это тест распознавания/декодирования, а не произвольного многошагового рассуждения по документу.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q15: Experiments show that when the number of text tokens is within 10 times that of vision tokens (i.e., a compression ratio"
+        },
+        {
+          "value": "97",
+          "unit": "",
+          "context": "Q15: Experiments show that when the number of text tokens is within 10 times that of vision tokens (i.e., a compression ratio"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q15: Experiments show that when the number of text tokens is within 10 times that of vision tokens (i.e., a compression ratio"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q15: Experiments show that when the number of text tokens is within 10 times that of vision tokens (i.e., a compression ratio"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "d4d1bf49060a9af52b68ecc80fd49804fd6d1f1c03b2ec5ac74dc77f98ce7b5e",
+        "evidence": "aec2f1d073b6d6f3e5eca27d75e685bd8fb0a9d0e4becec704ea06edd59e1904",
+        "sources": {
+          "5": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Со 100 визуальными токенами DeepSeek-OCR обгоняет GOT-OCR2.0 с её 256 токенами, а тратя меньше 800 токенов, обходит MinerU2.0, который съедает почти 7000 токенов на страницу.",
+      "article_span": "Со 100 визуальными токенами DeepSeek-OCR обгоняет GOT-OCR2.0 с её 256 токенами, а тратя меньше 800 токенов, обходит MinerU2.0, который съедает почти 7000 токенов на страницу[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 tokens; with 400 tokens (285 valid tokens, 1280 × \\times 1280 resolution), it achieves on-par performance with state-of-the-arts on this benchmark. Using fewer than 800 tokens (Gundam mode), DeepSeek-OCR outperforms MinerU2.0 [ 34 ] which needs nearly 7,000 vision tokens.",
+          "locator": "Section 4.2 OCR Practical Performance (OmniDocBench)",
+          "limits": "Препринт DeepSeek-OCR (arXiv:2510.18234v1, октябрь 2025): сравнение токенов на страницу относится к бенчмарку OmniDocBench (в аннотации авторы округляют расход MinerU2.0 как 6000+ токенов на страницу в среднем, в разделе 4.2 пишут nearly 7,000 vision tokens) и отражает бюджет специализированных OCR-пайплайнов, а не универсальных чат-ботов.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q16: Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 "
+        },
+        {
+          "value": "2.0",
+          "unit": "",
+          "context": "Q16: Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 "
+        },
+        {
+          "value": "256",
+          "unit": "",
+          "context": "Q16: Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 "
+        },
+        {
+          "value": "800",
+          "unit": "",
+          "context": "Q16: Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 "
+        },
+        {
+          "value": "7000",
+          "unit": "",
+          "context": "Q16: Requiring only 100 vision tokens (640 × \\times 640 resolution), DeepSeek-OCR surpasses GOT-OCR2.0 [ 38 ] which uses 256 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:03+00:00",
+      "hashes": {
+        "article": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+        "claim": "c0770f34cb62496ab0d809bf8cb8073a557669fa9420e1f448eb321f56bdfe63",
+        "evidence": "73582405a329a60ee3e0377322e295c23810d8a40ca2ab54a7f9f2f00e00edcd",
+        "sources": {
+          "5": "9c1447f927f2a2e77f047c9fcf3180b4c47486c18f44e33011ae4d064c9e6010"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:22:31+00:00",
+      "revision": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+      "content_revision": "58a3336e10c6f615e985c018b96436c9e586c8ecfc2b1a070b25ba08b0cf2e8a",
+      "approved_at": "2026-12-31T10:22:31+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:20:52+00:00",
+      "revision": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+      "content_revision": "58a3336e10c6f615e985c018b96436c9e586c8ecfc2b1a070b25ba08b0cf2e8a"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:03+00:00",
+      "revision": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+      "content_revision": "58a3336e10c6f615e985c018b96436c9e586c8ecfc2b1a070b25ba08b0cf2e8a"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:21:03+00:00",
+      "revision": "1de651fc7b54c74001ab33ef0638e22ef0f9abce7f5d815f715e4d189120dae0",
+      "content_revision": "58a3336e10c6f615e985c018b96436c9e586c8ecfc2b1a070b25ba08b0cf2e8a"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

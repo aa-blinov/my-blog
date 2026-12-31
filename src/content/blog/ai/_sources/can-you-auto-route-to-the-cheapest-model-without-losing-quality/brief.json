@@ -1,0 +1,898 @@
+{
+  "article": "src/content/blog/ai/can-you-auto-route-to-the-cheapest-model-without-losing-quality.md",
+  "revision": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+  "content_revision": "e598a95d7e4846bfe67d6fecfe7b5a336cd96fe2baf9d7650c2bab3ff1c63e2a",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Можно ли автоматически выбирать самую дешёвую модель без потери качества?",
+  "answer": "На однородных потоках с простыми запросами и надёжной автоматической проверкой ответа маршрутизация и каскады действительно срезают расходы в разы. Но без точного оценщика качества, при смене типа задач и с учётом пользовательских переспросов и задержки выигрыш быстро тает, а неудачный роутер на новых задачах способен одновременно потерять в точности и увеличить счёт.",
+  "reader_stake": "Читатель, который подключает нейросети к продукту или рабочему потоку, перестанет принимать рекламные обещания о «минус 98% стоимости без потери качества» за универсальный рецепт и поймёт, когда роутер действительно экономит деньги, а когда создаёт скрытые расходы на повторы, ожидание и ошибки.",
+  "second_turn": "На первый взгляд всё решено: FrugalGPT показывает до 98,3% экономии на классификации заголовков, а RouteLLM сокращает счёт на MT Bench в 3,66 раза при дешёвом роутере. Но стоит выйти за пределы удобных бенчмарков, как картина меняется: без точного оценщика преимущество гибридного каскадного роутинга сжимается до 1,2%, роутеры без дообучения на целевом домене скатываются до случайного выбора, с учётом переспросов пользователя каскад часто уступает простому выбору одной модели, а на отложенных задачах Terminal-Bench текстовые роутеры теряют до 20,5 п.п. точности при затратах почти в десять раз выше статического выбора.",
+  "why_link": "Автоматический выбор дешёвой нейросети работает, пока ответы легко проверять автоматически и запросы похожи на обучающие, иначе роутер превращается в скрытый налог на ошибки и повторные попытки.",
+  "dropped_sources": [
+    {
+      "title": "Hu, Q. J., Bieker, J., Li, X., Jiang, N., Keigwin, B., Ranganath, G., Keutzer, K., & Upadhyay, S. K. (2024). RouterBench: A Benchmark for Multi-LLM Routing System.",
+      "url": "https://arxiv.org/html/2403.12031v2",
+      "reason": "Важный бенчмарк, но его ключевые выводы о роли качества оценщиков уже разобраны и расширены в включённой статье Dekoninck, Baader & Vechev (2026)."
+    },
+    {
+      "title": "Moslem, Y., Kacmajor, M., Nedumpozhimana, V., Abbas, A., Panahi, S., Buffini, P., & Kelleher, J. D. (2026). Cluster, Route, Escalate: Latency-Aware LLM Routing and Cascading on Self-Hosted Hardware.",
+      "url": "https://arxiv.org/html/2606.27457v3",
+      "reason": "Сосредоточена на локальном хостинге open-weight моделей и задачах телекома; для широкой механики задержки, эскалации и пользовательских повторов выбран рецензированный источник Mahmood (2026, ICLR 2026)."
+    },
+    {
+      "title": "Bhatti, A. S., & Vaddina, V. (2026). False Floors: LLM Safety Routing Evaluations Break Under Distribution Shift.",
+      "url": "https://arxiv.org/html/2610.01535v1",
+      "reason": "Исследует узкую задачу safety-роутинга и методологию оценки базовой модели безопасности, что вынесено за рамки статьи о соотношении цены и качества."
+    },
+    {
+      "title": "Shafran, A., Schuster, R., Ristenpart, T., & Shmatikov, V. (2025). Rerouting LLM Routers.",
+      "url": "https://arxiv.org/html/2501.01818",
+      "reason": "Посвящена целенаправленным состязательным атакам на роутеры (confounder gadgets), тогда как статья сфокусирована на обычных ошибках классификатора, смене распределения и экономике повторов."
+    },
+    {
+      "title": "Kotte, V. (2026). UCCI: Calibrated Uncertainty for Cost-Optimal LLM Cascade Routing.",
+      "url": "https://arxiv.org/html/2605.18796v1",
+      "reason": "Узкоспециализированный метод калибровки неопределённости; исключён ради сохранения лимита в пять базовых и наиболее показательных источников."
+    },
+    {
+      "title": "Goenka, S., Khekare, G., Adhikari, P., Tyagi, A., & Tyagi, D. (2026). CORAL: co-evolutionary optimization of routing and adaptive prompts for cost-efficient LLM deployment.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13619435/",
+      "reason": "Комбинирует роутинг с коэволюционной оптимизацией промптов, смешивая две разные техники экономии; оставлен за пределами ядра доказательств."
+    }
+  ],
+  "form": "question-ladder",
+  "opening": "Сцена читателя",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Откуда вообще берутся обещания про минус 98%?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему за пределами удобных тестов экономия тает?",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что меняет живой пользователь и шум в бенчмарках?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Chen, L., Zaharia, M., & Zou, J. (2023). FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance. arXiv:2305.05176v1.",
+      "tip": "Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)",
+      "url": "https://arxiv.org/html/2305.05176v1",
+      "locator": "Abstract, Section 1, Section 2, Section 3, Section 4",
+      "snapshot": "sources/source-01.html",
+      "sha256": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "cb071e6b277739ac534c49de26d9c1709f4d96273e6e413c6b36f3b09b7f7c3b",
+      "downloaded_at": "2026-12-31T10:15:24+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Ong, I., Almahairi, A., Wu, V., Chiang, W.-L., Wu, T., Gonzalez, J. E., Kadous, M. W., & Stoica, I. (2025). RouteLLM: Learning to Route LLMs with Preference Data. ICLR 2025 / arXiv:2406.18665v4.",
+      "tip": "Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)",
+      "url": "https://arxiv.org/html/2406.18665v4",
+      "locator": "Abstract, Section 1, Section 4, Section 5, Section 6",
+      "snapshot": "sources/source-02.html",
+      "sha256": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "e79764ad506904ab8dfc1da9dfd33b53b4fc2100f6cf8223b2578085df24ed84",
+      "downloaded_at": "2026-12-31T10:15:24+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Dekoninck, J., Baader, M., & Vechev, M. (2026). A Unified Approach to Routing and Cascading for LLMs. arXiv:2410.10347v6.",
+      "tip": "Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)",
+      "url": "https://arxiv.org/html/2410.10347v6",
+      "locator": "Abstract, Section 1, Section 4, Section 5, Section 6",
+      "snapshot": "sources/source-03.html",
+      "sha256": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "0100c6ced3b4dad37ac62cec6113b2f5fa4538661b69f099b550c55b6be36d16",
+      "downloaded_at": "2026-12-31T10:15:24+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Mahmood, R. (2026). Routing, Cascades, and User Choice for LLMs. ICLR 2026 / arXiv:2602.09902v1.",
+      "tip": "Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)",
+      "url": "https://arxiv.org/html/2602.09902v1",
+      "locator": "Abstract, Section 1, Section 4, Section 5, Section 6, Section 7",
+      "snapshot": "sources/source-04.html",
+      "sha256": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "2fbe17921a5e469f3344564e939aefc49aed2301dce95b1b5e35cce61f6b9681",
+      "downloaded_at": "2026-12-31T10:15:24+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Fievet, L. (2026). Why LLM Routing Is Hard. arXiv:2612.26120v1.",
+      "tip": "Fievet, 2026 — Why LLM Routing Is Hard (arXiv:2612.26120v1)",
+      "url": "https://arxiv.org/html/2612.26120v1",
+      "locator": "Abstract, Section 1, Section 5, Section 6, Section 7, Section 8",
+      "snapshot": "sources/source-05.html",
+      "sha256": "8f43ee783be8d9125704b01d086432794256fc438f64816bce9d199ede4b7986",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "60735d3bdbcb85e9a5d9f010eb11909c999b6f4ce2255dc818c8b2c479813186",
+      "downloaded_at": "2026-12-31T10:15:24+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Они сравнили 12 коммерческих моделей и увидели разницу до 2 порядков: 10 миллионов входных токенов стоили 30 долларов у GPT-4 и 0,2 доллара у GPT-J.",
+      "article_span": "Они сравнили 12 коммерческих моделей и увидели разницу до 2 порядков: 10 миллионов входных токенов стоили 30 долларов у GPT-4 и 0,2 доллара у GPT-J[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1 ). Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI’s GPT-4 but only $0.2 for GPT-J hosted by Textsyth.",
+          "locator": "Section 1, Introduction (Table 1 reference)",
+          "limits": "Препринт arXiv 2023 года (позднее принят в TMLR); приведённые тарифы относятся к коммерческим API весны 2023 года и с тех пор сильно изменились, однако качественный разброс цен между классами моделей сохраняется.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        },
+        {
+          "value": "0,2",
+          "unit": "",
+          "context": "Q1: We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "048924129e49c47344dd43549a3c5d2ce131329ac02fe8fd7d29440dcf3ceaba",
+        "evidence": "4d24619d8ae88d27ed56c55f06c97f2563b828d09627f90bba733ff58c99b0f4",
+        "sources": {
+          "1": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На заголовках HEADLINES каскад срезал цену на 98,3% (с 33,1 до 0,6 условной единицы), на наборе OVERRULING на 73,3%, а на вопросах COQA на 59,2%, где лучшей одиночной моделью оказа",
+      "article_span": "На заголовках HEADLINES каскад срезал цену на 98,3% (с 33,1 до 0,6 условной единицы), на наборе OVERRULING на 73,3%, а на вопросах COQA на 59,2%, где лучшей одиночной моделью оказалась GPT-3[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to reach the same accuracy Cost Savings Best individual LLM FrugalGPT HEADLINES GPT-4 33.1 0.6 98.3% OVERULLING GPT-4 9.7 2.6 73.3% COQA GPT-3 72.5 29.6 59.2%",
+          "locator": "Section 4, Cost Savings, Table 3",
+          "limits": "Препринт 2023 года; результаты получены на трёх узких академических датасетах (HEADLINES, OVERRULING, COQA) с разметкой из того же распределения. На COQA лучшей одиночной моделью оказалась GPT-3, а не GPT-4; расходы на обучение каскада и задержка в таблицу не включены.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "98,3",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        },
+        {
+          "value": "33,1",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        },
+        {
+          "value": "0,6",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        },
+        {
+          "value": "73,3",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        },
+        {
+          "value": "59,2",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q2: Table 3 : Cost savings by FrugalGPT to match the best individual LLM’s performance. Dataset Best invidual LLM Cost to re"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "9615a5aa270195231704a72a80ed1ee97e7d167772a70bba30149c72cbe416b2",
+        "evidence": "25818eff9979444b5800c25e659dca271882f67c1535dfa476e96d59b1d7b0cd",
+        "sources": {
+          "1": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Их роутеры на базе BERT и матричной факторизации обходились примерно в 3,2 и 3,3 доллара за миллион запросов и пропускали около 70 и 155 запросов в секунду.",
+      "article_span": "Их роутеры на базе BERT и матричной факторизации обходились примерно в 3,2 и 3,3 доллара за миллион запросов и пропускали около 70 и 155 запросов в секунду[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "SW Ranking $39.26 2.9 $0.39 Matrix Factorization $3.32 155.16 $0.8 BERT $3.19 69.62 $0.8 Causal LLM $5.23 42.46 $0.8 Table 7: Cost and inference overhead of different routers.",
+          "locator": "Section 5.5, Routing Overhead, Table 7",
+          "limits": "Оценка на облачных инстансах Google Cloud (CPU n2-standard-8 для SW Ranking, GPU NVIDIA L4 на g2-standard-4 для остальных) по выборке диалогов Chatbot Arena; в таблице приведены стоимость на миллион запросов, пропускная способность (запр./с) и почасовая цена ВМ, без учёта задержки сети и пиковых очередей. В тексте того же раздела авторы указывают, что даже самый дорогой SW Ranking добавляет не более 0.4% к стоимости генерации GPT-4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3,2",
+          "source_value": "3.19",
+          "unit": "",
+          "context": "Q7: SW Ranking $39.26 2.9 $0.39 Matrix Factorization $3.32 155.16 $0.8 BERT $3.19 69.62 $0.8 Causal LLM $5.23 42.46 $0.8 Tab"
+        },
+        {
+          "value": "3,3",
+          "source_value": "3.32",
+          "unit": "",
+          "context": "Q7: SW Ranking $39.26 2.9 $0.39 Matrix Factorization $3.32 155.16 $0.8 BERT $3.19 69.62 $0.8 Causal LLM $5.23 42.46 $0.8 Tab"
+        },
+        {
+          "value": "70",
+          "source_value": "69.62",
+          "unit": "",
+          "context": "Q7: SW Ranking $39.26 2.9 $0.39 Matrix Factorization $3.32 155.16 $0.8 BERT $3.19 69.62 $0.8 Causal LLM $5.23 42.46 $0.8 Tab"
+        },
+        {
+          "value": "155",
+          "source_value": "155.16",
+          "unit": "",
+          "context": "Q7: SW Ranking $39.26 2.9 $0.39 Matrix Factorization $3.32 155.16 $0.8 BERT $3.19 69.62 $0.8 Causal LLM $5.23 42.46 $0.8 Tab"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "c6a5a0fae7ff7c4c5541eba5164fa2907d56eccbbcc2a3217c16048fd57745ad",
+        "evidence": "2b2a102d55a862f41ab30df37014b00670de814e2eb2d36ac915f408172aa5ea",
+        "sources": {
+          "2": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "На диалогах MT Bench такой выбор сократил расходы в 3,66 раза при сохранении 95% качества GPT-4, на MMLU в 1,41 раза при 92%, а на задачах GSM8K в 1,49 раза при 87%.",
+      "article_span": "На диалогах MT Bench такой выбор сократил расходы в 3,66 раза при сохранении 95% качества GPT-4, на MMLU в 1,41 раза при 92%, а на задачах GSM8K в 1,49 раза при 87%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: Cost saving ratio of our best performing routers over GPT-4.",
+          "locator": "Section 5.4, Cost analysis, Table 6",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv v4, февраль 2025); указанная экономия 3.66×, 1.41× и 1.49× относится к CPT(50%) и не означает нулевой потери качества: сохраняется 95%, 92% и 87% оценки GPT-4 соответственно; расчёт выполнен для пары GPT-4 ($24.7/млн токенов) и Mixtral 8x7B ($0.24/млн токенов).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3,66",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "1,41",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "92",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "1,49",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        },
+        {
+          "value": "87",
+          "unit": "",
+          "context": "Q5: MT Bench 3.66 (95% GPT-4 quality) 2.49 MMLU 1.41 (92% GPT-4 quality) 1.14 GSM8K 1.49 (87% GPT-4 quality) 1.27 Table 6: C"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "bd02b5443cc25ddc4ea06d6f3a98b74fae20046b3423097de7cdd8777a040caf",
+        "evidence": "9455bd40a944ffa691931aa2dee29bea58aa615b151497b7e529517d40c3e9c9",
+        "sources": {
+          "2": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Даже в самой работе FrugalGPT нашёлся яркий сбой: на одном вопросе из COQA все модели в цепочке ответили одинаково, но каскад засомневался и всё равно оплатил вызов каждой из них.",
+      "article_span": "Даже в самой работе FrugalGPT нашёлся яркий сбой: на одном вопросе из COQA все модели в цепочке ответили одинаково, но каскад засомневался и всё равно оплатил вызов каждой из них[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "FrugalGPT is not perfect, and there remains ample room for cost reduction. For example, in the third example in Figure 5 (c), all LLM APIs in the chain give the same answer. However, FrugalGPT is unsure if the first LLMs are correct, resulting in the need to query all LLMs in the chain. Identifying how to avoid such cases remains an open problem.",
+          "locator": "Section 4, Performance and Cost Trade-offs",
+          "limits": "Качественный разбор единичного примера из COQA (Figure 5c) без статистической оценки доли таких лишних эскалаций по всему датасету.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "a36fcf6d805a7e05a5d5027d362074abbd893e61c9d2ac998a8e455e1db30949",
+        "evidence": "256f2c09a255ada3c8f4f28b23582cfbaa84a47624e47a214780ce2020f5c65c",
+        "sources": {
+          "1": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В полусинтетическом опыте на RouterBench он обошёл чистый каскад на величину до 8,8 процентного пункта, а обычный роутинг до 12,3.",
+      "article_span": "В полусинтетическом опыте на RouterBench он обошёл чистый каскад на величину до 8,8 процентного пункта, а обычный роутинг до 12,3[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The results demonstrate that cascade routing generally outperforms the baselines, achieving gains of up to 8.8 8.8 percentage points over cascading and 12.3 12.3 over routing.",
+          "locator": "Section 5.1, RouterBench, Quality Estimation",
+          "limits": "Препринт arXiv:2410.10347v6 (обновлён в ноябре 2026); результат получен в полусинтетическом эксперименте на RouterBench с пятью моделями и искусственно добавленным гауссовым шумом к истинным значениям качества и стоимости (ex-ante и post-hoc).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8,8",
+          "unit": "",
+          "context": "Q9: The results demonstrate that cascade routing generally outperforms the baselines, achieving gains of up to 8.8 8.8 perce"
+        },
+        {
+          "value": "12,3",
+          "unit": "",
+          "context": "Q9: The results demonstrate that cascade routing generally outperforms the baselines, achieving gains of up to 8.8 8.8 perce"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "9225c7ea65f1f853a08a2ac616ccebb78c38067a8eeda6096a6226f8940fa53c",
+        "evidence": "b9c7bc8e33e0a1fce7a5f8a2cdcc9f1124308c13a59399643b3468cb68cee67f",
+        "sources": {
+          "3": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "На SWE-Bench с идеальным запуском готовых тестов выигрыш доходил до 14%, хотя чистый роутинг по длине запроса и репозиторию там не обогнал тривиальный вариант.",
+      "article_span": "На SWE-Bench с идеальным запуском готовых тестов выигрыш доходил до 14%, хотя чистый роутинг по длине запроса и репозиторию там не обогнал тривиальный вариант[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In SWE-Bench, our methods outperform baseline strategies by up to 14 % 14\\% . As expected, the routing strategy does not outperform the trivial baseline on this benchmark, as ex-ante quality estimates are insufficient. Interestingly, despite perfect post-hoc quality estimation for SWE-Bench, the baseline cascade strategy also performs poorly.",
+          "locator": "Section 5.2, Real-World Benchmarks, Accurate Quality Estimation",
+          "limits": "В данном эксперименте авторы предполагают наличие идеальной пост-оценки ответа через запуск эталонных тестов SWE-Bench и используют задержку как меру стоимости; на практике эталонных тестов во время обслуживания запроса обычно нет.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q10: In SWE-Bench, our methods outperform baseline strategies by up to 14 % 14\\% . As expected, the routing strategy does not"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "a18969fd9a3b05409801078850f8ac14d47be17831b20e941b2accb7f6790e1b",
+        "evidence": "6d03ee1d9c64e5ccc3aa613fc77d5f77520b271d3a91ab971c33b158d3609062",
+        "sources": {
+          "3": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "А на задачах классификации и открытых рассуждений, где готовых тестов нет и качество оценивали по шумным вероятностям токенов, выигрыш гибридного каскадного роутинга над базовыми с",
+      "article_span": "А на задачах классификации и открытых рассуждений, где готовых тестов нет и качество оценивали по шумным вероятностям токенов, выигрыш гибридного каскадного роутинга над базовыми стратегиями не превышал 1,2%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Cascade routing consistently performs on par with or outperforms all baselines, though with much narrower margins reaching up to 1.2 % 1.2\\% . This reduced gain can be attributed to the fact that the quality and cost estimates are very noisy, leading to performance gains over the naive baseline similar to those observed in very high-noise scenarios on RouterBench.",
+          "locator": "Section 5.2, Real-World Benchmarks, Poor Quality Estimation",
+          "limits": "Эксперимент на бенчмарках классификации (ARC-Challenge, MMLU-Pro, MixEval) и открытых рассуждений (MMLU-Pro, GSM8K) для семейств Llama и Gemma с оценщиком качества на основе log-probabilities; вывод относится к сценариям без надёжного внешнего верификатора.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,2",
+          "unit": "",
+          "context": "Q11: Cascade routing consistently performs on par with or outperforms all baselines, though with much narrower margins reachi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "32e676143a19dd96365f33ecc06962412fcfa0f0591d1f2006ec383daeb6a83a",
+        "evidence": "95678b2b8a0c0ecccc54209e1b17d2907574454d0c01ef36baea87316b985a76",
+        "sources": {
+          "3": "1b2063433c3052160e7473d663f767b99cd70b07551dc773c2c5e570cf006fd4"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Создатели FrugalGPT прямо предупреждают: каскад просит размеченные примеры из того же потока, и само обучение тоже съедает ресурсы.",
+      "article_span": "Создатели FrugalGPT прямо предупреждают: каскад просит размеченные примеры из того же потока, и само обучение тоже съедает ресурсы[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "To train the LLM cascade strategy in FrugalGPT, we need some labeled examples. And in order for the cascade to work well, the training examples should be from the same or similar distribution as the test examples. Moreover, learning the LLM cascade itself requires resources.",
+          "locator": "Section 5, Discussions, Limitations and Future Prospects",
+          "limits": "Авторское ограничение подхода FrugalGPT; ниже в том же разделе авторы также отмечают, что задержка, справедливость, приватность и влияние на окружающую среду не входили в оптимизацию.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "0b83c5c42687332ea67cee4c416fc55084d3c9c4735b54ec2e6f8ea5b15c5afd",
+        "evidence": "d2c8a400c37b012ab02ab07c2a4178e085ab79d98ab584e0e75c038988628921",
+        "sources": {
+          "1": "116fa60263db3a5e7b8fa1c012cea9bf380a0b8bd100e76d6e1f7352327b5abb"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "У RouteLLM эта проблема проявилась особенно резко: роутеры, обученные лишь на диалогах, падали на тесте MMLU до уровня случайного выбора.",
+      "article_span": "У RouteLLM эта проблема проявилась особенно резко: роутеры, обученные лишь на диалогах, падали на тесте MMLU до уровня случайного выбора[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On MMLU (Table 2 ), all routers perform poorly at the level of the random router when trained only on Arena dataset, which we attribute to most MMLU questions being out-of-distribution (see Section 5.3 ).",
+          "locator": "Section 5.1, Results (MMLU)",
+          "limits": "Относится к обучению роутеров исключительно на диалогах Chatbot Arena без доменной аугментации; при добавлении примерно 1500 размеченных примеров из валидационной выборки MMLU (<2% данных) качество роутеров существенно превосходило случайный выбор.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "aaf103e1c8b8029e5fbb200779af24178367edfade9e8e33a6984041a1aa1a90",
+        "evidence": "0cd8673b7ab2de0ff1258fcde43bc5e9babd629cd1d00821f51fa779cfac6324",
+        "sources": {
+          "2": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "К тому же разные роутеры с одного датасета расходились между собой по качеству без понятного объяснения.",
+      "article_span": "К тому же разные роутеры с одного датасета расходились между собой по качеству без понятного объяснения[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In our experiments, we observe that performance between different routers trained on the same dataset can vary widely on the same benchmark without a clear explanation—we leave further investigation into this for future work.",
+          "locator": "Section 6, Conclusion",
+          "limits": "Ограничение, зафиксированное авторами RouteLLM; работа также ограничена маршрутизацией строго между двумя моделями (сильной и слабой), а реальные распределения запросов могут сильно отличаться от академических бенчмарков.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "7dfadf34c19a78abb689803d9e26768d7b47c0ae2a1014ad509d60f0d2a2fef7",
+        "evidence": "307d11784abd0a471ca75079404245a92bf4a62969ca6ff8ea7434a170d6e752",
+        "sources": {
+          "2": "3fcbb1be989ba32c75493c4b0cd49eb6f137504081456c071b942e2f14b63b5c"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Расчёт показал: выгоднее всего провайдеру почти всегда держать статичную политику, а каскад помогает лишь в узком окне, когда модели сильно расходятся по пользе для человека.",
+      "article_span": "Расчёт показал: выгоднее всего провайдеру почти всегда держать статичную политику, а каскад помогает лишь в узком окне, когда модели сильно расходятся по пользе для человека[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On the other hand, the optimal provider routing policy is almost always static, showing that there is limited value in cascading except in a narrow regime where the models are differentiated in user net value.",
+          "locator": "Section 7, Conclusion",
+          "limits": "Теоретико-игровой вывод (рецензированная статья ICLR 2026) для модели одного провайдера с подпиской, двумя моделями (обычной и рассуждающей) и одного рационального пользователя; не моделирует напрямую оплату за каждый API-вызов со стороны клиента, хотя авторы указывают на возможность расширения модели.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "7990e1b0dbdbcd9e30d3bd485afe11cdcc7f7894b2f89a32fb735c8b3c2e9a07",
+        "evidence": "ede63987d4099d9990a03e7a1e1b6f00a58dd825bdb0d6ad950ccf15754d8e8b",
+        "sources": {
+          "4": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Если же обе модели ведут себя одинаково для пользователя (обе оправдывают ожидание или обе заставляют бросать задачу), каскад только добавляет расходы и разброс без выгоды.",
+      "article_span": "Если же обе модели ведут себя одинаково для пользователя (обе оправдывают ожидание или обе заставляют бросать задачу), каскад только добавляет расходы и разброс без выгоды[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "If the two models are undifferentiated, i.e., both value- or latency-dominated, then cascading from one model to the other adds costs and variance without any benefits, making single routing optimal.",
+          "locator": "Section 4.2, Provider-optimal Policy (после Theorem 3)",
+          "limits": "Аналитический результат для предпосылки i.i.d. успеха каждой попытки, фиксированной ценности задачи и наблюдаемой пользователем политики каскадирования; в реальных продуктах стратегия роутинга обычно скрыта от пользователя.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "6d9cf5062d97b0e1245e55cc3c72a1872786f5d2a01acc169098f5ab482283ca",
+        "evidence": "54fef9bf0744915cbb6a3ba6b7dbbbe66bab9cd2d18acf253c04e3dddeccabdc",
+        "sources": {
+          "4": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "При фиксированной подписке теория подсвечивает даже мрачный стимул: провайдеру бывает выгодно завышать задержку, чтобы люди чаще бросали задачу и реже создавали расходы на повторы.",
+      "article_span": "При фиксированной подписке теория подсвечивает даже мрачный стимул: провайдеру бывает выгодно завышать задержку, чтобы люди чаще бросали задачу и реже создавали расходы на повторы[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Finally, we study an extreme case of misalignment where the provider may seek to inflate the latency of their models to encourage users to abandon tasks more often, thereby reducing service costs from repeated prompts.",
+          "locator": "Section 6, The risk of throttling latency",
+          "limits": "Теоретическое описание стимула при фиксированной подписке и низком штрафе за отказ пользователя (P <= min{c_1/p_1, c_2/p_2}); статья не приводит эмпирических доказательств того, что конкретные провайдеры так поступают.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "c491b6d115616b3d1d7e5a920992485157246a7dc6c7f5928f050a0dba42e7b7",
+        "evidence": "3b9e7eaf45d6278d77e5b08f8b5d5ca66ec6ca5f2dfedf2cd5eedf3e965ec267",
+        "sources": {
+          "4": "28028a3d50f0430c37c896654e174597ac52d69ef218a1255f3ed85def054e4e"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Две одинаковые модели с вероятностью успеха 50%, проверенные независимо по десять раз на каждую модель и задачу, рисуют в среднем 8,8 процентного пункта мнимой выгоды при нулевой р",
+      "article_span": "Две одинаковые модели с вероятностью успеха 50%, проверенные независимо по десять раз на каждую модель и задачу, рисуют в среднем 8,8 процентного пункта мнимой выгоды при нулевой реальной разнице[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Two identical models with a 50% success probability, evaluated independently ten times per model and task, exhibit 8.81 percentage points of expected apparent routing gain despite having no genuine advantage from routing.",
+          "locator": "Abstract (Apparent specialization)",
+          "limits": "Препринт arXiv:2612.26120v1 (декабрь 2026); это точный аналитический расчёт ожидаемого смещения для биномиальной модели независимых бинарных попыток при равной истинной вероятности успеха 50%, показывающий величину шума в наивных оценках специализации.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8f43ee783be8d9125704b01d086432794256fc438f64816bce9d199ede4b7986"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q15: Two identical models with a 50% success probability, evaluated independently ten times per model and task, exhibit 8.81 "
+        },
+        {
+          "value": "8,8",
+          "source_value": "8.81",
+          "unit": "",
+          "context": "Q15: Two identical models with a 50% success probability, evaluated independently ten times per model and task, exhibit 8.81 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "d4a21dcb82518814295c0f847481766160d609fed68e96442b12f00684a002c5",
+        "evidence": "b910b497ff7d1f7f5fb5197e6b913f937c1f05840ab2fdd82ade50d1b4b1c704",
+        "sources": {
+          "5": "8f43ee783be8d9125704b01d086432794256fc438f64816bce9d199ede4b7986"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Ни один из них не обошёл статический выбор: на Terminal-Bench мягкие метки потеряли 15,4 процентного пункта, а регрессия исходов 20,5, потратив почти в десять раз больше, чем стати",
+      "article_span": "Ни один из них не обошёл статический выбор: на Terminal-Bench мягкие метки потеряли 15,4 процентного пункта, а регрессия исходов 20,5, потратив почти в десять раз больше, чем статический вариант[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In contrast, none of the learned routers exceeds static selection. On SWE-bench and SuperGPQA most learned policies simply reproduce the static decisions. On Terminal-Bench, soft labels and outcome regression lose 15.4 and 20.5 pp, respectively (both reported task and group intervals exclude zero), while using nearly ten times the static inference cost.",
+          "locator": "Section 7.2, Do learned routers generalize?",
+          "limits": "Препринт arXiv 2026 года; отложенная тестовая выборка невелика (58 задач: 25 SWE-bench, 13 Terminal-Bench, 20 SuperGPQA в 3–10 группах), а роутеры использовали только простые TF-IDF признаки без полного контекста задачи (и урезанное описание в Terminal-Bench). Отрицательный результат показывает риск ложного переноса в этой постановке, а не невозможность более богатых роутеров.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "8f43ee783be8d9125704b01d086432794256fc438f64816bce9d199ede4b7986"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15,4",
+          "unit": "",
+          "context": "Q16: In contrast, none of the learned routers exceeds static selection. On SWE-bench and SuperGPQA most learned policies simp"
+        },
+        {
+          "value": "20,5",
+          "unit": "",
+          "context": "Q16: In contrast, none of the learned routers exceeds static selection. On SWE-bench and SuperGPQA most learned policies simp"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:19:59+00:00",
+      "hashes": {
+        "article": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+        "claim": "6ae6d61bcca203ee095cb96854c63f70e94fb90f9f8ba445303d0bfa932db984",
+        "evidence": "a7d774fc40c57c67dcd87ca199266e1c329a8b84d527aea39f7fafb693b0190d",
+        "sources": {
+          "5": "8f43ee783be8d9125704b01d086432794256fc438f64816bce9d199ede4b7986"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:23:42+00:00",
+      "revision": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+      "content_revision": "e598a95d7e4846bfe67d6fecfe7b5a336cd96fe2baf9d7650c2bab3ff1c63e2a",
+      "approved_at": "2026-12-31T10:23:42+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:19:50+00:00",
+      "revision": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+      "content_revision": "e598a95d7e4846bfe67d6fecfe7b5a336cd96fe2baf9d7650c2bab3ff1c63e2a"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:19:59+00:00",
+      "revision": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+      "content_revision": "e598a95d7e4846bfe67d6fecfe7b5a336cd96fe2baf9d7650c2bab3ff1c63e2a"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:19:59+00:00",
+      "revision": "ddc9fb67776bcfbe79fb3768ae205b81f9a3a46841bc5b3eb4cfaca5150264a5",
+      "content_revision": "e598a95d7e4846bfe67d6fecfe7b5a336cd96fe2baf9d7650c2bab3ff1c63e2a"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

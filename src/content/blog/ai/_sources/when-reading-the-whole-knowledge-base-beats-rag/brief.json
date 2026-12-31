@@ -1,0 +1,1333 @@
+{
+  "article": "src/content/blog/ai/when-reading-the-whole-knowledge-base-beats-rag.md",
+  "revision": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+  "content_revision": "efb14cf9f0c286dd3c86272125d8bca131b4b6a460715d1bb0bdf0d6c0cb022b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Когда дешевле прочитать всю базу знаний, чем использовать RAG?",
+  "answer": "Когда корпус стабилен и целиком помещается в рабочее окно современной крупной модели, а запросы идут достаточно часто внутри срока жизни кеша: разовая запись префикса (около 1,25x) и дешёвое повторное чтение KV-кеша (0,05–0,1x) часто обходятся дешевле и точнее, чем RAG с пропусками чанков и эксплуатацией поиска. Как только база сильно превышает окно, постоянно меняется, работает на слабой модели или ломает префикс динамическими вставками, экономика и точность снова разворачиваются в сторону RAG или гибридной маршрутизации вроде Self-Route.",
+  "reader_stake": "Читатель поймёт, когда корпоративную базу знаний, документацию или репозиторий действительно стоит загрузить в модель целиком вместо строительства векторного поиска, научится считать точку безубыточности prompt caching и перестанет платить за хрупкий RAG там, где достаточно стабильного префикса — и наоборот, не сожжёт бюджет на сломанном кеше.",
+  "second_turn": "Даже когда база знаний идеально помещается в контекстное окно, наивное кеширование «всего подряд» способно уничтожить экономию и замедлить ответы: изменение одного токена в начале (метки времени, ID сессии, списка MCP-инструментов) сбрасывает весь префикс, а на длинных контекстах (128k) у небольших моделей качество LC падает сильнее, чем у RAG, и проявляется эффект lost in the middle.",
+  "why_link": "Понятный разбор с реальными формулами и бенчмарками, после которого можно аргументированно закрыть спор в рабочем чате «прикручивать ли векторную БД к нашим 100 страницам документации».",
+  "dropped_sources": [
+    {
+      "title": "Anthropic. Prompt caching — Claude API Documentation",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching.md",
+      "reason": "Подтверждает схожие коэффициенты (1.25x запись на 5 мин, 2x на 1 час, 0.1x чтение), но спецификация OpenAI выбрана как основной справочный источник за явную формулу точки безубыточности и разобранный пример на 1 и 10 запросов; дублировать провайдерские доки сверх лимита в 5 источников не нужно."
+    },
+    {
+      "title": "Hsieh C.-P. et al. (2024). RULER: What's the Real Context Size of Your Long-Context Language Models? (COLM 2024, arXiv:2404.06654v3)",
+      "url": "https://arxiv.org/html/2404.06654v3",
+      "reason": "Сильная работа про разрыв между заявленным и эффективным окном контекста, но её ключевой вывод уже учтён через ссылки и замеры в Chan et al. (2025) и Li et al. (2025, LaRA); в лимит 5 источников приоритетнее вошли прямые сравнения RAG vs LC и экономика prompt caching."
+    },
+    {
+      "title": "Liu N. F. et al. (2024). Lost in the Middle: How Language Models Use Long Contexts (TACL 2024, arXiv:2307.03172v3)",
+      "url": "https://arxiv.org/html/2307.03172v3",
+      "reason": "Классическая статья про деградацию внимания в середине длинного контекста; не сравнивает RAG с prompt caching напрямую, а сам феномен проверен на современных моделях в LaRA (Li et al., 2025)."
+    },
+    {
+      "title": "Google Gemini API Documentation. Context caching",
+      "url": "https://ai.google.dev/gemini-api/docs/caching",
+      "reason": "URL перенаправляет на SPA-страницу AI Studio, HTML-снимок не содержит чистого текста документации при статическом скачивании."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Вопрос в лоб",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Как устроен кеш внутри",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему полное чтение бьёт поиск",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Где экономия ломается на ровном месте",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Гибридный ход посередине",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "OpenAI API Documentation. Prompt caching",
+      "tip": "Документация OpenAI API: устройство KV-кеша, TTL и коэффициенты записи и чтения префикса",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching.md",
+      "locator": "Why prompt caching matters, Cache pricing and breakpoints, Cache lifetime",
+      "snapshot": "sources/source-05.txt",
+      "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14",
+      "text_snapshot": "sources/source-05.txt.txt",
+      "text_sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14",
+      "downloaded_at": "2026-12-31T10:15:26+00:00",
+      "http_status": 200,
+      "content_type": "text/markdown",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:02.995614+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Lumer E., Nizar F., Jangiti A., Frank K., Gulati A., Phadate M., Subbiah V. K. (2026). Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks (arXiv:2601.06007v2)",
+      "tip": "Lumer et al. (2026): замеры экономии prompt caching и поломок кеша в длинных сессиях",
+      "url": "https://arxiv.org/html/2601.06007v2",
+      "locator": "Abstract, Sections 3–5, Results",
+      "snapshot": "sources/source-04.html",
+      "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "cfe419a2148f0d99c4dbef455df58edf74bd02f9da4c9d6ae6a9a958c5e2f26a",
+      "downloaded_at": "2026-12-31T10:15:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:02.995614+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Li Z., Li C., Zhang M., Mei Q., Bendersky M. (2024). Retrieval Augmented Generation or Long-Context LLMs? A Comprehensive Study and Hybrid Approach. EMNLP 2024 Industry Track (arXiv:2407.16833v2)",
+      "tip": "Li et al. (EMNLP 2024): сравнение RAG и длинного контекста и гибридная маршрутизация SELF-ROUTE",
+      "url": "https://arxiv.org/html/2407.16833v2",
+      "locator": "Abstract, Sections 3–5, Tables 1–3",
+      "snapshot": "sources/source-01.html",
+      "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "9466c006639fceb3c20f4f393715647beb1e67053035012ea2649a82a14168f0",
+      "downloaded_at": "2026-12-31T10:15:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:02.995614+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Chan B. J., Chen C.-T., Cheng J.-H., Huang H.-H. (2025). Don't Do RAG: When Cache-Augmented Generation is All You Need for Knowledge Tasks. WWW '25 (arXiv:2412.15605v2)",
+      "tip": "Chan et al. (WWW 2025): Cache-Augmented Generation (CAG) — предзагрузка базы знаний в KV-кеш вместо поиска",
+      "url": "https://arxiv.org/html/2412.15605v2",
+      "locator": "Abstract, Sections 1–4, Tables 1–2",
+      "snapshot": "sources/source-02.html",
+      "sha256": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "97b8bb57a0cbb2e69cff252b56ac5d561653fc744fa4821118f11fe7623c8d3a",
+      "downloaded_at": "2026-12-31T10:15:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:02.995614+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Li K., Zhang L., Jiang Y., Xie P., Huang F., Wang S., Cheng M. (2025). LaRA: Benchmarking Retrieval-Augmented Generation and Long-Context LLMs -- No Silver Bullet for LC or RAG Routing (arXiv:2502.09977v2)",
+      "tip": "Li et al. (2025): бенчмарк LaRA — почему нет универсального победителя между LC и RAG",
+      "url": "https://arxiv.org/html/2502.09977v2",
+      "locator": "Abstract, Sections 3–5, Experimental Results",
+      "snapshot": "sources/source-03.html",
+      "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "decfac942cd335aa2376bc3b45b817a898742d47b167220fb70d30079e604e41",
+      "downloaded_at": "2026-12-31T10:15:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:02.995614+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Внутри такого кеша лежат уже посчитанные матрицы ключей и значений, KV-тензоры, сами исходные токены туда не попадают.",
+      "article_span": "Внутри такого кеша лежат уже посчитанные матрицы ключей и значений, KV-тензоры, сами исходные токены туда не попадают[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The prompt cache stores key-value (KV) tensors, not the tokens themselves.",
+          "locator": "What is the prompt cache?",
+          "limits": "Техническая документация OpenAI API; описывает внутренний механизм провайдера на уровне KV-тензоров и не раскрывает проприетарные детали кластерного роутинга или вытеснения памяти.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "eee8f33ff59d88cef46746b30e084b52f3cb0995db002029aece85bcd232a364",
+        "evidence": "3434f1ce8838df49c15acbc407359d829f661a4620d209f8feba7c1953d93fef",
+        "sources": {
+          "1": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "По тарифу OpenAI для GPT-5.6 и новее запись на 30 минут стоит 1,25× цены обычного входа, а чтение 0,1×.",
+      "article_span": "По тарифу OpenAI для GPT-5.6 и новее запись на 30 минут стоит 1,25× цены обычного входа, а чтение 0,1×[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetime.",
+          "locator": "How caching works — GPT-5.6 and later",
+          "limits": "Документация OpenAI API (снимок на конец 2026 года); относится к линейке GPT-5.6 и новее при минимальном TTL 30 минут.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        },
+        {
+          "source_id": 1,
+          "quote": "At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary input cost, compared with 2× for processing it twice without caching. Across ten requests, one write and nine full reads cost 2.15× at that rate, compared with 10× without caching.",
+          "locator": "How caching works — GPT-5.6 and later",
+          "limits": "Официальная документация OpenAI API (снимок на конец 2026 года, не независимое исследование). Расчёт действителен только при 100% попадании в кеш внутри минимального TTL (30 минут при записи 1.25×; для 12-часового TTL запись стоит 2.5×) и не учитывает выходные токены, промахи и изменения тарифов.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q19: For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetim"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q19: For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetim"
+        },
+        {
+          "value": "1,25",
+          "unit": "",
+          "context": "Q19: For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetim"
+        },
+        {
+          "value": "0,1",
+          "unit": "",
+          "context": "Q15: At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "b6425bae91da7bc37c69992b0b403d962138e6631c61e8d1d087b94d78b85998",
+        "evidence": "aa0b10951df9a9d4953129cbcc2fee2c98298c071c2cd229ca48d2a5c5cac80e",
+        "sources": {
+          "1": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Два запроса (одна запись и одно чтение) обходятся в 1,35× против 2× без кеша, а десять запросов (одна запись и девять чтений) дают 2,15× против 10×.",
+      "article_span": "Два запроса (одна запись и одно чтение) обходятся в 1,35× против 2× без кеша, а десять запросов (одна запись и девять чтений) дают 2,15× против 10×[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary input cost, compared with 2× for processing it twice without caching. Across ten requests, one write and nine full reads cost 2.15× at that rate, compared with 10× without caching.",
+          "locator": "How caching works — GPT-5.6 and later",
+          "limits": "Официальная документация OpenAI API (снимок на конец 2026 года, не независимое исследование). Расчёт действителен только при 100% попадании в кеш внутри минимального TTL (30 минут при записи 1.25×; для 12-часового TTL запись стоит 2.5×) и не учитывает выходные токены, промахи и изменения тарифов.",
+          "snapshot": "sources/source-05.txt",
+          "sha256": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,35",
+          "unit": "",
+          "context": "Q15: At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary in"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q15: At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary in"
+        },
+        {
+          "value": "2,15",
+          "unit": "",
+          "context": "Q15: At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary in"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q15: At the 0.1× read rate with 30-minute writes, writing a prefix once and fully reusing it once costs 1.35× its ordinary in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "b95c614a36c22292f87d7d17870dbdfbb64a49c1d6d7b81a558d77f983d5f028",
+        "evidence": "27b1b8f63ce889be4de7740a521ad5f39a31f32b449b4d900a7484ba2fcd2599",
+        "sources": {
+          "1": "68fb0a314e92aa6deabcb9411963cc3fb126b4c252dadaf9e9c911ced46b9c14"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Тот же выигрыш к работе без кеша видно на 50 000 токенах в препринте про агентный кеш: GPT-5.2 срезала счёт на 89%, с 0,253 до 0,029 доллара, Claude Sonnet 4.5 на 88%, а GPT-4o на",
+      "article_span": "Тот же выигрыш к работе без кеша видно на 50 000 токенах в препринте про агентный кеш: GPT-5.2 срезала счёт на 89%, с 0,253 до 0,029 доллара, Claude Sonnet 4.5 на 88%, а GPT-4o на 54%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (from $0.667 to $0.080), and GPT-4o achieves 54% savings (from $0.414 to $0.192).",
+          "locator": "Section 6.1 Ablation by Prompt Size",
+          "limits": "Абляция по размеру промпта (500–50 000 токенов) по публичным ценам начала января 2026 года; Google отдельно тарифицировал хранение контекст-кеша ($4.50 за 1 млн токенов в час). На 500 токенах (ниже порога 1,024 для OpenAI/Anthropic и 4,096 для Google) кеш не активируется.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50 000",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "5.2",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "0,253",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "0,029",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "4.5",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        },
+        {
+          "value": "54",
+          "unit": "",
+          "context": "Q14: At 50,000 tokens, GPT-5.2 achieves 89% cost savings (from $0.253 to $0.029), Claude Sonnet 4.5 achieves 88% savings (fro"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "7a2fd200264c25603cdf1fc632574e205122148c78f34f68843dbb2b9cd18e52",
+        "evidence": "8ee0b7ec8aaf72bb6e9390e73bc26c10d3f86822bf084564a7c1f1d61bea1020",
+        "sources": {
+          "2": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Авторы отмечают, что у более свежих моделей этой тройки (GPT-4o и Gemini-1.5-Pro) отрыв заметнее, чем у GPT-3.5-Turbo.",
+      "article_span": "Авторы отмечают, что у более свежих моделей этой тройки (GPT-4o и Gemini-1.5-Pro) отрыв заметнее, чем у GPT-3.5-Turbo[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On average, LC surpasses RAG by 7.6% for Gemini-1.5-Pro, 13.1% for GPT-4O, and 3.6% for GPT-3.5-Turbo. Noticeably, the performance gap is more significant for the more recent models (GPT-4O and Gemini-1.5-Pro) compared to GPT-3.5-Turbo, highlighting the exceptional long-context understanding capacity of the latest LLMs.",
+          "locator": "Section 3.3 Benchmarking results",
+          "limits": "Оценка на 9 англоязычных QA-датасетах из LongBench и ∞Bench (средняя длина 7k слов и 100k+ токенов) с ретривером Contriever; модели 2024 года (Gemini-1.5-Pro, GPT-4O, GPT-3.5-Turbo); без пересчёта на стоимость prompt caching, только сравнение качества и числа входных токенов.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: On average, LC surpasses RAG by 7.6% for Gemini-1.5-Pro, 13.1% for GPT-4O, and 3.6% for GPT-3.5-Turbo. Noticeably, the p"
+        },
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q1: On average, LC surpasses RAG by 7.6% for Gemini-1.5-Pro, 13.1% for GPT-4O, and 3.6% for GPT-3.5-Turbo. Noticeably, the p"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q1: On average, LC surpasses RAG by 7.6% for Gemini-1.5-Pro, 13.1% for GPT-4O, and 3.6% for GPT-3.5-Turbo. Noticeably, the p"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "ae80d74d6e3567e4c576ee9f4f5af528764f0b1c003f1f9414418bd6ed0c9c54",
+        "evidence": "c96082b9367744466969efa8007329da54e9c5cf5ebf71db9dbeb269f32ea8dc",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Исследователи разобрали провалы и нашли четыре типовые причины, почему поиск промахивается: вопрос требует нескольких шагов, звучит слишком общо, оказывается длинным и запутанным и",
+      "article_span": "Исследователи разобрали провалы и нашли четыре типовые причины, почему поиск промахивается: вопрос требует нескольких шагов, звучит слишком общо, оказывается длинным и запутанным или неявно опирается на весь документ[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The four reasons include: (A) The query requires multi-step reasoning so the results of previous steps are needed to retrieve information for later steps, e.g . ‘‘What nationality is the performer of song XXX’’ . (B) The query is general, e.g . ‘‘What does the group think about XXX’’ , which is challenging for the retriever to formulate a good query. (C) The query is long and complex, which is challenging for the retriever to understand. However, answering this kind of questions is arguably, an advantage of LLMs. (D) The query is implicit, demanding a thorough understanding of the entire context.",
+          "locator": "Section 5.2 Why does RAG fail?",
+          "limits": "Таксономия получена ручной разметкой примеров, где первый шаг RAG-and-Route выдал unanswerable, с последующей few-shot классификацией моделью Gemini-1.5-Pro на 7 датасетах LongBench; не включает провалы парсинга PDF/таблиц или рассинхрон прав доступа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "7f6d32a3006d6cd8ca8e0494c9b4e7a9d4d277c67ff05094a5b2f5aff4ef7316",
+        "evidence": "e3334ba4ce01a5f1d160ef8b03ac5dfbb8bedc77a174e5082a5e404a057b308c",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Похожее вышло и в работе про Cache-Augmented Generation на небольшой модели Llama 3.1 8B.",
+      "article_span": "Похожее вышло и в работе про Cache-Augmented Generation на небольшой модели Llama 3.1 8B[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For all experiments, we used Llama 3.1 8B",
+          "locator": "Section 3.2 Experimental Setup",
+          "limits": "Все эксперименты в Chan et al. (2025) выполнены только на одной небольшой модели Llama 3.1 8B.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.1",
+          "unit": "",
+          "context": "Q21: For all experiments, we used Llama 3.1 8B"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q21: For all experiments, we used Llama 3.1 8B"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "74d10ba5fd8dd67588a5372a44bc6406fb125b5b351f16e419e3eb9bfb16d794",
+        "evidence": "aa663195bc5c439b3f7aad4e116b0d138061cd04afca7edcf7b337e3dccf4d5e",
+        "sources": {
+          "4": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Авторы заранее загружали справочный текст целиком, обошли разреженный и плотный RAG по BERTScore в большинстве проверок и совсем убрали ошибки выборки кусков.",
+      "article_span": "Авторы заранее загружали справочный текст целиком, обошли разреженный и плотный RAG по BERTScore в большинстве проверок и совсем убрали ошибки выборки кусков[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "CAG consistently achieved the highest BERTScore in most cases, outperforming both sparse and dense RAG methods. By preloading the entire reference text from the test set, our method is immune to retrieval errors, ensuring holistic reasoning over all relevant information.",
+          "locator": "Section 3.3 Results",
+          "limits": "Эксперименты выполнены только на одной небольшой модели Llama 3.1 8B (8× Tesla V100 32G) на подвыборках SQuAD и HotPotQA (21k–85k токенов); оценка метрикой BERTScore. Примечательно, что в собственной таблице 2 на HotPotQA Large (85k токенов) Sparse RAG Top-5 (0.7535) слегка обошёл CAG (0.7407).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "2a937813ec032ad81820f8f8a242bfac9b5177c6813352866acd920020fd9025",
+        "evidence": "9b112e69981978c9c4ed934fc26d8f560552818485c5c430bdbe1907b8d70431",
+        "sources": {
+          "4": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Они сами очерчивают нишу: небольшие базы компаний, разделы частых вопросов и колл-центры с посильным объёмом, тогда как на куда более крупных массивах схема становится непрактичной",
+      "article_span": "Они сами очерчивают нишу: небольшие базы компаний, разделы частых вопросов и колл-центры с посильным объёмом, тогда как на куда более крупных массивах схема становится непрактичной[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Our method requires loading all relevant documents into the models context, making it well-suited for use cases such as internal knowledge bases of small companies, FAQs, and call centers, where the knowledge source is of a manageable size. However, this approach becomes impractical for significantly larger datasets.",
+          "locator": "Section 4 Conclusion (Limitations)",
+          "limits": "Короткая статья (WWW Companion '25); не анализирует денежный биллинг облачных API и затраты на хранение/пересборку KV-кеша при частых правках базы знаний.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "65b8a3489e5efbb1cbc28baa12d9657512618e29a0f5cff06191dd0eae7d9532",
+        "evidence": "17769c33be667047ded5a5d520782b51286fd7707ae30ac584216030cfb46d50",
+        "sources": {
+          "4": "820a993f0d134e2fa9ec58e688b62a666b09a02cdcfd8fa8e00cc3f2075c2288"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В аннотации препринта про агентные сессии кеш резал расходы на API на 41-80% против работы без кеша и ускорял первый токен на 13-31% у разных провайдеров, когда динамику уносили в",
+      "article_span": "В аннотации препринта про агентные сессии кеш резал расходы на API на 41-80% против работы без кеша и ускорял первый токен на 13-31% у разных провайдеров, когда динамику уносили в конец системного промпта и не кешировали изменчивые вызовы и ответы инструментов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our results demonstrate that prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% across providers. We find that strategic prompt cache block control, such as placing dynamic content at the end of the system prompt, avoiding dynamic traditional function calling, and excluding dynamic tool results, provides more consistent benefits than naive full-context caching, which can paradoxically increase latency.",
+          "locator": "Abstract",
+          "limits": "Препринт (PwC, январь 2026); измерение на агентном бенчмарке DeepResearch Bench (свыше 500 сессий, системный промпт 10 000 токенов, 40 сессий на условие) для моделей GPT-5.2, GPT-4o, Claude Sonnet 4.5 и Gemini 2.5 Pro. В таблице 1 для самого быстрого режима указан диапазон улучшения TTFT 6.1–30.9%, а не 13–31% (уточнить по тексту перед публикацией; Gemini 2.5 Pro показал 6.1%). Речь о многошаговых агентных сессиях, а не о статическом FAQ.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "41",
+          "unit": "",
+          "context": "Q12: Our results demonstrate that prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% acros"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q12: Our results demonstrate that prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% acros"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q12: Our results demonstrate that prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% acros"
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q12: Our results demonstrate that prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% acros"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "e2ceab4c3f6198338062e20ea516aed0497fc8b2f1549ac846b1bf6a0af9d674",
+        "evidence": "2c6ed382a0a602b3f34fd81e950a3f3fa2cbcbe8b2d06faaba5e931c65b03b59",
+        "sources": {
+          "2": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В таблице самого препринта нижняя граница ниже, 6-31%, из-за 6,1% у Gemini 2.5 Pro.",
+      "article_span": "В таблице самого препринта нижняя граница ниже, 6-31%, из-за 6,1% у Gemini 2.5 Pro[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Cost savings range from 41% to 80% across models, while time to first token improvements range from 6% to 31%.",
+          "locator": "Section 4.1 Overall Results",
+          "limits": "Сводка по таблице 1 для лучшего режима кеширования каждой из четырёх моделей на DeepResearch Bench (n=40 сессий на условие); уточняет расхождение с аннотацией, где указано 13-31%.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        },
+        {
+          "source_id": 2,
+          "quote": "Gemini 2.5 Pro System Prompt 41.4% 6.1%",
+          "locator": "Table 1",
+          "limits": "Строка таблицы 1 для Gemini 2.5 Pro в лучшем режиме (System Prompt); объясняет нижнюю границу 6% в разделе 4.1.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q17: Cost savings range from 41% to 80% across models, while time to first token improvements range from 6% to 31%."
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q17: Cost savings range from 41% to 80% across models, while time to first token improvements range from 6% to 31%."
+        },
+        {
+          "value": "6,1",
+          "unit": "",
+          "context": "Q22: Gemini 2.5 Pro System Prompt 41.4% 6.1%"
+        },
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q22: Gemini 2.5 Pro System Prompt 41.4% 6.1%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "7a75593dda4b96fb659e228a588c3895a59a806b1a9ab913d63080ec6b82f947",
+        "evidence": "ff0fed5ed408481d0a73e376b50dfbc3a146f2078f9fc423b3cdcf8f7b1e0494",
+        "sources": {
+          "2": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "На GPT-4o кеш только системного промпта и отказ от изменчивых ответов инструментов ускоряли первый токен на 28-31%, а полное кеширование контекста даже притормозило его на 8,8%.",
+      "article_span": "На GPT-4o кеш только системного промпта и отказ от изменчивых ответов инструментов ускоряли первый токен на 28-31%, а полное кеширование контекста даже притормозило его на 8,8%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "GPT-4o shows 28-31% improvement with system prompt only and exclude tool results strategies, while full context caching exhibits a slight regression of 8.8%, suggesting that caching dynamic content can introduce overhead that negates latency benefits.",
+          "locator": "Section 4.2 Cost Reduction",
+          "limits": "Регресс TTFT на 8.8% наблюдался именно у GPT-4o в режиме Full Context на агентных сессиях DeepResearch Bench; у GPT-5.2 и Claude Sonnet 4.5 регресса не было, а у Gemini 2.5 Pro небольшой регресс (-2.9%) дал режим Excl. Tool Results. Это показывает зависимость задержки от провайдерской реализации кеша.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q13: GPT-4o shows 28-31% improvement with system prompt only and exclude tool results strategies, while full context caching "
+        },
+        {
+          "value": "28",
+          "unit": "",
+          "context": "Q13: GPT-4o shows 28-31% improvement with system prompt only and exclude tool results strategies, while full context caching "
+        },
+        {
+          "value": "31",
+          "unit": "",
+          "context": "Q13: GPT-4o shows 28-31% improvement with system prompt only and exclude tool results strategies, while full context caching "
+        },
+        {
+          "value": "8,8",
+          "unit": "",
+          "context": "Q13: GPT-4o shows 28-31% improvement with system prompt only and exclude tool results strategies, while full context caching "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "f70250bba805d8fff8b1c7501df9a523f2a475e6546d14ccd208c1275acb57f7",
+        "evidence": "4df2f9e98ea26ef122e78639d701f21b9838e66df70f9e7959c4feb3d64167ad",
+        "sources": {
+          "2": "6f9d26934e122ea7561eea040cf1c4f8c35ddd8f5619bc7f773833df07233df0"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В тесте LaRA на 32k открытые модели чаще выигрывали с полным чтением, кроме Llama-3.2-3B-Instruct и Mistral-Nemo-12B.",
+      "article_span": "В тесте LaRA на 32k открытые модели чаще выигрывали с полным чтением, кроме Llama-3.2-3B-Instruct и Mistral-Nemo-12B[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruct and Mistral-Nemo-12B. However, this trend reverses at a 128k context length, where RAG demonstrates superior performance across most models. In contrast, proprietary models consistently favor LC at both context lengths, likely due to their larger parameter sizes and enhanced ability to process long-context inputs.",
+          "locator": "Section 4.2 Main Results and Analysis",
+          "limits": "Бенчмарк LaRA (2,326 тестовых примеров, 7 open-source и 4 проприетарные модели конца 2024 года, препринт arXiv:2502.09977v2 без указания финального peer-review); стандартный RAG-бейзлайн использует чанки 600 токенов с перекрытием 100 и гибридный поиск GTE-large-en-v1.5 + BM25, без реранкера.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        },
+        {
+          "value": "3.2",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "4b929812c9b3602198202933e046fee4d439680141e34de530bfd769f489baa1",
+        "evidence": "1ec4878a7ed66e91946676e56054e574fc82e1a373f2c82e08de11362de8be64",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На 128k большинство открытых участников уже уступило RAG.",
+      "article_span": "На 128k большинство открытых участников уже уступило RAG[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruct and Mistral-Nemo-12B. However, this trend reverses at a 128k context length, where RAG demonstrates superior performance across most models. In contrast, proprietary models consistently favor LC at both context lengths, likely due to their larger parameter sizes and enhanced ability to process long-context inputs.",
+          "locator": "Section 4.2 Main Results and Analysis",
+          "limits": "Бенчмарк LaRA (2,326 тестовых примеров, 7 open-source и 4 проприетарные модели конца 2024 года, препринт arXiv:2502.09977v2 без указания финального peer-review); стандартный RAG-бейзлайн использует чанки 600 токенов с перекрытием 100 и гибридный поиск GTE-large-en-v1.5 + BM25, без реранкера.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "ab8af289fe74e29adb374ce3406c39c21d2eb03e17e117c5a231bca741f56ac1",
+        "evidence": "1ec4878a7ed66e91946676e56054e574fc82e1a373f2c82e08de11362de8be64",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "У проприетарных моделей, по словам авторов, полное чтение лидирует на обоих объёмах.",
+      "article_span": "У проприетарных моделей, по словам авторов, полное чтение лидирует на обоих объёмах[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruct and Mistral-Nemo-12B. However, this trend reverses at a 128k context length, where RAG demonstrates superior performance across most models. In contrast, proprietary models consistently favor LC at both context lengths, likely due to their larger parameter sizes and enhanced ability to process long-context inputs.",
+          "locator": "Section 4.2 Main Results and Analysis",
+          "limits": "Бенчмарк LaRA (2,326 тестовых примеров, 7 open-source и 4 проприетарные модели конца 2024 года, препринт arXiv:2502.09977v2 без указания финального peer-review); стандартный RAG-бейзлайн использует чанки 600 токенов с перекрытием 100 и гибридный поиск GTE-large-en-v1.5 + BM25, без реранкера.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "905caf6413dbdf795c9d9f8db3367a75c397560f6f29da5ef6fb8a82db274b1d",
+        "evidence": "1ec4878a7ed66e91946676e56054e574fc82e1a373f2c82e08de11362de8be64",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Правда, в их же таблице у GPT-4o-mini на 128k поиск слегка впереди: 61,6 против 61,3.",
+      "article_span": "Правда, в их же таблице у GPT-4o-mini на 128k поиск слегка впереди: 61,6 против 61,3[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruct and Mistral-Nemo-12B. However, this trend reverses at a 128k context length, where RAG demonstrates superior performance across most models. In contrast, proprietary models consistently favor LC at both context lengths, likely due to their larger parameter sizes and enhanced ability to process long-context inputs.",
+          "locator": "Section 4.2 Main Results and Analysis",
+          "limits": "Бенчмарк LaRA (2,326 тестовых примеров, 7 open-source и 4 проприетарные модели конца 2024 года, препринт arXiv:2502.09977v2 без указания финального peer-review); стандартный RAG-бейзлайн использует чанки 600 токенов с перекрытием 100 и гибридный поиск GTE-large-en-v1.5 + BM25, без реранкера.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        },
+        {
+          "source_id": 5,
+          "quote": "GPT-4o-mini 79.86 80.43 67.80 65.15 65.31 41.29 32.08 59.31 61.26 61.55",
+          "locator": "Table 2 (Proprietary LLMs, 128k)",
+          "limits": "Строка сводной таблицы 2 LaRA на 128k токенов (Overall LC=61.26 vs RAG=61.55), показывающая небольшое исключение из общего вывода авторов о проприетарных моделях.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q20: GPT-4o-mini 79.86 80.43 67.80 65.15 65.31 41.29 32.08 59.31 61.26 61.55"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q9: For open-source models at a 32k context length, LC generally outperforms RAG, with the exception of Llama-3.2-3B-Instruc"
+        },
+        {
+          "value": "61,6",
+          "source_value": "61.55",
+          "unit": "",
+          "context": "Q20: GPT-4o-mini 79.86 80.43 67.80 65.15 65.31 41.29 32.08 59.31 61.26 61.55"
+        },
+        {
+          "value": "61,3",
+          "source_value": "61.26",
+          "unit": "",
+          "context": "Q20: GPT-4o-mini 79.86 80.43 67.80 65.15 65.31 41.29 32.08 59.31 61.26 61.55"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "a7a3f450347d1b55dcbb95b39b4d1575cf2fc6048259228ff6104a2a340cb711",
+        "evidence": "e5fac28fa118078ce669011b6290eee00e3d0750f49e549d3f7a8a3865b8a775",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "На 128k вышел совсем резкий контраст: тройку лучших по качеству составили GPT-4o, Gemini-1.5-Pro и Claude-3.5-Sonnet с полным контекстом, и тройку худших тоже заняли модели с полны",
+      "article_span": "На 128k вышел совсем резкий контраст: тройку лучших по качеству составили GPT-4o, Gemini-1.5-Pro и Claude-3.5-Sonnet с полным контекстом, и тройку худших тоже заняли модели с полным контекстом: Llama-3.2-3B-Instruct, Qwen-2.5-7B-Instruct и Mistral-Nemo-12B[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all utilize LC, while the bottom three (Llama-3.2-3B-Instruct, Qwen-2.5-7B-Instruct, and Mistral-Nemo-12B) are also LC-based. This observation underscores the absence of a universal “winner” between RAG and LC, as performance is highly dependent on the specific LLM and context length.",
+          "locator": "Section 4.2 Main Results and Analysis",
+          "limits": "Вывод относится к точности на естественно длинных документах (романы с заменой сущностей, финотчётность США за 2024 год, статьи arXiv) до 128k токенов; не оценивает экономику prompt caching и задержки ответа.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "3.2",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q10: Notably, at a 128k context length, the top three performing models (GPT-4o, Gemini-1.5-Pro, and Claude-3.5-Sonnet) all u"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "d9dbc12afce184a6e8a0fe81cfeee9d72885ac25e0655de05e4d421d98157788",
+        "evidence": "cf135bfe481a09c875fab55f074bedcb2b049ab9d65783daf52f1d0b4c04a610",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Когда нужный факт прятали ближе к середине длинного текста, полное чтение теряло точность из-за эффекта lost in the middle, а RAG почти не зависел от позиции ответа.",
+      "article_span": "Когда нужный факт прятали ближе к середине длинного текста, полное чтение теряло точность из-за эффекта lost in the middle, а RAG почти не зависел от позиции ответа[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "By controlling the location of the information required to answer the questions, we find that LC LLMs exhibit a decrease in accuracy when the answer is closer to the center of the context, indicating a susceptibility to the “lost in the middle” phenomenon. In contrast, we do not observe a clear correlation between RAG performance and the position of the answer, suggesting that RAG models are more robust to this issue.",
+          "locator": "Section 4.6 Lost in The Middle",
+          "limits": "Наблюдение по качеству в LaRA (препринт 2025 года); эффект может ослабевать у более новых поколений моделей, поэтому в статье его важно подавать как проверенный риск длинного контекста, а не вечный закон.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "479841cf2b290d362319a67321b46fd590d038924332e11b403278b3a8961a7c",
+        "evidence": "9949f41f2e82e31b6e568620e2efd501ea840f392de2b9c68598a10c085b05a2",
+        "sources": {
+          "5": "ddffcd6fe7214dd2381197d53262105be13123c993849c2a77710ac905c3caf9"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "А когда текст перестаёт влезать в окно, поиск обходит полное чтение ещё заметнее: у GPT-3.5-Turbo на окне 16k RAG обошёл полное чтение на двух самых длинных наборах со средним объё",
+      "article_span": "А когда текст перестаёт влезать в окно, поиск обходит полное чтение ещё заметнее: у GPT-3.5-Turbo на окне 16k RAG обошёл полное чтение на двух самых длинных наборах со средним объёмом 147k слов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "However, there is an exception observed on the two longer datasets from ∞ \\infty Bench ( i.e . , En.QA and En.MC), where RAG achieves higher performance than LC for GPT-3.5-Turbo. This result deviates from the overall trend, likely due to the significantly longer context in these datasets (147k words on average) compared with the limited context window (16k) of GPT-3.5-Turbo.",
+          "locator": "Section 3.3 Benchmarking results",
+          "limits": "Исключение касается модели с узким окном 16k токенов на корпусах средней длиной 147k слов; иллюстрирует границу применимости LC, когда корпус существенно превышает окно модели.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q2: However, there is an exception observed on the two longer datasets from ∞ \\infty Bench ( i.e . , En.QA and En.MC), where"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q2: However, there is an exception observed on the two longer datasets from ∞ \\infty Bench ( i.e . , En.QA and En.MC), where"
+        },
+        {
+          "value": "147",
+          "unit": "",
+          "context": "Q2: However, there is an exception observed on the two longer datasets from ∞ \\infty Bench ( i.e . , En.QA and En.MC), where"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "07013d862455ec9ce71907f1b1414d8b5fe95e7feb865e31391b70714ac5852a",
+        "evidence": "89c1b420c2d15c8ee5f02745fd0ec2c014d9be868937296d323b3b1773893098",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "У RAG и полного чтения на 63% запросов предсказания совпали один в один, а на 70% разница не дотянула до 10 баллов.",
+      "article_span": "У RAG и полного чтения на 63% запросов предсказания совпали один в один, а на 70% разница не дотянула до 10 баллов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In fact, for 63% queries, the model predictions are exactly identical; and for 70% queries, the score difference is less than 10",
+          "locator": "Section 4.1 Motivation",
+          "limits": "Статистика совпадений между ответами RAG и LC на тех же 9 англоязычных бенчмарках из исследования Li et al. (2024); не проверялась на проприетарных корпоративных базах со сложной структурой таблиц или прав доступа.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "63",
+          "unit": "",
+          "context": "Q3: In fact, for 63% queries, the model predictions are exactly identical; and for 70% queries, the score difference is less"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q3: In fact, for 63% queries, the model predictions are exactly identical; and for 70% queries, the score difference is less"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q3: In fact, for 63% queries, the model predictions are exactly identical; and for 70% queries, the score difference is less"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "52c27c7f19a338da41366dea4f5f4bb8732c405f7bf980c2d233ff652b6260c1",
+        "evidence": "3298c7f1478c9af72a6074f8c6370625c5d88cbf33cd59299c8a9b8bd38af02f",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Поэтому авторы предложили схему Self-Route: сперва модель отвечает по коротким найденным кускам и читает весь текст целиком лишь тогда, когда сама помечает вопрос как неразрешимый.",
+      "article_span": "Поэтому авторы предложили схему Self-Route: сперва модель отвечает по коротким найденным кускам и читает весь текст целиком лишь тогда, когда сама помечает вопрос как неразрешимый[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the first step, we provide the query and the retrieved chunks to the LLM, and prompt it to predict whether the query is answerable and, if so, generate the answer.",
+          "locator": "Section 4.2 Self-Route",
+          "limits": "Первый шаг схемы Self-Route на тех же англоязычных бенчмарках Li et al. (2024); модель сама оценивает достаточность найденных кусков.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        },
+        {
+          "source_id": 3,
+          "quote": "For the queries deemed unanswerable, we proceed to the second step, providing the full context to the long-context LLMs to obtain the final prediction",
+          "locator": "Section 4.2 Self-Route",
+          "limits": "Второй шаг схемы Self-Route; запускает полное чтение только для запросов, отмеченных самой моделью как неразрешимые на первом шаге.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "4cf8f63c808b224ebce0ff30ecad2f788f68d2d01ac9487ac96e8758664d52a6",
+        "evidence": "bd63dca8e8e24d2baab6fb53dabffeffd8a7cf806935813d790f039212698e31",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Так в среднем по семи наборам LongBench GPT-4o потратила 61% входных токенов и набрала 46,8 балла против 47,0 у полного чтения, а Gemini-1.5-Pro уложилась в 38,6% входных токенов.",
+      "article_span": "Так в среднем по семи наборам LongBench GPT-4o потратила 61% входных токенов и набрала 46,8 балла против 47,0 у полного чтения, а Gemini-1.5-Pro уложилась в 38,6% входных токенов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro uses 38.6% of the tokens.",
+          "locator": "Section 4.3 Results",
+          "limits": "Важное расхождение внутри самой статьи v2: в тексте раздела 4.3 для GPT-4O приведены 46.83 vs 47.04 (и 38.6% токенов для Gemini-1.5-Pro), тогда как в сводной таблице Tab. 1 стоят средние 48.89 vs 48.67 (61.40% токенов) и 38.39% для Gemini-1.5-Pro (76.78% vs 81.74% answerable в тексте). Оценка считает входные токены без скидки за prompt caching и без стоимости сопровождения векторного индекса.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        },
+        {
+          "value": "61",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        },
+        {
+          "value": "46,8",
+          "source_value": "46.83",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        },
+        {
+          "value": "47,0",
+          "source_value": "47.04",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        },
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        },
+        {
+          "value": "38,6",
+          "unit": "",
+          "context": "Q4: For example, GPT-4O uses only 61% tokens while achieving comparable performance (46.83) with LC (47.04), Gemini-1.5-Pro "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "3a5cd91fc271e295b1529c84b8632c5be09f4d0cef3eea9778934a2591d0c245",
+        "evidence": "a86f9e5eefa4769d2f499f51f6444a5e5c2e8ce0d58c2ada677789be6dddb191",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "В среднем меньше всего токенов требовали 5 фрагментов, но на извлекающих задачах, где не нужно связывать несколько шагов, вроде NarrativeQA и QMSum, дешевле всего выходил уже 1 кус",
+      "article_span": "В среднем меньше всего токенов требовали 5 фрагментов, но на извлекающих задачах, где не нужно связывать несколько шагов, вроде NarrativeQA и QMSum, дешевле всего выходил уже 1 кусок[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The sweet point of k k might be different for each dataset, e.g . on average, k = 5 k=5 has the lowest cost as shown in the curves, but on some datasets, especially ones that contain extractive questions which does not need multi-hop reasoning (like NarrativeQA and QMSum), k = 1 k=1 leads to the lowest cost.",
+          "locator": "Section 5.1 Ablations of k",
+          "limits": "Минимум расхода токенов при Self-Route не монотонен по top-k и зависит от доли многошаговых вопросов в датасете; на реальном трафике точка оптимума k потребует калибровки на собственных запросах.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q5: The sweet point of k k might be different for each dataset, e.g . on average, k = 5 k=5 has the lowest cost as shown in "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q5: The sweet point of k k might be different for each dataset, e.g . on average, k = 5 k=5 has the lowest cost as shown in "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T10:26:02.995614+00:00",
+      "hashes": {
+        "article": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+        "claim": "8f8c5adeb1628e4064a6ab5483915bf4f33eb07fc40b2a8f391b38d5aa8d0187",
+        "evidence": "d5647c1bf4e74195b349ce8067fd337779afe5e51fafdc9a0ecacc5000b00d66",
+        "sources": {
+          "3": "9bacf9fb43dd10cd39120389461d43fe89ead42603c54d5dc955602912811adf"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:27:10+00:00",
+      "revision": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+      "content_revision": "efb14cf9f0c286dd3c86272125d8bca131b4b6a460715d1bb0bdf0d6c0cb022b",
+      "approved_at": "2026-12-31T10:27:10+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:25:53+00:00",
+      "revision": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+      "content_revision": "efb14cf9f0c286dd3c86272125d8bca131b4b6a460715d1bb0bdf0d6c0cb022b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T10:26:03+00:00",
+      "revision": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+      "content_revision": "efb14cf9f0c286dd3c86272125d8bca131b4b6a460715d1bb0bdf0d6c0cb022b"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:26:03+00:00",
+      "revision": "914b3117202651ad278a89a06f291ac8a5215827b74fc0e7d0c6641fafe4fee1",
+      "content_revision": "efb14cf9f0c286dd3c86272125d8bca131b4b6a460715d1bb0bdf0d6c0cb022b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

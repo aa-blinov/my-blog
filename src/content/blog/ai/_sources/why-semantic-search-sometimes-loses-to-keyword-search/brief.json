@@ -1,0 +1,1087 @@
+{
+  "article": "src/content/blog/ai/why-semantic-search-sometimes-loses-to-keyword-search.md",
+  "revision": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+  "content_revision": "b3ce03326e75d9558d5b9d3c437d92a135eee08be8e2ae4e90ee02e77569ad66",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему поиск по смыслу иногда проигрывает обычному поиску по словам?",
+  "answer": "Плотные векторные модели сжимают текст в фиксированный вектор и хорошо обобщают синонимы внутри знакомого домена, но теряют точность на новых темах, редких сущностях и комбинаторных запросах — там старый лексический BM25 часто обгоняет их без обучения (в среднем на BEIR все четыре чистые dense-модели уступают BM25 на 2,8–47,7%). Гибридный поиск действительно улучшает результат на большинстве наборов, хотя популярная формула RRF с k=60 выросла из скромного пилотного опыта 2009 года и уступает настроенной выпуклой комбинации оценок (TM2C2).",
+  "reader_stake": "Читатель поймёт, почему «умный» векторный поиск по документации, тикетам или каталогу иногда упускает очевидную страницу с редким термином, именем или кодом, и перестанет воспринимать гибридный RRF с k=60 как безотказную магию.",
+  "second_turn": "Кажется, что достаточно склеить BM25 и эмбеддинги через «беспараметрический» RRF с k=60 — и проблема закрыта. Но возвращение к первоисточнику 2009 года показывает, что k=60 выбрали на одном пилотном прогоне как базовую заглушку, а проверка Bruch et al. (2023) доказывает, что RRF отбрасывает расстояния между оценками, чувствителен к параметрам и проигрывает простой выпуклой комбинации нормализованных скоров (TM2C2) как в домене, так и вне его (например, на HotpotQA по NDCG@1000 RRF даже чуть ниже чистого BM25: 0,675 против 0,682).",
+  "why_link": "В одном разборе сходятся три неожиданных факта: на новых задачах BM25 до сих пор бьёт нейросети, знаменитое число k=60 в RRF взяли из скромной двухстраничной статьи 2009 года, а в тесте LIMIT старый BM25 набрал 93,6% Recall@100 там, где Qwen3 Embed выдал 4,8%.",
+  "dropped_sources": [
+    {
+      "title": "Robertson & Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond. Foundations and Trends in Information Retrieval, 3(4), 333–389",
+      "url": "https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf",
+      "reason": "Классическая монография по происхождению BM25; не включена в пять основных источников ради фокуса на эмпирических сравнениях с плотным поиском и анализе RRF (ссылка на неё уже присутствует в Sciavolino et al., 2021)."
+    },
+    {
+      "title": "Anthropic (2024). Introducing Contextual Retrieval",
+      "url": "https://www.anthropic.com/engineering/contextual-retrieval",
+      "reason": "Инженерный пост компании, а не рецензируемое академическое исследование или воспроизводимый открытый бенчмарк; оставлен за рамками основной доказательной базы."
+    },
+    {
+      "title": "Chauhan & Agarwal (2026). The Fusion Tax: A Diagnostic Analysis of When Hybrid Retrieval Hurts. arXiv:2610.30612v1",
+      "url": "https://arxiv.org/html/2610.30612v1",
+      "reason": "Свежий препринт о цене гибридного слияния на уровне отдельных запросов; не поместился в лимит пяти лучших источников, поскольку критика RRF уже закрыта рецензируемой статьёй Bruch et al. (2023)."
+    },
+    {
+      "title": "Gao, Dai, Callan (2021). COIL: Revisit Exact Lexical Match in Information Retrieval with Contextualized Inverted List. arXiv:2104.07186v1",
+      "url": "https://arxiv.org/html/2104.07186v1",
+      "reason": "Предлагает новую архитектуру контекстуализированного точного совпадения, а не разбирает провалы стандартных плотных ретриверов против BM25 и RRF."
+    },
+    {
+      "title": "Sidiropoulos & Kanoulas (2022). Analysing the Robustness of Dual Encoders for Dense Retrieval Against Misspellings. arXiv:2205.02303v1",
+      "url": "https://arxiv.org/html/2205.02303v1",
+      "reason": "Узкий фокус на пользовательских опечатках, а не на сдвиге домена, редких сущностях, теоретическом потолке одного вектора и гибридном слиянии."
+    },
+    {
+      "title": "Verberne, Piroi, Hanbury (2026). Domain-specific information retrieval. arXiv:2611.08228v1",
+      "url": "https://arxiv.org/html/2611.08228v1",
+      "reason": "Широкая обзорная глава; предпочтены первичные экспериментальные работы и первоисточник RRF."
+    }
+  ],
+  "form": "origin-hunt",
+  "opening": "Чужая фраза",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Почему поиск по смыслу теряет нужные страницы?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Откуда взялось правило «RRF с k=60»?",
+      "claim_ids": [
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что вышло, когда RRF проверили на нейросетях?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Есть ли потолок у самого вектора?",
+      "claim_ids": [
+        "C16",
+        "C17"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Thakur et al. (2021). BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models. NeurIPS 2021 (arXiv:2104.08663v4)",
+      "tip": "Thakur et al. (2021), BEIR (arXiv:2104.08663v4): zero-shot бенчмарк из 18 разнородных наборов, где BM25 часто обгоняет плотные нейросетевые ретриверы вне обучающего домена",
+      "url": "https://arxiv.org/html/2104.08663v4",
+      "locator": "Аннотация, разделы 1, 4–5 (результаты BEIR, BM25 против плотных моделей, лексическое пересечение)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "423d1a61f8d01f833a60c26c11e7ef7eb3de6cf343e94248147462bfe3921433",
+      "downloaded_at": "2026-12-31T10:15:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Sciavolino et al. (2021). Simple Entity-Centric Questions Challenge Dense Retrievers. EMNLP 2021 (arXiv:2109.08535v3)",
+      "tip": "Sciavolino et al. (2021), EntityQuestions (arXiv:2109.08535v3): простые вопросы про конкретные и редкие сущности, на которых DPR сильно проигрывает BM25",
+      "url": "https://arxiv.org/html/2109.08535v3",
+      "locator": "Аннотация, разделы 1, 3–5 (сравнение DPR и BM25, редкие сущности и гибридные оценки)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "6a91808a736423bc792c6c2ae80ea26e8163debb5f00455af217296fbde00133",
+      "downloaded_at": "2026-12-31T10:15:19+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Cormack, Clarke, Büttcher (2009). Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods. SIGIR 2009",
+      "tip": "Cormack, Clarke, Büttcher (2009), SIGIR 2009: первоисточник метода Reciprocal Rank Fusion (RRF) и эмпирической константы k = 60",
+      "url": "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf",
+      "locator": "Страницы 1–2 (определение RRF, выбор k = 60, результаты на TREC и LETOR)",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "51f700e419a8787e7326847bbc674ddd37cfc4848862fe45f6bb94ec0ccc913e",
+      "downloaded_at": "2026-12-31T10:15:20+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Bruch, Gai, Ingber (2023). An Analysis of Fusion Functions for Hybrid Retrieval. ACM TOIS (arXiv:2210.11934v2)",
+      "tip": "Bruch, Gai, Ingber (2023), arXiv:2210.11934v2: сравнение RRF и выпуклой комбинации (CC) для гибрида лексического и семантического поиска",
+      "url": "https://arxiv.org/html/2210.11934v2",
+      "locator": "Аннотация, разделы 1, 4–5 (RRF против CC, чувствительность к параметру k, обобщение вне домена)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "4dc60e1e34398b9f911525fce8a5cf7effcc660df42e68159fcea4da40c9d2b4",
+      "downloaded_at": "2026-12-31T10:15:20+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Weller et al. (2025, rev. 2026). On the Theoretical Limitations of Embedding-Based Retrieval. arXiv:2508.21038v2",
+      "tip": "Weller et al. (2025, rev. 2026), arXiv:2508.21038v2: теоретический потолок размерности одно-векторных эмбеддингов и стресс-тест LIMIT против BM25",
+      "url": "https://arxiv.org/html/2508.21038v2",
+      "locator": "Аннотация, разделы 1, 4–5 (ограничения single-vector retrieval и результаты LIMIT)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "7e1e22a1e967eeac066194ef498d592dfe75461b0634935b65d0c4e532979ba3",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "9abca23944f1e831531da1c3b3839ee53980fe541264cb1c2fc27006f4b08c2a",
+      "downloaded_at": "2026-12-31T10:15:20+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Они свели 18 открытых наборов и сравнили 10 систем: от BM25 до векторных моделей и переранжировщиков.",
+      "article_span": "Они свели 18 открытых наборов и сравнили 10 систем: от BM25 до векторных моделей и переранжировщиков[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the beir benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities.",
+          "locator": "Аннотация (Abstract)",
+          "limits": "Бенчмарк BEIR (arXiv:2104.08663v4, NeurIPS 2021) оценивает модели образца 2020–2021 годов (DPR, ANCE, TAS-B, GenQ, ColBERT и др.) на 18 англоязычных открытых наборах; более поздние крупные эмбеддинг-модели в этой таблице отсутствуют, а каталоги артикулов SKU и коды ошибок ПО в состав BEIR напрямую не входят.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q1: We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and eval"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and eval"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q1: We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and eval"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "bef18d1fcf01b6a0167249f51a08cef295141fad1f8049c42c3ecf87c03e2cd5",
+        "evidence": "8be9551cf7aa7ea05dc2656efbcb501621245ff2cc0c63c7bc19ca637a27489e",
+        "sources": {
+          "1": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Без дообучения все четыре плотные модели в среднем уступили BM25: три потеряли от 2,8% до 7,4%, а DPR просела на 47,7%, тогда как переранжировщик поверх BM25 добавил 11%.",
+      "article_span": "Без дообучения все четыре плотные модели в среднем уступили BM25: три потеряли от 2,8% до 7,4%, а DPR просела на 47,7%, тогда как переранжировщик поверх BM25 добавил 11%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-shot performances on beir benchmark. All scores denote nDCG@10 . The best score on a given dataset is marked in bold , and the second best is underlined . Corresponding Recall@100 performances can be found in Table 9 . ‡ \\ddagger indicates the in-domain performances.",
+          "locator": "Раздел 5, Table 2 (итоговая строка и подпись)",
+          "limits": "Девять относительных отклонений соответствуют моделям DeepCT, SPARTA, docT5query, DPR, ANCE, TAS-B, GenQ, ColBERT и BM25+CE относительно базового BM25; среднее считается по 18 наборам BEIR. Оценка DPR (-47,7%) отражает модель, обученную не на MS MARCO, а на вопросно-ответных наборах; все четыре dense-модели (DPR, ANCE, TAS-B, GenQ) в среднем уступают BM25.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q3: Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-s"
+        },
+        {
+          "value": "2,8",
+          "unit": "",
+          "context": "Q3: Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-s"
+        },
+        {
+          "value": "7,4",
+          "unit": "",
+          "context": "Q3: Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-s"
+        },
+        {
+          "value": "47,7",
+          "unit": "",
+          "context": "Q3: Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-s"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q3: Avg. Performance vs. BM25 - 27.9% - 20.3% + 1.6% - 47.7% - 7.4% - 2.8% - 3.6% + 2.5% + 11% Table 2: In-domain and zero-s"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "477eef06019746bc847c7d896a39164034792927ef97472b943a5a228dfd011a",
+        "evidence": "66f5866235d621307f8a8d2cebf99924d1023db6146f65fa2444a8ebbe2a16ea",
+        "sources": {
+          "1": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "На знакомом MS MARCO модель TAS-B почти вдвое обошла поиск по словам, 0,408 против 0,228, но на медицинских вопросах TREC-COVID упала до 0,481 против 0,656, а на BioASQ модель DPR",
+      "article_span": "На знакомом MS MARCO модель TAS-B почти вдвое обошла поиск по словам, 0,408 против 0,228, но на медицинских вопросах TREC-COVID упала до 0,481 против 0,656, а на BioASQ модель DPR набрала 0,127 против 0,465[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 0.332 0.654 0.481 0.619 0.677 0.757 BioASQ 0.465 0.407 0.351 0.431 0.127 0.306 0.383 0.398 0.474 0.523",
+          "locator": "Раздел 5, Table 2 (nDCG@10, строки MS MARCO, TREC-COVID, BioASQ)",
+          "limits": "Столбцы идут в порядке: BM25, DeepCT, SPARTA, docT5query, DPR, ANCE, TAS-B, GenQ, ColBERT, BM25+CE. Метрика — nDCG@10; знак ‡ означает оценку внутри обучающего домена (in-domain). Авторы отдельно отмечают в разделе 6, что старые разметки (например, TREC-COVID) могут слегка штрафовать нелексические методы из-за смещения отбора кандидатов.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,408",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        },
+        {
+          "value": "0,228",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        },
+        {
+          "value": "0,481",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        },
+        {
+          "value": "0,656",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        },
+        {
+          "value": "0,127",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        },
+        {
+          "value": "0,465",
+          "unit": "",
+          "context": "Q2: MS MARCO 0.228 0.296 ‡ 0.351 ‡ 0.338 ‡ 0.177 0.388 ‡ 0.408 ‡ 0.408 ‡ 0.401 ‡ 0.413 ‡ TREC-COVID 0.656 0.406 0.538 0.713 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "cd5dc3986107e55a6297aef9ca804ea63c8b3116927611535424fb52e0992da6",
+        "evidence": "6fe37b1de925c9c4357444024bf16aa9492ac1c290b07f2809d39503616c7cd1",
+        "sources": {
+          "1": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "На миллионе документов DBPedia (на старом железе и точном переборе) индекс BM25 весил 0,4 ГБ и отвечал за 20 миллисекунд, TAS-B просила 3 ГБ и 125 на процессоре, а переранжировщик",
+      "article_span": "На миллионе документов DBPedia (на старом железе и точном переборе) индекс BM25 весил 0,4 ГБ и отвечал за 20 миллисекунд, TAS-B просила 3 ГБ и 125 на процессоре, а переранжировщик поверх BM25 отнимал 450 на видеокарте и 6100 на процессоре[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "(1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) TAS-B 768 14ms 125ms 3GB (6) GenQ 768 14ms 125ms 3GB (7) ANCE 768 20ms 275ms 3GB (8) SPARTA 2000 – 20ms 12GB (9) DeepCT – – 25ms 0.4GB (10) DPR 768 19ms 230ms 3GB",
+          "locator": "Раздел 5.1, Table 3 (задержка и размер индекса на 1 млн документов DBPedia)",
+          "limits": "Замеры 2021 года выполнены на 1 млн случайно выбранных документов DBPedia, точном поиске для плотных моделей и одном GPU Nvidia Tesla V100 / 8-ядерном CPU Intel Xeon; современные ANN-индексы и квантизация меняют абсолютные цифры задержки и памяти.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "0,4",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "125",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "450",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        },
+        {
+          "value": "6100",
+          "unit": "",
+          "context": "Q4: (1) BM25+CE – 450ms 6100ms 0.4GB (2) ColBERT 128 350ms – 20GB (3) docT5query – – 30ms 0.4GB (4) BM25 – – 20ms 0.4GB (5) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "3fcc66b4a4943cf3a06ec564fea5b29c4ff3c4b39a1358838e42eb24686aedb1",
+        "evidence": "936f4e87aa58e50d491d14d15dbe7c57d40e4b5158e71373a4eac8158f4e8c2b",
+        "sources": {
+          "1": "653cd2f17db544ea086e8cdc90828f234f35d6fc307559dbf011aa5a6536ce1b"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В первой двадцатке ответов DPR уступила BM25 в среднем 49,7% против 72,0%, с разрывом до 60 процентных пунктов.",
+      "article_span": "В первой двадцатке ответов DPR уступила BM25 в среднем 49,7% против 72,0%, с разрывом до 60 процентных пунктов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As shown in Table 3 , a DPR model trained on either a single dataset Natural Questions (NQ) Kwiatkowski et al. (2019) or a combination of common QA datasets drastically underperforms the sparse BM25 baseline (49.7% vs 72.0% on average), with the gap on some question patterns reaching 60 % 60\\% absolute!",
+          "locator": "Раздел 1 (Introduction)",
+          "limits": "Эксперимент EntityQuestions (EMNLP 2021, arXiv:2109.08535v3) проверяет англоязычные шаблонные вопросы из Wikidata по корпусу Википедии; проверялась модель DPR (2020), а не современные эмбеддинги или коммерческие базы кодов/артикулов. В оригинале статьи в этом предложении стоит опечатка ссылки «Table 3» вместо Table 1.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q5: As shown in Table 3 , a DPR model trained on either a single dataset Natural Questions (NQ) Kwiatkowski et al. (2019) or"
+        },
+        {
+          "value": "49,7",
+          "unit": "",
+          "context": "Q5: As shown in Table 3 , a DPR model trained on either a single dataset Natural Questions (NQ) Kwiatkowski et al. (2019) or"
+        },
+        {
+          "value": "72,0",
+          "unit": "",
+          "context": "Q5: As shown in Table 3 , a DPR model trained on either a single dataset Natural Questions (NQ) Kwiatkowski et al. (2019) or"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q5: As shown in Table 3 , a DPR model trained on either a single dataset Natural Questions (NQ) Kwiatkowski et al. (2019) or"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "8460f12cc4e9b660341e5f417e76ea96811e9db7ded6b8aaec2cbcd2866bea61",
+        "evidence": "5fe6dbabfbe3be97462f6c17e165c898c09f4ee1b08d8c05dc49a461463f2204",
+        "sources": {
+          "2": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На знакомом Natural Questions нейросеть вела, 80,1% против 64,4%, но на вопросе о месте рождения провалилась до 25,4% против 75,3%, а о детях до 19,2% против 85,0%.",
+      "article_span": "На знакомом Natural Questions нейросеть вела, 80,1% против 64,4%, но на вопросе о месте рождения провалилась до 25,4% против 75,3%, а о детях до 19,2% против 85,0%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 Who is [E] married to? 35.6 48.1 89.7 Where is the headquarter of [E] ? 70.0 72.0 85.0 Where was [E] born? 25.4 41.8 75.3 Where was [E] educated? 26.4 41.8 73.1 Who was [E] created by? 54.1 57.7 72.6 Who is [E] ’s child? 19.2 33.8 85.0",
+          "locator": "Раздел 1, Table 1 (Top-20 retrieval accuracy)",
+          "limits": "Столбцы: DPR (обучен на NQ), DPR (обучен на 4 наборах: NQ, TQA, WebQ, TREC), BM25. Метрика — доля попадания правильного ответа в топ-20 найденных отрывков (macro-average по 24 типам отношений). Вне области шаблонных вопросов про именованные сущности перевес BM25 меньше или меняется на обратный (как на Natural Questions: 64,4% против 80,1%).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "80,1",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        },
+        {
+          "value": "64,4",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        },
+        {
+          "value": "25,4",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        },
+        {
+          "value": "75,3",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        },
+        {
+          "value": "19,2",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        },
+        {
+          "value": "85,0",
+          "unit": "",
+          "context": "Q6: Natural Questions 80.1 79.4 64.4 EntityQuestions (this work) 49.7 56.7 72.0 What is the capital of [E] ? 77.3 78.9 90.6 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "fb2d2de3cd79c0c080a471ac24c60cbd51bc160ed44ed0294f59702d1d5cb522",
+        "evidence": "dd006f3cb4520ad61872a37f5d7229cca0506e4bd4160255dd91f1d0c760e898",
+        "sources": {
+          "2": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Плотные векторы DPR держат популярные и знакомые по обучению имена, но быстро теряют редкие, пока BM25 слабее зависит от частоты сущности.",
+      "article_span": "Плотные векторы DPR держат популярные и знакомые по обучению имена, но быстро теряют редкие, пока BM25 слабее зависит от частоты сущности[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "DPR performs well on the most common entities but quickly degrades on rarer entities, while BM25 is less sensitive to entity frequency. It is also notable that DPR performs generally better on entities seen during NQ training than on randomly selected entities. This suggests that DPR representations are much better at representing the most common entities as well as entities observed during training.",
+          "locator": "Раздел 4.1 (Dense retrievers exhibit popularity bias)",
+          "limits": "Частота сущности оценивалась прокси-метрикой — числом гиперссылок на страницу сущности в англоязычной Википедии; исследование относится к именованным сущностям и не проверяло напрямую промышленные артикулы или буквенно-цифровые коды ошибок.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q7: DPR performs well on the most common entities but quickly degrades on rarer entities, while BM25 is less sensitive to en"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "4e7efe1e35ee110866674c4013f28e629f4abe2f8218ca363d4c231a730e42db",
+        "evidence": "dce6ea7aac45df4ffb23f439b96335d9f05f91d2fac520b4da218859b8c64a08",
+        "sources": {
+          "2": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В приложении статьи нашёлся курьёз: на вопрос о создателе сериала «Veep» нейросеть подняла на первые два места пришельца «Beep the Meep», а третьим выдала Мистера Фантастика.",
+      "article_span": "В приложении статьи нашёлся курьёз: на вопрос о создателе сериала «Veep» нейросеть подняла на первые два места пришельца «Beep the Meep», а третьим выдала Мистера Фантастика[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Q: Who was Veep created by? Gold : [Title: Veep] Veep is an American political satire comedy television series… created by Scottish writer Armando Iannucci as an… Top-1 : [Title: Beep the Meep] (DWM #250). The Meeps (although not Beep himself) appeared in the spin-off short story \"Wish Upon A Star Beast\" by Steve Lyons, published in the charity anthology \"Perfect Timing\". Beep… Top-2 : [Title: Beep the Meep] Beep the Meep is a fictional alien who appeared in the \"Doctor Who Weekly\" comic strip based on the long-running British science fiction television series \"Doctor Who\". The cute and cuddly… Top-3 : [Title: Mister Fantastic] Mister Fantastic (Reed Richards) is a fictional superhero appearing in American comic books published by Marvel Comics. The character is a founding member of the Fantastic Four. Richards…",
+          "locator": "Приложение A, Table 7 (примеры выдачи DPR)",
+          "limits": "Единичный иллюстративный пример из качественного разбора ошибок DPR (обученного на NQ); не характеризует частоту именно фонетически похожих подмен, но наглядно показывает потерю точного имени сущности.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "600b0a0ccaf46b1d3d6d9491ca23f7152447fb5b84050b88969a276a64fd240c",
+        "evidence": "1cda1775eef85761b864f9e24ac452616c2f1fb5314b603ba4bf80e585fe9c65",
+        "sources": {
+          "2": "ca1141cd6d3e5555eab1ae39622a42d7880f7fd0cb1c0a8a80f110cd5e2a1040"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "И прямо указали, что число k=60 зафиксировали по итогам пилотного прогона.",
+      "article_span": "И прямо указали, что число k=60 зафиксировали по итогам пилотного прогона[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "where k = 60 was fixed during a pilot investigation",
+          "locator": "Стр. 1, раздел 1 (Reciprocal Rank Fusion)",
+          "limits": "Фрагмент строки двухстраничной статьи SIGIR 2009 (с извлечением через pdftotext -layout); в оригинальном PDF справа продолжается другая колонка, поэтому приведена чистая строка без склейки колонок. Статья проверяла RRF как базовый метод мета-ранжирования 30 конфигураций Wumpus и отправленных прогонов TREC, а не гибрид BM25 с нейросетями.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q9: where k = 60 was fixed during a pilot investigation"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "d690ed5a2af084fa696280781de038ca56667b4af991dceb22b553d46019a244",
+        "evidence": "5dad4b7fb8649dfafd2dd72588bebbdb11d3419398e32f0cbc6d20f0669bd0cf",
+        "sources": {
+          "3": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В пилоте сливали 30 настроек системы Wumpus, и после первых десятков средняя точность MAP вышла на плато: ноль дал 0,2072, значение 60 показало 0,2145, при 80 вышло 0,2147 против 0",
+      "article_span": "В пилоте сливали 30 настроек системы Wumpus, и после первых десятков средняя точность MAP вышла на плато: ноль дал 0,2072, значение 60 показало 0,2145, при 80 вышло 0,2147 против 0,2016 у лучшей одиночной системы[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 method Best individual Condorcet CombMNZ M AP .2016 .2074 .2039 Table 1: Pilot results. Effect of k on MAP for RR Fusion of 30 model system results on TREC topics 351-400.",
+          "locator": "Стр. 2, Table 1 (пилотный подбор k)",
+          "limits": "Пилотный эксперимент выполнен на 50 темах TREC (351–400) при объединении 30 конфигураций классической поисковой системы Wumpus, а не пары из BM25 и плотного энкодера; различие между k=60 (0,2145) и k=80 (0,2147) составляет 0,0002 MAP.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "0,2072",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "0,2145",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "0,2147",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        },
+        {
+          "value": "0,2016",
+          "unit": "",
+          "context": "Q10: k 0 10 20 30 40 50 60 70 80 90 100 500 M AP .2072 .2123 .2134 .2139 .2138 .2144 .2145 .2146 .2147 .2145 .2142 .2098 meth"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "d3ab6609bab6b8da6b5aa6de621aadc3067dd67c730054bbfeba57c2b50da603",
+        "evidence": "3a419a2070fdce36c4e43fa59af2d295d72e8c9e83a7b379fe777169115fccde",
+        "sources": {
+          "3": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На подборке TREC Robust RRF обошла лучшего одиночного участника, 0,3686 против 0,3586, но на третьем выпуске классический метод CombMNZ её опередил: 0,4381 против 0,4350.",
+      "article_span": "На подборке TREC Robust RRF обошла лучшего одиночного участника, 0,3686 против 0,3586, но на третьем выпуске классический метод CombMNZ её опередил: 0,4381 против 0,4350[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method Collection RRF Best individual Condorcet CombMNZ TREC Robust .3686 .3586 .3652 .3575 TREC 3 .4350 .4226 .4256 .4381 TREC 5 .3394 .3165 .3213 .3237 TREC 9 .2830 .3519 (.2801) .2750 .2671 Table 2: MAP scores for fusion of submitted runs for TREC 3, TREC 5 and TREC 9 ad hoc tasks, plus TREC 2004 Robust track.",
+          "locator": "Стр. 2, Table 2 (результаты на TREC 3, 5, 9 и Robust 2004)",
+          "limits": "Объединялись целые наборы классических сабмитов участников TREC; на TREC 3 метод CombMNZ опередил RRF (.4381 против .4350), а на TREC 9 лучший прогон (.3519) был сделан с участием человека (в скобках .2801 — лучший автоматический).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,3686",
+          "unit": "",
+          "context": "Q11: Method Collection RRF Best individual Condorcet CombMNZ TREC Robust .3686 .3586 .3652 .3575 TREC 3 .4350 .4226 .4256 .43"
+        },
+        {
+          "value": "0,3586",
+          "unit": "",
+          "context": "Q11: Method Collection RRF Best individual Condorcet CombMNZ TREC Robust .3686 .3586 .3652 .3575 TREC 3 .4350 .4226 .4256 .43"
+        },
+        {
+          "value": "0,4381",
+          "unit": "",
+          "context": "Q11: Method Collection RRF Best individual Condorcet CombMNZ TREC Robust .3686 .3586 .3652 .3575 TREC 3 .4350 .4226 .4256 .43"
+        },
+        {
+          "value": "0,4350",
+          "unit": "",
+          "context": "Q11: Method Collection RRF Best individual Condorcet CombMNZ TREC Robust .3686 .3586 .3652 .3575 TREC 3 .4350 .4226 .4256 .43"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "647f123f796c2a1eb4abcdda9b16df62fc20a9f1971fd53895b37edd1486d248",
+        "evidence": "92510f7ce02e62ec3cc119c58635f0f327d5521f3dbb557aa0bdb32168950d8f",
+        "sources": {
+          "3": "5c1f9f1fe0d80f67d82041bbe151ea17437bc7a7d9a920564cf122d1b09eafb5"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Вывод оказался неудобным: RRF чувствителен к параметрам, а выпуклая комбинация бьёт его и в домене, и на новых задачах, довольствуясь малой выборкой для настройки одного веса.",
+      "article_span": "Вывод оказался неудобным: RRF чувствителен к параметрам, а выпуклая комбинация бьёт его и в домене, и на новых задачах, довольствуясь малой выборкой для настройки одного веса[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Contrary to existing studies, we find RRF to be sensitive to its parameters; that the learning of a CC fusion is generally agnostic to the choice of score normalization; that CC outperforms RRF in in-domain and out-of-domain settings; and finally, that CC is sample efficient, requiring only a small set of training examples to tune its only parameter to a target domain.",
+          "locator": "Аннотация (Abstract)",
+          "limits": "Исследование ACM TOIS (arXiv:2210.11934v2, 2023) тестировало гибрид BM25 с all-MiniLM-L6-v2 (плюс приложения со SPLADE и TAS-B) на 9 англоязычных наборах BEIR/MS MARCO; вывод касается сравнения RRF и выпуклой комбинации (TM2C2) при оценке до ранга 100 или 1000, без этапа cross-encoder reranking.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "5a71dffadb2f2612c34b4bd26257f2d1b2d5b9820437fd6fb92745adea76c880",
+        "evidence": "993b2e090b07ddcde3772eea397f516d4276bafb36f5349f6cf14ac5108f321e",
+        "sources": {
+          "4": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Метод обратного ранга с поправкой 60 смотрит лишь на позицию и выкидывает оценки, так что ему всё равно, далеко ли оторвался лидер от соседа, а с ростом поправки к бесконечности вс",
+      "article_span": "Метод обратного ранга с поправкой 60 смотрит лишь на позицию и выкидывает оценки, так что ему всё равно, далеко ли оторвался лидер от соседа, а с ростом поправки к бесконечности все баллы схлопываются в одну точку[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The second issue is that, unlike TM2C2, rrf ignores the raw scores and discards information about their distribution. In this regime, whether or not a document has a low or high semantic score does not matter so long as its rank in R Sem k R^{k}_{\\textsc{Sem}} stays the same. It is arguable in this case whether rank is a stronger signal of relevance than score, a measurement in a metric space where distance matters greatly. We intuit that, such distortion of distances may result in a loss of valuable information that would lead to better final ranked lists. To understand these issues better, let us first repeat the exercise in Section 4.1 for rrf . In Figure 6 , we have plotted the reciprocal rank (i.e., r ​ r ​ ( π o ) = 1 / ( η + π o ) rr(\\pi_{\\textsc{o}})=1/(\\eta+\\pi_{\\textsc{o}}) with η = 60 \\eta=60 ) for sampled query-document pairs as before. We choose η = 60 \\eta=60 per the setup in ( Chen et al., 2022 ) , but note that changing this value leads to different distributions: as η \\eta approaches ∞ \\infty , for example, all scores will collapse to a single point regardless of the original ranks ( π o \\pi_{\\textsc{o}} ).",
+          "locator": "Раздел 5.1 (Effect of Parameters)",
+          "limits": "Теоретический и диагностический разбор функции RRF с параметром η (в статье Cormack 2009 он обозначен k); при полном отсутствии размеченных запросов RRF всё равно остаётся рабочим zero-shot выбором, но теряет информацию о разрывах между сырыми скорами.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: The second issue is that, unlike TM2C2, rrf ignores the raw scores and discards information about their distribution. In"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "b817210d977ef0319adf369bf7a2d2226edd9737b16bab76aad335b6f2e50ffd",
+        "evidence": "9b2c58f70f8ae7a2fd1e93c62e0b9d52b98a898af65f525970ac59f48d2eefe3",
+        "sources": {
+          "4": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На HotpotQA гибрид с RRF набрал 0,675 и оказался чуть ниже чистого поиска по словам с 0,682.",
+      "article_span": "На HotpotQA гибрид с RRF набрал 0,675 и оказался чуть ниже чистого поиска по словам с 0,682[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger\\ast} 0.520 ‡ ⁣ ∗ 0.520^{\\ddagger\\ast} 0.699 0.675 ‡ 0.675^{\\ddagger} 0.767 FEVER 0.969 ‡ ⁣ ∗ 0.969^{\\ddagger\\ast} 0.931 ‡ ⁣ ∗ 0.931^{\\ddagger\\ast} 0.972 0.972 0.689 ‡ ⁣ ∗ 0.689^{\\ddagger\\ast} 0.558 ‡ ⁣ ∗ 0.558^{\\ddagger\\ast} 0.744 0.721 ‡ 0.721^{\\ddagger} 0.814 SciFact 0.900 ‡ ⁣ ∗ 0.900^{\\ddagger\\ast} 0.932 ‡ ⁣ ∗ 0.932^{\\ddagger\\ast} 0.958 0.955 0.955 0.698 ‡ ⁣ ∗ 0.698^{\\ddagger\\ast} 0.681 ‡ ⁣ ∗ 0.681^{\\ddagger\\ast} 0.753 0.730 ‡ 0.730^{\\ddagger} 0.796 DBPedia 0.540 ‡ ⁣ ∗ 0.540^{\\ddagger\\ast} 0.408 ‡ ⁣ ∗ 0.408^{\\ddagger\\ast} 0.564 0.564 0.567 0.415 ‡ ⁣ ∗ 0.415^{\\ddagger\\ast} 0.425 ‡ ⁣ ∗ 0.425^{\\ddagger\\ast} 0.512 0.489 ‡ 0.489^{\\ddagger} 0.553 FiQA 0.720 ‡ ⁣ ∗ 0.720^{\\ddagger\\ast} 0.908 0.907 0.907 0.904 0.904 0.315 ‡ ⁣ ∗ 0.315^{\\ddagger\\ast} 0.467 ‡ 0.467^{\\ddagger} 0.496 0.464 ‡ 0.464^{\\ddagger} 0.561",
+          "locator": "Раздел 5, Table 2 (zero-shot строки: Recall@1000 и NDCG@1000; для SciFact cutoff 100)",
+          "limits": "Пары BM25 (Lex.) и all-MiniLM-L6-v2 (Sem., 384 dim); RRF с η=60, TM2C2 с α=0,8. Столбцы NDCG в каждой строке — последние 5 чисел (Lex., Sem., TM2C2, RRF, Oracle). На HotpotQA RRF по NDCG чуть уступает чистому BM25 (0,675 против 0,682), а на FiQA — чистому Sem. (0,464 против 0,467), тогда как TM2C2 лидирует на всех показанных наборах.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,675",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,682",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "1b072619f4cc94833c66bb08c2169308e6663f47bcc2ebf07ea087e5b6fe36a5",
+        "evidence": "385bb8b03de17d38c0902106f655ced38c2e0812e579b97a06ee92d2a4c5271a",
+        "sources": {
+          "4": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На FiQA он чуть отстал от векторного поиска, 0,464 против 0,467 (в их тесте это незначимо), а выпуклая комбинация обошла оба одиночных метода и RRF: 0,699 на HotpotQA, 0,496 на FiQ",
+      "article_span": "На FiQA он чуть отстал от векторного поиска, 0,464 против 0,467 (в их тесте это незначимо), а выпуклая комбинация обошла оба одиночных метода и RRF: 0,699 на HotpotQA, 0,496 на FiQA и 0,744 против 0,721 у RRF на FEVER[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger\\ast} 0.520 ‡ ⁣ ∗ 0.520^{\\ddagger\\ast} 0.699 0.675 ‡ 0.675^{\\ddagger} 0.767 FEVER 0.969 ‡ ⁣ ∗ 0.969^{\\ddagger\\ast} 0.931 ‡ ⁣ ∗ 0.931^{\\ddagger\\ast} 0.972 0.972 0.689 ‡ ⁣ ∗ 0.689^{\\ddagger\\ast} 0.558 ‡ ⁣ ∗ 0.558^{\\ddagger\\ast} 0.744 0.721 ‡ 0.721^{\\ddagger} 0.814 SciFact 0.900 ‡ ⁣ ∗ 0.900^{\\ddagger\\ast} 0.932 ‡ ⁣ ∗ 0.932^{\\ddagger\\ast} 0.958 0.955 0.955 0.698 ‡ ⁣ ∗ 0.698^{\\ddagger\\ast} 0.681 ‡ ⁣ ∗ 0.681^{\\ddagger\\ast} 0.753 0.730 ‡ 0.730^{\\ddagger} 0.796 DBPedia 0.540 ‡ ⁣ ∗ 0.540^{\\ddagger\\ast} 0.408 ‡ ⁣ ∗ 0.408^{\\ddagger\\ast} 0.564 0.564 0.567 0.415 ‡ ⁣ ∗ 0.415^{\\ddagger\\ast} 0.425 ‡ ⁣ ∗ 0.425^{\\ddagger\\ast} 0.512 0.489 ‡ 0.489^{\\ddagger} 0.553 FiQA 0.720 ‡ ⁣ ∗ 0.720^{\\ddagger\\ast} 0.908 0.907 0.907 0.904 0.904 0.315 ‡ ⁣ ∗ 0.315^{\\ddagger\\ast} 0.467 ‡ 0.467^{\\ddagger} 0.496 0.464 ‡ 0.464^{\\ddagger} 0.561",
+          "locator": "Раздел 5, Table 2 (zero-shot строки: Recall@1000 и NDCG@1000; для SciFact cutoff 100)",
+          "limits": "Пары BM25 (Lex.) и all-MiniLM-L6-v2 (Sem., 384 dim); RRF с η=60, TM2C2 с α=0,8. Столбцы NDCG в каждой строке — последние 5 чисел (Lex., Sem., TM2C2, RRF, Oracle). На HotpotQA RRF по NDCG чуть уступает чистому BM25 (0,675 против 0,682), а на FiQA — чистому Sem. (0,464 против 0,467), тогда как TM2C2 лидирует на всех показанных наборах.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,464",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,467",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,699",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,496",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,744",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        },
+        {
+          "value": "0,721",
+          "unit": "",
+          "context": "Q13: HotpotQA 0.878 ‡ ⁣ ∗ 0.878^{\\ddagger\\ast} 0.756 ‡ ⁣ ∗ 0.756^{\\ddagger\\ast} 0.884 0.884 0.888 0.682 ‡ ⁣ ∗ 0.682^{\\ddagger"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "8e46f73fadb02eb8438ff02eb7ee12a63bbf6f74973b070b8480c254d11f7d64",
+        "evidence": "385bb8b03de17d38c0902106f655ced38c2e0812e579b97a06ee92d2a4c5271a",
+        "sources": {
+          "4": "5e98f89975c6c293f23a5a6dffe70e366bb3283015f91401c2ff94527bc659fd"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Число подмножеств документов, которое модель может вернуть, ограничено размерностью эмбеддинга, даже при прямой подгонке векторов под тест.",
+      "article_span": "Число подмножеств документов, которое модель может вернуть, ограничено размерностью эмбеддинга, даже при прямой подгонке векторов под тест[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In this work, we demonstrate that we may encounter these theoretical limitations in realistic settings with extremely simple queries. We connect known results in learning theory, showing that the number of top- k k subsets of documents capable of being returned as the result of some query is limited by the dimension of the embedding. We empirically show that this holds true even if we directly optimize on the test set with free parameterized embeddings. We then create a realistic dataset called LIMIT that stress tests embedding models based on these theoretical results, and observe that even state-of-the-art models fail on this dataset despite the simple nature of the task. Our work shows the limits of embedding models under the existing single vector paradigm",
+          "locator": "Аннотация (Abstract)",
+          "limits": "Препринт Google DeepMind / JHU (arXiv:2508.21038v2, впервые август 2025, редакция март 2026); теоретический потолок относится именно к single-vector эмбеддингам и комбинаторной структуре графа релевантности, а не ко всем видам реального веб-поиска.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7e1e22a1e967eeac066194ef498d592dfe75461b0634935b65d0c4e532979ba3"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "304edcc677d24186ce127ad5f591c4f5c72b0ce677db6b485a9ba7360e9ba773",
+        "evidence": "610e18c763a577c41c6c1a7b188e620e7a1169557f78422d93333ab474032c70",
+        "sources": {
+          "5": "7e1e22a1e967eeac066194ef498d592dfe75461b0634935b65d0c4e532979ba3"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "По полноте в первой сотне Qwen3 Embed при 62,76 на BEIR взяла лишь 4,8%, Gemini Embed размерностью 3072 при 62,65 на BEIR набрала 10,0%, многовекторная GTE-ModernColBERT дотянула д",
+      "article_span": "По полноте в первой сотне Qwen3 Embed при 62,76 на BEIR взяла лишь 4,8%, Gemini Embed размерностью 3072 при 62,65 на BEIR набрала 10,0%, многовекторная GTE-ModernColBERT дотянула до 54,8%, а старый BM25 выбил 93,6%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on LIMIT. See comparable Figure 3 . d d Critical- n n 4 10 5 14 6 19 7 24 8 28 9 32 10 36 11 42 12 47 13 54 14 62 15 70 16 79 17 89 18 99 19 109 20 120 21 132 22 144 23 157 24 170 25 184 26 198 27 213 28 229 29 245 30 261 31 278 32 296 33 314 34 333 35 352 36 372 37 392 38 413 39 434 40 460 41 484 42 505 43 545 44 605 45 626 Table 6: Critical Values of n for different d values in the Free Embedding optimization experiments. See Figure 2 for the corresponding figure. Model BEIR LIMIT R@100 Snowflake Arctic 55.22 3.3 Promptriever 56.40 18.9 E5-Mistral 57.07 8.3 GritLM 57.40 12.9 Gemini Embed 62.65 10.0 Qwen3 Embed 62.76 4.8 Table 7: BEIR vs LIMIT results.",
+          "locator": "Приложение G, Tables 5 и 7 (полный LIMIT: 50 тыс. документов, 1000 запросов, Recall@2/10/100)",
+          "limits": "LIMIT — искусственно сконструированный стресс-тест на 50 тыс. документов и 1000 простых запросов вида «who likes X» с плотным графом релевантности (2 релевантных документа на запрос). Он проверяет именно комбинаторную ёмкость, где высокая размерность словаря помогает BM25; на задачах без лексического пересечения и для рассуждений BM25 сам уступает.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "7e1e22a1e967eeac066194ef498d592dfe75461b0634935b65d0c4e532979ba3"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "62,76",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "4,8",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "3072",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "62,65",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "10,0",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "54,8",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        },
+        {
+          "value": "93,6",
+          "unit": "",
+          "context": "Q16: Gemini Embed 3072 1.6 3.5 10.0 GTE-ModernColBERT default 23.1 34.6 54.8 BM25 default 85.7 90.4 93.6 Table 5: Results on "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:22:39+00:00",
+      "hashes": {
+        "article": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+        "claim": "3d8a48312950d1410d92650b0048214588ddf1d9f2f409b2c62740b7d8adec65",
+        "evidence": "c4f629ffcc9b4c6749a763cfc77f9ab83e8fa94ef588f5a9863a3f18ff98e6dd",
+        "sources": {
+          "5": "7e1e22a1e967eeac066194ef498d592dfe75461b0634935b65d0c4e532979ba3"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:23:41+00:00",
+      "revision": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+      "content_revision": "b3ce03326e75d9558d5b9d3c437d92a135eee08be8e2ae4e90ee02e77569ad66",
+      "approved_at": "2026-12-31T10:23:41+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:22:33+00:00",
+      "revision": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+      "content_revision": "b3ce03326e75d9558d5b9d3c437d92a135eee08be8e2ae4e90ee02e77569ad66"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:22:39+00:00",
+      "revision": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+      "content_revision": "b3ce03326e75d9558d5b9d3c437d92a135eee08be8e2ae4e90ee02e77569ad66"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:22:39+00:00",
+      "revision": "c2ae4685e7a4fb22bf30a1052e887f88b250d80ea2edc2742f4a233764245e66",
+      "content_revision": "b3ce03326e75d9558d5b9d3c437d92a135eee08be8e2ae4e90ee02e77569ad66"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

@@ -1,0 +1,58 @@
+---
+title: "Можно ли автоматически выбирать самую дешёвую модель без потери качества?"
+date: 2026-12-31T07:24:00Z
+draft: false
+summary: "На однородных задачах с надёжной проверкой ответа роутинг и каскады правда срезают расходы на ИИ в разы. Без точного оценщика, на новых типах запросов и с учётом повторов выигрыш быстро тает, а неудачный роутер может одновременно уронить точность и раздуть счёт."
+quality_status: diagnostic
+quality_read: 7.33
+quality_share: 6.67
+quality_checked_at: "2026-12-31T10:23:42+00:00"
+---
+
+Ты открываешь счёт за API нейросетей после месяца работы продукта и ищешь способ платить меньше. Рядом мелькает обещание: поставь роутер, он сам отправит лёгкие вопросы дешёвой модели, сложные дорогой, и чек рухнет почти на сотню процентов без потери качества.
+
+Короткий ответ такой: это работает на узких однородных потоках, где ответ легко проверить автоматически. Когда меняются темы, пропадает надёжный проверяющий или человек начинает переспрашивать, экономия быстро сдувается, а слабый роутер способен уронить точность и умножить расходы.
+
+## Откуда вообще берутся обещания про минус 98%?
+
+Разброс цен между моделями огромен, поэтому идея сортировщика кажется очевидной. В 2023 году Чэнь, Захария и Цзоу описали каскад FrugalGPT. Они сравнили 12 коммерческих моделей и увидели разницу до 2 порядков: 10 миллионов входных токенов стоили 30 долларов у GPT-4 и 0,2 доллара у GPT-J<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2305.05176v1" data-tip="Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)" aria-label="Источник 1: Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)">[1]</a></span>.
+
+Схема простая: сначала отвечает самая дешёвая модель, и только если она не уверена, запрос уходит выше по цепочке. На заголовках HEADLINES каскад срезал цену на 98,3% (с 33,1 до 0,6 условной единицы), на наборе OVERRULING на 73,3%, а на вопросах COQA на 59,2%, где лучшей одиночной моделью оказалась GPT-3<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2305.05176v1" data-tip="Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)" aria-label="Источник 1: Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)">[1]</a></span>.
+
+Похоже на сортировочный стол в мастерской. Если к заказу приложен готовый шаблон, ученик быстро закрывает простые случаи, а мастер разбирает лишь малую долю сложных.
+
+Сам диспетчер тоже стоит копейки. В 2025 году на конференции ICLR вышла работа RouteLLM от Онга с соавторами. Их роутеры на базе BERT и матричной факторизации обходились примерно в 3,2 и 3,3 доллара за миллион запросов и пропускали около 70 и 155 запросов в секунду<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2406.18665v4" data-tip="Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)" aria-label="Источник 2: Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)">[2]</a></span>.
+
+На диалогах MT Bench такой выбор сократил расходы в 3,66 раза при сохранении 95% качества GPT-4, на MMLU в 1,41 раза при 92%, а на задачах GSM8K в 1,49 раза при 87%<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2406.18665v4" data-tip="Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)" aria-label="Источник 2: Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)">[2]</a></span>. Заметь, что даже на витрине авторы честно показали компромисс по качеству.
+
+## Почему за пределами удобных тестов экономия тает?
+
+Первое узкое место прячется в том, как проверять ответ. Даже в самой работе FrugalGPT нашёлся яркий сбой: на одном вопросе из COQA все модели в цепочке ответили одинаково, но каскад засомневался и всё равно оплатил вызов каждой из них<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2305.05176v1" data-tip="Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)" aria-label="Источник 1: Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)">[1]</a></span>.
+
+В 2026 году Деконинк, Баадер и Вечев разобрали гибрид роутинга и каскада. В полусинтетическом опыте на RouterBench он обошёл чистый каскад на величину до 8,8 процентного пункта, а обычный роутинг до 12,3<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2410.10347v6" data-tip="Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)" aria-label="Источник 3: Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)">[3]</a></span>. На SWE-Bench с идеальным запуском готовых тестов выигрыш доходил до 14%, хотя чистый роутинг по длине запроса и репозиторию там не обогнал тривиальный вариант<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2410.10347v6" data-tip="Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)" aria-label="Источник 3: Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)">[3]</a></span>.
+
+А на задачах классификации и открытых рассуждений, где готовых тестов нет и качество оценивали по шумным вероятностям токенов, выигрыш гибридного каскадного роутинга над базовыми стратегиями не превышал 1,2%<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2410.10347v6" data-tip="Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)" aria-label="Источник 3: Dekoninck, Baader, Vechev, 2026 — A Unified Approach to Routing and Cascading for LLMs (arXiv:2410.10347v6)">[3]</a></span>. Без точной проверки качества преимущество быстро тает.
+
+Второе узкое место открывается, когда меняется тип запросов. Создатели FrugalGPT прямо предупреждают: каскад просит размеченные примеры из того же потока, и само обучение тоже съедает ресурсы<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2305.05176v1" data-tip="Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)" aria-label="Источник 1: Chen, Zaharia, Zou, 2023 — FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (arXiv:2305.05176v1)">[1]</a></span>.
+
+У RouteLLM эта проблема проявилась особенно резко: роутеры, обученные лишь на диалогах, падали на тесте MMLU до уровня случайного выбора<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2406.18665v4" data-tip="Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)" aria-label="Источник 2: Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)">[2]</a></span>. К тому же разные роутеры с одного датасета расходились между собой по качеству без понятного объяснения<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2406.18665v4" data-tip="Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)" aria-label="Источник 2: Ong et al., 2025 — RouteLLM: Learning to Route LLMs with Preference Data (ICLR 2025, arXiv:2406.18665v4)">[2]</a></span>.
+
+## Что меняет живой пользователь и шум в бенчмарках?
+
+Когда модель отвечает мимо, живой человек просит переделать или закрывает вкладку. То есть за ошибку платит продукт, как и в разборе о том, почему при [дешевеющих токенах сама задача дорожает](/blog/ai/token-cheap-task-expensive/). В 2026 году на конференции ICLR Махмуд смоделировал поведение провайдера, каскада и разумного пользователя.
+
+Расчёт показал: выгоднее всего провайдеру почти всегда держать статичную политику, а каскад помогает лишь в узком окне, когда модели сильно расходятся по пользе для человека<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2602.09902v1" data-tip="Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)" aria-label="Источник 4: Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)">[4]</a></span>. Если же обе модели ведут себя одинаково для пользователя (обе оправдывают ожидание или обе заставляют бросать задачу), каскад только добавляет расходы и разброс без выгоды<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2602.09902v1" data-tip="Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)" aria-label="Источник 4: Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)">[4]</a></span>.
+
+При фиксированной подписке теория подсвечивает даже мрачный стимул: провайдеру бывает выгодно завышать задержку, чтобы люди чаще бросали задачу и реже создавали расходы на повторы<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2602.09902v1" data-tip="Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)" aria-label="Источник 4: Mahmood, 2026 — Routing, Cascades, and User Choice for LLMs (ICLR 2026, arXiv:2602.09902v1)">[4]</a></span>.
+
+Самое неожиданное прячется в самих замерах выгоды. В декабре 2026 года препринт Фиве показал, как легко роутер морочит своего автора. Две одинаковые модели с вероятностью успеха 50%, проверенные независимо по десять раз на каждую модель и задачу, рисуют в среднем 8,8 процентного пункта мнимой выгоды при нулевой реальной разнице<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2612.26120v1" data-tip="Fievet, 2026 — Why LLM Routing Is Hard (arXiv:2612.26120v1)" aria-label="Источник 5: Fievet, 2026 — Why LLM Routing Is Hard (arXiv:2612.26120v1)">[5]</a></span>.
+
+Затем Фиве проверил обученные роутеры на отложенных задачах. Ни один из них не обошёл статический выбор: на Terminal-Bench мягкие метки потеряли 15,4 процентного пункта, а регрессия исходов 20,5, потратив почти в десять раз больше, чем статический вариант<span class="ref-run"><a class="ref" href="https://arxiv.org/html/2612.26120v1" data-tip="Fievet, 2026 — Why LLM Routing Is Hard (arXiv:2612.26120v1)" aria-label="Источник 5: Fievet, 2026 — Why LLM Routing Is Hard (arXiv:2612.26120v1)">[5]</a></span>.
+
+У этих данных есть понятные границы. Тарифы FrugalGPT относятся к весне 2023 года и узким учебным наборам, часть работ вышла пока как препринты, модель Махмуда описывает одного провайдера с подпиской, а отложенная проверка Фиве шла на небольшой выборке задач с простыми текстовыми признаками. Более умные роутеры с полным контекстом ещё могут выступить сильнее.
+
+## Когда роутер всё-таки стоит включать?
+
+Загляни снова в тот счёт за API, с которого всё началось. Строчка «минус 98%» скорее описывает удачную классификацию заголовков, чем кнопку бесплатной экономии для любого продукта.
+
+Прежде чем строить автоматический переключатель, проверь две вещи на своём трафике: можешь ли ты автоматически поймать брак и похожи ли живые запросы на обучающие примеры. Если оба раза выходит честное «да», лёгкий сортировщик быстро отобьётся, а если нет, одна грамотно выбранная модель чаще бережёт и деньги, и нервы.

@@ -1,0 +1,1603 @@
+{
+  "article": "src/content/blog/ai/why-longer-context-windows-did-not-solve-memory.md",
+  "revision": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+  "content_revision": "716a0da6a9b12ef7d2cc6a84f0c8aa29ad47dfc5977307c886719950a10aed67",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему увеличение контекстного окна не решило проблему памяти?",
+  "answer": "Большое контекстное окно увеличивает объём текста, который модель технически принимает за один запрос, но само по себе не превращает его в надёжную память. В тестах информация в середине длинного входа теряется, эффективное окно на сложных и небуквальных задачах оказывается в разы меньше заявленного, KV-кэш линейно съедает память видеокарт, а в долгих диалогах модель ошибается при обновлении фактов и при сжатии истории.",
+  "reader_stake": "Люди загружают в чат-ботов договоры, книги и переписки на десятки тысяч слов в расчёте на заявленные 128K–1M токенов и уверены, что модель удерживает весь текст одинаково внимательно. Понимание реальных ограничений помогает перестать доверять одному лишь размеру окна и правильно организовывать долгие задачи и рабочие диалоги.",
+  "second_turn": "Даже если расширить окно и навести порядок в видеопамяти сервера, проблема переходит из объёма в внимание и отбор: в тестах без буквального совпадения слов заявленный миллион токенов сжимается до единиц тысяч, одно лишнее похожее предложение обваливает эффективное окно GPT-4o до 1K, а в долгих переписках старые и обновлённые сведения конфликтуют без механизма избирательного забывания.",
+  "why_link": "Чтобы одной ссылкой остудить веру в маркетинг про «миллион токенов памяти»: на реальных проверках RULER, NoLiMa и LongMemEval заявленные 128K–2M токенов оборачиваются эффективным окном в 2K–8K и потерей 30%–60% точности.",
+  "dropped_sources": [
+    {
+      "title": "Chao H., Bai Y., Sheng R., Li T., Sun Y. STALE: Can LLM Agents Know When Their Memories Are No Longer Valid? (arXiv:2605.06527)",
+      "url": "https://arxiv.org/abs/2605.06527",
+      "reason": "Препринт мая 2026 года без рецензирования; для статьи о памяти и обновлении фактов выбран рецензированный бенчмарк LongMemEval (ICLR 2025)."
+    },
+    {
+      "title": "Shi F., Chen X., Misra K., Scales N., Dohan D., Chi E., Schärli N., Zhou D. Large Language Models Can Be Easily Distracted by Irrelevant Context (ICML 2023, arXiv:2302.00093)",
+      "url": "https://arxiv.org/abs/2302.00093",
+      "reason": "Работа сфокусирована на коротких школьных арифметических задачах GSM-IC, а не на длинном контексте и памяти; отвлечение дистракторами в длинном контексте покрыто через RULER и NoLiMa."
+    },
+    {
+      "title": "Bui N., Nguyen H. T., Cohan A., Ying R. Make Each Token Count: Towards Improving Long-Context Performance with KV Cache Eviction (arXiv:2605.09649v2)",
+      "url": "https://arxiv.org/html/2605.09649v2",
+      "reason": "Препринт 2026 года о методе вытеснения KV-кэша; для базовой механики роста KV-кэша и фрагментации выбрана фундаментальная рецензированная работа PagedAttention / vLLM (SOSP 2023)."
+    },
+    {
+      "title": "Liu X., Li R., Huang M., Liu Z., Song Y. Thus Spake Long-Context Large Language Model (arXiv:2502.17129v2)",
+      "url": "https://arxiv.org/html/2502.17129v2",
+      "reason": "Вторичный обзор, а не первичный эксперимент или измерительный бенчмарк."
+    }
+  ],
+  "form": "number-anchor",
+  "opening": "Цифра",
+  "ending": "Переворот заголовка",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Откуда взялись миллионы и где они теряются",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Что ломается, когда объём уже вместился",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему долгие переписки сбивают память ещё сильнее",
+      "claim_ids": [
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Какая цифра честнее",
+      "claim_ids": [
+        "C27"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Modarressi A., Deilamsalehy H., Dernoncourt F., Bui T., Rossi R. A., Yoon S., Schütze H. NoLiMa: Long-Context Evaluation Beyond Literal Matching. ICML, 2025 (arXiv:2502.05167v3)",
+      "tip": "Modarressi et al., NoLiMa, ICML 2025 (arXiv:2502.05167v3)",
+      "url": "https://arxiv.org/html/2502.05167v3",
+      "locator": "Abstract, Sections 1 and 4 (Results up to 32K)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "83f34f89992919df0d6a575ef1854ee9e85bc231f9005f5175c94b5d0b6ddf67",
+      "downloaded_at": "2026-12-31T10:15:16+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Liu N. F., Lin K., Hewitt J., Paranjape A., Bevilacqua M., Petroni F., Liang P. Lost in the Middle: How Language Models Use Long Contexts. TACL, 2023 (arXiv:2307.03172v3)",
+      "tip": "Liu et al., Lost in the Middle, TACL 2023 (arXiv:2307.03172v3)",
+      "url": "https://arxiv.org/html/2307.03172v3",
+      "locator": "Abstract, Sections 3–4 (Multi-Document QA and Key-Value Retrieval)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "9fab3a75670e9c95aecaf3a556aa761da67a5f383e2a91009b2ac5f0fef6590d",
+      "downloaded_at": "2026-12-31T10:15:16+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Hsieh C.-P., Sun S., Kriman S., Acharya S., Rekesh D., Jia F., Zhang Y., Ginsburg B. RULER: What's the Real Context Size of Your Long-Context Language Models? COLM, 2024 (arXiv:2404.06654v3)",
+      "tip": "Hsieh et al., RULER, COLM 2024 (arXiv:2404.06654v3)",
+      "url": "https://arxiv.org/html/2404.06654v3",
+      "locator": "Abstract, Sections 1 and 4 (Effective Context Size results)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "f35e3d6c1d7ea8862fb7f2dde11af432ec22519ec717fed1e5466f6fd3f57380",
+      "downloaded_at": "2026-12-31T10:15:16+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Kwon W., Li Z., Zhuang S., Sheng Y., Zheng L., Yu C. H., Gonzalez J. E., Zhang H., Stoica I. Efficient Memory Management for Large Language Model Serving with PagedAttention. SOSP, 2023 (arXiv:2309.06180v1)",
+      "tip": "Kwon et al., PagedAttention (vLLM), SOSP 2023 (arXiv:2309.06180v1)",
+      "url": "https://arxiv.org/html/2309.06180v1",
+      "locator": "Abstract, Section 2 (Memory Management in LLM Serving)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "da1f87d3c9d8cbb70c497697ecb0e298dfc76f23276d9862ab9b6448b6a0b746",
+      "downloaded_at": "2026-12-31T10:15:16+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Wu D., Wang H., Yu W., Zhang Y., Chang K.-W., Yu D. LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. ICLR, 2025 (arXiv:2410.10813v2)",
+      "tip": "Wu et al., LongMemEval, ICLR 2025 (arXiv:2410.10813v2)",
+      "url": "https://arxiv.org/html/2410.10813v2",
+      "locator": "Abstract, Sections 2 and 4 (LongMemEval Benchmark and Evaluation Results)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "4c7d61eb6a9dc40429bf2f758f6a5d6991a61fdc44eee9111f44140e1e1a958d",
+      "downloaded_at": "2026-12-31T10:15:16+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "2M токенов на входе превращаются в 2K рабочих, как только из вопроса убирают буквальные слова из текста.",
+      "article_span": "2M токенов на входе превращаются в 2K рабочих, как только из вопроса убирают буквальные слова из текста[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7 Llama 3.1 405B 128K 2K 94.7 (80.5) 89.0 85.0 74.5 60.1 48.4 38.0 Llama 3.1 70B 128K 2K 94.5 (80.3) 91.0 81.8 71.2 62.7 51.8 43.2 Gemini 1.5 Pro 2M 2K 92.6 (78.7) 86.4 82.7 75.4 63.9 55.5 48.2",
+          "locator": "Section 4, Table 3 (NoLiMa benchmark results)",
+          "limits": "В таблице эффективная длина определяется как максимальная длина, на которой модель сохраняет не менее 85% от собственного короткого базового результата (указан в скобках); для большинства моделей это поколение 2024 года, и более новые рассуждающие версии проверялись отдельно.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "7849ac5ee6d283a7c06afdfb33f68762636978347b7d02d67e85cedc56a7191f",
+        "evidence": "dbb59231e85d9f9dc2079e4f956307f926df07d31d12b4365c4e99480d5a4c33",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Такой разрыв в тесте NoLiMa показала модель Gemini 1.5 Pro.",
+      "article_span": "Такой разрыв в тесте NoLiMa показала модель Gemini 1.5 Pro[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7 Llama 3.1 405B 128K 2K 94.7 (80.5) 89.0 85.0 74.5 60.1 48.4 38.0 Llama 3.1 70B 128K 2K 94.5 (80.3) 91.0 81.8 71.2 62.7 51.8 43.2 Gemini 1.5 Pro 2M 2K 92.6 (78.7) 86.4 82.7 75.4 63.9 55.5 48.2",
+          "locator": "Section 4, Table 3 (NoLiMa benchmark results)",
+          "limits": "В таблице эффективная длина определяется как максимальная длина, на которой модель сохраняет не менее 85% от собственного короткого базового результата (указан в скобках); для большинства моделей это поколение 2024 года, и более новые рассуждающие версии проверялись отдельно.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "6d98c036ec26625330b7292b5d74a917e7d0825ad830380d430cd3be20399a14",
+        "evidence": "dbb59231e85d9f9dc2079e4f956307f926df07d31d12b4365c4e99480d5a4c33",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Модели лучше опираются на начало и конец входа, образуя U-образную кривую точности.",
+      "article_span": "Модели лучше опираются на начало и конец входа, образуя U-образную кривую точности[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Changing the location of relevant information (in this case, the position of the passage that answers an input question) within the language model’s input context results in a U-shaped performance curve—models are better at using relevant information that occurs at the very beginning (primacy bias) or end of its input context (recency bias), and performance degrades significantly when models must access and use information located in the middle of its input context.",
+          "locator": "Section 1, Figure 1 caption",
+          "limits": "Рецензированная статья TACL 2023 (arXiv v3, ноябрь 2023). Результаты получены на моделях поколения 2023 года (MPT-30B-Instruct, LongChat-13B (16K), GPT-3.5-Turbo, Claude-1.3) и на контролируемом тесте поиска ответа в одном из фрагментов Википедии.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "809f304d1e0305952f66b60b37ce54f5e331fb81bd5c0dc5587d56026ad5fd7d",
+        "evidence": "0fb69f7b158113e17014906ef31da0eac17aaf2978af9993ea5eb099a314051d",
+        "sources": {
+          "2": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "У GPT-3.5-Turbo при поиске ответа среди 20 и 30 документов точность могла падать больше чем на 20%.",
+      "article_span": "У GPT-3.5-Turbo при поиске ответа среди 20 и 30 документов точность могла падать больше чем на 20%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents (i.e., closed-book performance; 56.1%).",
+          "locator": "Section 2.3 (Multi-Document QA results)",
+          "limits": "Конкретный показатель относится к GPT-3.5-Turbo 2023 года на 2655 вопросах NaturalQuestions с фрагментами Википедии до 100 токенов; современные модели и другие типы текстов могут иметь менее глубокий провал в центре.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q2: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q2: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q2: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "2972db265f1a9a644044ff20abc40dbecd0eeb54c6e30f3f2438b0260b86148d",
+        "evidence": "f69f9f92d38bb2375230a039a141b6fe32e66eb8f2af6b6c121a344ca82e2f94",
+        "sources": {
+          "2": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В худшем случае она опускалась ниже результата без единого документа, который составлял 56,1%.",
+      "article_span": "В худшем случае она опускалась ниже результата без единого документа, который составлял 56,1%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents (i.e., closed-book performance; 56.1%).",
+          "locator": "Section 2.3 (Multi-Document QA results)",
+          "limits": "Конкретный показатель относится к GPT-3.5-Turbo 2023 года на 2655 вопросах NaturalQuestions с фрагментами Википедии до 100 токенов; современные модели и другие типы текстов могут иметь менее глубокий провал в центре.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56,1",
+          "unit": "",
+          "context": "Q2: For example, GPT-3.5-Turbo’s multi-document QA performance can drop by more than 20%—in the worst case, performance in 2"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "833a5274bed336a26d0ffc939d0811229454f8b704950b7db248fee8b46653ac",
+        "evidence": "f69f9f92d38bb2375230a039a141b6fe32e66eb8f2af6b6c121a344ca82e2f94",
+        "sources": {
+          "2": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Когда 10 и 20 документов помещались в обе версии GPT-3.5-Turbo, базовую и расширенную до 16K, кривые точности почти совпали.",
+      "article_span": "Когда 10 и 20 документов помещались в обе версии GPT-3.5-Turbo, базовую и расширенную до 16K, кривые точности почти совпали[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When the input context fits in the context window of both a model and its extended-context counterpart, we see that performance between them is nearly identical. For example, the 10- and 20-document settings both fit in the context window of GPT-3.5-Turbo and GPT-3.5-Turbo (16K), and we observe that their performance as a function of position of relative information is nearly superimposed (solid purple and dashed brown series in Figure 5 ).",
+          "locator": "Section 2.3 (Extended-context models are not necessarily better at using input context)",
+          "limits": "Сравнение пары GPT-3.5-Turbo и GPT-3.5-Turbo (16K) в настройках 10 и 20 документов; вывод относится к одинаковым по длине входам, помещающимся в оба окна, и к архитектурам 2023 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q3: When the input context fits in the context window of both a model and its extended-context counterpart, we see that perf"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q3: When the input context fits in the context window of both a model and its extended-context counterpart, we see that perf"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q3: When the input context fits in the context window of both a model and its extended-context counterpart, we see that perf"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q3: When the input context fits in the context window of both a model and its extended-context counterpart, we see that perf"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "7f7612e26e4129a32b68854d4a2f354c68496a1a67a7b8120857ec01fa345fae",
+        "evidence": "dda43853fac406289ddf6ac10d433a71ea96699e68a01962fe858d2833eb5746",
+        "sources": {
+          "2": "9a9069ad7b90740b3245e80b0efc424b2e5c91601119a675536ef2193e12f701"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Его авторы проверили 17 моделей с заявленным окном от 32K токенов на 13 задачах.",
+      "article_span": "Его авторы проверили 17 моделей с заявленным окном от 32K токенов на 13 задачах[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the vanilla NIAH test, almost all models exhibit large performance drops as the context length increases. While these models all claim context sizes of 32K tokens or greater, only half of them can maintain satisfactory performance at the length of 32K.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья COLM 2024 (arXiv:2404.06654v3). Бенчмарк RULER использует синтетические задачи (поиск нескольких ключей, отслеживание переменных, агрегация). Важная оговорка по v3: в тексте аннотации сохранилась фраза «only half of them» (около половины), тогда как в обновлённой Таблице 3 v3 порог на 32K формально проходят 10 из 17 моделей, на 64K и выше — только 4 из 17, а выше 128K — только 1 (Gemini-1.5-Pro).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q4: We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q4: We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q4: We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "1f7e0aceb9d9e46249270d65fa89c5deffcdd2777f104c61762eecc8bce6f7c3",
+        "evidence": "9a97af6de4492be55da69c6509d3f85acb6b6f441d55b42346539f78e1826fbe",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "На поиске одной вставки модели выглядели почти идеально, а в аннотации RULER отметили: на 32K приемлемую точность удержала лишь половина.",
+      "article_span": "На поиске одной вставки модели выглядели почти идеально, а в аннотации RULER отметили: на 32K приемлемую точность удержала лишь половина[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the vanilla NIAH test, almost all models exhibit large performance drops as the context length increases. While these models all claim context sizes of 32K tokens or greater, only half of them can maintain satisfactory performance at the length of 32K.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья COLM 2024 (arXiv:2404.06654v3). Бенчмарк RULER использует синтетические задачи (поиск нескольких ключей, отслеживание переменных, агрегация). Важная оговорка по v3: в тексте аннотации сохранилась фраза «only half of them» (около половины), тогда как в обновлённой Таблице 3 v3 порог на 32K формально проходят 10 из 17 моделей, на 64K и выше — только 4 из 17, а выше 128K — только 1 (Gemini-1.5-Pro).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q4: We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "1c6a2188b8c1d9d7edf7e49117be2d0c82f2791017980c4e78fdec4add42ad06",
+        "evidence": "9a97af6de4492be55da69c6509d3f85acb6b6f441d55b42346539f78e1826fbe",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Порог в таблице RULER задали по среднему баллу Llama2 7B на 4K, и выше 128K прошла одна Gemini-1.5-Pro.",
+      "article_span": "Порог в таблице RULER задали по среднему баллу Llama2 7B на 4K, и выше 128K прошла одна Gemini-1.5-Pro[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-1.5-Pro 1M >128K 96.7 95.8 96.0 95.9 95.9 94.4 95.8 95.5 (1st) 96.1 (1st) GPT-4 128K 64K 96.6 96.3 95.2 93.2 87.0 81.2 91.6 89.0 (2nd) 94.1 (2nd) Llama3.1 (70B) 128K 64K 96.5 95.8 95.4 94.8 88.4 66.6 89.6 85.5 ( 4th ) 93.7 ( 3rd ) Qwen2 (72B) 128K 32K 96.9 96.1 94.9 94.1 79.8 53.7",
+          "locator": "Section 4, Table 3 (top rows)",
+          "limits": "Порог «эффективной длины» в RULER задан условно по среднему баллу Llama2-7B на длине 4K (85,6%); измерение проведено до 128K включительно на наборе из 13 синтетических задач, без тестирования реальных диалогов или кодовых баз.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "5079c99f8c68c02b0a1ff71d6ab620299fa19347653a000a2449ec8fc675ceeb",
+        "evidence": "aceb348c63ed52562f4d73638da4b7a10f8a72d49fc0a62143845c72ad7dc8bb",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Для GPT-4 и Llama3.1 70B заявленные 128K сжались до эффективных 64K, а для Qwen2 72B до 32K.",
+      "article_span": "Для GPT-4 и Llama3.1 70B заявленные 128K сжались до эффективных 64K, а для Qwen2 72B до 32K[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-1.5-Pro 1M >128K 96.7 95.8 96.0 95.9 95.9 94.4 95.8 95.5 (1st) 96.1 (1st) GPT-4 128K 64K 96.6 96.3 95.2 93.2 87.0 81.2 91.6 89.0 (2nd) 94.1 (2nd) Llama3.1 (70B) 128K 64K 96.5 95.8 95.4 94.8 88.4 66.6 89.6 85.5 ( 4th ) 93.7 ( 3rd ) Qwen2 (72B) 128K 32K 96.9 96.1 94.9 94.1 79.8 53.7",
+          "locator": "Section 4, Table 3 (top rows)",
+          "limits": "Порог «эффективной длины» в RULER задан условно по среднему баллу Llama2-7B на длине 4K (85,6%); измерение проведено до 128K включительно на наборе из 13 синтетических задач, без тестирования реальных диалогов или кодовых баз.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "3.1",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "72",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q5: Models Claimed Length Effective Length 4K 8K 16K 32K 64K 128K Avg. wAvg. (inc) wAvg. (dec) Llama2 (7B) 4K - 85.6 Gemini-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "1af37ef82f727531e1cb40b68cc0cab8ec770c96cf2c23c5eddd69a550ea4c26",
+        "evidence": "aceb348c63ed52562f4d73638da4b7a10f8a72d49fc0a62143845c72ad7dc8bb",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Когда весь контекст на длине 256K заполнили отвлекающими вставками, точность модели Yi рухнула примерно на 40 пунктов.",
+      "article_span": "Когда весь контекст на длине 256K заполнили отвлекающими вставками, точность модели Yi рухнула примерно на 40 пунктов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Figure 2 (middle-left) shows that increasing the number of distracting needles steadily lowers performance, with Yi dropping by ∼ \\sim 40 points at 256K in the extreme version, where the context is full of irrelevant needles (#K=FULL).",
+          "locator": "Section 5 (Task Error Analysis: Failure to ignore distractors)",
+          "limits": "Частный стресс-тест на одной модели (Yi-34B с заявленным окном 200K, проверенной до 256K) в экстремальном синтетическом режиме, где весь контекст заполнен отвлекающими вставками (#K=FULL).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "256",
+          "unit": "",
+          "context": "Q6: Figure 2 (middle-left) shows that increasing the number of distracting needles steadily lowers performance, with Yi drop"
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q6: Figure 2 (middle-left) shows that increasing the number of distracting needles steadily lowers performance, with Yi drop"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "a9c007f899e4461492e3a51a8b85380759395cec67d5632021610d7b4a06e39a",
+        "evidence": "514ce8dc2f03ee50bb5710fd8608e6158a59e0c2ebbecc673f1b846f68f0f326",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В их примере с моделью на 13 млрд параметров на видеокарте A100 (40 ГБ) около 65% памяти занимали статичные веса, а почти 30% уходило на этот кэш.",
+      "article_span": "В их примере с моделью на 13 млрд параметров на видеокарте A100 (40 ГБ) около 65% памяти занимали статичные веса, а почти 30% уходило на этот кэш[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.",
+          "locator": "Section 2 (Memory Management in LLM Serving)",
+          "limits": "Распределение памяти приведено для конкретной 13B-модели на NVIDIA A100 40GB (2023 год).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        },
+        {
+          "source_id": 4,
+          "quote": "Approximately 65% of the memory is allocated for the model weights, which remain static during serving. Close to 30% of the memory is used to store the dynamic states of the requests. For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache ( Pope et al., 2022 ) , which represent the context from earlier tokens to generate new output tokens in sequence.",
+          "locator": "Section 2 (Memory Management in LLM Serving)",
+          "limits": "Рецензированная статья SOSP 2023 (arXiv:2309.06180v1). Распределение памяти приведено для 13B-модели на NVIDIA A100 40GB при стандартном обслуживании; современные методы вроде GQA, MLA, квантования KV-кэша и более ёмких GPU меняют абсолютные доли, хотя линейная зависимость KV-кэша от длины последовательности сохраняется в классическом механизме внимания.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q17: Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM."
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q17: Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM."
+        },
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q17: Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM."
+        },
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q11: Approximately 65% of the memory is allocated for the model weights, which remain static during serving. Close to 30% of "
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q11: Approximately 65% of the memory is allocated for the model weights, which remain static during serving. Close to 30% of "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "ca2b2c173ea167d4402375f5d655936d7882f0537faf7b051814c4df3b8ae364",
+        "evidence": "59fe72a5fbd252a670752d204cbd7b861241c78e15e579957b576c41e161d51e",
+        "sources": {
+          "4": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Для модели OPT-13B кэш одного токена весил 800 КБ, поэтому запрос длиной 2048 токенов мог занять до 1,6 ГБ видеопамяти.",
+      "article_span": "Для модели OPT-13B кэш одного токена весил 800 КБ, поэтому запрос длиной 2048 токенов мог занять до 1,6 ГБ видеопамяти[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "As an example, for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of space, calculated as 2 2 (key and value vectors) × 5120 \\times\\ 5120 (hidden state size) × 40 \\times\\ 40 (number of layers) × 2 \\times\\ 2 (bytes per FP16). Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB. Concurrent GPUs have memory capacities in the tens of GBs. Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.",
+          "locator": "Section 2 (Memory Management in LLM Serving)",
+          "limits": "Расчёт выполнен для архитектуры OPT-13B без grouped-query attention (GQA) и в точности FP16 (2 байта на число), с максимальной длиной 2048 токенов; в современных моделях с GQA/MQA или FP8/INT8-квантованием цена одного токена существенно ниже, но всё равно растёт линейно с длиной контекста и числом одновременных запросов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q12: As an example, for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of"
+        },
+        {
+          "value": "800",
+          "unit": "",
+          "context": "Q12: As an example, for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of"
+        },
+        {
+          "value": "2048",
+          "unit": "",
+          "context": "Q12: As an example, for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of"
+        },
+        {
+          "value": "1,6",
+          "unit": "",
+          "context": "Q12: As an example, for the 13B parameter OPT model ( Zhang et al., 2022 ) , the KV cache of a single token demands 800 KB of"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "524fa478f230b96835711812942ecdff09a2bbca09ce5d4f449ea37c5f2ef13a",
+        "evidence": "45692f1ec468e6dff82f532cc208b1f716dc742351987ed35d74a8dd6a9a5994",
+        "sources": {
+          "4": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "По профилированию авторов, под реальные состояния токенов уходило лишь 20,4-38,2% выделенного кэша.",
+      "article_span": "По профилированию авторов, под реальные состояния токенов уходило лишь 20,4-38,2% выделенного кэша[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual token states in the existing systems.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Профилирование систем обслуживания LLM поколения 2023 года (до массового внедрения PagedAttention/vLLM); эти цифры показывают потери из-за фрагментации и предварительного резервирования памяти, а не фундаментальный предел всех будущих систем.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20,4",
+          "unit": "",
+          "context": "Q13: Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual "
+        },
+        {
+          "value": "38,2",
+          "unit": "",
+          "context": "Q13: Indeed, our profiling results in Fig. 2 show that only 20.4% - 38.2% of the KV cache memory is used to store the actual "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "e26404fc178bfba791b1d20bf749492021736b60b7d99d30c092c762705ecb78",
+        "evidence": "07c0dd6dafade36de46914d89fd9ad0bbc18546899daf2ef2781c2ce1d9899fc",
+        "sources": {
+          "4": "bc79a40caec6ade45aa199ecac71d4feacd528d880cb91147e10299696269fcc"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Авторы проверили 13 моделей с заявленным окном от 128K.",
+      "article_span": "Авторы проверили 13 моделей с заявленным окном от 128K[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short contexts ( < < 1K), performance degrades significantly as context length increases. At 32K, for instance, 11 models drop below 50% of their strong short-length baselines. Even GPT-4o, one of the top-performing exceptions, experiences a reduction from an almost-perfect baseline of 99.3% to 69.7%.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICML 2025 (arXiv:2502.05167v3, июль 2025). Тест NoLiMa намеренно убирает буквальные лексические совпадения между вопросом и ответом на английском языке с синтетическими «стогами» из книг; это проверяет ассоциативный поиск и не описывает все задачи суммирования или работы с кодом.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "b48d5efc03ad2a59972aaddcd2c6be7a7b63ad9a0bc381d6060edc274068afc8",
+        "evidence": "36a641ff791cba8a8f940a2ec5f5337aaa4c343e16c9b5e61f854ae38f85ea25",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "На коротком входе меньше 1K они отвечали хорошо, а к 32K сразу 11 моделей упали ниже 50% своего базового уровня.",
+      "article_span": "На коротком входе меньше 1K они отвечали хорошо, а к 32K сразу 11 моделей упали ниже 50% своего базового уровня[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short contexts ( < < 1K), performance degrades significantly as context length increases. At 32K, for instance, 11 models drop below 50% of their strong short-length baselines. Even GPT-4o, one of the top-performing exceptions, experiences a reduction from an almost-perfect baseline of 99.3% to 69.7%.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICML 2025 (arXiv:2502.05167v3, июль 2025). Тест NoLiMa намеренно убирает буквальные лексические совпадения между вопросом и ответом на английском языке с синтетическими «стогами» из книг; это проверяет ассоциативный поиск и не описывает все задачи суммирования или работы с кодом.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "e7cfe29f488e2e81b165e5a5d0a8e9b4b12430b9d9e1aa89622339dfa136fa67",
+        "evidence": "36a641ff791cba8a8f940a2ec5f5337aaa4c343e16c9b5e61f854ae38f85ea25",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "GPT-4o к 32K спустилась с 99,3% до 69,7%, получив эффективную длину 8K при заявленных 128K (порог в NoLiMa составляет 85% от базового результата).",
+      "article_span": "GPT-4o к 32K спустилась с 99,3% до 69,7%, получив эффективную длину 8K при заявленных 128K (порог в NoLiMa составляет 85% от базового результата)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short contexts ( < < 1K), performance degrades significantly as context length increases. At 32K, for instance, 11 models drop below 50% of their strong short-length baselines. Even GPT-4o, one of the top-performing exceptions, experiences a reduction from an almost-perfect baseline of 99.3% to 69.7%.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICML 2025 (arXiv:2502.05167v3, июль 2025). Тест NoLiMa намеренно убирает буквальные лексические совпадения между вопросом и ответом на английском языке с синтетическими «стогами» из книг; это проверяет ассоциативный поиск и не описывает все задачи суммирования или работы с кодом.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        },
+        {
+          "source_id": 1,
+          "quote": "GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7 Llama 3.1 405B 128K 2K 94.7 (80.5) 89.0 85.0 74.5 60.1 48.4 38.0 Llama 3.1 70B 128K 2K 94.5 (80.3) 91.0 81.8 71.2 62.7 51.8 43.2 Gemini 1.5 Pro 2M 2K 92.6 (78.7) 86.4 82.7 75.4 63.9 55.5 48.2",
+          "locator": "Section 4, Table 3 (NoLiMa benchmark results)",
+          "limits": "В таблице эффективная длина определяется как максимальная длина, на которой модель сохраняет не менее 85% от собственного короткого базового результата (указан в скобках); для большинства моделей это поколение 2024 года, и более новые рассуждающие версии проверялись отдельно.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        },
+        {
+          "source_id": 1,
+          "quote": "However, we define the effective length as the maximum length at which the score remains above a threshold, set at 85% of the model’s base score (shown in parentheses).",
+          "locator": "Section 4, Table 3 caption",
+          "limits": "Порог эффективной длины задаётся условно на уровне 85% от собственного короткого базового результата модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "99,3",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "69,7",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "85",
+          "unit": "",
+          "context": "Q19: However, we define the effective length as the maximum length at which the score remains above a threshold, set at 85% o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "aa8013b79952ac7a17dd12f0bc9bf42246ed09f235905b399aa7b47e130e2d97",
+        "evidence": "877bbf8fe81f0b8a3ffe4fc444208c49955cb4dd377e72e5b55a94baf9096bd1",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Llama 3.3 70B, Llama 3.1 405B и Gemini 1.5 Pro удержались на уровне 2K, причём точность Gemini 1.5 Pro к 32K упала с 92,6% до 48,2%.",
+      "article_span": "Llama 3.3 70B, Llama 3.1 405B и Gemini 1.5 Pro удержались на уровне 2K, причём точность Gemini 1.5 Pro к 32K упала с 92,6% до 48,2%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short contexts ( < < 1K), performance degrades significantly as context length increases. At 32K, for instance, 11 models drop below 50% of their strong short-length baselines. Even GPT-4o, one of the top-performing exceptions, experiences a reduction from an almost-perfect baseline of 99.3% to 69.7%.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICML 2025 (arXiv:2502.05167v3, июль 2025). Тест NoLiMa намеренно убирает буквальные лексические совпадения между вопросом и ответом на английском языке с синтетическими «стогами» из книг; это проверяет ассоциативный поиск и не описывает все задачи суммирования или работы с кодом.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        },
+        {
+          "source_id": 1,
+          "quote": "GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7 Llama 3.1 405B 128K 2K 94.7 (80.5) 89.0 85.0 74.5 60.1 48.4 38.0 Llama 3.1 70B 128K 2K 94.5 (80.3) 91.0 81.8 71.2 62.7 51.8 43.2 Gemini 1.5 Pro 2M 2K 92.6 (78.7) 86.4 82.7 75.4 63.9 55.5 48.2",
+          "locator": "Section 4, Table 3 (NoLiMa benchmark results)",
+          "limits": "В таблице эффективная длина определяется как максимальная длина, на которой модель сохраняет не менее 85% от собственного короткого базового результата (указан в скобках); для большинства моделей это поколение 2024 года, и более новые рассуждающие версии проверялись отдельно.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.3",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "3.1",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "405",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "1.5",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q7: We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short con"
+        },
+        {
+          "value": "92,6",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "48,2",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "20a256baf649c36f12d9f50c64180ad7d94809f635af70f2297cf7169004ea24",
+        "evidence": "356a0c1afd7d26f9d0732319ecb5658cf57d0ff597239673316469735080b2ae",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Более свежая GPT-4.1 в проверке из приложения справилась лучше, но её эффективная длина остановилась около 16K при заявленном 1M, а на 128K точность упала ниже 65%.",
+      "article_span": "Более свежая GPT-4.1 в проверке из приложения справилась лучше, но её эффективная длина остановилась около 16K при заявленном 1M, а на 128K точность упала ниже 65%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below the claimed 1M–and its performance drops below 65% on 128K context lengths.",
+          "locator": "Appendix E (Results Beyond 32K & Recent LLMs)",
+          "limits": "Проверка в приложении выполнена с уменьшенным числом позиций вставки («иголки») — 11 вместо 26 по умолчанию — ради экономии бюджета API; оценка ограничена 128K, хотя заявленное окно GPT-4.1 составляет 1M токенов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.1",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        },
+        {
+          "value": "128",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        },
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "b751f113d3ba4ca98d630410138b9212bd4a125453edd8358ba51226936feea9",
+        "evidence": "818fd916dbe8ae836459b9997b27c4e6f8c03ff91c13cd34892a983cdd332dec",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Ещё резче сработало одно лишнее предложение-ловушка со словом из вопроса.",
+      "article_span": "Ещё резче сработало одно лишнее предложение-ловушка со словом из вопроса[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonstrates an effective length of just 1K, while Llama 3.3 70B performs even worse. While adding distractors slightly lowers base scores (GPT-4o: 93.8, Llama 3.3 70B: 84.4), the normalized plots still clearly illustrate a performance drop at longer lengths.",
+          "locator": "Section 4.4.4 (Ablation Study: Distracting Literal Matches)",
+          "limits": "Абляционный эксперимент проведён на двух моделях (GPT-4o и Llama 3.3 70B) с искусственно вставленным предложением-ловушкой, содержащим слово из вопроса, но не относящимся к смыслу; это иллюстрация уязвимости внимания, а не оценка частоты таких конфликтов в обычных документах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "8b5b58edd8a349dec469088cf27af2567d62bf03530c7527ec48bea807c7ea02",
+        "evidence": "a4f71ad02fa3cd11bd13ec8525e7dcae91b2668fb3f755cf28e2a7d5cdb6a168",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Эффективное окно GPT-4o обвалилось до 1K, а Llama 3.3 70B справилась ещё хуже, хотя даже с ловушкой на коротком входе обе держали 93,8 и 84,4 балла.",
+      "article_span": "Эффективное окно GPT-4o обвалилось до 1K, а Llama 3.3 70B справилась ещё хуже, хотя даже с ловушкой на коротком входе обе держали 93,8 и 84,4 балла[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonstrates an effective length of just 1K, while Llama 3.3 70B performs even worse. While adding distractors slightly lowers base scores (GPT-4o: 93.8, Llama 3.3 70B: 84.4), the normalized plots still clearly illustrate a performance drop at longer lengths.",
+          "locator": "Section 4.4.4 (Ablation Study: Distracting Literal Matches)",
+          "limits": "Абляционный эксперимент проведён на двух моделях (GPT-4o и Llama 3.3 70B) с искусственно вставленным предложением-ловушкой, содержащим слово из вопроса, но не относящимся к смыслу; это иллюстрация уязвимости внимания, а не оценка частоты таких конфликтов в обычных документах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        },
+        {
+          "value": "3.3",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        },
+        {
+          "value": "93,8",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        },
+        {
+          "value": "84,4",
+          "unit": "",
+          "context": "Q9: As shown in Figure 5 , such distractors have a substantial impact on degrading length generalization. GPT-4o now demonst"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "41fc4f10dd6a5ff69f2ab12548cb7fe004ef0d3b54c9e1e7671c4fc404c26493",
+        "evidence": "a4f71ad02fa3cd11bd13ec8525e7dcae91b2668fb3f755cf28e2a7d5cdb6a168",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В нём собрали 500 вопросов по пяти навыкам долгой памяти, включая обновление знаний, связь между сессиями и отказ от ответа при нехватке данных.",
+      "article_span": "В нём собрали 500 вопросов по пяти навыкам долгой памяти, включая обновление знаний, связь между сессиями и отказ от ответа при нехватке данных[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "evaluate five core long-term memory abilities of chat assistants: information extraction, multi-session reasoning, temporal reasoning, knowledge updates, and abstention. With 500 meticulously curated questions embedded within freely scalable user-assistant chat histories, LongMemEval presents a significant challenge to existing long-term memory systems, with commercial chat assistants and long-context LLMs showing a 30% accuracy drop on memorizing information across sustained interactions.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.10813v2). Диалоговые истории синтетически скомпилированы из симулированных сессий и публичных чатов (ShareGPT, UltraChat) с вручную отобранными вопросами на английском языке.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "500",
+          "unit": "",
+          "context": "Q14: evaluate five core long-term memory abilities of chat assistants: information extraction, multi-session reasoning, tempo"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "aa8e0b55a8e932c697f004c690ca6ea3790bca42f1f9b455e9fcb2b1d0115604",
+        "evidence": "651fddc8e40fbc9ff031f2e95133e5eb912cc3311810a145b81b294d9780dfbc",
+        "sources": {
+          "5": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Когда моделям отдавали всю переписку целиком, точность падала на 30-60% по сравнению с подборкой только нужных сессий.",
+      "article_span": "Когда моделям отдавали всю переписку целиком, точность падала на 30-60% по сравнению с подборкой только нужных сессий[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a 30% to 60% performance decline when tasked with reading the entire LongMemEval S history, regardless of whether the chain-of-note technique ( Yu et al., 2023 ) was applied (discussed further in Section 4.2 ).",
+          "locator": "Section 3.4 (Long-Context LLMs)",
+          "limits": "Тест LongMemEval_S содержит около 115K токенов (~50 сессий) и оценивал модели поколения 2024 года (GPT-4o, Llama 3.1 70B/8B, Phi-3 128k, Phi-3.5 Mini); в LongMemEval_S конкретно у GPT-4o падение составило 30,3% (с 0,870 до 0,606 без Chain-of-Note), у Llama 3.1 70B — 55,1% (с 0,744 до 0,334).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q15: Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q15: Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "14647aa9b5bd21eea2aabb58baf61d3a769899d9935fcda208aaa2910bef6127",
+        "evidence": "d8f0704af85b8a5cf7d73983d70d729198f9a65aa3737f739481aba58cb2a162",
+        "sources": {
+          "5": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Отдельная проверка ChatGPT и Coze на базе GPT-4o по сравнению с прямым чтением той же короткой истории зафиксировала падение на 37% и 64%.",
+      "article_span": "Отдельная проверка ChatGPT и Coze на базе GPT-4o по сравнению с прямым чтением той же короткой истории зафиксировала падение на 37% и 64%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Specifically, ChatGPT and Coze instantiated with GPT-4o exhibits 37% and 64% performance drop, respectively.",
+          "locator": "Section 3.4, Figure 3(a) caption (and Appendix B)",
+          "limits": "Ручная оценка двух коммерческих веб-ассистентов проведена в первые две недели августа 2024 года всего на 97 вопросах с укороченной историей в 3–6 сессий (~в 10 раз короче LongMemEval_S); вопросы на воздержание (abstention) и часть временных вопросов были исключены, а поведение закрытых продуктов с тех пор могло измениться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q16: Specifically, ChatGPT and Coze instantiated with GPT-4o exhibits 37% and 64% performance drop, respectively."
+        },
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q16: Specifically, ChatGPT and Coze instantiated with GPT-4o exhibits 37% and 64% performance drop, respectively."
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q16: Specifically, ChatGPT and Coze instantiated with GPT-4o exhibits 37% and 64% performance drop, respectively."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "b31320ba8e5a7300f4f9846c32f90471aa957b4f3fd59ced290844d3c7c1a658",
+        "evidence": "fd67c8cc59847a3c47620dfa3de817d4340c6252ee01780fbebaafe40910a704",
+        "sources": {
+          "5": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "RULER и NoLiMa используют синтетические англоязычные задачи.",
+      "article_span": "RULER и NoLiMa используют синтетические англоязычные задачи[3][1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We evaluate 17 long-context LMs with 13 representative tasks in Ruler . Despite achieving nearly perfect accuracy in the vanilla NIAH test, almost all models exhibit large performance drops as the context length increases. While these models all claim context sizes of 32K tokens or greater, only half of them can maintain satisfactory performance at the length of 32K.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья COLM 2024 (arXiv:2404.06654v3). Бенчмарк RULER использует синтетические задачи (поиск нескольких ключей, отслеживание переменных, агрегация). Важная оговорка по v3: в тексте аннотации сохранилась фраза «only half of them» (около половины), тогда как в обновлённой Таблице 3 v3 порог на 32K формально проходят 10 из 17 моделей, на 64K и выше — только 4 из 17, а выше 128K — только 1 (Gemini-1.5-Pro).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7"
+        },
+        {
+          "source_id": 1,
+          "quote": "We evaluate 13 popular LLMs that claim to support contexts of at least 128K tokens. While they perform well in short contexts ( < < 1K), performance degrades significantly as context length increases. At 32K, for instance, 11 models drop below 50% of their strong short-length baselines. Even GPT-4o, one of the top-performing exceptions, experiences a reduction from an almost-perfect baseline of 99.3% to 69.7%.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICML 2025 (arXiv:2502.05167v3, июль 2025). Тест NoLiMa намеренно убирает буквальные лексические совпадения между вопросом и ответом на английском языке с синтетическими «стогами» из книг; это проверяет ассоциативный поиск и не описывает все задачи суммирования или работы с кодом.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "5e271e61846cff66f055c5651030891a7e5002a04f8902054b0f73f55921bcaf",
+        "evidence": "6bbe678aa1546ed10151120f6bc8dce1f1fdf4d173348518afd43b177d190c46",
+        "sources": {
+          "3": "4ff8d19d34195f2f1c8973eca0e99b5124da7f00a58ab70efa5efd76ee0d0bd7",
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Проверка ChatGPT и Coze охватила 97 вопросов на укороченных чатах из 3-6 сессий.",
+      "article_span": "Проверка ChatGPT и Coze охватила 97 вопросов на укороченных чатах из 3-6 сессий[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "we randomly selected 97 questions and created a short chat history of 3-6 sessions (approximately 10x shorter than LongMemEval S ).",
+          "locator": "Section 3.4 (and Appendix B)",
+          "limits": "Ручная оценка двух веб-ассистентов в августе 2024 года на 97 случайно отобранных вопросах с короткой историей из 3–6 сессий.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "97",
+          "unit": "",
+          "context": "Q18: we randomly selected 97 questions and created a short chat history of 3-6 sessions (approximately 10x shorter than LongM"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q18: we randomly selected 97 questions and created a short chat history of 3-6 sessions (approximately 10x shorter than LongM"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q18: we randomly selected 97 questions and created a short chat history of 3-6 sessions (approximately 10x shorter than LongM"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "e172969bb6a27b7639e818164545373ab831b4efd527c5467a86874f4957528b",
+        "evidence": "a31ce27af5ca4a82f16d89025fac114c4b25f8c146bb10bc82eecf89ab658ff6",
+        "sources": {
+          "5": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Для работы честнее смотреть на эффективное окно задачи: в NoLiMa у сильных моделей оно держится на уровне 2K-16K токенов, а в долгих переписках точность теряет 30-60%.",
+      "article_span": "Для работы честнее смотреть на эффективное окно задачи: в NoLiMa у сильных моделей оно держится на уровне 2K-16K токенов[1], а в долгих переписках точность теряет 30-60%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7 Llama 3.1 405B 128K 2K 94.7 (80.5) 89.0 85.0 74.5 60.1 48.4 38.0 Llama 3.1 70B 128K 2K 94.5 (80.3) 91.0 81.8 71.2 62.7 51.8 43.2 Gemini 1.5 Pro 2M 2K 92.6 (78.7) 86.4 82.7 75.4 63.9 55.5 48.2",
+          "locator": "Section 4, Table 3 (NoLiMa benchmark results)",
+          "limits": "В таблице эффективная длина определяется как максимальная длина, на которой модель сохраняет не менее 85% от собственного короткого базового результата (указан в скобках); для большинства моделей это поколение 2024 года, и более новые рассуждающие версии проверялись отдельно.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        },
+        {
+          "source_id": 1,
+          "quote": "GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below the claimed 1M–and its performance drops below 65% on 128K context lengths.",
+          "locator": "Appendix E (Results Beyond 32K & Recent LLMs)",
+          "limits": "Проверка в приложении выполнена с уменьшенным числом позиций вставки («иголки») — 11 вместо 26 по умолчанию — ради экономии бюджета API; оценка ограничена 128K, хотя заявленное окно GPT-4.1 составляет 1M токенов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b"
+        },
+        {
+          "source_id": 5,
+          "quote": "Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a 30% to 60% performance decline when tasked with reading the entire LongMemEval S history, regardless of whether the chain-of-note technique ( Yu et al., 2023 ) was applied (discussed further in Section 4.2 ).",
+          "locator": "Section 3.4 (Long-Context LLMs)",
+          "limits": "Тест LongMemEval_S содержит около 115K токенов (~50 сессий) и оценивал модели поколения 2024 года (GPT-4o, Llama 3.1 70B/8B, Phi-3 128k, Phi-3.5 Mini); в LongMemEval_S конкретно у GPT-4o падение составило 30,3% (с 0,870 до 0,606 без Chain-of-Note), у Llama 3.1 70B — 55,1% (с 0,744 до 0,334).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q8: GPT-4o 128K 8K 99.3 (84.4) 98.1 98.0 95.7 89.2 81.6 69.7 Llama 3.3 70B 128K 2K 97.3 (82.7) 94.2 87.4 81.5 72.1 59.5 42.7"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q10: GPT-4.1 shows clear improvements over prior models; however, its effective context length remains around 16K–well below "
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q15: Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q15: Compared to the oracle retrieval setting (answering with only the evidence sessions as the context), these LLMs showed a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:21:52+00:00",
+      "hashes": {
+        "article": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+        "claim": "1310bf642f7d4b400940a34017c1f4900134e4c15b597da8466d7a09de5e053f",
+        "evidence": "d361ffcc9cb6c8d94b24e662fa7dd89d912068d796bbc4c43b029de7fda4b25c",
+        "sources": {
+          "1": "04e2fc747d69a8d40e1c1a993997c17f788fe8e4d99f27a17d42def95f76028b",
+          "5": "da4c3fa52b22496cb9b13b5a4e41b01a44f4542256a0e21a5bef094f18111053"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:23:41+00:00",
+      "revision": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+      "content_revision": "716a0da6a9b12ef7d2cc6a84f0c8aa29ad47dfc5977307c886719950a10aed67",
+      "approved_at": "2026-12-31T10:23:41+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:21:42+00:00",
+      "revision": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+      "content_revision": "716a0da6a9b12ef7d2cc6a84f0c8aa29ad47dfc5977307c886719950a10aed67"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:21:52+00:00",
+      "revision": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+      "content_revision": "716a0da6a9b12ef7d2cc6a84f0c8aa29ad47dfc5977307c886719950a10aed67"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:21:52+00:00",
+      "revision": "c09bfbf95d3c70da4adb0a0a7aade5d21caa9e84688777a37d81999c2968d2f1",
+      "content_revision": "716a0da6a9b12ef7d2cc6a84f0c8aa29ad47dfc5977307c886719950a10aed67"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

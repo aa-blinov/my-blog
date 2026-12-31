@@ -1,0 +1,1010 @@
+{
+  "article": "src/content/blog/ai/why-an-ai-uses-a-mouse-when-an-api-exists.md",
+  "revision": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+  "content_revision": "8c54c304d301c3b19feeefe05c7d1c4f4892dad2431678c9436a6184a556db41",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Зачем нейросети пользоваться мышкой, если существует API?",
+  "answer": "API быстрее, предсказуемее и безопаснее по правам, но охватывает далеко не все программы и действия: старые корпоративные системы, закрытые приложения и часть веб-интерфейсов остаются без готовых эндпоинтов, а логика и права в них завязаны на человеческий аккаунт. Поэтому ИИ-агентам приходится управлять экраном мышкой и клавиатурой как универсальным запасным каналом, хотя это обходится дороже по времени, чаще ломается от правок интерфейса и создаёт риски вроде незаметных кликов и избыточных прав.",
+  "reader_stake": "Читатель разберётся, почему разработчики тратят огромные ресурсы на медленное «кликанье по скриншотам» вместо прямых запросов, где это реально оправдано, а где превращается в дорогую и опасную хрупкость — и почему гибридный подход (API там, где есть, мышка там, где больше нечем) стал рабочим компромиссом.",
+  "second_turn": "Очевидное ожидание «API всегда лучше и дешевле» ломается с двух сторон: в реальных тестах до половины веб-задач и почти половина сбоев MCP-агентов упираются в отсутствие нужных эндпоинтов, а передача модели огромного каталога API (например, 988 эндпоинтов в GitLab) раздувает промпт так, что чистый браузинг на WebArena оказывается заметно дешевле. И даже на десктопе гибридный агент без командной строки Bash теряет на сложных задачах MCPWorld преимущество перед чистым GUI.",
+  "why_link": "Объясняет парадокс «зачем умному ИИ мышка» без хайпа — с цифрами из WebArena и MCPWorld и примером, как один подменённый оверлей превращает ИИ-агента в кликера с правами живого сотрудника, невидимого в логах.",
+  "dropped_sources": [
+    {
+      "title": "Drouin A. et al. (2024). WorkArena: How Capable Are Web Agents at Solving Common Knowledge Work Tasks?",
+      "url": "https://arxiv.org/html/2403.07718v5",
+      "reason": "Фокусируется на бенчмарке корпоративных веб-задач в ServiceNow через браузер без прямого сравнения API- и GUI-агентов."
+    },
+    {
+      "title": "Jia H. et al. (2025). OSWorld-MCP: Benchmarking MCP Tool Invocation In Computer-Use Agents",
+      "url": "https://arxiv.org/html/2510.24563v2",
+      "reason": "Сильно пересекается с MCPWorld (2506.07672v1) по теме гибрида GUI+MCP; выбран MCPWorld благодаря разбивке причин сбоев (Table 5) и white-box оценке, не зависящей от UI."
+    },
+    {
+      "title": "Chen T. et al. (2026). HybridCUA: Learning to Orchestrate GUI and CLI for Computer-Use Agents",
+      "url": "https://arxiv.org/abs/2609.38008",
+      "reason": "На момент сбора отсутствует HTML-версия полного текста на arXiv (404); кроме того, работа посвящена обучению конкретной 9B-модели оркестрировать GUI и CLI."
+    },
+    {
+      "title": "Zhang C. et al. (2024). Large Language Model-Brained GUI Agents: A Survey",
+      "url": "https://arxiv.org/html/2411.18279v12",
+      "reason": "Широкий обзор GUI-агентов от той же исследовательской группы Microsoft; работа 2503.11069v2 точнее сфокусирована на сравнении API vs GUI."
+    },
+    {
+      "title": "Wu Z. et al. (2024). OS-Copilot: Towards Generalist Computer Agents with Self-Improvement",
+      "url": "https://arxiv.org/html/2402.07456v2",
+      "reason": "Предлагает архитектуру самообучающегося ОС-агента без систематического сравнения лагерей API и GUI и без анализа прав доступа."
+    },
+    {
+      "title": "Yan Z. et al. (2025). LaSM: Layer-wise Scaling Mechanism for Defending Pop-up Attack on GUI Agents",
+      "url": "https://arxiv.org/html/2507.10610v3",
+      "reason": "Узкий метод защиты от всплывающих окон; для обзора рисков безопасности выбрана более широкая систематизация Jones et al. (2507.05445v1)."
+    }
+  ],
+  "form": "two-camps",
+  "opening": "Парадокс",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "О чём спорят два лагеря",
+      "claim_ids": [
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Где ломается ожидание «API всегда дешевле»",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Где оба лагеря согласны",
+      "claim_ids": [
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Чем опасен кликер с человеческими правами",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ]
+    },
+    {
+      "id": "B6",
+      "purpose": "Чего пока никто не умеет",
+      "claim_ids": [
+        "C19"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Zhang C., He S., Li L., Qin S., Kang Y., Lin Q., Rajmohan S., Zhang D. (2025). API Agents vs. GUI Agents: Divergence and Convergence. arXiv:2503.11069v2",
+      "tip": "Zhang et al., 2025 — API Agents vs. GUI Agents: Divergence and Convergence (arXiv:2503.11069v2)",
+      "url": "https://arxiv.org/html/2503.11069v2",
+      "locator": "Полный текст HTML (секции по сравнению API/GUI, legacy, безопасности и гибридным агентам)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "7cda52a2e19075883614cc9bda2035e1469b9f810af981b3b7079e670ba9b244",
+      "downloaded_at": "2026-12-31T10:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:41+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Song Y., Xu F., Zhou S., Neubig G. (2024). Beyond Browsing: API-Based Web Agents. arXiv:2410.16464v3",
+      "tip": "Song et al., 2024 — Beyond Browsing: API-Based Web Agents (arXiv:2410.16464v3)",
+      "url": "https://arxiv.org/html/2410.16464v3",
+      "locator": "Полный текст HTML (эксперименты на WebArena: Browsing vs API vs Hybrid)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "cbf4383eb7b4d28a008980cd2908c019f799a496136f9bf05aec3a6887d12741",
+      "downloaded_at": "2026-12-31T10:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:41+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Yan Y., Wang S., Du J., Yang Y., Shan Y., Qiu Q. et al. (2025). MCPWorld: A Unified Benchmarking Testbed for API, GUI, and Hybrid Computer Use Agents. arXiv:2506.07672v1",
+      "tip": "Yan et al., 2025 — MCPWorld: A Unified Benchmarking Testbed for API, GUI, and Hybrid Computer Use Agents (arXiv:2506.07672v1)",
+      "url": "https://arxiv.org/html/2506.07672v1",
+      "locator": "Полный текст HTML (API, GUI и гибридные агенты на MCPWorld)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "032cccec98f60626ad409dba358fd97f1b5cf82311b74595ff5f08bcd5f07d77",
+      "downloaded_at": "2026-12-31T10:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:41+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Gong H., Li C., Chang R., Shen W. (2025). Secure and Efficient Access Control for Computer-Use Agents via Context Space. arXiv:2509.22256v4",
+      "tip": "Gong et al., 2025 — Secure and Efficient Access Control for Computer-Use Agents via Context Space (arXiv:2509.22256v4)",
+      "url": "https://arxiv.org/html/2509.22256v4",
+      "locator": "Полный текст HTML (границы прав доступа, контекстное пространство, задержка)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "396cf490cf0463216685b1ad86d649fb4a27e7a7758e9aa17371d8b118980a17",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "fcd8a1725a8b7e8c8a1ae2082503000225eb289f9794b6a335b18ae60f1cff99",
+      "downloaded_at": "2026-12-31T10:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:41+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Jones D., Severi G., Pouliot M., Lopez G., de Gruyter J., Zanella-Beguelin S. et al. (2025). A Systematization of Security Vulnerabilities in Computer Use Agents. arXiv:2507.05445v1",
+      "tip": "Jones et al., 2025 — A Systematization of Security Vulnerabilities in Computer Use Agents (arXiv:2507.05445v1)",
+      "url": "https://arxiv.org/html/2507.05445v1",
+      "locator": "Полный текст HTML (систематизация уязвимостей безопасности CUA)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "bb7affbb53a62e02ab0c147825aa0e1770b4041f590a62abad5aebdc9c6d1847",
+      "downloaded_at": "2026-12-31T10:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:41+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Программный интерфейс, или API, даёт ИИ-агенту закрыть сложную задачу одним вызовом, снижая задержку и расходы на вычисления.",
+      "article_span": "Программный интерфейс, или API, даёт ИИ-агенту закрыть сложную задачу одним вызовом, снижая задержку и расходы на вычисления[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "API agents can generally handle complex tasks in a single function call, minimizing latency and reducing the inference costs. In contrast, GUI agents frequently must perform a series of user-like actions—opening menus, typing text, clicking buttons—to accomplish the same goal.",
+          "locator": "Section 3.2 Efficiency",
+          "limits": "Концептуальный позиционный обзор Microsoft Research (препринт arXiv:2503.11069v2, июнь 2025), без собственного замера задержек в миллисекундах в этом разделе.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "690c1f75d541db05218f84e2280907f670f9e302ae507b6336f383097e47a0fd",
+        "evidence": "daa860bd33890e22d02612d26118a4ed08962008fc599750ef997f50cb916c20",
+        "sources": {
+          "1": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Старые и закрытые программы часто живут без готовых API, а дописывать новые интеграции и переделывать код там слишком дорого.",
+      "article_span": "Старые и закрытые программы часто живут без готовых API, а дописывать новые интеграции и переделывать код там слишком дорого[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Similarly, legacy or proprietary systems that lack extensible backend services can leverage GUI-driven automation, allowing agents to navigate existing interfaces without requiring modifications to the underlying codebase or the development of new APIs. This makes GUI agents particularly valuable in enterprise environments where implementing and maintaining new API integrations would be impractical or cost-prohibitive.",
+          "locator": "Section 5.2 When to Favor GUI Agents",
+          "limits": "Стратегическая рекомендация авторов препринта (2025), не экономический метаанализ внедрений в корпорациях.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "891d08f424e85ccd55052b6fa6b7352343b5652481d16eb5544a412391d8ea1f",
+        "evidence": "ac4e6a01668a1f5b61f9449a33555f5b809c61026674c9c959353d25d5a81eb1",
+        "sources": {
+          "1": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Экранный агент может случайно задеть привилегированные или разрушительные кнопки, сделанные для людей.",
+      "article_span": "Экранный агент может случайно задеть привилегированные или разрушительные кнопки, сделанные для людей[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "API agents typically offer more granular protection, as each endpoint can be individually secured with authentication, access control, or rate limiting. GUI agents may inadvertently access parts of the interface that perform privileged or destructive operations, raising the risk of unintended consequences. Since graphical interfaces are designed primarily for human users, enforcing comprehensive security policies on automated, mouse-and-keyboard-like interactions can be challenging.",
+          "locator": "Section 3.6 Security",
+          "limits": "Качественный архитектурный разбор в препринте (arXiv:2503.11069v2, 2025), без количественного сравнения частот инцидентов в продакшене.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "aad5138fe5b31d00a0dc6ca59078a7ccf9e258b1aba2bafbbed83c604cc4a9e5",
+        "evidence": "19e525c77e7c82e23b199d7ca4afb987a3e22aef2990aef069d98bb20949a278",
+        "sources": {
+          "1": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Из-за этого чинить автоматизацию приходится заметно чаще и дороже.",
+      "article_span": "Из-за этого чинить автоматизацию приходится заметно чаще и дороже[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "By contrast, GUI agents are highly susceptible to interface redesigns, pop-up windows, layout shifts, and element renaming or relocation ( Zhang et al., 2024c ) , all of which can break the automation if the GUI agent is unfamiliar with the change. This fragility can substantially increase the cost and frequency of maintenance.",
+          "locator": "Section 3.7 Maintainability",
+          "limits": "Обзорный вывод в препринте (2025), опирающийся в том числе на атаки через всплывающие окна; количественная оценка стоимости поддержки не приводится.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "3dde1eefaf8cfd90b9e0c96e9feda55a026c1a75a04f9dd2e08dce63bf39467d",
+        "evidence": "bade73e019736af37d2c18c3f64d3711ce9ab58da7d8749ad18b50636b9d5dd9",
+        "sources": {
+          "1": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Выяснилось, что 50% заданий вообще не решаются через одни лишь API.",
+      "article_span": "Выяснилось, что 50% заданий вообще не решаются через одни лишь API[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% are incorrect due to incorrect task understanding, and 11% are incorrect due to error in calling APIs such as mal-formatting and wrong input. In other words, among the 50 API solvable tasks, 66% are performed correctly by the API-Based Agent.",
+          "locator": "Section 6.3 Error Analysis",
+          "limits": "Случайная подвыборка из 100 задач WebArena для API-Based Agent (препринт 2024/2025); доля «нерешаемых через API» зависит от набора эндпоинтов конкретного стенда (например, у GitLab их 988, а у исходного Reddit всего 18).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q8: We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% ar"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "5764499850b2e35627a70045d746f43504cf73425fe40f5071328834db13c42f",
+        "evidence": "ec792c56dbd5fe9fa2ee1fe6aeebf865768ba7d9f27eba2026beb0ec990c7656",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Из доступной половины агент верно решил 66%, то есть 33% от всей выборки: 11% сломались на кривом формате или неверных аргументах, 6% на непонимании цели.",
+      "article_span": "Из доступной половины агент верно решил 66%, то есть 33% от всей выборки: 11% сломались на кривом формате или неверных аргументах, 6% на непонимании цели[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% are incorrect due to incorrect task understanding, and 11% are incorrect due to error in calling APIs such as mal-formatting and wrong input. In other words, among the 50 API solvable tasks, 66% are performed correctly by the API-Based Agent.",
+          "locator": "Section 6.3 Error Analysis",
+          "limits": "Случайная подвыборка из 100 задач WebArena для API-Based Agent (препринт 2024/2025); доля «нерешаемых через API» зависит от набора эндпоинтов конкретного стенда (например, у GitLab их 988, а у исходного Reddit всего 18).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q8: We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% ar"
+        },
+        {
+          "value": "33",
+          "unit": "",
+          "context": "Q8: We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% ar"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q8: We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% ar"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q8: We found that 33% of the tasks are correctly performed with only API calling, 50% are unsolvable with solely APIs, 6% ar"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "76e235d72921d4bd3c6c7bd4e84b2bff3d64670835dbf477f8f95de4dbe4e763",
+        "evidence": "ec792c56dbd5fe9fa2ee1fe6aeebf865768ba7d9f27eba2026beb0ec990c7656",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В браузере агенту хватает примерно 14 простых действий, поэтому промпт короткий и дешёвый.",
+      "article_span": "В браузере агенту хватает примерно 14 простых действий, поэтому промпт короткий и дешёвый[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "While the Browsing Agent requires more steps, it is much cheaper compared to the API-Based Agent and the Hybrid Agent. This is primarily because the prompts needed for Browsing Agents are much shorter. When browsing, the agent only needs instructions on how to use the web interface and the limited action space around 14 browsing actions. In contrast, API-Based and Hybrid Agents require access to a much larger set of API calls. For example, when interacting with GitLab, the agent is provided with 988 available APIs, leading to much longer prompts and significantly increasing the cost of execution.",
+          "locator": "Appendix A.4 Additional Analysis — Costs, Table 7",
+          "limits": "Расчёт стоимости зависит от способа подачи документации в промпт и тарифов GPT-4o в 2024 году (Table 7: средняя цена $0.1 для Browsing, $1.2 для API-Based, $1.4 для Hybrid при 8.4, 7.8 и 8.5 шага). Динамический отбор нужных эндпоинтов снижает этот перекос.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q9: While the Browsing Agent requires more steps, it is much cheaper compared to the API-Based Agent and the Hybrid Agent. T"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "da7f126dd8209b68fc47e8f23b70856af4473265748b978271a72e80892726f9",
+        "evidence": "faf7dba010f272399c03a5314e286e0fec22bd98175732e59cf5d6e01de02cf3",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В GitLab ему отдают 988 доступных API, промпт резко раздувается, и запуск заметно дорожает.",
+      "article_span": "В GitLab ему отдают 988 доступных API, промпт резко раздувается, и запуск заметно дорожает[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "While the Browsing Agent requires more steps, it is much cheaper compared to the API-Based Agent and the Hybrid Agent. This is primarily because the prompts needed for Browsing Agents are much shorter. When browsing, the agent only needs instructions on how to use the web interface and the limited action space around 14 browsing actions. In contrast, API-Based and Hybrid Agents require access to a much larger set of API calls. For example, when interacting with GitLab, the agent is provided with 988 available APIs, leading to much longer prompts and significantly increasing the cost of execution.",
+          "locator": "Appendix A.4 Additional Analysis — Costs, Table 7",
+          "limits": "Расчёт стоимости зависит от способа подачи документации в промпт и тарифов GPT-4o в 2024 году (Table 7: средняя цена $0.1 для Browsing, $1.2 для API-Based, $1.4 для Hybrid при 8.4, 7.8 и 8.5 шага). Динамический отбор нужных эндпоинтов снижает этот перекос.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "988",
+          "unit": "",
+          "context": "Q9: While the Browsing Agent requires more steps, it is much cheaper compared to the API-Based Agent and the Hybrid Agent. T"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "8dcf0e9c9576cfc0f5a4288bce1fbbfad22d4a0b20a81e9e00712ea0cfdd9f18",
+        "evidence": "faf7dba010f272399c03a5314e286e0fec22bd98175732e59cf5d6e01de02cf3",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Гибридный агент решил 75% задач, чистый GUI осилил 71%, чистый MCP дотянул до 53%.",
+      "article_span": "Гибридный агент решил 75% задач, чистый GUI осилил 71%, чистый MCP дотянул до 53%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and MCP-Only (53.23%) configurations. Additionally, the Hybrid setup maintained a strong Key Step Completion Rate (69.63%), closely comparable to the GUI-Only configuration (68.82%), which surpassed the MCP-Only configuration (59.78%).",
+          "locator": "Section 4.2 Results, Table 4",
+          "limits": "Препринт (arXiv:2506.07672v1, июнь 2025): 201 задача в 10 open-source («white-box») десктоп-приложениях, одна модель Claude 3.7 Sonnet (claude-3-7-sonnet-20250219). Важная оговорка из Section 4.1 и Appendix D: режим GUI-Only включал доступ к Bash; без Bash точность Hard Hybrid падает с 51.11% до 28.89%, ниже GUI-Only без Bash (33.33%).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "source_value": "75.12",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        },
+        {
+          "value": "71",
+          "source_value": "70.65",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        },
+        {
+          "value": "53",
+          "source_value": "53.23",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "961e0f23a3c6f1e15e9c2eba94aba56207d2431b0e78027cc7aa4e1d127d5066",
+        "evidence": "7edb8d7b29c04bc49a4e9c7a5a248e2d07e7616cb62e03340c21a5446e015357",
+        "sources": {
+          "3": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "По доле выполненных ключевых шагов вышло 70%, 69% и 60%.",
+      "article_span": "По доле выполненных ключевых шагов вышло 70%, 69% и 60%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and MCP-Only (53.23%) configurations. Additionally, the Hybrid setup maintained a strong Key Step Completion Rate (69.63%), closely comparable to the GUI-Only configuration (68.82%), which surpassed the MCP-Only configuration (59.78%).",
+          "locator": "Section 4.2 Results, Table 4",
+          "limits": "Препринт (arXiv:2506.07672v1, июнь 2025): 201 задача в 10 open-source («white-box») десктоп-приложениях, одна модель Claude 3.7 Sonnet (claude-3-7-sonnet-20250219). Важная оговорка из Section 4.1 и Appendix D: режим GUI-Only включал доступ к Bash; без Bash точность Hard Hybrid падает с 51.11% до 28.89%, ниже GUI-Only без Bash (33.33%).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "70",
+          "source_value": "69.63",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        },
+        {
+          "value": "69",
+          "source_value": "68.82",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        },
+        {
+          "value": "60",
+          "source_value": "59.78",
+          "unit": "",
+          "context": "Q10: The Hybrid configuration achieved the highest Task Success Rate at 75.12%, outperforming both the GUI-Only (70.65%) and "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "6c4205d31abf94086973a6ee251f7482de2e33f763aac1c15ca77a694c716be6",
+        "evidence": "7edb8d7b29c04bc49a4e9c7a5a248e2d07e7616cb62e03340c21a5446e015357",
+        "sources": {
+          "3": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "С ростом сложности чистый экран всё же проседал сильнее: минус 55 процентных пунктов против 39 у гибрида и 23 у чистого MCP.",
+      "article_span": "С ростом сложности чистый экран всё же проседал сильнее: минус 55 процентных пунктов против 39 у гибрида и 23 у чистого MCP[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "As task complexity increases, the GUI-only CUA’s success rate drops by 54.85%, while MCP-only and Hybrid CUA decline by only 23.01% and 39.30%, respectively.",
+          "locator": "Section 4.3 Analysis, Table 6",
+          "limits": "Сравнение между простыми (0–5 шагов, n=73) и сложными (10+ шагов, n=45) задачами на 10 white-box приложениях в MCPWorld (препринт 2025, одна архитектура агента с включённым Bash). В Table 5 48.42% сбоев MCP-Only связаны с неполным покрытием API, тогда как 18.64% сбоев GUI-Only вызваны превышением лимита времени.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "55",
+          "source_value": "54.85",
+          "unit": "",
+          "context": "Q11: As task complexity increases, the GUI-only CUA’s success rate drops by 54.85%, while MCP-only and Hybrid CUA decline by "
+        },
+        {
+          "value": "39",
+          "source_value": "39.30",
+          "unit": "",
+          "context": "Q11: As task complexity increases, the GUI-only CUA’s success rate drops by 54.85%, while MCP-only and Hybrid CUA decline by "
+        },
+        {
+          "value": "23",
+          "source_value": "23.01",
+          "unit": "",
+          "context": "Q11: As task complexity increases, the GUI-only CUA’s success rate drops by 54.85%, while MCP-only and Hybrid CUA decline by "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "428d3e06db81b6606fc0ebbbd73614d68bf33f23d8cf0b8ced12a0c36d8741a3",
+        "evidence": "e34460f2dc2f00d5efd5d588eda5f52657476983e5667a40a17d4f53ba872618",
+        "sources": {
+          "3": "40b20f4a847277383ee3511e247d81443324554d5be2ce5aee84792426527791"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Подключили прямые вызовы: успех GPT-4o вырос на 6,1 процентного пункта, у o1 на 8,2, а шагов стало меньше на 6,5% для GPT-4o и на 58,5% для o1.",
+      "article_span": "Подключили прямые вызовы: успех GPT-4o вырос на 6,1 процентного пункта, у o1 на 8,2, а шагов стало меньше на 6,5% для GPT-4o и на 58,5% для o1[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%), demonstrating the benefit of combining GUI and API actions. GPT-4o benefits primarily by avoiding control detection failures, which often arise from unannotated interface elements. In contrast, o1 more frequently addresses planning errors by using direct API calls as shortcuts, reflecting its stronger reasoning capabilities and preference for concise execution plans. In addition, the hybrid configuration reduces the effort required for task completion. Compared to GUI-only execution, the GUI with API setup achieves a 6.5% reduction in steps for GPT-4o and a substantial 58.5% reduction for o1.",
+          "locator": "Section 4.2 Unified Orchestration Tools — Prototyping Experiments, Table 3",
+          "limits": "Малая выборка: всего 27 офисных задач в OSWorld и 12 вручную написанных COM API для Word, Excel и PowerPoint (препринт 2025); абсолютные SR: GPT-4o 16.3% -> 22.4% (ACS 13.8 -> 12.9), o1 16.3% -> 24.5% (ACS 16.0 -> 6.6). Нельзя напрямую переносить на любой корпоративный софт.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        },
+        {
+          "value": "6,1",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        },
+        {
+          "value": "8,2",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        },
+        {
+          "value": "6,5",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        },
+        {
+          "value": "58,5",
+          "unit": "",
+          "context": "Q5: The results show that incorporating APIs improves SR for both GPT-4o (an increase of 6.1%) and o1 (an increase of 8.2%),"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "4b66da4cf37672f8201740c6b6943d5cad12ddab843b9346c3151803b828e39b",
+        "evidence": "f50b25953dbdfc7481e856d8b47a63b21b09ba28176dcdc8e2cdbf229e63852d",
+        "sources": {
+          "1": "7bb756619d30e26fc36924a926c6d3ec60bbac445ee31f653873b56117c08718"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В WebArena такая связка прибавила больше 24 процентных пунктов к чистому браузингу и дошла до 38,9% успеха.",
+      "article_span": "В WebArena такая связка прибавила больше 24 процентных пунктов к чистому браузингу и дошла до 38,9% успеха[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Hybrid Agents out-perform both others nearly uniformly across tasks, resulting in a more than 24.0% absolute improvement over web browsing alone, achieving a success rate of 38.9%, the SOTA performance among task-agnostic agents.",
+          "locator": "Abstract",
+          "limits": "Оценка только на бенчмарке WebArena (препринт CMU arXiv:2410.16464v3, июнь 2025, модель GPT-4o; в браузинге используется дерево доступности, а не чистые скриншоты); на момент эксперимента 38.9% было лучшим показателем среди task-agnostic агентов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24",
+          "source_value": "24.0",
+          "unit": "",
+          "context": "Q6: Hybrid Agents out-perform both others nearly uniformly across tasks, resulting in a more than 24.0% absolute improvement"
+        },
+        {
+          "value": "38,9",
+          "unit": "",
+          "context": "Q6: Hybrid Agents out-perform both others nearly uniformly across tasks, resulting in a more than 24.0% absolute improvement"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "c493fe273b0b2fcba150747ade4d69d0f09a9d5d96b8fe766980ab193f7dfe00",
+        "evidence": "e550d708bfb21ef95907f4d118d3c35feac1c49c8011b27eb2c5be58ad6ac37a",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В 77,7% задач WebArena он сочетал браузинг с API и точнее отвечал там, где прямые запросы участвовали.",
+      "article_span": "В 77,7% задач WebArena он сочетал браузинг с API и точнее отвечал там, где прямые запросы участвовали[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 3 show the frequency of each action type of the Hybrid Agent: it chooses to do both Browsing and API in 77.7% of WebArena tasks, and it shows higher accuracy when choosing API only and API+browsing.",
+          "locator": "Section 6.1 Main Results, Table 3",
+          "limits": "Данные только для WebArena с GPT-4o (препринт 2024/2025); в Table 3 указана точность 25.0% (Browsing only, 14.3% задач), 40.0% (API only, 8.0%) и 42.0% (Browsing+API, 77.7%). На других сайтах соотношение зависит от полноты API.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "77,7",
+          "unit": "",
+          "context": "Q7: Table 3 show the frequency of each action type of the Hybrid Agent: it chooses to do both Browsing and API in 77.7% of W"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "e36b467cbba90490fddbcefddf0337a158e71f56c9f6146a7f64cf4034a7ff12",
+        "evidence": "b8cd6b276aaa027c7ab5cbb634b7f1f9179f2655e7488bdeacad2a1a6cf1273f",
+        "sources": {
+          "2": "e4402a9a506e5196ace14ce3eaa800ef5d1a48fa9a3b651f22ce11c62551c310"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Так можно случайно удалить данные, перевести деньги или разблокировать устройство.",
+      "article_span": "Так можно случайно удалить данные, перевести деньги или разблокировать устройство[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Second, agents often possess user-level permissions ( 31 ; 51 ; 64 ; 79 ; 56 ) , violating the principle of least privilege. Consequently, agents may execute unintended, irreversible actions, such as deleting data, transferring funds, or unlocking devices, resulting in severe financial loss or physical harm.",
+          "locator": "Section 1 Introduction",
+          "limits": "Постановка проблемы в препринте по безопасности ОС-агентов (arXiv:2509.22256v4, обновлено 14 января 2026); авторы описывают типичный режим прав современных CUA на уровне пользователя, не приводя доли корпоративных систем с таким режимом.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "396cf490cf0463216685b1ad86d649fb4a27e7a7758e9aa17371d8b118980a17"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "de7183b6741e83f53c6cd515f7500c94d40a1ce075256de2caf2c20938a02812",
+        "evidence": "6b670d16f33e426e8c83bfb295ccc549729a086b36d2594c08ae9d4dcdd7048b",
+        "sources": {
+          "4": "396cf490cf0463216685b1ad86d649fb4a27e7a7758e9aa17371d8b118980a17"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Между задачами повторный вход не требуется, и тонких правил делегирования тоже нет.",
+      "article_span": "Между задачами повторный вход не требуется, и тонких правил делегирования тоже нет[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We assume a typical CUA deployment, which operates within a trusted user session , with access to persistent memory, authenticated cookies, user preferences, and a sandboxed file system or browser. No explicit user re-authentication is required between tasks, and no fine-grained delegation controls are enforced at runtime.",
+          "locator": "Section III-A Agent and System Assumptions",
+          "limits": "Модель угроз в препринте Microsoft (arXiv:2507.05445v1, июль 2025): описывает типичную архитектуру потребительских и браузерных CUA, а не каждую корпоративную систему с отдельными сервисными аккаунтами.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "ebc6b9ff26ab43de4699c086da6ccf911aa458fcb9f22760b68052be75c734b0",
+        "evidence": "022d785ff7ae7cfbb3ed35413618cc305d6ea471cf709084c8ee2489931df74d",
+        "sources": {
+          "5": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "К моменту нажатия дерево страницы DOM могло измениться, а в логах клик выглядел как нажатие живого сотрудника.",
+      "article_span": "К моменту нажатия дерево страницы DOM могло измениться, а в логах клик выглядел как нажатие живого сотрудника[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Critically, the action was based purely on static UI cues, lacked runtime validation, and was indistinguishable from a genuine user interaction in downstream logs. Root Cause: TOCTOU and Identity Ambiguity This case highlights a Time-of-Check to Time-of-Use (TOCTOU) mismatch: the CUA plans its action based on a static UI snapshot (check), but executes it after the DOM structure may have been altered (use).",
+          "locator": "Section V-A Case Study: Clickjacking via Visual Overlay",
+          "limits": "Лабораторный кейс на смоделированной странице блога со скрытой кросс-доменной формой оплаты в аутентифицированной сессии OpenAI Operator (препринт Microsoft, июль 2025). Демонстрирует класс уязвимости, но не частоту реальных атак в индустрии.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "b5262fd7088b90a944164f9c51e05e3dcbc2be74a0f7d7f4737c542c463485fb",
+        "evidence": "f435d670138f46701f8488e1181e70ca05c6e0480048e7e768f648734c94ef9d",
+        "sources": {
+          "5": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "У команды Gong слой CSAgent добавил меньше 5% задержки, а тяжёлый фильтр PVAgent замедлил работу на 59% в AgentBench, на 34% в AndroidWorld и на 104% в AgentDojo.",
+      "article_span": "У команды Gong слой CSAgent добавил меньше 5% задержки, а тяжёлый фильтр PVAgent замедлил работу на 59% в AgentBench, на 34% в AndroidWorld и на 104% в AgentDojo[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "On all three benchmarks, latency overhead introduced by CSAgent is less than 5%, compared to PVAgent’s overhead of 58.57%, 34.28%, and 103.98% on AgentBench, AndroidWorld, and AgentDojo, respectively.",
+          "locator": "Section 7.4 Performance and Cost Overhead (RQ4)",
+          "limits": "Препринт (arXiv:2509.22256v4, 2026): оценка на AgentBench (CLI), AgentDojo (API) и AndroidWorld (GUI) с DeepSeek-V3 и Seed1.6. Это задержка самого слоя контроля доступа, а не полная задержка GUI против API. Для CSAgent до доработки политик среднее падение полезности составило 15.58%, после итераций (CSAgent-RF) — 5.42% при средней задержке 1.99%. Для закрытых GUI-приложений без исходного кода генерация политик затруднена (Section 8).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "396cf490cf0463216685b1ad86d649fb4a27e7a7758e9aa17371d8b118980a17"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q13: On all three benchmarks, latency overhead introduced by CSAgent is less than 5%, compared to PVAgent’s overhead of 58.57"
+        },
+        {
+          "value": "59",
+          "source_value": "58.57",
+          "unit": "",
+          "context": "Q13: On all three benchmarks, latency overhead introduced by CSAgent is less than 5%, compared to PVAgent’s overhead of 58.57"
+        },
+        {
+          "value": "34",
+          "source_value": "34.28",
+          "unit": "",
+          "context": "Q13: On all three benchmarks, latency overhead introduced by CSAgent is less than 5%, compared to PVAgent’s overhead of 58.57"
+        },
+        {
+          "value": "104",
+          "source_value": "103.98",
+          "unit": "",
+          "context": "Q13: On all three benchmarks, latency overhead introduced by CSAgent is less than 5%, compared to PVAgent’s overhead of 58.57"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "a18f548baef4566e83d21e75f71e6ce633ad45d8ca4e0f942a32baca919d8721",
+        "evidence": "1a109462191a2fdfaf1fde8542134543efd43fbc0f7a54829ae451f9a44ea933",
+        "sources": {
+          "4": "396cf490cf0463216685b1ad86d649fb4a27e7a7758e9aa17371d8b118980a17"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Нужны встроенные абстракции для намерений, делегирования и изоляции агента, декларативные языки политик на уровне оркестрации, стандартные инструменты для проверки рассуждений, сог",
+      "article_span": "Нужны встроенные абстракции для намерений, делегирования и изоляции агента, декларативные языки политик на уровне оркестрации, стандартные инструменты для проверки рассуждений, согласованности и происхождения действий, а ещё бенчмарки под составные сбои[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Looking ahead, the field must develop agent-native abstractions for intent, delegation, and containment. Declarative policy languages should define what agents are allowed to perceive, reason about, or act upon; enforced at the orchestration layer. Tooling for CoT inspection, alignment verification, and provenance tracing must be standardized and made accessible for both developers and auditors. Moreover, benchmarks must evolve. Current evaluation frameworks insufficiently capture the emergent, compositional failures revealed in this work.",
+          "locator": "Section VII-D Future Work",
+          "limits": "Оценка границы знания на середину 2025 года в препринте Microsoft (arXiv:2507.05445v1): отражает отсутствие стандартизованного контроля делегирования, аудита происхождения действий и адверсариальных бенчмарков для CUA.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:41+00:00",
+      "hashes": {
+        "article": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+        "claim": "76891132d96f4c8282448b40c0e557a22be6e23691fe0080182c1c480cc12727",
+        "evidence": "10e72d9e985c51696cbdaec2ff80e2b2b897070a9a1ecbbb02e996eea1804b3a",
+        "sources": {
+          "5": "07761163ece8062d276708f1acac1c1316dc57c555b422bf54d76d50cf0aaf61"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:07:52+00:00",
+      "revision": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+      "content_revision": "8c54c304d301c3b19feeefe05c7d1c4f4892dad2431678c9436a6184a556db41",
+      "approved_at": "2026-12-31T10:07:52+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:06:32+00:00",
+      "revision": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+      "content_revision": "8c54c304d301c3b19feeefe05c7d1c4f4892dad2431678c9436a6184a556db41"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:42+00:00",
+      "revision": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+      "content_revision": "8c54c304d301c3b19feeefe05c7d1c4f4892dad2431678c9436a6184a556db41"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:06:42+00:00",
+      "revision": "b0a2b3061d7c5989975f39f5cd8e05ae1686c62aedac54e9f43dbe76c64f9f7b",
+      "content_revision": "8c54c304d301c3b19feeefe05c7d1c4f4892dad2431678c9436a6184a556db41"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

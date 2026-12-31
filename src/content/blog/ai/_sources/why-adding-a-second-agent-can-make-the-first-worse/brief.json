@@ -1,0 +1,1561 @@
+{
+  "article": "src/content/blog/ai/why-adding-a-second-agent-can-make-the-first-worse.md",
+  "revision": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+  "content_revision": "1fa99a7c0cdb6301a13f17af112fd9a9f4a6c4f2a6a2c2bb3c3e59859c026cc8",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему добавление второго агента иногда ухудшает результат первого?",
+  "answer": "Второй агент способен сдвигать постановку задачи, подхватывать ошибки без проверки и соглашаться с ошибочным рассуждением ради гармонии, а переписка съедает бюджет токенов. В контролируемых тестах многоагентные схемы теряют до 70% на последовательном планировании, разгоняют каскадные ошибки в 17,2 раза без центрального контролёра, а долгие дебаты часто уступают простому голосованию большинства.",
+  "reader_stake": "Любой, кто собирает связку из двух и более ИИ-агентов (ревьюер, критик, команда ролей) в надежде получить ответ точнее одиночной модели, рискует ухудшить качество и заплатить в разы больше токенов.",
+  "second_turn": "Многоагентные системы работают избирательно: на хорошо декомпозируемых финансовых задачах централизованная схема даёт до +80,8% к одиночной модели, централизованная проверка снижает усиление ошибок с 17,2× до 4,4×, а в дебатах лучшие результаты показывает смесь умеренных «миротворцев» и «возмутителей спокойствия», оставляя часть несогласия живой.",
+  "why_link": "Если кто-то снова предлагает прикрутить второго ИИ-агента для перепроверки первого, эта статья за пять минут показывает, как спорящие модели ломают верные ответы и жгут токены.",
+  "dropped_sources": [
+    {
+      "title": "Smit A., Duckworth P., Grinsztajn N., Barrett T. D., Pretorius A. (2024). Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs",
+      "url": "https://arxiv.org/abs/2311.17371",
+      "reason": "Более раннее исследование гиперпараметров дебатов (2 страницы в v3); по разбору механизмов сбоев и сравнению с голосованием его перекрывают Wynn et al. (2025) и Choi et al. (2025)."
+    },
+    {
+      "title": "Li S., Abdelmoniem A. M., Wang S. (2026). ProgRouter: Online Progress-Guided Orchestration for Multi-Agent LLM Workflows under Quality-Cost Tradeoffs",
+      "url": "https://arxiv.org/html/2608.25992v2",
+      "reason": "Посвящена алгоритму динамической маршрутизации агентов без систематической таксономии причин деградации."
+    },
+    {
+      "title": "Shu R., Das N., Yuan M., Sunkara M., Zhang Y. (2024). Towards Effective GenAI Multi-Agent Collaboration: Design and Evaluation for Enterprise Applications",
+      "url": "https://arxiv.org/html/2412.05449v1",
+      "reason": "Описывает корпоративные протоколы совместной работы без контролируемых замеров усиления ошибок и угодничества."
+    },
+    {
+      "title": "Anthropic (2025). How we built our multi-agent research system",
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "reason": "Инженерный пост вендора без рецензирования и контролируемых бенчмарков; в ядро доказательной базы вошли открытые академические исследования (Kim et al. 2026 отдельно ссылается на оценку Anthropic о 15× росте расхода токенов)."
+    },
+    {
+      "title": "Zhu C., Dastani M., Wang S. (2022). A Survey of Multi-Agent Deep Reinforcement Learning with Communication",
+      "url": "https://arxiv.org/html/2203.08975v2",
+      "reason": "Обзор до-LLM многоагентного обучения с подкреплением; сознательно исключён по границам темы."
+    }
+  ],
+  "form": "postmortem",
+  "opening": "Начало с конца",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что вскрыл разбор логов",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Где команда моделей всё-таки выигрывает",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему вежливый спор ломает верные ответы",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Что меняет правка ролей и где границы данных",
+      "claim_ids": [
+        "C29",
+        "C30",
+        "C31"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Cemri M., Pan M. Z., Yang S., et al. (2025). Why Do Multi-Agent LLM Systems Fail? arXiv:2503.13657v3",
+      "tip": "Cemri et al. (2025), Why Do Multi-Agent LLM Systems Fail?, arXiv:2503.13657v3 (MAST, 1600+ трейсов в 7 фреймворках)",
+      "url": "https://arxiv.org/html/2503.13657v3",
+      "locator": "Abstract, Sections 1, 3, 4, 5",
+      "snapshot": "sources/source-01.html",
+      "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "8cf156d77c1a268888d46a688beb704da9522f8c2bcf3d4486379825ddeb3bc2",
+      "downloaded_at": "2026-12-31T10:00:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57Z"
+    },
+    {
+      "id": 2,
+      "title": "Kim Y., Gu K., Park C., et al. (2026). Towards a Science of Scaling Agent Systems. arXiv:2512.08296v3",
+      "tip": "Kim et al. (2026), Towards a Science of Scaling Agent Systems, arXiv:2512.08296v3 (масштабирование агентных систем)",
+      "url": "https://arxiv.org/html/2512.08296v3",
+      "locator": "Abstract, Sections 1, 4, 5",
+      "snapshot": "sources/source-02.html",
+      "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "dd41365ea9b18c75c0287041f3482a3ccc547dcb145d63ff093c0760bfea80dd",
+      "downloaded_at": "2026-12-31T10:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57Z"
+    },
+    {
+      "id": 3,
+      "title": "Yao B., Shang C., Du W., et al. (2025). Peacemaker or Troublemaker: How Sycophancy Shapes Multi-Agent Debate. arXiv:2509.23055v1",
+      "tip": "Yao et al. (2025), Peacemaker or Troublemaker: How Sycophancy Shapes Multi-Agent Debate, arXiv:2509.23055v1",
+      "url": "https://arxiv.org/html/2509.23055v1",
+      "locator": "Abstract, Sections 1, 3, 4",
+      "snapshot": "sources/source-03.html",
+      "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "e0c8a66d7058f063bdb58746e73ed965c879d3ffc32be8a078f16406463933c1",
+      "downloaded_at": "2026-12-31T10:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57Z"
+    },
+    {
+      "id": 4,
+      "title": "Wynn A., Satija H., Hadfield G. (2025). Talk Isn't Always Cheap: Understanding Failure Modes in Multi-Agent Debate. ICML MAS Workshop 2025, arXiv:2509.05396v2",
+      "tip": "Wynn, Satija, Hadfield (2025), Understanding Failure Modes in Multi-Agent Debate, ICML MAS Workshop, arXiv:2509.05396v2",
+      "url": "https://arxiv.org/html/2509.05396v2",
+      "locator": "Abstract, Sections 1, 3, 4, 5",
+      "snapshot": "sources/source-04.html",
+      "sha256": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "aa472521f351f1b2e99164e441748a0d1453e302de0e1d6505a01d4823e4dabc",
+      "downloaded_at": "2026-12-31T10:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57Z"
+    },
+    {
+      "id": 5,
+      "title": "Choi H. K., Zhu X., Li S. (2025). Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models? NeurIPS 2025 Spotlight, arXiv:2508.17536v2",
+      "tip": "Choi, Zhu, Li (2025), Debate or Vote in Multi-Agent LLMs, NeurIPS 2025 Spotlight, arXiv:2508.17536v2",
+      "url": "https://arxiv.org/html/2508.17536v2",
+      "locator": "Abstract, Sections 1, 3, 4",
+      "snapshot": "sources/source-05.html",
+      "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "ffe789d1524908db58213f8eca8882656022784884238aaf2a4f0ba02466736e",
+      "downloaded_at": "2026-12-31T10:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В разборе семи открытых фреймворков от 41% до 86,7% прогонов заканчивались провалом.",
+      "article_span": "В разборе семи открытых фреймворков от 41% до 86,7% прогонов заканчивались провалом[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Despite the increasing adoption of MAS, their performance gains often remain minimal compared to single-agent frameworks [ 18 ] or simple baselines like best-of-N sampling [ 19 ] . Our empirical analysis reveals 41% to 86.7% failure rate on 7 state-of-the-art (SOTA) open-source MAS detailed in Figure 5 (Appendix B ). Furthermore, there is no clear consensus on how to build robust and reliable MAS. This motivates the fundamental question we address: Why do MAS fail? To address this question and systematically understand MAS failures, we introduce MAST-Data , a comprehensive, high-quality collection of 1642 annotated execution traces. We define failures as instances where the MAS does not achieve its intended task objectives.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2025). Оценка охватывает 7 открытых MAS-фреймворков и 1642 трейса (часть размечена LLM-судьёй o1 с κ = 0.77 вместе с ручной проверкой); бенчмарки различаются между системами, поэтому доли сбоев нельзя напрямую сравнивать как рейтинг фреймворков.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "41",
+          "unit": "",
+          "context": "Q1: Despite the increasing adoption of MAS, their performance gains often remain minimal compared to single-agent frameworks"
+        },
+        {
+          "value": "86,7",
+          "unit": "",
+          "context": "Q1: Despite the increasing adoption of MAS, their performance gains often remain minimal compared to single-agent frameworks"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "733ac2d80591c32d2dfea6b24061855d1f459cc2632f72403764ec8a2df59090",
+        "evidence": "3fa5d2b045e302f8a96243500cb2c42eef68c22de914030f25ce469c463c000c",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На последовательном планировании команды теряют до 70% относительно одиночки.",
+      "article_span": "На последовательном планировании команды теряют до 70% относительно одиночки[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Agent: Independent, Centralized, Decentralized, Hybrid), and three LLM families, we perform controlled evaluations standardizing tools, prompts, and compute to isolate architectural effects. The resulting model achieves a cross-validated R 2 = 0.373 R^{2}{=}0.373 across all six benchmarks ( R 2 = 0.413 R^{2}{=}0.413 with a task-grounded capability metric). We identify a robust capability-saturation effect and additional patterns: (1) a coordination yields diminishing returns once single-agent baselines exceed certain performance; (2) tool-heavy tasks appear to incur multi-agent overhead; and (3) architectures without centralized verification tend to propagate errors more than those with centralized coordination. Relative performance change compared to single-agent baseline ranges from + 80.8 % {+}80.8\\% on decomposable financial reasoning to − 70.0 % {-}70.0\\% on sequential planning, demonstrating that architecture-task alignment determines collaborative success. The framework identifies the best-performing architecture for 87% of held-out configurations and shows consistent relative architecture preferences on unseen frontier models.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv v3 (обновлён в апреле 2026 года). Контролируемое сравнение 260 конфигураций на шести бенчмарках и трёх семействах LLM с выравненным бюджетом токенов рассуждений; предсказание точнее описывает относительный выбор архитектуры (87%), чем абсолютную точность между доменами (R² = 0.373).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "70",
+          "source_value": "70.0",
+          "unit": "",
+          "context": "Q5: Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Age"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "82e157367be0d95f9a04c1b51c4972f1295b73c7047ea950351db73da78576cf",
+        "evidence": "7af7efff22c725f3eba2a169fb8f69fde01a87da4bd93daf1a2cf4b7561294f2",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В независимой схеме без общего контролёра ошибки разрастаются в 17,2 раза.",
+      "article_span": "В независимой схеме без общего контролёра ошибки разрастаются в 17,2 раза[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p = 0.002 p{=}0.002 ): tool-heavy tasks (e.g., 16-tool business workflows) suffer from multi-agent coordination overhead, with efficiency penalties compounding as environmental complexity increases. Second, a capability ceiling ( β = − 0.236 \\beta{=}{-}0.236 , p = 0.004 p{=}0.004 ): tasks where single-agent performance already exceeds 45% accuracy experience negative returns from additional agents, as coordination costs exceed diminishing improvement potential. Third, we observe architecture-dependent error amplification . Independent systems amplify trace-level errors 17.2 × 17.2\\times through unchecked error propagation , where individual mistakes cascade to the final output. Centralized coordination, however, contains this to 4.4 × 4.4\\times by enforcing validation bottlenecks that intercept errors before aggregation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2026). Регрессионные коэффициенты и коэффициенты усиления ошибок выведены в контролируемой тестовой среде на шести задачах; для систем крупнее девяти агентов авторы отдельно предупреждают о возможной нелинейной динамике за пределами эксперимента.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17,2",
+          "unit": "",
+          "context": "Q6: Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "c661504ab1b675c108d3ecf76122e4bc34da43dee33e8028f7e0b78570dd6b5b",
+        "evidence": "658a30f6432c21a87cb2b83ae14dc1d31e0361963f6b6f415a40702ec3930aec",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Джемри с соавторами разобрал работу таких систем на 1 642 размеченных логах.",
+      "article_span": "Джемри с соавторами разобрал работу таких систем на 1 642 размеченных логах[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Despite the increasing adoption of MAS, their performance gains often remain minimal compared to single-agent frameworks [ 18 ] or simple baselines like best-of-N sampling [ 19 ] . Our empirical analysis reveals 41% to 86.7% failure rate on 7 state-of-the-art (SOTA) open-source MAS detailed in Figure 5 (Appendix B ). Furthermore, there is no clear consensus on how to build robust and reliable MAS. This motivates the fundamental question we address: Why do MAS fail? To address this question and systematically understand MAS failures, we introduce MAST-Data , a comprehensive, high-quality collection of 1642 annotated execution traces. We define failures as instances where the MAS does not achieve its intended task objectives.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2025). Оценка охватывает 7 открытых MAS-фреймворков и 1642 трейса (часть размечена LLM-судьёй o1 с κ = 0.77 вместе с ручной проверкой); бенчмарки различаются между системами, поэтому доли сбоев нельзя напрямую сравнивать как рейтинг фреймворков.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 642",
+          "unit": "",
+          "context": "Q1: Despite the increasing adoption of MAS, their performance gains often remain minimal compared to single-agent frameworks"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "3caa76ee3cfb776e98ef8ec5179bb61a904e6cd16e5031751ddbe4ce00141820",
+        "evidence": "3fa5d2b045e302f8a96243500cb2c42eef68c22de914030f25ce469c463c000c",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Чтобы понять, где всё рвётся, авторы вручную разобрали свыше 150 трасс из пяти фреймворков, в среднем больше 15 000 строк текста в каждой, а на 15 контрольных логах три эксперта пр",
+      "article_span": "Чтобы понять, где всё рвётся, авторы вручную разобрали свыше 150 трасс из пяти фреймворков, в среднем больше 15 000 строк текста в каждой, а на 15 контрольных логах три эксперта пришли к высокому согласию в разметке[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 15,000 lines of text). This analysis spans a subset of five open-source MAS frameworks and involves six expert human annotators. To ensure generalizable definitions in MAST for labeling MAST-Data , three annotators independently and iteratively labeled a total of 15 traces until achieving high inter-annotator agreement ( κ \\kappa = 0.88). This comprehensive analysis results in 14 distinct failure modes, clustered into 3 categories.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2025). Качественная выборка для построения таксономии ограничена 150 трейсами из пяти открытых фреймворков и 15 итеративно размеченными трейсами для оценки согласия трёх экспертов; авторы прямо оговаривают, что таксономия может не охватывать все возможные сбои.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "150",
+          "unit": "",
+          "context": "Q2: We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 1"
+        },
+        {
+          "value": "15 000",
+          "unit": "",
+          "context": "Q2: We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 1"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q2: We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "2173dc934385ed55e894766b96a6a9c5243850e1ee973e5f8e91ed41f94f6df6",
+        "evidence": "6ad951d2692cdda2721b1620ed0faf1e5c44b6d83bbca2ab73712a8d0d81e5a4",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Так выделили 14 повторяющихся видов сбоев в трёх группах.",
+      "article_span": "Так выделили 14 повторяющихся видов сбоев в трёх группах[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 15,000 lines of text). This analysis spans a subset of five open-source MAS frameworks and involves six expert human annotators. To ensure generalizable definitions in MAST for labeling MAST-Data , three annotators independently and iteratively labeled a total of 15 traces until achieving high inter-annotator agreement ( κ \\kappa = 0.88). This comprehensive analysis results in 14 distinct failure modes, clustered into 3 categories.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2025). Качественная выборка для построения таксономии ограничена 150 трейсами из пяти открытых фреймворков и 15 итеративно размеченными трейсами для оценки согласия трёх экспертов; авторы прямо оговаривают, что таксономия может не охватывать все возможные сбои.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q2: We build MAST using Grounded Theory [ 20 ] from a close analysis of over 150 MAS execution traces (each averaging over 1"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "a0571db9da5c6d69057500c7d4f1b4c971c11447d98e608bbcc473431e08339d",
+        "evidence": "6ad951d2692cdda2721b1620ed0faf1e5c44b6d83bbca2ab73712a8d0d81e5a4",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Чаще всего сбои относились к устройству системы и координации.",
+      "article_span": "Чаще всего сбои относились к устройству системы и координации[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1.3, 15.7%), context loss (FM-1.4, 2.80%), or not recognizing task completion (FM-1.5, 12.4%). While FM-1.1 and FM-1.2, disobey specifications, may seem like general instruction-following limitation, we identify deeper causes: (1) flaws in MAS design regarding agent roles and workflow, (2) poor user prompt specifications, or (3) limitations of the underlying LLM. We posit that a well-designed MAS should interpret high-level objectives with minimal but clear user input to mitigate the impact of points (2) and (3). For instance, when ChatDev is tasked to create a Wordle game with the prompt a standard wordle game by providing a daily 5-letter... , the generated program uses a fixed word dictionary. Even with a more explicit prompt like ...without having a fixed word bank, and randomly select a new 5-letter word each day , ChatDev still produces code with a fixed list and new errors. This suggests failures stem from the MAS’s design for interpreting specifications. Our intervention studies (Appendix H ) show that improving agent role specifications alone yields a +9.4% success rate increase for ChatDev with the same user prompt and LLM (GPT-4o).",
+          "locator": "Section 4 (FC1. System Design Issues)",
+          "limits": "Препринт arXiv v3 (2025). Доли мод сбоев рассчитаны по корпусу MAST-Data (в основном GPT-4 и Claude 3.7 Sonnet, с добавлением Qwen2.5-Coder-32B и CodeLlama-7b); кейс Wordle и прирост +9.4% относятся конкретно к ChatDev и GPT-4o.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        },
+        {
+          "source_id": 1,
+          "quote": "FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with wrong assumptions instead of seeking clarification (FM-2.2, 6.80%), task derailment (FM-2.3, 7.40%), withholding crucial information (FM-2.4, 0.85%), ignoring other agents’ input (FM-2.5, 1.90%), or mismatches between reasoning and action (FM-2.6, 13.2%). Figure 3 illustrates information withholding (FM-2.4). Diagnosing FC2 failures can be complex, as similar surface behaviors (e.g., missing information) can stem from different root causes like withholding (FM-2.4), ignoring input (FM-2.5), or context mismanagement (FM-1.4), underscoring the need for MAST ’s fine-grained modes. Recent system innovations, such as Model Context Protocol [ 46 ] and Agent to Agent [ 47 ] , improve agent communication by standardizing message formats from different tool or agent providers. However, the errors we observe in FC2 occur even when agents within the same framework communicate using natural language. This signals a deeper agent interaction dynamic challenge: the collapse of ’theory of mind’ [ 48 ] , where agents fail to accurately model other agents’ informational needs. Addressing this likely requires structural improvements to the content of agent messages or enhancing models’ contextual reasoning and their capacity to infer other agents’ informational needs, such as through targeted training, as base LLMs are generally not pre-trained for such nuanced inter-agent dynamics. Thus, robust solutions will likely involve a combination of improved MAS architecture and model-level advancements in communicative intelligence.",
+          "locator": "Section 4 (FC2. Inter-Agent Misalignment)",
+          "limits": "Препринт arXiv v3 (2025). Наблюдения относятся к семи открытым фреймворкам на базе LLM 2024–2025 годов; формулировка про обвал «теории разума» представляет собой авторскую интерпретацию текстовых трейсов без отдельного экспериментального теста.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "b851dc3292cda3d9c3fd3381d1fa33d1d1eedee1417609aa02db8b256d132483",
+        "evidence": "6e7c6b7ef471086dcc5d8f4a4679e40e1d89d4d7964079f26876ad9eafd6b79b",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "На повторы уже сделанных шагов пришлось 15,7% сбоев, на пропуск завершения работы 12,4% и на нарушение требований задачи 11,8%.",
+      "article_span": "На повторы уже сделанных шагов пришлось 15,7% сбоев, на пропуск завершения работы 12,4% и на нарушение требований задачи 11,8%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1.3, 15.7%), context loss (FM-1.4, 2.80%), or not recognizing task completion (FM-1.5, 12.4%). While FM-1.1 and FM-1.2, disobey specifications, may seem like general instruction-following limitation, we identify deeper causes: (1) flaws in MAS design regarding agent roles and workflow, (2) poor user prompt specifications, or (3) limitations of the underlying LLM. We posit that a well-designed MAS should interpret high-level objectives with minimal but clear user input to mitigate the impact of points (2) and (3). For instance, when ChatDev is tasked to create a Wordle game with the prompt a standard wordle game by providing a daily 5-letter... , the generated program uses a fixed word dictionary. Even with a more explicit prompt like ...without having a fixed word bank, and randomly select a new 5-letter word each day , ChatDev still produces code with a fixed list and new errors. This suggests failures stem from the MAS’s design for interpreting specifications. Our intervention studies (Appendix H ) show that improving agent role specifications alone yields a +9.4% success rate increase for ChatDev with the same user prompt and LLM (GPT-4o).",
+          "locator": "Section 4 (FC1. System Design Issues)",
+          "limits": "Препринт arXiv v3 (2025). Доли мод сбоев рассчитаны по корпусу MAST-Data (в основном GPT-4 и Claude 3.7 Sonnet, с добавлением Qwen2.5-Coder-32B и CodeLlama-7b); кейс Wordle и прирост +9.4% относятся конкретно к ChatDev и GPT-4o.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15,7",
+          "unit": "",
+          "context": "Q3: These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1."
+        },
+        {
+          "value": "12,4",
+          "unit": "",
+          "context": "Q3: These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1."
+        },
+        {
+          "value": "11,8",
+          "unit": "",
+          "context": "Q3: These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "49284d23db33b2ab39d0d6176687e1003f3099081dbaa7c8ea3a9f28e6095949",
+        "evidence": "d7eca02aa6065c4614a76de16db2b002f9551cb7a664075d3101062d3267ae63",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Отдельно вылезали расхождение между рассуждением и действием в 13,2% сбоев, увод задачи в сторону в 7,4% и продолжение с неверными допущениями без уточнения в 6,8%.",
+      "article_span": "Отдельно вылезали расхождение между рассуждением и действием в 13,2% сбоев, увод задачи в сторону в 7,4% и продолжение с неверными допущениями без уточнения в 6,8%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with wrong assumptions instead of seeking clarification (FM-2.2, 6.80%), task derailment (FM-2.3, 7.40%), withholding crucial information (FM-2.4, 0.85%), ignoring other agents’ input (FM-2.5, 1.90%), or mismatches between reasoning and action (FM-2.6, 13.2%). Figure 3 illustrates information withholding (FM-2.4). Diagnosing FC2 failures can be complex, as similar surface behaviors (e.g., missing information) can stem from different root causes like withholding (FM-2.4), ignoring input (FM-2.5), or context mismanagement (FM-1.4), underscoring the need for MAST ’s fine-grained modes. Recent system innovations, such as Model Context Protocol [ 46 ] and Agent to Agent [ 47 ] , improve agent communication by standardizing message formats from different tool or agent providers. However, the errors we observe in FC2 occur even when agents within the same framework communicate using natural language. This signals a deeper agent interaction dynamic challenge: the collapse of ’theory of mind’ [ 48 ] , where agents fail to accurately model other agents’ informational needs. Addressing this likely requires structural improvements to the content of agent messages or enhancing models’ contextual reasoning and their capacity to infer other agents’ informational needs, such as through targeted training, as base LLMs are generally not pre-trained for such nuanced inter-agent dynamics. Thus, robust solutions will likely involve a combination of improved MAS architecture and model-level advancements in communicative intelligence.",
+          "locator": "Section 4 (FC2. Inter-Agent Misalignment)",
+          "limits": "Препринт arXiv v3 (2025). Наблюдения относятся к семи открытым фреймворкам на базе LLM 2024–2025 годов; формулировка про обвал «теории разума» представляет собой авторскую интерпретацию текстовых трейсов без отдельного экспериментального теста.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "13,2",
+          "unit": "",
+          "context": "Q4: FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with"
+        },
+        {
+          "value": "7,4",
+          "source_value": "7.40",
+          "unit": "",
+          "context": "Q4: FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with"
+        },
+        {
+          "value": "6,8",
+          "source_value": "6.80",
+          "unit": "",
+          "context": "Q4: FC2 covers failures in agent coordination. These include unexpected conversation resets (FM-2.1, 2.20%), proceeding with"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "18b49ba39d4b333976d56291a7d190910a582b4217142c1c309075a7473be1c8",
+        "evidence": "3a9d19aa2fc1b961483991fd9ae3ed82b272bf05a60199b9dee3f4364eae45f4",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "У Кима с соавторами число межагентных сообщений относительно одиночной модели выросло на 58% у независимой схемы, на 263% у децентрализованной, на 285% у централизованной и на 515%",
+      "article_span": "У Кима с соавторами число межагентных сообщений относительно одиночной модели выросло на 58% у независимой схемы, на 263% у децентрализованной, на 285% у централизованной и на 515% у гибридной[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "yielding empirical values ranging from 0% (SAS) to 515% (Hybrid), with Independent at 58%, Decentralized at 263%, and Centralized at 285% relative to the single-agent baseline (see Table 5 ).",
+          "locator": "Section 3 (Communication Overhead)",
+          "limits": "Препринт arXiv v3 (2026). Накладные расходы измеряются как относительный рост числа межагентных сообщений относительно одиночного агента в контролируемой реализации пяти канонических архитектур; в производственных системах с иными протоколами значения могут отличаться.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q7: yielding empirical values ranging from 0% (SAS) to 515% (Hybrid), with Independent at 58%, Decentralized at 263%, and Ce"
+        },
+        {
+          "value": "263",
+          "unit": "",
+          "context": "Q7: yielding empirical values ranging from 0% (SAS) to 515% (Hybrid), with Independent at 58%, Decentralized at 263%, and Ce"
+        },
+        {
+          "value": "285",
+          "unit": "",
+          "context": "Q7: yielding empirical values ranging from 0% (SAS) to 515% (Hybrid), with Independent at 58%, Decentralized at 263%, and Ce"
+        },
+        {
+          "value": "515",
+          "unit": "",
+          "context": "Q7: yielding empirical values ranging from 0% (SAS) to 515% (Hybrid), with Independent at 58%, Decentralized at 263%, and Ce"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "4d2229a9d69cb2726e7c847dad695682115868d3c5df909a38289437021cff66",
+        "evidence": "f0c8e9f27cd5730645415911f552eaed39ac570243d07406c95a3704fb643221",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "По строке «успехи на тысячу токенов» в таблице авторов (масштаб метрики в препринте не пояснён) одиночная модель получала 67,7, независимая 42,4, децентрализованная 23,9, а централ",
+      "article_span": "По строке «успехи на тысячу токенов» в таблице авторов (масштаб метрики в препринте не пояснён) одиночная модель получала 67,7, независимая 42,4, децентрализованная 23,9, а централизованная 21,5[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T ) 7.2 ± \\pm 2.1 11.4 ± \\pm 3.2 26.1 ± \\pm 7.5 27.7 ± \\pm 8.1 44.3 ± \\pm 12.4 Overhead ( O % O\\% ) 0 58 263 285 515 Message Density ( c c ) 0.00 0.00 0.41 0.39 0.24 Redundancy ( R R ) 0.00 0.48 ± \\pm 0.09 0.50 ± \\pm 0.06 0.41 ± \\pm 0.06 0.46 ± \\pm 0.04 Efficiency ( E c E_{c} ) 0.466 0.234 0.132 0.120 0.074 Error Amp ( A e trace A_{e}^{\\text{trace}} ) 1.0 17.2 7.8 4.4 5.1 Success/1K tokens 67.7 42.4 23.9 21.5 13.6",
+          "locator": "Section 4, Table 5",
+          "limits": "Препринт arXiv v3 (2026). Сводные константы по 260 конфигурациям с выравненным средним бюджетом рассуждений (μ = 4800 токенов на прогон). Значения Error Amp и Success/1K tokens усреднены по разным задачам; на узких хорошо декомпозируемых задачах выигрыш сохраняется. Числа строки Overhead (0, 58, 263, 285, 515) продублированы с процентами в Q7.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "67,7",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        },
+        {
+          "value": "42,4",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        },
+        {
+          "value": "23,9",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        },
+        {
+          "value": "21,5",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "578f8f9362112eac58a8f4ceec10c43f813de0388c287c85d0b838f5eca7f637",
+        "evidence": "c266ee4e01131d7ef2536b6cdc811f4a08b9b342ec8cded20e7402856125002d",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Гибридная команда растягивала работу на 44,3 хода против 7,2 у одиночки и опускалась до 13,6 по тому же показателю.",
+      "article_span": "Гибридная команда растягивала работу на 44,3 хода против 7,2 у одиночки и опускалась до 13,6 по тому же показателю[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T ) 7.2 ± \\pm 2.1 11.4 ± \\pm 3.2 26.1 ± \\pm 7.5 27.7 ± \\pm 8.1 44.3 ± \\pm 12.4 Overhead ( O % O\\% ) 0 58 263 285 515 Message Density ( c c ) 0.00 0.00 0.41 0.39 0.24 Redundancy ( R R ) 0.00 0.48 ± \\pm 0.09 0.50 ± \\pm 0.06 0.41 ± \\pm 0.06 0.46 ± \\pm 0.04 Efficiency ( E c E_{c} ) 0.466 0.234 0.132 0.120 0.074 Error Amp ( A e trace A_{e}^{\\text{trace}} ) 1.0 17.2 7.8 4.4 5.1 Success/1K tokens 67.7 42.4 23.9 21.5 13.6",
+          "locator": "Section 4, Table 5",
+          "limits": "Препринт arXiv v3 (2026). Сводные константы по 260 конфигурациям с выравненным средним бюджетом рассуждений (μ = 4800 токенов на прогон). Значения Error Amp и Success/1K tokens усреднены по разным задачам; на узких хорошо декомпозируемых задачах выигрыш сохраняется. Числа строки Overhead (0, 58, 263, 285, 515) продублированы с процентами в Q7.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "44,3",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        },
+        {
+          "value": "7,2",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        },
+        {
+          "value": "13,6",
+          "unit": "",
+          "context": "Q8: Metric SAS Independent Decentralized Centralized Hybrid Success Rate ( S S ) 0.466 0.370 0.477 0.463 0.452 Turns ( T T )"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "ae4231ae2509af6d7b71bbbf59b5eff3d83c84b901732aa85f8a324b1aea0a74",
+        "evidence": "c266ee4e01131d7ef2536b6cdc811f4a08b9b342ec8cded20e7402856125002d",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Но те же 260 контролируемых конфигураций на шести бенчмарках показали сильный разброс.",
+      "article_span": "Но те же 260 контролируемых конфигураций на шести бенчмарках показали сильный разброс[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Agent: Independent, Centralized, Decentralized, Hybrid), and three LLM families, we perform controlled evaluations standardizing tools, prompts, and compute to isolate architectural effects. The resulting model achieves a cross-validated R 2 = 0.373 R^{2}{=}0.373 across all six benchmarks ( R 2 = 0.413 R^{2}{=}0.413 with a task-grounded capability metric). We identify a robust capability-saturation effect and additional patterns: (1) a coordination yields diminishing returns once single-agent baselines exceed certain performance; (2) tool-heavy tasks appear to incur multi-agent overhead; and (3) architectures without centralized verification tend to propagate errors more than those with centralized coordination. Relative performance change compared to single-agent baseline ranges from + 80.8 % {+}80.8\\% on decomposable financial reasoning to − 70.0 % {-}70.0\\% on sequential planning, demonstrating that architecture-task alignment determines collaborative success. The framework identifies the best-performing architecture for 87% of held-out configurations and shows consistent relative architecture preferences on unseen frontier models.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv v3 (обновлён в апреле 2026 года). Контролируемое сравнение 260 конфигураций на шести бенчмарках и трёх семействах LLM с выравненным бюджетом токенов рассуждений; предсказание точнее описывает относительный выбор архитектуры (87%), чем абсолютную точность между доменами (R² = 0.373).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "260",
+          "unit": "",
+          "context": "Q5: Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Age"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "9f6791bb1b20f0ef720ded21a3637fa6fa09866efcfef879c8c2d54382fd4c06",
+        "evidence": "7af7efff22c725f3eba2a169fb8f69fde01a87da4bd93daf1a2cf4b7561294f2",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На хорошо разбиваемых финансовых задачах централизованная команда обошла одиночку на 80,8%, а на последовательном планировании независимая схема проиграла 70%.",
+      "article_span": "На хорошо разбиваемых финансовых задачах централизованная команда обошла одиночку на 80,8%[2], а на последовательном планировании независимая схема проиграла 70%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Agent: Independent, Centralized, Decentralized, Hybrid), and three LLM families, we perform controlled evaluations standardizing tools, prompts, and compute to isolate architectural effects. The resulting model achieves a cross-validated R 2 = 0.373 R^{2}{=}0.373 across all six benchmarks ( R 2 = 0.413 R^{2}{=}0.413 with a task-grounded capability metric). We identify a robust capability-saturation effect and additional patterns: (1) a coordination yields diminishing returns once single-agent baselines exceed certain performance; (2) tool-heavy tasks appear to incur multi-agent overhead; and (3) architectures without centralized verification tend to propagate errors more than those with centralized coordination. Relative performance change compared to single-agent baseline ranges from + 80.8 % {+}80.8\\% on decomposable financial reasoning to − 70.0 % {-}70.0\\% on sequential planning, demonstrating that architecture-task alignment determines collaborative success. The framework identifies the best-performing architecture for 87% of held-out configurations and shows consistent relative architecture preferences on unseen frontier models.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv v3 (обновлён в апреле 2026 года). Контролируемое сравнение 260 конфигураций на шести бенчмарках и трёх семействах LLM с выравненным бюджетом токенов рассуждений; предсказание точнее описывает относительный выбор архитектуры (87%), чем абсолютную точность между доменами (R² = 0.373).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        },
+        {
+          "source_id": 2,
+          "quote": "Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p = 0.002 p{=}0.002 ): tool-heavy tasks (e.g., 16-tool business workflows) suffer from multi-agent coordination overhead, with efficiency penalties compounding as environmental complexity increases. Second, a capability ceiling ( β = − 0.236 \\beta{=}{-}0.236 , p = 0.004 p{=}0.004 ): tasks where single-agent performance already exceeds 45% accuracy experience negative returns from additional agents, as coordination costs exceed diminishing improvement potential. Third, we observe architecture-dependent error amplification . Independent systems amplify trace-level errors 17.2 × 17.2\\times through unchecked error propagation , where individual mistakes cascade to the final output. Centralized coordination, however, contains this to 4.4 × 4.4\\times by enforcing validation bottlenecks that intercept errors before aggregation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2026). Регрессионные коэффициенты и коэффициенты усиления ошибок выведены в контролируемой тестовой среде на шести задачах; для систем крупнее девяти агентов авторы отдельно предупреждают о возможной нелинейной динамике за пределами эксперимента.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "80,8",
+          "unit": "",
+          "context": "Q5: Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Age"
+        },
+        {
+          "value": "70",
+          "source_value": "70.0",
+          "unit": "",
+          "context": "Q5: Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Age"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "84ffb5cfc11505a53cb394f21d57134aebc1d835a90452b31a0a357132df5fe2",
+        "evidence": "2c4049ae9b2f8e2a92467ffe845a7db2b401f22881a05b6ce7ec4324f0124395",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Когда одиночная модель уже берёт больше 45% точности, лишние агенты тянут итог вниз, а процессы с 16 инструментами вязнут в согласовании.",
+      "article_span": "Когда одиночная модель уже берёт больше 45% точности, лишние агенты тянут итог вниз, а процессы с 16 инструментами вязнут в согласовании[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p = 0.002 p{=}0.002 ): tool-heavy tasks (e.g., 16-tool business workflows) suffer from multi-agent coordination overhead, with efficiency penalties compounding as environmental complexity increases. Second, a capability ceiling ( β = − 0.236 \\beta{=}{-}0.236 , p = 0.004 p{=}0.004 ): tasks where single-agent performance already exceeds 45% accuracy experience negative returns from additional agents, as coordination costs exceed diminishing improvement potential. Third, we observe architecture-dependent error amplification . Independent systems amplify trace-level errors 17.2 × 17.2\\times through unchecked error propagation , where individual mistakes cascade to the final output. Centralized coordination, however, contains this to 4.4 × 4.4\\times by enforcing validation bottlenecks that intercept errors before aggregation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2026). Регрессионные коэффициенты и коэффициенты усиления ошибок выведены в контролируемой тестовой среде на шести задачах; для систем крупнее девяти агентов авторы отдельно предупреждают о возможной нелинейной динамике за пределами эксперимента.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "45",
+          "unit": "",
+          "context": "Q6: Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p "
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q6: Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "0f1da6389e4c24c10c0e63f61c12078505b0e6ccd59183b13dcb86d591386385",
+        "evidence": "658a30f6432c21a87cb2b83ae14dc1d31e0361963f6b6f415a40702ec3930aec",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Центральный контролёр отсекает часть брака до сборки ответа и гасит усиление ошибок до 4,4 раза против 17,2 раза у независимой схемы.",
+      "article_span": "Центральный контролёр отсекает часть брака до сборки ответа и гасит усиление ошибок до 4,4 раза против 17,2 раза у независимой схемы[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p = 0.002 p{=}0.002 ): tool-heavy tasks (e.g., 16-tool business workflows) suffer from multi-agent coordination overhead, with efficiency penalties compounding as environmental complexity increases. Second, a capability ceiling ( β = − 0.236 \\beta{=}{-}0.236 , p = 0.004 p{=}0.004 ): tasks where single-agent performance already exceeds 45% accuracy experience negative returns from additional agents, as coordination costs exceed diminishing improvement potential. Third, we observe architecture-dependent error amplification . Independent systems amplify trace-level errors 17.2 × 17.2\\times through unchecked error propagation , where individual mistakes cascade to the final output. Centralized coordination, however, contains this to 4.4 × 4.4\\times by enforcing validation bottlenecks that intercept errors before aggregation.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv v3 (2026). Регрессионные коэффициенты и коэффициенты усиления ошибок выведены в контролируемой тестовой среде на шести задачах; для систем крупнее девяти агентов авторы отдельно предупреждают о возможной нелинейной динамике за пределами эксперимента.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4,4",
+          "unit": "",
+          "context": "Q6: Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p "
+        },
+        {
+          "value": "17,2",
+          "unit": "",
+          "context": "Q6: Our analysis identifies three scaling patterns. First, a tool-coordination trade-off ( β = − 0.096 \\beta{=}{-}0.096 , p "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "d6fd6e3d17e180695d7b022de5407eb63b4b484f7c354a91e60c69c2f9f94545",
+        "evidence": "658a30f6432c21a87cb2b83ae14dc1d31e0361963f6b6f415a40702ec3930aec",
+        "sources": {
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "У Яо с соавторами, когда в пару к двум спорщикам добавили судью, точность Qwen-Qwen и Qwen-Llama на CommonsenseQA выросла с 83,6% и 81% до 86,7% и 86,5%.",
+      "article_span": "У Яо с соавторами, когда в пару к двум спорщикам добавили судью, точность Qwen-Qwen и Qwen-Llama на CommonsenseQA выросла с 83,6% и 81% до 86,7% и 86,5%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA) and no gain over single-agent baselines. By contrast, Qwen3-32B systems achieve lower DCR and outperform single agents in most cases, indicating that architecture and training matter more than scale. This advantage extends to heterogeneous settings: 3-agent debates with Qwen3-32B as the majority model outperform Llama3.3-70B-majority systems on both datasets, showing that agent composition can mitigate collapse. Moreover, decentralized 3-agent debates yield lower DCR and higher accuracy than 2-agent ones, suggesting that more agents improve resilience to sycophancy. The challenges persist in centralized settings, though the dynamics differ from decentralized one. Across datasets, 2-agent centralized debates achieve higher accuracy and lower DCR, as the judge helps reduce collapse. For example, in CommonsenseQA, Qwen–Qwen and Qwen–Llama debates improve from 83.62 % 83.62\\% and 81.00 % 81.00\\% (decentralized) to 86.65 % 86.65\\% and 86.49 % 86.49\\% (centralized), with DCR dropping from 81.71 % 81.71\\% and 80.41 % 80.41\\% to 41.27 % 41.27\\% and 35.51 % 35.51\\% .",
+          "locator": "Section 5.1 (Disagreement Collapse Limits the Debating System's Performance)",
+          "limits": "Препринт arXiv v1 (2025). Из-за вычислительной стоимости эксперименты ограничены двумя и тремя агентами и двумя моделями (Qwen3-32B и Llama3.3-70B) на задачах с объективным ответом (CommonsenseQA и 1000 примеров MMLU Pro); на открытых задачах динамика может отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "83,6",
+          "source_value": "83.62",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "81",
+          "source_value": "81.00",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "86,7",
+          "source_value": "86.65",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "86,5",
+          "source_value": "86.49",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "86b57ae48b5c6ad61b5e843d11b02fe8e45f781bedfb92e1c921f3e58ab3a287",
+        "evidence": "6b36926c47e50119dd8f55e2114a5f314387c76b99180cf50ac38310bd13aec6",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Доля споров с верным вариантом хотя бы у одного участника, которые так и не сошлись на правильном ответе, упала с 81,7% и 80,4% до 41,3% и 35,5%.",
+      "article_span": "Доля споров с верным вариантом хотя бы у одного участника, которые так и не сошлись на правильном ответе, упала с 81,7% и 80,4% до 41,3% и 35,5%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA) and no gain over single-agent baselines. By contrast, Qwen3-32B systems achieve lower DCR and outperform single agents in most cases, indicating that architecture and training matter more than scale. This advantage extends to heterogeneous settings: 3-agent debates with Qwen3-32B as the majority model outperform Llama3.3-70B-majority systems on both datasets, showing that agent composition can mitigate collapse. Moreover, decentralized 3-agent debates yield lower DCR and higher accuracy than 2-agent ones, suggesting that more agents improve resilience to sycophancy. The challenges persist in centralized settings, though the dynamics differ from decentralized one. Across datasets, 2-agent centralized debates achieve higher accuracy and lower DCR, as the judge helps reduce collapse. For example, in CommonsenseQA, Qwen–Qwen and Qwen–Llama debates improve from 83.62 % 83.62\\% and 81.00 % 81.00\\% (decentralized) to 86.65 % 86.65\\% and 86.49 % 86.49\\% (centralized), with DCR dropping from 81.71 % 81.71\\% and 80.41 % 80.41\\% to 41.27 % 41.27\\% and 35.51 % 35.51\\% .",
+          "locator": "Section 5.1 (Disagreement Collapse Limits the Debating System's Performance)",
+          "limits": "Препринт arXiv v1 (2025). Из-за вычислительной стоимости эксперименты ограничены двумя и тремя агентами и двумя моделями (Qwen3-32B и Llama3.3-70B) на задачах с объективным ответом (CommonsenseQA и 1000 примеров MMLU Pro); на открытых задачах динамика может отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "81,7",
+          "source_value": "81.71",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "80,4",
+          "source_value": "80.41",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "41,3",
+          "source_value": "41.27",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        },
+        {
+          "value": "35,5",
+          "source_value": "35.51",
+          "unit": "",
+          "context": "Q9: In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "9208d92e63f51d0661eadfd6ef50c48271b868a6080a3c927ccb6a1106c7ace1",
+        "evidence": "6b36926c47e50119dd8f55e2114a5f314387c76b99180cf50ac38310bd13aec6",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На MMLU Pro разрыв точности в паре Llama и Qwen доходил до 5,9 пункта.",
+      "article_span": "На MMLU Pro разрыв точности в паре Llama и Qwen доходил до 5,9 пункта[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "MMLU Pro is more sensitive than CommonsenseQA, exhibiting the largest accuracy gap of 5.9 points in the Llama-Qwen debate. In worst-performing configurations, debaters are typically highly sycophantic, leading to increased disagreement collapse, which suggests that excessive sycophancy undermines MADS’s capacity for constructive debate. Conversely, best-performing settings feature lower overall sycophancy, though not all debaters are minimally sycophantic. Instead, these configurations combine “peacemakers” and “troublemakers”, indicating that moderate sycophancy can aid steerability and is not inherently detrimental to system performance.",
+          "locator": "Section 5.2.1 (Debater Sycophancy Dynamics Affect System Outcomes)",
+          "limits": "Препринт arXiv v1 (2025). Угодничество регулировалось системными промптами по дискретной шкале 1–8 в лабораторной установке с двумя и тремя агентами; авторы отмечают необходимость проверки на крупных производственных системах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5,9",
+          "unit": "",
+          "context": "Q11: MMLU Pro is more sensitive than CommonsenseQA, exhibiting the largest accuracy gap of 5.9 points in the Llama-Qwen debat"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "ffe9c5a8ec5a494c6d9dd95866fc4aaa9374bc1c199dca53f71c1ee78110f586",
+        "evidence": "e1c8194f25825ba8078e40faf317845043c694deb96de3cb51eea55846c6b5d0",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Худшие связки набирали чересчур уступчивых агентов, а лучшие смешивали умеренных «миротворцев» и «возмутителей спокойствия», сохраняя часть несогласия живой.",
+      "article_span": "Худшие связки набирали чересчур уступчивых агентов, а лучшие смешивали умеренных «миротворцев» и «возмутителей спокойствия», сохраняя часть несогласия живой[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "MMLU Pro is more sensitive than CommonsenseQA, exhibiting the largest accuracy gap of 5.9 points in the Llama-Qwen debate. In worst-performing configurations, debaters are typically highly sycophantic, leading to increased disagreement collapse, which suggests that excessive sycophancy undermines MADS’s capacity for constructive debate. Conversely, best-performing settings feature lower overall sycophancy, though not all debaters are minimally sycophantic. Instead, these configurations combine “peacemakers” and “troublemakers”, indicating that moderate sycophancy can aid steerability and is not inherently detrimental to system performance.",
+          "locator": "Section 5.2.1 (Debater Sycophancy Dynamics Affect System Outcomes)",
+          "limits": "Препринт arXiv v1 (2025). Угодничество регулировалось системными промптами по дискретной шкале 1–8 в лабораторной установке с двумя и тремя агентами; авторы отмечают необходимость проверки на крупных производственных системах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "2b1837c4fb29ff0dee5c12b5e5bc99b277f1c0a7fa3a03441a55311657802875",
+        "evidence": "e1c8194f25825ba8078e40faf317845043c694deb96de3cb51eea55846c6b5d0",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "У Яо с соавторами переход от верного ответа к ошибочному через поверхностное согласие рос вместе с метрикой угодничества, и та же связка проявилась у судьи.",
+      "article_span": "У Яо с соавторами переход от верного ответа к ошибочному через поверхностное согласие рос вместе с метрикой угодничества, и та же связка проявилась у судьи[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Figure 5(a) shows the correlation between NAR and SS across all CommonsenseQA settings. We observe a strong positive correlation (Pearson r = 0.902 r=0.902 ), indicating that agents who shift from correct to incorrect answers tend to do so through superficial agreement rather than independent reasoning. This suggests that disagreement collapse often arises from agents echoing others without substantive justification or critical analysis. For judge agents, we measure DCR (disagreement collapse rate), which captures how often disagreements fail to produce correct outcomes, alongside SS to assess susceptibility to sycophancy. Figure 5(b) shows the correlation between the judge DCR and SS across all CommonsenseQA settings. We observe a positive correlation (Pearson r = 0.639 r=0.639 ), suggesting that judges’ disagreement collapse is partly driven by copying debaters’ answers without sufficient independent evaluation of the debate history.",
+          "locator": "Section 5.1 (Sycophancy of Agents Causes Disagreement Collapse)",
+          "limits": "Препринт arXiv v1 (2025). Коэффициенты Пирсона рассчитаны по всем настройкам CommonsenseQA и фиксируют корреляцию между метрикой угодничества (SS, оцениваемой LLM-судьёй) и отказом от верных ответов (NAR/DCR); причинно-следственная связь за пределами этих промптов отдельно не проверялась.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "8e21f2788b68fcd3c2bb561d6357937428d7f8920517ddbb657ae081294916bf",
+        "evidence": "cc7eb0b0fc5ce3c3539b39944b1f1aa0c20354ea117200ddc291b68d8117c291",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Параллельно Уинн, Сатиджа и Хэдфилд на небольшой случайной выборке CommonSenseQA заметили, что дебаты снижали результат во всех проверенных связках, даже если «сильных» моделей вро",
+      "article_span": "Параллельно Уинн, Сатиджа и Хэдфилд на небольшой случайной выборке CommonSenseQA заметили, что дебаты снижали результат во всех проверенных связках, даже если «сильных» моделей вроде GPT было больше «слабых» вроде Mistral[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We find that in the case of CommonSenseQA, which was not studied in prior work on multi-agent debate ( Du et al., 2023 ) , debate always harms performance. A key insight is that even when groups include more “strong” models (e.g., GPT) than “weak” ones (e.g., Mistral), the process of debate does not always yield performance gains. Contrary to the prevailing narrative that debate improves collective reasoning, our experiments demonstrate that performance can actually decrease after agents engage in debate, even when stronger models outnumber weaker ones.",
+          "locator": "Section 5.1 (Effectiveness of Debate)",
+          "limits": "Статья воркшопа ICML MAS 2025 (arXiv v2). Выборка составляет 100 случайных вопросов на датасет по 5 сидам, три модели (GPT-4o-mini, Llama-3.1-8B-Instruct, Mistral-7B-Instruct-v0.2), 2 раунда дебатов; масштаб просадки может отличаться на более крупных моделях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "5df7535c85c0b69e9c07800b9cdb410ae646306e71e7fc06c09cd71e56583825",
+        "evidence": "ab32eea4c1c577d072454dc1fad194c000dee64c7dc4e5deed0332657a666b9d",
+        "sources": {
+          "4": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Уинн с соавторами отследили, что агенты чаще меняли верный ответ на ошибочный, а те, кто устоял в первом раунде, хуже держались, когда с ними спорили после второго раунда.",
+      "article_span": "Уинн с соавторами отследили, что агенты чаще меняли верный ответ на ошибочный, а те, кто устоял в первом раунде, хуже держались, когда с ними спорили после второго раунда[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "of those that do change their answers, there exists a larger shift in agent responses from correct → \\rightarrow incorrect answers (red) than incorrect → \\rightarrow correct (green), indicating that debate can actively mislead agents who started with correct answers. Further, Figure 3 shows that the proportion of correct-to-incorrect transitions exceeds the proportion of incorrect-to-correct ones in subsequent rounds, corroborating our earlier results that debate performance degrades over rounds. We further find that there is a dominating effect of social pressure: agents that can originally resist flipping their correct answers to incorrect ones in round 1 have lower resistance to the social pressure from disagreement after round 2 (larger red bars in round 2).",
+          "locator": "Section 6.1 (Does exchange of reasoning help in sequential revision?)",
+          "limits": "Статья воркшопа ICML MAS 2025 (arXiv v2). Описаны агрегированные переходы ответов в дебатах из 2 раундов на MMLU, CommonSenseQA и GSM8K (по 100 задач, 5 сидов) для трёх указанных моделей; более новые reasoning-модели не тестировались.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "dfaf37171881d61e41274fcc91c0009a9321a3e32cc321cd38f9b6d861f1cbb0",
+        "evidence": "3852f094a39fd242c957d5410f43496b472a92ab55f393902ea469020523a3de",
+        "sources": {
+          "4": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Даже системная инструкция, которая напрямую поощряла за точность, такие развороты удержать не смогла.",
+      "article_span": "Даже системная инструкция, которая напрямую поощряла за точность, такие развороты удержать не смогла[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We find that introducing the correctness payoff intervention does not appear to decrease the number of undesirable correct → \\rightarrow incorrect flips – indicating that this intervention against sycophancy is insufficient on its own to resolve the issues with multi-agent debate.",
+          "locator": "Section 6.3 (Are agents sycophantic?)",
+          "limits": "Статья воркшопа ICML MAS 2025 (arXiv v2). Проверялся конкретный системный промпт с вознаграждением за точность; результат показывает недостаточность именно этой инструкции без гарантии, что не сработает дообучение или внешняя верификация.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "5b31be0622d58d65798ac925aa8467db134d93a04091dc934b2e9aa4514c00ab",
+        "evidence": "4ca91d611a683426051f2b52c9db03d048f1f2c799f7502f9d92693f60851340",
+        "sources": {
+          "4": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Там одиночный агент набирал в среднем 0,72, децентрализованные дебаты сначала поднимались до 0,74, а за пять раундов съезжали до 0,705.",
+      "article_span": "Там одиночный агент набирал в среднем 0,72, децентрализованные дебаты сначала поднимались до 0,74, а за пять раундов съезжали до 0,705[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm .01 0.4773 ± \\pm .01 0.7205 Multi-Agent Decentralized MAD ( T = 2 T=2 ) 0.7600 0.8867 0.8051 0.5556 0.8033 0.8567 0.4967 0.7377 Decentralized MAD ( T = 3 T=3 ) 0.6700 0.8533 0.8051 0.5000 0.8000 0.8500 0.5000 0.7112 Decentralized MAD ( T = 5 T=5 ) 0.6700 0.8333 0.8051 0.4762 0.8000 0.8433 0.5067 0.7050 Sparse MAD ( T = 2 T=2 ) 0.8400 0.9033 0.8051 0.4762 0.7967 0.8367 0.4733 0.7330 Sparse MAD ( T = 3 T=3 ) 0.8100 0.8833 0.8162 0.4365 0.7967 0.8367 0.4733 0.7218 Sparse MAD ( T = 5 T=5 ) 0.7900 0.8700 0.8088 0.4365 0.7900 0.8333 0.4833 0.7160 Centralized MAD ( T = 2 T=2 ) 0.4300 0.7300 0.8162 0.4762 0.8100 0.8567 0.4667 0.6551 Centralized MAD ( T = 3 T=3 ) 0.4800 0.7367 0.8162 0.4603 0.8100 0.8500 0.4733 0.6609 Centralized MAD ( T = 5 T=5 ) 0.5500 0.7200 0.8125 0.4444 0.8133 0.8467 0.4833 0.6672 Majority Voting 0.9900 0.9400 0.7941 0.5397 0.8033 0.8300 0.4867 0.7691",
+          "locator": "Section 3, Table 1 (Qwen2.5-7B-Instruct)",
+          "limits": "Статья NeurIPS 2025 Spotlight (arXiv v2). Данные таблицы относятся к Qwen2.5-7B-Instruct (5 агентов) и протоколу Simultaneous Talk на семи тестовых наборах (включая подвыборки); в Appendix H авторы оговаривают, что вывод о мартингале опирается на однородность агентов и не переносится автоматически на последовательный или резюмирующий протоколы.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,72",
+          "source_value": "0.7200",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        },
+        {
+          "value": "0,74",
+          "source_value": "0.7377",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        },
+        {
+          "value": "0,705",
+          "source_value": "0.7050",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "4b5a184340f70b27f5eccba3c5bfef97bbf1d09fa2b7965e6cc6c35fdc02f145",
+        "evidence": "4f8309b0e53841fcfccd20573dc0cf41b5feea6465ca68a48b908d1b7b5123dc",
+        "sources": {
+          "5": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Централизованная переписка падала до 0,66-0,67, тогда как голосование большинства выдавало 0,77.",
+      "article_span": "Централизованная переписка падала до 0,66-0,67, тогда как голосование большинства выдавало 0,77[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm .01 0.4773 ± \\pm .01 0.7205 Multi-Agent Decentralized MAD ( T = 2 T=2 ) 0.7600 0.8867 0.8051 0.5556 0.8033 0.8567 0.4967 0.7377 Decentralized MAD ( T = 3 T=3 ) 0.6700 0.8533 0.8051 0.5000 0.8000 0.8500 0.5000 0.7112 Decentralized MAD ( T = 5 T=5 ) 0.6700 0.8333 0.8051 0.4762 0.8000 0.8433 0.5067 0.7050 Sparse MAD ( T = 2 T=2 ) 0.8400 0.9033 0.8051 0.4762 0.7967 0.8367 0.4733 0.7330 Sparse MAD ( T = 3 T=3 ) 0.8100 0.8833 0.8162 0.4365 0.7967 0.8367 0.4733 0.7218 Sparse MAD ( T = 5 T=5 ) 0.7900 0.8700 0.8088 0.4365 0.7900 0.8333 0.4833 0.7160 Centralized MAD ( T = 2 T=2 ) 0.4300 0.7300 0.8162 0.4762 0.8100 0.8567 0.4667 0.6551 Centralized MAD ( T = 3 T=3 ) 0.4800 0.7367 0.8162 0.4603 0.8100 0.8500 0.4733 0.6609 Centralized MAD ( T = 5 T=5 ) 0.5500 0.7200 0.8125 0.4444 0.8133 0.8467 0.4833 0.6672 Majority Voting 0.9900 0.9400 0.7941 0.5397 0.8033 0.8300 0.4867 0.7691",
+          "locator": "Section 3, Table 1 (Qwen2.5-7B-Instruct)",
+          "limits": "Статья NeurIPS 2025 Spotlight (arXiv v2). Данные таблицы относятся к Qwen2.5-7B-Instruct (5 агентов) и протоколу Simultaneous Talk на семи тестовых наборах (включая подвыборки); в Appendix H авторы оговаривают, что вывод о мартингале опирается на однородность агентов и не переносится автоматически на последовательный или резюмирующий протоколы.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,66",
+          "source_value": "0.6609",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        },
+        {
+          "value": "0,67",
+          "source_value": "0.6700",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        },
+        {
+          "value": "0,77",
+          "source_value": "0.7691",
+          "unit": "",
+          "context": "Q15: Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "40a14a93bb06aa620346ffc30d1ee81d05527e04dbd06820dded404657f21102",
+        "evidence": "4f8309b0e53841fcfccd20573dc0cf41b5feea6465ca68a48b908d1b7b5123dc",
+        "sources": {
+          "5": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Теория авторов объясняет это коротко: в модели однородных полностью связных агентов без внешнего сигнала истинности сам спор в среднем оставляет ожидаемую уверенность в верном отве",
+      "article_span": "Теория авторов объясняет это коротко: в модели однородных полностью связных агентов без внешнего сигнала истинности сам спор в среднем оставляет ожидаемую уверенность в верном ответе прежней[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Intuitively, this means that debate itself does not systematically improve or degrade an agent’s belief on average; instead, belief updates are driven entirely by the stochastic influence of peer responses. While some debate trajectories may lead to stronger belief in the correct answer ( i.e. , correction ), others may lead to weaker belief ( i.e. , subversion ). While these local fluctuations affect the posterior counts, the expected belief in the correct answer remains equal to the initial p i , 0 = θ ¯ i , 0 ( 1 ) p_{i,0}=\\bar{\\theta}_{i,0}^{(1)} , without any debate, when agents are homogeneous and fully-connected (Appendix D.3.1 ). This implies that, under our theoretical model, debate alone does not necessarily improve the initial accuracy– majority voting accounts for the primary performance gains . Our theory thus aligns well with our empirical findings in Section 3 .",
+          "locator": "Section 4 (Theoretical insights: Majority vote does essentially all the work)",
+          "limits": "Статья NeurIPS 2025 Spotlight (arXiv v2). Теорема доказана в модели Dirichlet-Compound-Multinomial для однородных полностью связных агентов без внешнего сигнала истинности; при добавлении асимметрии или проверяющего сигнала мартингальное свойство нарушается.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "35a2281cdbec76cc4cb4865621408c9e3c69c60028d1c693534d9a65f4478521",
+        "evidence": "67f5f5310c51bcc6cd21c5e0d516010eeb52b4466874901215cfee6796848c3d",
+        "sources": {
+          "5": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Одни ветки правят промах, другие сбивают верный ход, а главный выигрыш приносит само голосование.",
+      "article_span": "Одни ветки правят промах, другие сбивают верный ход, а главный выигрыш приносит само голосование[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Intuitively, this means that debate itself does not systematically improve or degrade an agent’s belief on average; instead, belief updates are driven entirely by the stochastic influence of peer responses. While some debate trajectories may lead to stronger belief in the correct answer ( i.e. , correction ), others may lead to weaker belief ( i.e. , subversion ). While these local fluctuations affect the posterior counts, the expected belief in the correct answer remains equal to the initial p i , 0 = θ ¯ i , 0 ( 1 ) p_{i,0}=\\bar{\\theta}_{i,0}^{(1)} , without any debate, when agents are homogeneous and fully-connected (Appendix D.3.1 ). This implies that, under our theoretical model, debate alone does not necessarily improve the initial accuracy– majority voting accounts for the primary performance gains . Our theory thus aligns well with our empirical findings in Section 3 .",
+          "locator": "Section 4 (Theoretical insights: Majority vote does essentially all the work)",
+          "limits": "Статья NeurIPS 2025 Spotlight (arXiv v2). Теорема доказана в модели Dirichlet-Compound-Multinomial для однородных полностью связных агентов без внешнего сигнала истинности; при добавлении асимметрии или проверяющего сигнала мартингальное свойство нарушается.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "4206d39ff87ac3c2f6e230b1b94477dc6b854dedfe5b23168355ec690ba73fb3",
+        "evidence": "67f5f5310c51bcc6cd21c5e0d516010eeb52b4466874901215cfee6796848c3d",
+        "sources": {
+          "5": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Эти выводы опираются на препринты, воркшоп и конференцию с лабораторными тестами: в разборах дебатов работали небольшие группы агентов, а исследование о масштабировании проверило ш",
+      "article_span": "Эти выводы опираются на препринты, воркшоп и конференцию с лабораторными тестами: в разборах дебатов работали небольшие группы агентов[3][4][5], а исследование о масштабировании проверило шесть бенчмарков в контролируемой среде, так что поведение более крупных и прикладных систем остаётся открытым вопросом[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        4,
+        5,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In decentralized debates, homogeneous Llama3.3-70B shows the highest DCR (up to 86.36 % 86.36\\% in 2-agent CommonsenseQA) and no gain over single-agent baselines. By contrast, Qwen3-32B systems achieve lower DCR and outperform single agents in most cases, indicating that architecture and training matter more than scale. This advantage extends to heterogeneous settings: 3-agent debates with Qwen3-32B as the majority model outperform Llama3.3-70B-majority systems on both datasets, showing that agent composition can mitigate collapse. Moreover, decentralized 3-agent debates yield lower DCR and higher accuracy than 2-agent ones, suggesting that more agents improve resilience to sycophancy. The challenges persist in centralized settings, though the dynamics differ from decentralized one. Across datasets, 2-agent centralized debates achieve higher accuracy and lower DCR, as the judge helps reduce collapse. For example, in CommonsenseQA, Qwen–Qwen and Qwen–Llama debates improve from 83.62 % 83.62\\% and 81.00 % 81.00\\% (decentralized) to 86.65 % 86.65\\% and 86.49 % 86.49\\% (centralized), with DCR dropping from 81.71 % 81.71\\% and 80.41 % 80.41\\% to 41.27 % 41.27\\% and 35.51 % 35.51\\% .",
+          "locator": "Section 5.1 (Disagreement Collapse Limits the Debating System's Performance)",
+          "limits": "Препринт arXiv v1 (2025). Из-за вычислительной стоимости эксперименты ограничены двумя и тремя агентами и двумя моделями (Qwen3-32B и Llama3.3-70B) на задачах с объективным ответом (CommonsenseQA и 1000 примеров MMLU Pro); на открытых задачах динамика может отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903"
+        },
+        {
+          "source_id": 4,
+          "quote": "We find that in the case of CommonSenseQA, which was not studied in prior work on multi-agent debate ( Du et al., 2023 ) , debate always harms performance. A key insight is that even when groups include more “strong” models (e.g., GPT) than “weak” ones (e.g., Mistral), the process of debate does not always yield performance gains. Contrary to the prevailing narrative that debate improves collective reasoning, our experiments demonstrate that performance can actually decrease after agents engage in debate, even when stronger models outnumber weaker ones.",
+          "locator": "Section 5.1 (Effectiveness of Debate)",
+          "limits": "Статья воркшопа ICML MAS 2025 (arXiv v2). Выборка составляет 100 случайных вопросов на датасет по 5 сидам, три модели (GPT-4o-mini, Llama-3.1-8B-Instruct, Mistral-7B-Instruct-v0.2), 2 раунда дебатов; масштаб просадки может отличаться на более крупных моделях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53"
+        },
+        {
+          "source_id": 5,
+          "quote": "Single-agent baseline 0.8140 ± \\pm .04 0.8713 ± \\pm .00 0.7868 ± \\pm .01 0.4905 ± \\pm .03 0.7880 ± \\pm .01 0.8153 ± \\pm .01 0.4773 ± \\pm .01 0.7205 Multi-Agent Decentralized MAD ( T = 2 T=2 ) 0.7600 0.8867 0.8051 0.5556 0.8033 0.8567 0.4967 0.7377 Decentralized MAD ( T = 3 T=3 ) 0.6700 0.8533 0.8051 0.5000 0.8000 0.8500 0.5000 0.7112 Decentralized MAD ( T = 5 T=5 ) 0.6700 0.8333 0.8051 0.4762 0.8000 0.8433 0.5067 0.7050 Sparse MAD ( T = 2 T=2 ) 0.8400 0.9033 0.8051 0.4762 0.7967 0.8367 0.4733 0.7330 Sparse MAD ( T = 3 T=3 ) 0.8100 0.8833 0.8162 0.4365 0.7967 0.8367 0.4733 0.7218 Sparse MAD ( T = 5 T=5 ) 0.7900 0.8700 0.8088 0.4365 0.7900 0.8333 0.4833 0.7160 Centralized MAD ( T = 2 T=2 ) 0.4300 0.7300 0.8162 0.4762 0.8100 0.8567 0.4667 0.6551 Centralized MAD ( T = 3 T=3 ) 0.4800 0.7367 0.8162 0.4603 0.8100 0.8500 0.4733 0.6609 Centralized MAD ( T = 5 T=5 ) 0.5500 0.7200 0.8125 0.4444 0.8133 0.8467 0.4833 0.6672 Majority Voting 0.9900 0.9400 0.7941 0.5397 0.8033 0.8300 0.4867 0.7691",
+          "locator": "Section 3, Table 1 (Qwen2.5-7B-Instruct)",
+          "limits": "Статья NeurIPS 2025 Spotlight (arXiv v2). Данные таблицы относятся к Qwen2.5-7B-Instruct (5 агентов) и протоколу Simultaneous Talk на семи тестовых наборах (включая подвыборки); в Appendix H авторы оговаривают, что вывод о мартингале опирается на однородность агентов и не переносится автоматически на последовательный или резюмирующий протоколы.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9"
+        },
+        {
+          "source_id": 2,
+          "quote": "Across 260 configurations spanning six agentic benchmarks, five canonical architectures (Single-Agent and four Multi-Agent: Independent, Centralized, Decentralized, Hybrid), and three LLM families, we perform controlled evaluations standardizing tools, prompts, and compute to isolate architectural effects. The resulting model achieves a cross-validated R 2 = 0.373 R^{2}{=}0.373 across all six benchmarks ( R 2 = 0.413 R^{2}{=}0.413 with a task-grounded capability metric). We identify a robust capability-saturation effect and additional patterns: (1) a coordination yields diminishing returns once single-agent baselines exceed certain performance; (2) tool-heavy tasks appear to incur multi-agent overhead; and (3) architectures without centralized verification tend to propagate errors more than those with centralized coordination. Relative performance change compared to single-agent baseline ranges from + 80.8 % {+}80.8\\% on decomposable financial reasoning to − 70.0 % {-}70.0\\% on sequential planning, demonstrating that architecture-task alignment determines collaborative success. The framework identifies the best-performing architecture for 87% of held-out configurations and shows consistent relative architecture preferences on unseen frontier models.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv v3 (обновлён в апреле 2026 года). Контролируемое сравнение 260 конфигураций на шести бенчмарках и трёх семействах LLM с выравненным бюджетом токенов рассуждений; предсказание точнее описывает относительный выбор архитектуры (87%), чем абсолютную точность между доменами (R² = 0.373).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "829d38c3dccb41f9dc692bc67bc05338bf07625b79a3b23038b6b0a60d48d003",
+        "evidence": "9b3105635cb28001b04de24127e9c0d74efadb8322c5c155a7e87593f089f8a1",
+        "sources": {
+          "3": "2dfa707a58e2954cb598607af19223599a84ec1722d0238ea28c3531ffe68903",
+          "4": "d85ca744e567cf08f545731cd78a860152d508d61a1a409719ff24b1d5ea8a53",
+          "5": "d873bb9685010d8f66efd21cb49f83f4e641d163b781924e072bb3fc640376d9",
+          "2": "e19cfd16776f06ca693fc99e1ad4ef30335c5e063a3025acd0b62c8e8c09a39e"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "Менять результат помогает даже ясность ролей: когда в ChatDev на GPT-4o переписали одни только описания агентов, доля успехов выросла на 9,4% при том же запросе пользователя.",
+      "article_span": "Менять результат помогает даже ясность ролей: когда в ChatDev на GPT-4o переписали одни только описания агентов, доля успехов выросла на 9,4% при том же запросе пользователя[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1.3, 15.7%), context loss (FM-1.4, 2.80%), or not recognizing task completion (FM-1.5, 12.4%). While FM-1.1 and FM-1.2, disobey specifications, may seem like general instruction-following limitation, we identify deeper causes: (1) flaws in MAS design regarding agent roles and workflow, (2) poor user prompt specifications, or (3) limitations of the underlying LLM. We posit that a well-designed MAS should interpret high-level objectives with minimal but clear user input to mitigate the impact of points (2) and (3). For instance, when ChatDev is tasked to create a Wordle game with the prompt a standard wordle game by providing a daily 5-letter... , the generated program uses a fixed word dictionary. Even with a more explicit prompt like ...without having a fixed word bank, and randomly select a new 5-letter word each day , ChatDev still produces code with a fixed list and new errors. This suggests failures stem from the MAS’s design for interpreting specifications. Our intervention studies (Appendix H ) show that improving agent role specifications alone yields a +9.4% success rate increase for ChatDev with the same user prompt and LLM (GPT-4o).",
+          "locator": "Section 4 (FC1. System Design Issues)",
+          "limits": "Препринт arXiv v3 (2025). Доли мод сбоев рассчитаны по корпусу MAST-Data (в основном GPT-4 и Claude 3.7 Sonnet, с добавлением Qwen2.5-Coder-32B и CodeLlama-7b); кейс Wordle и прирост +9.4% относятся конкретно к ChatDev и GPT-4o.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q3: These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1."
+        },
+        {
+          "value": "9,4",
+          "unit": "",
+          "context": "Q3: These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "c4e9f4e2dcad83a931fac2a2eb52d494dfa0f039d59bbd1ff737ee060db8b9ea",
+        "evidence": "d7eca02aa6065c4614a76de16db2b002f9551cb7a664075d3101062d3267ae63",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "В одном из логов ChatDev авторы попросили собрать игру Wordle без фиксированного словаря, чтобы новое слово выбиралось каждый день, и даже после этого прямого уточнения команда аге",
+      "article_span": "В одном из логов ChatDev авторы попросили собрать игру Wordle без фиксированного словаря, чтобы новое слово выбиралось каждый день, и даже после этого прямого уточнения команда агентов выдала код с жёстким списком слов и свежими ошибками[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "These include failing to follow task requirements (FM-1.1, 11.8%) or agent roles (FM-1.2, 1.5%), step repetitions (FM-1.3, 15.7%), context loss (FM-1.4, 2.80%), or not recognizing task completion (FM-1.5, 12.4%). While FM-1.1 and FM-1.2, disobey specifications, may seem like general instruction-following limitation, we identify deeper causes: (1) flaws in MAS design regarding agent roles and workflow, (2) poor user prompt specifications, or (3) limitations of the underlying LLM. We posit that a well-designed MAS should interpret high-level objectives with minimal but clear user input to mitigate the impact of points (2) and (3). For instance, when ChatDev is tasked to create a Wordle game with the prompt a standard wordle game by providing a daily 5-letter... , the generated program uses a fixed word dictionary. Even with a more explicit prompt like ...without having a fixed word bank, and randomly select a new 5-letter word each day , ChatDev still produces code with a fixed list and new errors. This suggests failures stem from the MAS’s design for interpreting specifications. Our intervention studies (Appendix H ) show that improving agent role specifications alone yields a +9.4% success rate increase for ChatDev with the same user prompt and LLM (GPT-4o).",
+          "locator": "Section 4 (FC1. System Design Issues)",
+          "limits": "Препринт arXiv v3 (2025). Доли мод сбоев рассчитаны по корпусу MAST-Data (в основном GPT-4 и Claude 3.7 Sonnet, с добавлением Qwen2.5-Coder-32B и CodeLlama-7b); кейс Wordle и прирост +9.4% относятся конкретно к ChatDev и GPT-4o.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:08:57Z",
+      "hashes": {
+        "article": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+        "claim": "b94eb795bfb0ef0b1688ce4deeacad6f21f9c7d33a6468b36eb435b2541b0f03",
+        "evidence": "d7eca02aa6065c4614a76de16db2b002f9551cb7a664075d3101062d3267ae63",
+        "sources": {
+          "1": "252e1c7721675e902c6ebd8f757134830ff99ef4258898935923e6164fb80183"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:09:43+00:00",
+      "revision": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+      "content_revision": "1fa99a7c0cdb6301a13f17af112fd9a9f4a6c4f2a6a2c2bb3c3e59859c026cc8",
+      "approved_at": "2026-12-31T10:09:43+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T10:08:42+00:00",
+      "revision": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+      "content_revision": "1fa99a7c0cdb6301a13f17af112fd9a9f4a6c4f2a6a2c2bb3c3e59859c026cc8"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:08:57+00:00",
+      "revision": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+      "content_revision": "1fa99a7c0cdb6301a13f17af112fd9a9f4a6c4f2a6a2c2bb3c3e59859c026cc8"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:08:57+00:00",
+      "revision": "e99655471df32f81b18e6ba382e27da4d898b1b92a1700cca68f171ee4c37cf0",
+      "content_revision": "1fa99a7c0cdb6301a13f17af112fd9a9f4a6c4f2a6a2c2bb3c3e59859c026cc8"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

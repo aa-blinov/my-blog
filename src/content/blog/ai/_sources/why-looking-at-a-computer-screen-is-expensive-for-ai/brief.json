@@ -1,0 +1,1259 @@
+{
+  "article": "src/content/blog/ai/why-looking-at-a-computer-screen-is-expensive-for-ai.md",
+  "revision": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+  "content_revision": "3586c539954dee2fdaf78ce2a3bedd7752ff85ddbee597063f95ae36805607aa",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему смотреть на экран компьютера для нейросети так дорого?",
+  "answer": "Нейросеть не видит экран целиком, а режет каждый скриншот на сотни или тысячи квадратных патчей-токенов, прогоняет их через механизм самовнимания с квадратичной стоимостью по длине последовательности и повторяет это для кадров истории на каждом шаге агента. При этом наивные способы сэкономить — выкинуть «пустой» фон или переиспользовать KV-кэш LLM при скользящем окне истории — рушат координаты кликов и качество решений.",
+  "reader_stake": "Любой, кто запускает или оплачивает GUI-агента, быстро упирается в лимит контекста, задержку и расход токенов: знание физики патч-токенизации, внимания и истории помогает отличать рабочие меры (ресайз, кэширование ViT) от вредных советов «просто удалите фон».",
+  "second_turn": "Кажется очевидным выбросить пустой фон (на GUI-скриншотах он занимает в среднем 63,63% патчей) и переиспользовать вычисления прошлых шагов в самой LLM — но в многошаговой навигации удержание только «переднего плана» проигрывает даже прореженной подвыборке фона, прямое удаление патчей обрушивает точность кликов на ScreenSpot-Pro с 26,1 до 4,8, а сегментное переиспользование KV-кэша при сдвиге окна роняет точность с 0,7035 до 0,5433.",
+  "why_link": "Короткий разбор того, почему один скриншот экрана стоит нейросети как пара тысяч слов и почему попытка «просто вырезать пустоту» ломает клики.",
+  "dropped_sources": [
+    {
+      "title": "Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution",
+      "url": "https://arxiv.org/html/2409.12191v2",
+      "reason": "Описывает динамическое разрешение одного семейства моделей; публичная документация Claude Vision API даёт прямую производственную формулу 28x28 и таблицу токенов для реальных экранов."
+    },
+    {
+      "title": "ShowUI: One Vision-Language-Action Model for GUI Visual Agent",
+      "url": "https://arxiv.org/html/2411.17465v1",
+      "reason": "Технический отчёт с акцентом на обучение компактной VLA-модели, а не на разложении стоимости инференса по компонентам."
+    },
+    {
+      "title": "SpecGUI: Co-Designing Phase-Specialised Speculative Decoding and Visual Token Pruning for Efficient GUI Agents",
+      "url": "https://arxiv.org/html/2611.36290v1",
+      "reason": "Препринт с акцентом на спекулятивное декодирование; по теме стоимости исторических скриншотов его перекрывает более сфокусированное эмпирическое исследование Where and How to Prune (2603.26041v4)."
+    },
+    {
+      "title": "AQuaUI: Visual Token Reduction for GUI Agents with Adaptive Quadtrees",
+      "url": "https://arxiv.org/html/2605.19260v1",
+      "reason": "Препринт об отдельном методе адаптивного сжатия квадродеревьями, а не о базовых механизмах стоимости визуального входа."
+    },
+    {
+      "title": "UI-TARS: Pioneering Automated GUI Interaction with Native Agents",
+      "url": "https://arxiv.org/html/2501.12326v1",
+      "reason": "Технический отчёт об обучении нативного GUI-агента, без анализа вычислительной стоимости патчей и KV-кэша."
+    },
+    {
+      "title": "Anthropic Platform Documentation — Computer use tool",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+      "reason": "Практическая справка по настройке инструмента и рекомендуемым разрешениям (1024x768, 1280x720); ключевые формулы и лимиты визуальных токенов взяты из основного раздела Vision."
+    }
+  ],
+  "form": "answer-first",
+  "opening": "Вердикт",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Как картинка превращается в тысячи токенов",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему нельзя просто вырезать пустой фон",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "А что если кэшировать прошлые шаги",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где эти цифры перестают работать",
+      "claim_ids": [
+        "C24"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Dosovitskiy A. et al. An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (ICLR 2021; arXiv:2010.11929v2)",
+      "tip": "Dosovitskiy et al., ICLR 2021 (arXiv:2010.11929v2) — Vision Transformer и патч-токенизация",
+      "url": "https://arxiv.org/html/2010.11929v2",
+      "locator": "Section 1 & Section 3.1 (Vision Transformer)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "2629cd3b65d97f9674e1c55f245107fbf6d05726f45e34f80cc4e5ccd08a5571",
+      "downloaded_at": "2026-12-31T10:01:25+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Anthropic Platform Documentation — Vision (Claude API Docs)",
+      "tip": "Anthropic Claude API Docs — Vision: формула визуальных токенов и лимиты изображений",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/vision",
+      "locator": "Image costs / Resolution limits",
+      "snapshot": "sources/source-02.html",
+      "sha256": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "9850e51ada2a0b984694abeafa41f41efd93c6edb2f56a206eabf12c7fcb9d1a",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Chen L. et al. An Image is Worth 1/2 Tokens After Layer 2: Plug-and-Play Acceleration for VLLM Inference (ECCV 2024 Oral; arXiv:2403.06764v3)",
+      "tip": "Chen et al., FastV, ECCV 2024 Oral (arXiv:2403.06764v3) — квадратичный рост токенов и FLOPs",
+      "url": "https://arxiv.org/html/2403.06764v3",
+      "locator": "Section 1, Section 2 & Section 3 (FLOPs analysis)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "e1a58c04b936f448e768f3678671f2151916859c916ffb425915907026ba67e0",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Ouyang M., Lin K. Q., Shou M. Z., Ng H. T. FocusUI: Efficient UI Grounding via Position-Preserving Visual Token Selection (arXiv:2601.03928v1, 2026)",
+      "tip": "Ouyang et al., FocusUI, arXiv:2601.03928v1 (2026) — токенизация 2K-скриншотов и позиции UI-элементов",
+      "url": "https://arxiv.org/html/2601.03928v1",
+      "locator": "Abstract, Section 1 & Section 3.3 (PosPad)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "f20a834a0bb39f021780d3af8e3b4c4b03f1eb66624012c41b14d4ab83075f66",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Li D. et al. Where and How to Prune: An Empirical Study of Visual Token Pruning for GUI Agent Navigation (arXiv:2603.26041v4, 2026)",
+      "tip": "Li et al., arXiv:2603.26041v4 (2026) — стоимость исторических скриншотов в GUI-агентах",
+      "url": "https://arxiv.org/html/2603.26041v4",
+      "locator": "Section 1, Section 4 (Pruning Location), Table 1 & Appendix I",
+      "snapshot": "sources/source-05.html",
+      "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "bfe02e50a3f911f0dc7cc07abc968bfe57caafd30ef37678771338bd9dac6c4d",
+      "downloaded_at": "2026-12-31T10:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Нейросеть смотрит на экран по кускам: она режет каждый скриншот на квадратные блоки и прогоняет их через самовнимание с квадратичной ценой.",
+      "article_span": "Нейросеть смотрит на экран по кускам: она режет каждый скриншот на квадратные блоки[1] и прогоняет их через самовнимание с квадратичной ценой[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "To do so, we split an image into patches and provide the sequence of linear embeddings of these patches as an input to a Transformer. Image patches are treated the same way as tokens (words) in an NLP application.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая статья (ICLR 2021) о базовом ViT с фиксированным размером входа; современные мультимодальные модели добавляют динамическое разрешение и слияние патчей.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        },
+        {
+          "source_id": 1,
+          "quote": "Naive application of self-attention to images would require that each pixel attends to every other pixel. With quadratic cost in the number of pixels, this does not scale to realistic input sizes.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая основополагающая статья по классификации изображений (ICLR 2021), а не по GUI-агентам или скриншотам; утверждение описывает квадратичную асимптотику попиксельного самовнимания.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "8c72703d27ec1f2e2718fa3e8a4f421c6d6afd7cee63b4d0f6e00e5744132fd3",
+        "evidence": "416c2e7ef0d580219944a40f5414bdfa6c0baf230acbd9d9f4397d8a22c0ad08",
+        "sources": {
+          "1": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "У Anthropic обычный экран 1920 на 1080 без сжатия уходит в 2691 визуальный токен.",
+      "article_span": "У Anthropic обычный экран 1920 на 1080 без сжатия уходит в 2691 визуальный токен[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not resized 3,888 3840x2160 px (8.29 megapixels) 1456x819 px 1,560 2576x1449 px 4,784",
+          "locator": "Resolution and token cost (таблица: Image size | Standard downsized | Standard tokens | High-res downsized | High-res tokens)",
+          "limits": "Показан расчёт визуальных токенов в API Anthropic (Standard tier: лимит 1,568 px / 1,568 токенов; High-resolution tier: лимит 2,576 px / 4,784 токена); денежные тарифы не приводятся, так как они меняются.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1920",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "1080",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "2691",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "94cbd201d3e03bc9dcae5b3a20bef592f8876ceece6bc2417a1e8c5c0e15da9d",
+        "evidence": "cae857770b6f41375b42c706ee5486d8d4f14c63b86c5519755d25ff7786a5d3",
+        "sources": {
+          "2": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Авторы базового Vision Transformer отказались кормить нейросеть отдельными пикселями.",
+      "article_span": "Авторы базового Vision Transformer отказались кормить нейросеть отдельными пикселями[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Naive application of self-attention to images would require that each pixel attends to every other pixel. With quadratic cost in the number of pixels, this does not scale to realistic input sizes.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая основополагающая статья по классификации изображений (ICLR 2021), а не по GUI-агентам или скриншотам; утверждение описывает квадратичную асимптотику попиксельного самовнимания.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "83449db9945bfa3502c92a184a6fc79f4de8a7c1cd7d8304100b98dda99b942c",
+        "evidence": "0ef9689a07dd24cbd4002e6e218601d917dfdac0693813c1ffe3f2cc1ab1fc86",
+        "sources": {
+          "1": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "При попиксельном внимании каждый пиксель обязан сверяться с каждым, и на обычной картинке такой расчёт перестаёт масштабироваться.",
+      "article_span": "При попиксельном внимании каждый пиксель обязан сверяться с каждым, и на обычной картинке такой расчёт перестаёт масштабироваться[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Naive application of self-attention to images would require that each pixel attends to every other pixel. With quadratic cost in the number of pixels, this does not scale to realistic input sizes.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая основополагающая статья по классификации изображений (ICLR 2021), а не по GUI-агентам или скриншотам; утверждение описывает квадратичную асимптотику попиксельного самовнимания.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "c00685c5387ecd6afd6511d55f4893bb8a0a1bfa00a2774afc33a230f8e29961",
+        "evidence": "0ef9689a07dd24cbd4002e6e218601d917dfdac0693813c1ffe3f2cc1ab1fc86",
+        "sources": {
+          "1": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Тогда они разрезали снимок на квадратные патчи и подали их в трансформер наравне со словами.",
+      "article_span": "Тогда они разрезали снимок на квадратные патчи и подали их в трансформер наравне со словами[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "To do so, we split an image into patches and provide the sequence of linear embeddings of these patches as an input to a Transformer. Image patches are treated the same way as tokens (words) in an NLP application.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая статья (ICLR 2021) о базовом ViT с фиксированным размером входа; современные мультимодальные модели добавляют динамическое разрешение и слияние патчей.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "9ecf4a9516caa36eb9d4e81e8c1898fe1625e88259193fcfab0110e01d8f906c",
+        "evidence": "385380efa9569cafd39c97c0620961323a896a363b19c10bbf83d67457013f0c",
+        "sources": {
+          "1": "709184b1f6f5be852b85adad72d14c9999d55bee635d77db88e5497cbd888a8e"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "У Anthropic каждый визуальный токен покрывает блок 28 на 28 пикселей.",
+      "article_span": "У Anthropic каждый визуальный токен покрывает блок 28 на 28 пикселей[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Claude processes images in patches instead of pixels. Each patch is a 28×28-pixel block of the image, referred to as a visual token. An image, therefore, costs ⌈width / 28⌉ × ⌈height / 28⌉ visual tokens.",
+          "locator": "Resolution and token cost",
+          "limits": "Официальная документация одного провайдера (Anthropic Claude API, актуально на дату снимка); у других моделей размер патча и схема сжатия отличаются, внутренняя архитектура закрыта.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "28",
+          "unit": "",
+          "context": "Q3: Claude processes images in patches instead of pixels. Each patch is a 28×28-pixel block of the image, referred to as a v"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "d9ab4d82b2286d579600c7b6201ed4dc9600fbe7b041b8da148900e4cf8b1a37",
+        "evidence": "551f148e801b6f21e8face83a128934de5c4a1c700adc111c154470a7090cbb4",
+        "sources": {
+          "2": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Экран 1920 на 1080 в стандартном режиме сжимается до 1560 токенов, а кадр 3840 на 2160 в высоком разрешении ужимается до 2576 на 1449 и всё равно съедает 4784 токена.",
+      "article_span": "Экран 1920 на 1080 в стандартном режиме сжимается до 1560 токенов, а кадр 3840 на 2160 в высоком разрешении ужимается до 2576 на 1449 и всё равно съедает 4784 токена[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not resized 3,888 3840x2160 px (8.29 megapixels) 1456x819 px 1,560 2576x1449 px 4,784",
+          "locator": "Resolution and token cost (таблица: Image size | Standard downsized | Standard tokens | High-res downsized | High-res tokens)",
+          "limits": "Показан расчёт визуальных токенов в API Anthropic (Standard tier: лимит 1,568 px / 1,568 токенов; High-resolution tier: лимит 2,576 px / 4,784 токена); денежные тарифы не приводятся, так как они меняются.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1920",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "1080",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "1560",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "3840",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "2160",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "2576",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "1449",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        },
+        {
+          "value": "4784",
+          "unit": "",
+          "context": "Q4: 1920x1080 px (2.07 megapixels) 1456x819 px 1,560 Not resized 2,691 2000x1500 px (3 megapixels) 1269x952 px 1,564 Not res"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "04ccf9d99a7a41cd6ba2af7284eb5658f8d705438b739effd3cc51b7182d2040",
+        "evidence": "cae857770b6f41375b42c706ee5486d8d4f14c63b86c5519755d25ff7786a5d3",
+        "sources": {
+          "2": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "API Anthropic такие скриншоты сам не уменьшает и просто отклоняет слишком крупный кадр с ошибкой, так что сжимать их приходится заранее в своём коде.",
+      "article_span": "API Anthropic такие скриншоты сам не уменьшает и просто отклоняет слишком крупный кадр с ошибкой, так что сжимать их приходится заранее в своём коде[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The exception is screenshots and zoom images that you return to the computer use and browser use toolsets: the API rejects a tool_result image that exceeds the model’s limits with a validation error instead of downscaling it, so resize those images in your application before returning them.",
+          "locator": "Resolution and token cost",
+          "limits": "Правило валидации относится именно к tool_result-изображениям для инструментов computer use и browser use в API Anthropic.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "e798fdc6e624fed9f265061fc35a1e00396a8c31edd62482c8d083b4fd530a3d",
+        "evidence": "59886f594d069ac77f5d0417e5324e3dcbf9a81b49657f70605f89d19d23f0e5",
+        "sources": {
+          "2": "937d9e5fd8c0b02e3aa8e1cea762109d61941d63c174e67fec033e40f8329dd9"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В открытой модели LLaVA стоило удвоить сторону кадра с 336 до 672 пикселей, как число токенов выросло с 576 до 2304.",
+      "article_span": "В открытой модели LLaVA стоило удвоить сторону кадра с 336 до 672 пикселей, как число токенов выросло с 576 до 2304[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Handling higher resolution images inevitably necessitates a quadratic increase in the number of needed tokens. For instance, LLAVA process 336x336 images into 576 tokens Liu et al. (2023b) and process images with a greater resolution of 672x672 into 2304 tokens Liu et al. (2024b) . Fuyu Bavishi et al. (2023) , in a similar vein, translates pixel-level images of 1080x1080 into 1296 tokens.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензируемая статья (ECCV 2024 Oral); примеры приведены для открытых моделей LLaVA (2023–2024) и Fuyu (2023), а не для современных GUI-агентов 2026 года.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "336",
+          "unit": "",
+          "context": "Q6: Handling higher resolution images inevitably necessitates a quadratic increase in the number of needed tokens. For insta"
+        },
+        {
+          "value": "672",
+          "unit": "",
+          "context": "Q6: Handling higher resolution images inevitably necessitates a quadratic increase in the number of needed tokens. For insta"
+        },
+        {
+          "value": "576",
+          "unit": "",
+          "context": "Q6: Handling higher resolution images inevitably necessitates a quadratic increase in the number of needed tokens. For insta"
+        },
+        {
+          "value": "2304",
+          "unit": "",
+          "context": "Q6: Handling higher resolution images inevitably necessitates a quadratic increase in the number of needed tokens. For insta"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "3289cccc1a2b3a1f879af659757b6748f1129f7ccb8eb309248b75d10a62d98a",
+        "evidence": "bc8e1182653f20c726bc825a275de099d8fa92dc438e7c196e6e8614f00dcb6b",
+        "sources": {
+          "3": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Потом добивает математика самого слоя трансформера: формула операций содержит слагаемое с квадратом числа токенов, так что длинный хвост патчей тормозит каждый проход.",
+      "article_span": "Потом добивает математика самого слоя трансформера: формула операций содержит слагаемое с квадратом числа токенов, так что длинный хвост патчей тормозит каждый проход[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For one transformer layer, assume n n is the token number, d d is the hidden state size, m m is the intermediate size of FFN, the total FLOPs can be estimated by 4 ​ n ​ d 2 + 2 ​ n 2 ​ d + 2 ​ n ​ d ​ m 4nd^{2}+2n^{2}d+2ndm .",
+          "locator": "Section 4.2 (Computing Cost Estimation)",
+          "limits": "Аналитическая формула FLOPs для одного слоя трансформера (MHA и FFN) без учёта деталей ядер GPU и оптимизаций вроде FlashAttention.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "578db361a801a5fa96753127046f1938d9a9b1ac3a7ef83dce1884c3b14cd770",
+        "evidence": "a52254a65e97c8e8144bdedad30f952a00fc9da265f533702328ecf73c19cb9d",
+        "sources": {
+          "3": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Для скриншота 2K авторы препринта о поиске элементов интерфейса оценивают вход примерно в 4700 визуальных токенов, и внимание размывается.",
+      "article_span": "Для скриншота 2K авторы препринта о поиске элементов интерфейса оценивают вход примерно в 4700 визуальных токенов, и внимание размывается[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "However, screenshots are tokenized into thousands of visual tokens ( e.g . , about 4700 for 2K resolution), incurring significant computational overhead and diluting attention.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2601.03928v1 (январь 2026), без рецензируемой площадки в метаданных arXiv; оценка ~4700 токенов относится к скриншотам разрешения 2K.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q9: However, screenshots are tokenized into thousands of visual tokens ( e.g . , about 4700 for 2K resolution), incurring si"
+        },
+        {
+          "value": "4700",
+          "unit": "",
+          "context": "Q9: However, screenshots are tokenized into thousands of visual tokens ( e.g . , about 4700 for 2K resolution), incurring si"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "e087d4f4cbce7d7d304f2fba352369947f96de18d60a20c0a5841c9431fb03a5",
+        "evidence": "0eaa3002f45659e9783e3cf7106f4e3f15fb197447b5a6756c97948a79e09918",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "На тестах кликов визуальные токены забирают минимум 84,3% последовательности, а у GUI-Actor на ScreenSpot-Pro доходят до 98,1%, хотя на этом бенчмарке текстовая просьба занимает в",
+      "article_span": "На тестах кликов визуальные токены забирают минимум 84,3% последовательности, а у GUI-Actor на ScreenSpot-Pro доходят до 98,1%, хотя на этом бенчмарке текстовая просьба занимает в среднем 5,2 токена[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Using the default model settings on the ScreenSpot-Pro evaluation, we find that visual tokens occupy at least 84.3% of the sequence across the studied benchmarks, confirming significant visual redundancy in UI grounding tasks. Benchmark Model #Sys. #Vis. #Inst. Vis. Token Tokens Tokens Tokens % ScreenSpot-V2 Jedi-1080p 397 2348 4.5 85.4% GUI-Actor 90 3506 4.5 97.1% ScreenSpot-Pro Jedi-1080p 397 2629 5.2 86.7% GUI-Actor 90 5801 5.2 98.1%",
+          "locator": "Appendix B.1, Table 10 (Visual Redundancy Analysis)",
+          "limits": "Препринт (2026); статистика измерена для Jedi-1080p и GUI-Actor на бенчмарках UI-grounding (ScreenSpot-V2/Pro, OS-World-G, UI-Vision) при коротких текстовых инструкциях (в среднем 4.5–21.3 токена).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "84,3",
+          "unit": "",
+          "context": "Q10: Using the default model settings on the ScreenSpot-Pro evaluation, we find that visual tokens occupy at least 84.3% of t"
+        },
+        {
+          "value": "98,1",
+          "unit": "",
+          "context": "Q10: Using the default model settings on the ScreenSpot-Pro evaluation, we find that visual tokens occupy at least 84.3% of t"
+        },
+        {
+          "value": "5,2",
+          "unit": "",
+          "context": "Q10: Using the default model settings on the ScreenSpot-Pro evaluation, we find that visual tokens occupy at least 84.3% of t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "33c495f0d0741e0c646d1f5546acd67ea143cc7e601e9f9cb5ebe4add28d2ca0",
+        "evidence": "3ff8f876d31b470622fe9931b54f7ff30d9cde179c0754557a0c528bdbf2bea0",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В свежем препринте про навигацию GUI-агентов авторы разметили четыре бенчмарка детектором границ и посчитали: фон занимает в среднем около 64% патчей.",
+      "article_span": "В свежем препринте про навигацию GUI-агентов авторы разметили четыре бенчмарка детектором границ и посчитали: фон занимает в среднем около 64% патчей[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Proportion of foreground and background patches across four GUI agent benchmarks, where background patches account for 63.63% on average.",
+          "locator": "Figure 3 caption (Semantic Perspective)",
+          "limits": "Препринт (2026); разделение на передний план и фон выполнено через эвристику детектора границ Sobel на четырёх мобильных/веб-бенчмарках GUI-агентов (AITW, Mind2Web, AndroidControl, GUI-Odyssey).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "source_value": "63.63",
+          "unit": "",
+          "context": "Q14: Proportion of foreground and background patches across four GUI agent benchmarks, where background patches account for 6"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "57c81ee26c16a5ad724dbad6bf258dd99825c722e24cb4fc003a4404a80a6ac1",
+        "evidence": "e34a6cbf73bd82378963dd2e2b7e2b066493993f9b56c6fc58aff7024f2cc54d",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Когда в старых кадрах истории оставляли один фон, агент работал лучше, чем когда ему оставляли только передний план.",
+      "article_span": "Когда в старых кадрах истории оставляли один фон, агент работал лучше, чем когда ему оставляли только передний план[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "As shown in Figure 3 (left), the results reveal a counter-intuitive finding: retaining background patches alone yields even better performance than retaining foreground patches alone. It is worth noting that background patches naturally outnumber foreground patches, which may make the above comparison unfair due to the token budget imbalance. To address this, we conduct an additional controlled experiment, KB † , where background patches are subsampled to match the token count of KF. The detailed construction of KB † is provided in Appendix H . As shown in Figure 3 , even under this controlled budget, KB † still outperforms KF on most benchmarks.",
+          "locator": "Section 4 (Semantic Perspective: Balance Foreground and Background)",
+          "limits": "Препринт (2026); эксперимент касается именно исторических скриншотов (вспомогательных кадров прошлых шагов), а не текущего экрана, на котором выполняется клик.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "c8203ed2167f31eec5819c36c0c4de33b1348f45ff959edbab35daf3297adf75",
+        "evidence": "6646c508bc38a56d60adb91d082ff408cd135840ebecaab59c35de8b10edf524",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Исследователи выровняли бюджет и проредили фоновые патчи до числа элементов переднего плана, но даже урезанный фон выигрывал на большинстве тестов.",
+      "article_span": "Исследователи выровняли бюджет и проредили фоновые патчи до числа элементов переднего плана, но даже урезанный фон выигрывал на большинстве тестов[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "As shown in Figure 3 (left), the results reveal a counter-intuitive finding: retaining background patches alone yields even better performance than retaining foreground patches alone. It is worth noting that background patches naturally outnumber foreground patches, which may make the above comparison unfair due to the token budget imbalance. To address this, we conduct an additional controlled experiment, KB † , where background patches are subsampled to match the token count of KF. The detailed construction of KB † is provided in Appendix H . As shown in Figure 3 , even under this controlled budget, KB † still outperforms KF on most benchmarks.",
+          "locator": "Section 4 (Semantic Perspective: Balance Foreground and Background)",
+          "limits": "Препринт (2026); эксперимент касается именно исторических скриншотов (вспомогательных кадров прошлых шагов), а не текущего экрана, на котором выполняется клик.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "d740e1d351687299368d21d24b710fa9844a8a548ddf064cd751cc3d89d5e0f4",
+        "evidence": "6646c508bc38a56d60adb91d082ff408cd135840ebecaab59c35de8b10edf524",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Прямо выкидывать визуальные токены рискованно: непрерывность ряда рвётся, и модель теряет координаты элементов.",
+      "article_span": "Прямо выкидывать визуальные токены рискованно: непрерывность ряда рвётся, и модель теряет координаты элементов[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "However, directly dropping visual tokens incurs position information loss, as sequence continuity is broken, leading to severe accuracy drops on precise UI grounding.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт (2026); относится к задаче точной локализации UI-элементов (grounding), где модель должна предсказывать координаты клика.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "2271ca49ab8740b44aa3a3db3e02a07c5830b3e027941697eed34cde4b918c2c",
+        "evidence": "3567b77b224d915becb85e18c8c2336e958e76fe76ff461daaeaa01cf49433de",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "При 100% токенов она набирает 81,5 на ScreenSpot-V2 и 26,1 на ScreenSpot-Pro.",
+      "article_span": "При 100% токенов она набирает 81,5 на ScreenSpot-V2 и 26,1 на ScreenSpot-Pro[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21.0 27.1 30 % 30\\% + Fast-V 38.6 4.8 14.4",
+          "locator": "Appendix B.2, Table 11 (колонки: SS-V2 Avg | SS-Pro Avg | OSW-G Avg)",
+          "limits": "Препринт (2026); сравнение проведено на Qwen2.5-VL-3B на бенчмарках ScreenSpot-V2, ScreenSpot-Pro и OS-World-G; при 30% сохранённых токенов Fast-V падает с 26.1 до 4.8 на ScreenSpot-Pro.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "81,5",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "2",
+          "source_value": "2.5",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "26,1",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "08afaea9abafa566ad249892310f06ef1e9b6c849c4f9e59641ab46384944044",
+        "evidence": "9a5c4ba284faa9da27ee9e9069fa41c928db16f8e776595767c568e994138eb5",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Метод Fast-V оставил 50% патчей, и баллы рухнули до 43,5 и 13,9.",
+      "article_span": "Метод Fast-V оставил 50% патчей, и баллы рухнули до 43,5 и 13,9[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21.0 27.1 30 % 30\\% + Fast-V 38.6 4.8 14.4",
+          "locator": "Appendix B.2, Table 11 (колонки: SS-V2 Avg | SS-Pro Avg | OSW-G Avg)",
+          "limits": "Препринт (2026); сравнение проведено на Qwen2.5-VL-3B на бенчмарках ScreenSpot-V2, ScreenSpot-Pro и OS-World-G; при 30% сохранённых токенов Fast-V падает с 26.1 до 4.8 на ScreenSpot-Pro.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "43,5",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "13,9",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "910e09d0da4c93dd90b8c58f72807b501ebf165ea2c544ff56dd2769995ae03d",
+        "evidence": "9a5c4ba284faa9da27ee9e9069fa41c928db16f8e776595767c568e994138eb5",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Когда осталось 30% токенов, ScreenSpot-Pro провалился с 26,1 до 4,8.",
+      "article_span": "Когда осталось 30% токенов, ScreenSpot-Pro провалился с 26,1 до 4,8[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21.0 27.1 30 % 30\\% + Fast-V 38.6 4.8 14.4",
+          "locator": "Appendix B.2, Table 11 (колонки: SS-V2 Avg | SS-Pro Avg | OSW-G Avg)",
+          "limits": "Препринт (2026); сравнение проведено на Qwen2.5-VL-3B на бенчмарках ScreenSpot-V2, ScreenSpot-Pro и OS-World-G; при 30% сохранённых токенов Fast-V падает с 26.1 до 4.8 на ScreenSpot-Pro.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "26,1",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        },
+        {
+          "value": "4,8",
+          "unit": "",
+          "context": "Q12: 100 % 100\\% Qwen2.5-VL-3B 81.5 26.1 27.3 50 % 50\\% + Fast-V 43.5 13.9 14.3 + HiPrune 80.4 20.3 26.2 + Vision-Zip 81.0 21"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "696fc54fc6bd445a59b1e89b921e43194b7d8161714a7cb26953eac29d867b11",
+        "evidence": "9a5c4ba284faa9da27ee9e9069fa41c928db16f8e776595767c568e994138eb5",
+        "sources": {
+          "4": "1c072d01e028f37dc5352fcbeca5250474c3bf5dbd194423e67327c1ddde9203"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "На мобильном наборе AITW можно вообще выбросить историю: тогда расчёты падают на 72%, но качество теряет 8,3%.",
+      "article_span": "На мобильном наборе AITW можно вообще выбросить историю: тогда расчёты падают на 72%, но качество теряет 8,3%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓ \\downarrow 29.4%) 67.90 ( ↓ \\downarrow 68.0%) 151.70 ( ↓ \\downarrow 21.4%) 0.6453 ( ↓ \\downarrow 8.27%) ViT Cache 10.2 ( ↓ \\downarrow 31.5%) 5144 ( ↑ \\uparrow 1.52%) 95.70 ( ↓ \\downarrow 11.8%) 69.82 ( ↓ \\downarrow 67.1%) 202.54 ( ↑ \\uparrow 4.92%) 0.7030 ( ↓ \\downarrow 0.07%)",
+          "locator": "Table 1 (AITW, Qwen3-VL-2B; колонки: FLOPs T | Memory MB | Wall-clock min | Encoder ms/step | LLM prefill ms/step | Performance)",
+          "limits": "Препринт arXiv:2603.26041v4 (март/август 2026); замер на мобильном датасете AITW (окно истории до 4 шагов) с моделью Qwen3-VL-2B на NVIDIA RTX-3090, не на крупных облачных моделях и не на десктопе.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "72",
+          "source_value": "72.0",
+          "unit": "",
+          "context": "Q13: With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓"
+        },
+        {
+          "value": "8,3",
+          "source_value": "8.27",
+          "unit": "",
+          "context": "Q13: With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "f0b403dd3f5aeccb3d7b70fbd2417fc7869e313a0582e6c3dbd27bfa59710ae0",
+        "evidence": "566fab9719d206c05b3a46f43b644a68f9ecb8f4aa4021af3e20b82436cd3eef",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Он запоминает признаки прошлых кадров до входа в языковую модель, снимает 31,5% вычислений и сокращает задержку кодировщика на 67%, потеряв всего 0,07% качества.",
+      "article_span": "Он запоминает признаки прошлых кадров до входа в языковую модель, снимает 31,5% вычислений и сокращает задержку кодировщика на 67%, потеряв всего 0,07% качества[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓ \\downarrow 29.4%) 67.90 ( ↓ \\downarrow 68.0%) 151.70 ( ↓ \\downarrow 21.4%) 0.6453 ( ↓ \\downarrow 8.27%) ViT Cache 10.2 ( ↓ \\downarrow 31.5%) 5144 ( ↑ \\uparrow 1.52%) 95.70 ( ↓ \\downarrow 11.8%) 69.82 ( ↓ \\downarrow 67.1%) 202.54 ( ↑ \\uparrow 4.92%) 0.7030 ( ↓ \\downarrow 0.07%)",
+          "locator": "Table 1 (AITW, Qwen3-VL-2B; колонки: FLOPs T | Memory MB | Wall-clock min | Encoder ms/step | LLM prefill ms/step | Performance)",
+          "limits": "Препринт arXiv:2603.26041v4 (март/август 2026); замер на мобильном датасете AITW (окно истории до 4 шагов) с моделью Qwen3-VL-2B на NVIDIA RTX-3090, не на крупных облачных моделях и не на десктопе.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "31,5",
+          "unit": "",
+          "context": "Q13: With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓"
+        },
+        {
+          "value": "67",
+          "source_value": "67.1",
+          "unit": "",
+          "context": "Q13: With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓"
+        },
+        {
+          "value": "0,07",
+          "unit": "",
+          "context": "Q13: With HI 14.9 5067 108.54 212.08 193.05 0.7035 Without HI 4.17 ( ↓ \\downarrow 72.0%) 4289 ( ↓ \\downarrow 15.4%) 76.62 ( ↓"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "96bc89b699cbc039da1796982ed56c19e7b35134b67fd63bb3487ed7e2800d6e",
+        "evidence": "566fab9719d206c05b3a46f43b644a68f9ecb8f4aa4021af3e20b82436cd3eef",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Точность на AITW упала с 0,70 до 0,54.",
+      "article_span": "Точность на AITW упала с 0,70 до 0,54[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95.70 ViT + Strict LLM KV Cache 0.6532 0.7814 0.6579 0.7310 0.6832 0.7013 92.89 ViT + Segment-level LLM KV Cache 0.5190 0.7665 0.3708 0.5196 0.5406 0.5433 105.48",
+          "locator": "Appendix I, Table 8 (AITW, Qwen3-VL-2B; колонки: General | Single | Webshopping | Install | GoogleApps | Avg. | Wall-clock Time min)",
+          "limits": "Препринт (2026); абляция выполнена только на AITW с дообученной Qwen3-VL-2B; показано, что сегментное переиспользование KV-кэша LLM ломает точность при сдвиге скользящего окна истории, тогда как строгий префиксный кэш безопасен.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,70",
+          "source_value": "0.7013",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        },
+        {
+          "value": "0,54",
+          "source_value": "0.5406",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "31d9e7435426076c79292bec1fc47e01e9f12454589ee968108e15bbbe1d4eba",
+        "evidence": "bfd9324cfeea84aa7301e86ee5a200a56d088b6c3addbf32cdb58dffdb0f1386",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "В связке с кэшем кодировщика строгий префиксный кэш удержал 0,70 и сократил время прогона со 108,5 до 92,9 минуты (против 95,7 минуты с одним кэшем кодировщика).",
+      "article_span": "В связке с кэшем кодировщика строгий префиксный кэш удержал 0,70 и сократил время прогона со 108,5 до 92,9 минуты (против 95,7 минуты с одним кэшем кодировщика)[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95.70 ViT + Strict LLM KV Cache 0.6532 0.7814 0.6579 0.7310 0.6832 0.7013 92.89 ViT + Segment-level LLM KV Cache 0.5190 0.7665 0.3708 0.5196 0.5406 0.5433 105.48",
+          "locator": "Appendix I, Table 8 (AITW, Qwen3-VL-2B; колонки: General | Single | Webshopping | Install | GoogleApps | Avg. | Wall-clock Time min)",
+          "limits": "Препринт (2026); абляция выполнена только на AITW с дообученной Qwen3-VL-2B; показано, что сегментное переиспользование KV-кэша LLM ломает точность при сдвиге скользящего окна истории, тогда как строгий префиксный кэш безопасен.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,70",
+          "source_value": "0.7013",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        },
+        {
+          "value": "108,5",
+          "source_value": "108.54",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        },
+        {
+          "value": "92,9",
+          "source_value": "92.89",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        },
+        {
+          "value": "95,7",
+          "source_value": "95.70",
+          "unit": "",
+          "context": "Q16: No Cache 0.6496 0.7844 0.6579 0.7366 0.6891 0.7035 108.54 ViT Feature Cache 0.6390 0.7784 0.6615 0.7310 0.7050 0.7030 95"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "ef158422610bbeef904274e92aa1b35b29cda369e45655059f1bb7484618a399",
+        "evidence": "bfd9324cfeea84aa7301e86ee5a200a56d088b6c3addbf32cdb58dffdb0f1386",
+        "sources": {
+          "5": "57e78bfb9d57c6c1bf9e5e32fca2660946f8d75a574318eea2ef41120423f774"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В рецензируемом опыте на общих задачах с изображениями авторы измерили, куда смотрят глубокие слои мультимодальной модели: короткий системный промпт забирал 85% всего внимания, и о",
+      "article_span": "В рецензируемом опыте на общих задачах с изображениями авторы измерили, куда смотрят глубокие слои мультимодальной модели: короткий системный промпт забирал 85% всего внимания, и один его токен в среднем получал в 472 раза больше веса внимания, чем токен картинки[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "System prompt is of extremely high attention efficiency in deep layers, which is 472 times that of image tokens, taking up 85% total attention scores.",
+          "locator": "Section 3.3 (Results, LLaVA-1.5-7B, N=1000)",
+          "limits": "Замер на модели LLaVA-1.5-7B по N=1000 парам «картинка–текст» из общих датасетов (Flickr30K, PCA-Bench, A-OKVQA, MMMU) для глубоких слоёв (после первых двух); не переносится напрямую на задачи клика по UI.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "85",
+          "unit": "",
+          "context": "Q8: System prompt is of extremely high attention efficiency in deep layers, which is 472 times that of image tokens, taking "
+        },
+        {
+          "value": "472",
+          "unit": "",
+          "context": "Q8: System prompt is of extremely high attention efficiency in deep layers, which is 472 times that of image tokens, taking "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T10:06:47+00:00",
+      "hashes": {
+        "article": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+        "claim": "76c0d69bf2e877bb527d40572cde19895ece03e4fb446e5a5002eab593727081",
+        "evidence": "6e669e13c70e32fad6497b333ad74aa2b52019c687f9a2982346c8db13c5b2d8",
+        "sources": {
+          "3": "52059f94dbf964136723c4b1f902f2b3eb4333e0b997bff308ffcfecb238e6e1"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T10:07:56+00:00",
+      "revision": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+      "content_revision": "3586c539954dee2fdaf78ce2a3bedd7752ff85ddbee597063f95ae36805607aa",
+      "approved_at": "2026-12-31T10:07:56+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T10:06:36+00:00",
+      "revision": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+      "content_revision": "3586c539954dee2fdaf78ce2a3bedd7752ff85ddbee597063f95ae36805607aa"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T10:06:47+00:00",
+      "revision": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+      "content_revision": "3586c539954dee2fdaf78ce2a3bedd7752ff85ddbee597063f95ae36805607aa"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T10:06:47+00:00",
+      "revision": "eda97d069afd67718f3b5efa1e71da3d17ec6848059a042d8abdc75c215c8664",
+      "content_revision": "3586c539954dee2fdaf78ce2a3bedd7752ff85ddbee597063f95ae36805607aa"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
