@@ -1,0 +1,1021 @@
+{
+  "article": "src/content/blog/dev/when-technical-debt-becomes-financial-debt.md",
+  "revision": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+  "content_revision": "01015b8d433bf68f938b78586629a944180b2f3d0f7d35ae7c4c4bb59c2ad0f5",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "В какой момент технический долг становится финансовым?",
+  "answer": "Технический долг превращается в финансовый в тот момент, когда «проценты» — лишние часы на правки, поток дефектов и растянутые сроки задач — начинают регулярно вытеснять мощность команды на новую функциональность и ломать предсказуемость поставок. При этом исходная метафора Уорда Каннингема была способом оправдать рефакторинг, а не готовой бухгалтерской формулой: единой метрики техдолга не существует, а экспоненциальный рост архитектурных «запахов» после поправки на размер системы виден лишь в 12% случаев.",
+  "reader_stake": "Разработчик, тимлид или руководитель перестанет путать метафору Каннингема со строгой бухгалтерией, увидит разницу между измерениями по логам репозиториев и самоотчётами из опросов и поймёт, по каким признакам техдолг действительно начинает съедать бюджет и сроки.",
+  "second_turn": "Популярный образ «сложных процентов» в коде держится заметно хуже самой метафоры: в исследовании 485 релизов 14 open-source Java-систем экспоненциальный рост абсолютных метрик архитектурного долга виден в половине случаев, но после нормализации на размер системы доля падает до 12%. А разбор Google на 117 метриках и обзор Avgeriou et al. показывают, что единого числа, переводящего состояние кода в деньги, не существует.",
+  "why_link": "«Оказывается, сам Каннингем придумал техдолг как защиту рефакторинга, а сложные проценты по архитектуре вылезают только в 12% случаев после поправки на размер кода — вот трезвый разбор, когда долг в коде реально бьёт по деньгам».",
+  "dropped_sources": [
+    {
+      "title": "Terese Besker, Antonio Martini, Jan Bosch. Software developer productivity loss due to technical debt (Journal of Systems and Software, 2019)",
+      "url": "https://doi.org/10.1016/j.jss.2019.06.004",
+      "reason": "Закрытая издательская версия (Elsevier paywall); в репозитории Chalmers нет прямой открытой ссылки на PDF."
+    },
+    {
+      "title": "Areti Ampatzoglou et al. The financial aspect of managing technical debt: A systematic literature review (Information and Software Technology, 2015)",
+      "url": "https://doi.org/10.1016/j.infsof.2015.04.001",
+      "reason": "Пейволл Elsevier; портал research.rug.nl отдаёт HTTP 403."
+    },
+    {
+      "title": "Philippe Kruchten, Robert L. Nord, Ipek Ozkaya. Technical Debt: From Metaphor to Theory and Practice (IEEE Software, 2012)",
+      "url": "https://doi.org/10.1109/MS.2012.167",
+      "reason": "Пейволл IEEE Xplore; ключевые идеи преемственности отражены в открытом обзоре Avgeriou et al. (2024)."
+    },
+    {
+      "title": "CISQ. The Cost of Poor Software Quality in the US: A 2022 Report (Herb Krasner, 2022)",
+      "url": "https://www.it-cisq.org/the-cost-of-poor-quality-software-in-the-us-a-2022-report/",
+      "reason": "PDF закрыт формой регистрации, прямая ссылка cpsq-2022-report.pdf возвращает HTTP 404; отраслевая макрооценка без открытых первичных данных."
+    },
+    {
+      "title": "Ward Cunningham. Ward Explains Debt Metaphor (2009 video transcript, wiki.c2.com)",
+      "url": "https://wiki.c2.com/?WardExplainsDebtMetaphor",
+      "reason": "Страница wiki.c2.com отдаёт пустую JS SPA-оболочку без текста в HTML; взят оригинальный отчёт OOPSLA '92 (c2.com/doc/oopsla92.html)."
+    },
+    {
+      "title": "Christoph Becker, Fabian Fagerholm, Rahul Mohanani, Alexandros Chatzigeorgiou. Temporal Discounting in Technical Debt (arXiv:1901.07024, 2019)",
+      "url": "https://arxiv.org/html/1901.07024",
+      "reason": "Рабочий открытый текст, но сфокусирован на поведенческом дисконтировании (опрос 33 разработчиков в двух компаниях) — оставлен за скобками ради более прямых эмпирических измерений и обзора."
+    },
+    {
+      "title": "Paris Avgeriou et al. Manifesto from Dagstuhl Perspectives Workshop 24452 — Reframing Technical Debt (arXiv:2505.13009, 2025)",
+      "url": "https://arxiv.org/html/2505.13009",
+      "reason": "Манифест о принципах и дорожной карте исследований (много пересечений с более лаконичным обзором Avgeriou et al., 2024)."
+    },
+    {
+      "title": "Simeon Tverdal et al. Technical Debt Friction for Maintenance Prioritization: An Industrial Multi-Case Study (arXiv:2607.01850, 2026)",
+      "url": "https://arxiv.org/html/2607.01850",
+      "reason": "Препринт про приоритизацию файлов по «трению» изменений в кейсах; меньше напрямую про момент превращения техдолга в финансовый."
+    },
+    {
+      "title": "Pedro E. Colla. A Preliminary Model for Managing Technical Debt in an Agile Environment (arXiv:2606.07859, 2026)",
+      "url": "https://arxiv.org/html/2606.07859",
+      "reason": "Теоретическая предварительная модель и симуляции Монте-Карло без полевых эмпирических данных."
+    }
+  ],
+  "form": "origin-hunt",
+  "opening": "Чужая фраза",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Откуда взялись миллиарды в презентациях?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Зачем долг придумали в 1992 году?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Правда ли, что в коде набегают сложные проценты?",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Когда трение в коде превращается в расход?",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Почему бизнес редко видит этот счёт?",
+      "claim_ids": [
+        "C18",
+        "C19"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Stripe. The Developer Coefficient: Software engineering efficiency and its $3 trillion impact on global GDP (September 2018)",
+      "tip": "Stripe, The Developer Coefficient (2018)",
+      "url": "https://stripe.com/files/reports/the-developer-coefficient.pdf",
+      "locator": "Pages 3–5, 7",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "d3e90d43a906d1a9f8e836d727f63fa08c3bace85abaf82107b460322dfd9db8",
+      "downloaded_at": "2026-12-31T11:01:18+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:26+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Ward Cunningham. The WyCash Portfolio Management System (OOPSLA '92 Experience Report, 1992)",
+      "tip": "Cunningham W. The WyCash Portfolio Management System, OOPSLA 92 (1992)",
+      "url": "https://c2.com/doc/oopsla92.html",
+      "locator": "Полный текст отчёта",
+      "snapshot": "sources/source-01.html",
+      "sha256": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "b790edbad37581bf887a31d0893e2f0b41a0ee437b568bcaf85360b7e778c593",
+      "downloaded_at": "2026-12-31T11:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:26+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Philipp Gnoyke, Sandro Schulze, Jacob Krüger. Evolution patterns of software-architecture smells: An empirical study of intra- and inter-version smells (Journal of Systems and Software, 217, 112170, 2024)",
+      "tip": "Gnoyke, Schulze & Krüger, Journal of Systems and Software 217 (2024)",
+      "url": "https://jacobkrueger.github.io/assets/papers/Gnoyke2024ArchitectureSmellEvolution.pdf",
+      "locator": "Abstract, Section 5.4 (RQ3), Section 7",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "d3694a777c596a314c04febd24d904564d843728acc511d82b5d8c1c284bdd07",
+      "downloaded_at": "2026-12-31T11:01:18+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:26+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Paris Avgeriou, Ipek Ozkaya, Alexander Chatzigeorgiou, Marcus Ciolkowski, Neil A. Ernst, Ronald J. Koontz, Eltjo Poort, Forrest Shull. Technical Debt Management: The Road Ahead for Successful Software Delivery (arXiv:2403.06484, 2024)",
+      "tip": "Avgeriou et al., Technical Debt Management: The Road Ahead, arXiv:2403.06484 (2024)",
+      "url": "https://arxiv.org/html/2403.06484",
+      "locator": "Abstract, Sections I–IV",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c5a6c009ae126aa3687e45c6690745b2d8313509e3e8e1ced05915db3df73168",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "b0e3cb74f3b11415dfc6de447d686ff9153465d58eddfa810066b355e9227416",
+      "downloaded_at": "2026-12-31T11:01:18+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:26+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Adam Tornhill, Markus Borg. Code Red: The Business Impact of Code Quality — A Quantitative Study of 39 Proprietary Production Codebases (arXiv:2203.04374, 2022)",
+      "tip": "Tornhill & Borg, Code Red: The Business Impact of Code Quality, arXiv:2203.04374 (2022)",
+      "url": "https://arxiv.org/html/2203.04374",
+      "locator": "Abstract, Sections 1, 3–5",
+      "snapshot": "sources/source-02.html",
+      "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "70fa5e801f5e775caa7275c5e144e359b8a9c8b47d5a5006955db089ee8906f1",
+      "downloaded_at": "2026-12-31T11:01:17+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:26+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В нём средний разработчик тратит больше 17 часов в неделю на поддержку вроде отладки и рефакторинга, а ещё примерно четыре часа на «плохой код», что авторы пересчитали почти в 85 м",
+      "article_span": "В нём средний разработчик тратит больше 17 часов в неделю на поддержку вроде отладки и рефакторинга, а ещё примерно четыре часа на «плохой код», что авторы пересчитали почти в 85 миллиардов долларов упущенной выгоды в год по средним зарплатам[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "the average developer spends more than 17 hours a week dealing with maintenance issues, such as debugging and refactoring. In addition, they spend approximately four hours a week on “bad code,” which equates to nearly $85 billion worldwide in opportunity cost lost annually, according to Stripe’s calculations on average developer salary by country.",
+          "locator": "Page 3 ('Bad code' costs companies $85 billion annually)",
+          "limits": "Вендорский отраслевой отчёт Stripe и Harris Poll (сентябрь 2018) на базе опроса более 1 000 разработчиков и более 1 000 руководителей C-level в 6 странах — это самоотчёты, а не телеметрия репозиториев. В тексте страницы 3 фраза «In addition» создаёт внутреннее расхождение с графиком и таблицей на страницах 4–5, где 17,3 часа уже включают 13,5 ч техдолга и 3,8 ч «плохого кода» (а не 17,3 + 3,8). Оценка $85 млрд — экстраполяция через средние зарплаты по странам, не бухгалтерский аудит.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q9: the average developer spends more than 17 hours a week dealing with maintenance issues, such as debugging and refactorin"
+        },
+        {
+          "value": "85",
+          "unit": "",
+          "context": "Q9: the average developer spends more than 17 hours a week dealing with maintenance issues, such as debugging and refactorin"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "0db5bf6b864fff0c7a82d6f9372cfef5af2025bb6c1b549f482487fd213c71a9",
+        "evidence": "f833f89cc17caead9817e67a561bb404e596b3549ffda007d9a3e0c4516c5137",
+        "sources": {
+          "1": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Отдельно они применили субъективную потерю эффективности в 31,6% к глобальному вкладу разработчиков в 918 миллиардов долларов и получили около 300 миллиардов долларов потерь мирово",
+      "article_span": "Отдельно они применили субъективную потерю эффективности в 31,6% к глобальному вкладу разработчиков в 918 миллиардов долларов и получили около 300 миллиардов долларов потерь мирового ВВП в год[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "$918 billion Aggregate GDP of developers globally 31.6% Efficiency loss of developers (from survey) Sources: Evans Data Corp., CIA Factbook, Stripe research ~$300 billion Global GDP loss from developer inefficiency annually",
+          "locator": "Page 3 (How $3 trillion in GDP impact adds up)",
+          "limits": "Приблизительная макроэкономическая экстраполяция Stripe (2018) поверх внешних оценок Evans Data Corp. и CIA Factbook: 31,6% «потерь эффективности» получено из субъективной самооценки продуктивности (среднее 68,4% на стр. 5), а не из измерения фактических простоев или отложенной выручки.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "31,6",
+          "unit": "",
+          "context": "Q11: $918 billion Aggregate GDP of developers globally 31.6% Efficiency loss of developers (from survey) Sources: Evans Data "
+        },
+        {
+          "value": "918",
+          "unit": "",
+          "context": "Q11: $918 billion Aggregate GDP of developers globally 31.6% Efficiency loss of developers (from survey) Sources: Evans Data "
+        },
+        {
+          "value": "300",
+          "unit": "",
+          "context": "Q11: $918 billion Aggregate GDP of developers globally 31.6% Efficiency loss of developers (from survey) Sources: Evans Data "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "080b0da606f6c8de72b934e1e9f512a68a224a83a2b9fbd581ff6e7243c8cabc",
+        "evidence": "77c68f2ae9c96995b7beef37700006a7cbe408c77b19ce500667e20ef86aeb15",
+        "sources": {
+          "1": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Там средняя рабочая неделя равна 41,1 часа, из которых 13,5 часа уходит на техдолг и 3,8 часа на «плохой код», что в сумме даёт 17,3 часа.",
+      "article_span": "Там средняя рабочая неделя равна 41,1 часа, из которых 13,5 часа уходит на техдолг и 3,8 часа на «плохой код», что в сумме даёт 17,3 часа[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "17.3 hours 20.9 hours Mean (all countries) Mean in France (highest) How many hours each week do you think the average developer at your company spends on addressing “technical debt?” 13.5 hours Mean THE DEVELOPER WORK WEEK 13.5 hours Technical debt 3.8 hours Bad code 41.1 total hours Average developer work week",
+          "locator": "Page 4 (Developers survey results & The Developer Work Week)",
+          "limits": "Самоотчётные оценки респондентов (2018, 6 стран), а не логи рабочего времени или Git-коммитов. Сумма 13,5 + 3,8 = 17,3 часа (примерно 42% от 41,1 ч недели) прямо показывает, что 3,8 ч «плохого кода» входят в 17,3 ч поддержки, вопреки формулировке «In addition» на стр. 3.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "41,1",
+          "unit": "",
+          "context": "Q10: 17.3 hours 20.9 hours Mean (all countries) Mean in France (highest) How many hours each week do you think the average de"
+        },
+        {
+          "value": "13,5",
+          "unit": "",
+          "context": "Q10: 17.3 hours 20.9 hours Mean (all countries) Mean in France (highest) How many hours each week do you think the average de"
+        },
+        {
+          "value": "3,8",
+          "unit": "",
+          "context": "Q10: 17.3 hours 20.9 hours Mean (all countries) Mean in France (highest) How many hours each week do you think the average de"
+        },
+        {
+          "value": "17,3",
+          "unit": "",
+          "context": "Q10: 17.3 hours 20.9 hours Mean (all countries) Mean in France (highest) How many hours each week do you think the average de"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "1e1c7a6ef1101c2a12a753d9dbc351bae07eee5870f0c86ac5902a72878e4f0d",
+        "evidence": "04edd484e3a555c975cc3500c654d8462c659421c22e6381b8a1fa5c43ee3ecc",
+        "sources": {
+          "1": "e5c2e54b847bbdc55ef0f20d32b2d862234148f830c4919f56b68f51b685866d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Каннингем сравнил первый выпуск кода с небольшим кредитом: такой долг ускоряет разработку, если быстро расплатиться переписыванием.",
+      "article_span": "Каннингем сравнил первый выпуск кода с небольшим кредитом: такой долг ускоряет разработку, если быстро расплатиться переписыванием[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Shipping first time code is like going into debt. A little debt speeds development so long as it is paid back promptly with a rewrite. Objects make the cost of this transaction tolerable. The danger occurs when the debt is not repaid. Every minute spent on not-quite-right code counts as interest on that debt. Entire engineering organizations can be brought to a stand-still under the debt load of an unconsolidated implementation, object- oriented or otherwise.",
+          "locator": "OOPSLA '92 Experience Report, абзац 5",
+          "limits": "Первоисточник 1992 года, короткий отчёт об опыте одной команды Wyatt Software (Smalltalk, около 4 МБ кода системы WyCASH+); это концептуальная метафора для защиты рефакторинга, а не количественное исследование или финансовая модель.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "c1c0c90ad011866492ce1b94293dbec0aa4d225f3dd737dbef55e77b281c59f2",
+        "evidence": "e72c9872442576439ccbad8eadf3036c2a3f8f9942d237f1ddcee994a25c0a7c",
+        "sources": {
+          "2": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Опасность приходит, если долг не возвращают: каждая минута возни с не вполне удачным кодом работает как процент, и целые инженерные команды способны остановиться под тяжестью несоб",
+      "article_span": "Опасность приходит, если долг не возвращают: каждая минута возни с не вполне удачным кодом работает как процент, и целые инженерные команды способны остановиться под тяжестью несобранной системы[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Shipping first time code is like going into debt. A little debt speeds development so long as it is paid back promptly with a rewrite. Objects make the cost of this transaction tolerable. The danger occurs when the debt is not repaid. Every minute spent on not-quite-right code counts as interest on that debt. Entire engineering organizations can be brought to a stand-still under the debt load of an unconsolidated implementation, object- oriented or otherwise.",
+          "locator": "OOPSLA '92 Experience Report, абзац 5",
+          "limits": "Первоисточник 1992 года, короткий отчёт об опыте одной команды Wyatt Software (Smalltalk, около 4 МБ кода системы WyCASH+); это концептуальная метафора для защиты рефакторинга, а не количественное исследование или финансовая модель.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "40047b187d742dea36526a35d44a10e47bf02da21a82efb2b6433604edab18e4",
+        "evidence": "e72c9872442576439ccbad8eadf3036c2a3f8f9942d237f1ddcee994a25c0a7c",
+        "sources": {
+          "2": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В следующем абзаце он разбирает каскадный цикл, где программу пытаются продумать до первой строчки, и называет такой подход «оплатой вперёд и целиком».",
+      "article_span": "В следующем абзаце он разбирает каскадный цикл, где программу пытаются продумать до первой строчки, и называет такой подход «оплатой вперёд и целиком»[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The traditional waterfall development cycle has endeavored to avoid programming catastrophy by working out a program in detail before programming begins. We watch with some interest as the community attempts to apply these techniques to objects. However, using our debt analogy, we recognize this amounts to preserving the concept of payment up-front and in-full.",
+          "locator": "OOPSLA '92 Experience Report, абзац 6",
+          "limits": "Личная позиция автора на опыте одного финансового продукта начала 1990-х; противопоставляет инкрементальный рост каскадной модели (waterfall), не описывает современные процессы CI/CD и продуктовые метрики.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "49b7957bdb4f720c58c7b0aba4c051711dbe54c676a0e4af184ad7955b813dbd",
+        "evidence": "a7ed14606e842af27f1f695422bd0d7b74e34c591c3a29d85b5b526b142e1cb1",
+        "sources": {
+          "2": "7bb0ebbd6e99b96cb15229de39e810dd7644ea56a755a22668663f68b09de5d5"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Они прогнали статический анализ по 485 релизам 14 открытых систем на Java.",
+      "article_span": "Они прогнали статический анализ по 485 релизам 14 открытых систем на Java[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "measuring architecture smells, novel visualizations, as well as an empirical study of how architecture smells evolve and what typical patterns they exhibit in 485 releases of 14 open-source systems.",
+          "locator": "Abstract",
+          "limits": "Описание объёма выборки исследования Gnoyke et al. (2024): 485 релизов 14 open-source Java-систем; авторы анализировали статические зависимости инструментом Arcan, а не производственные инциденты или бюджеты.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "485",
+          "unit": "",
+          "context": "Q14: measuring architecture smells, novel visualizations, as well as an empirical study of how architecture smells evolve and"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q14: measuring architecture smells, novel visualizations, as well as an empirical study of how architecture smells evolve and"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "16856e365200e7168a872ce511e61a763f95ff0581930e8b0dc36ceff5fd6e95",
+        "evidence": "1aa04af3033fa821097b98ecad9377773a60b919621fe103761cc9b2d20a29d6",
+        "sources": {
+          "3": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В абсолютных числах архитектурные «запахи» (перепутанные зависимости между модулями) росли экспоненциально в половине случаев, но после поправки на размер системы доля упала до 12%",
+      "article_span": "В абсолютных числах архитектурные «запахи» (перепутанные зависимости между модулями) росли экспоненциально в половине случаев, но после поправки на размер системы доля упала до 12%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On average, absolute key variables on architecture smells and technical debt severity show exponential growth (i.e., compound interest) in half of the cases, while it is only 12 % for normalized variables.",
+          "locator": "Section 5.4, RQ3 summary box",
+          "limits": "Рецензируемая статья в Journal of Systems and Software (2024), но выборка ограничена 14 open-source Java-системами (485 релизов, Qualitas Corpus); авторы исследуют архитектурные «запахи» (циклические, hub-like и нестабильные зависимости) и рост самого долга, а не финансовую выручку, простой сервисов или человеко-часы команды.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q12: On average, absolute key variables on architecture smells and technical debt severity show exponential growth (i.e., com"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "80ad752725bc1084083923e366da458ec1bf3aff0333b471a332363ffd5ddc94",
+        "evidence": "f28807c9e573ae9a06799af1473013b4b66f2f45a3a61706c26c99b1eb1422ee",
+        "sources": {
+          "3": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Высокие относительные показатели долга сочетались с более быстрым ростом в среднем лишь в 21% наблюдений.",
+      "article_span": "Высокие относительные показатели долга сочетались с более быстрым ростом в среднем лишь в 21% наблюдений[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "High values of normalized key variables relate to higher growth rates of normalized key variables for an average of 21 % of all cases.",
+          "locator": "Section 5.4, RQ3 summary box",
+          "limits": "Корреляционный результат для 14 open-source Java-проектов (Qualitas Corpus); не охватывает закрытые коммерческие системы, организационное давление и другие языки программирования, а также не доказывает прямую причинность.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q13: High values of normalized key variables relate to higher growth rates of normalized key variables for an average of 21 %"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "d7284bca76c7f11434de49f9ce541ad57a20bb8e96ffa1035fb920fe1e5024b4",
+        "evidence": "d9430b1088be2f128435f45247ed3d965a3081a987ebcec39086959fda500a52",
+        "sources": {
+          "3": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Большая часть таких экспоненциальных графиков в выборке исчезает после поправки на размер кода.",
+      "article_span": "Большая часть таких экспоненциальных графиков в выборке исчезает после поправки на размер кода[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On average, absolute key variables on architecture smells and technical debt severity show exponential growth (i.e., compound interest) in half of the cases, while it is only 12 % for normalized variables.",
+          "locator": "Section 5.4, RQ3 summary box",
+          "limits": "Рецензируемая статья в Journal of Systems and Software (2024), но выборка ограничена 14 open-source Java-системами (485 релизов, Qualitas Corpus); авторы исследуют архитектурные «запахи» (циклические, hub-like и нестабильные зависимости) и рост самого долга, а не финансовую выручку, простой сервисов или человеко-часы команды.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "c559795719bd3d1b5cb9836c82a263568637316a50101e9bce05b6b63a13ccbb",
+        "evidence": "f28807c9e573ae9a06799af1473013b4b66f2f45a3a61706c26c99b1eb1422ee",
+        "sources": {
+          "3": "99aa024810e0b6348bd085ccb1a001eef1248db7f1e5de9d07531c44908b2103"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В нём разобран опыт Google: компания проверила 117 метрик качества и зависимостей, и ни одна отдельная цифра не предсказала техдолг, на который жаловались инженеры.",
+      "article_span": "В нём разобран опыт Google: компания проверила 117 метрик качества и зависимостей, и ни одна отдельная цифра не предсказала техдолг, на который жаловались инженеры[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In addition, Google explored 117 metrics as indicators of these common areas of Technical Debt (e.g., dependencies, code quality, migration, code degradation) and concluded that no single metric predicts reported Technical Debt.",
+          "locator": "Section III (State of Practice — Google example)",
+          "limits": "Вторичное изложение результатов Google внутри обзорного препринта Avgeriou et al. (2024); выводы относятся к внутренней инженерной среде Google с 2018 года (опросы удовлетворённости инженеров) и не обязательно переносятся один в один на небольшие продуктовые команды.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5a6c009ae126aa3687e45c6690745b2d8313509e3e8e1ced05915db3df73168"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "117",
+          "unit": "",
+          "context": "Q16: In addition, Google explored 117 metrics as indicators of these common areas of Technical Debt (e.g., dependencies, code"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "8453a2f41ba8586bc7923314c7eb8d0acbfc0d561caeb04eab57af9b61b8d8e5",
+        "evidence": "048a110497a2e956e67dc12475f491f6a3c5a6c314ae2c2e658b27f3a53427b4",
+        "sources": {
+          "4": "c5a6c009ae126aa3687e45c6690745b2d8313509e3e8e1ced05915db3df73168"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В том же обзоре есть рабочее правило: изъян архитектуры становится техническим долгом, когда его изменение приносит дополнительные затраты (например, новая задача тянется дольше).",
+      "article_span": "В том же обзоре есть рабочее правило: изъян архитектуры становится техническим долгом, когда его изменение приносит дополнительные затраты (например, новая задача тянется дольше)[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "if a design or implementation construct incurs interest when being changed, then it is indeed Technical Debt . The notion of “interest” in this context is defined as “additional costs incurred by the project in the presence of Technical Debt” [ 8 ] . In other words, if the existence of such a construct (e.g., a ‘God’ component or dependency cycles) causes an increase in the cost of change (e.g., implementing a feature takes longer) [ 9 ] , then interest is being paid, and we can safely classify it as Technical Debt.",
+          "locator": "Section II (Clarifying Technical Debt Concepts)",
+          "limits": "Обзорная позиционная статья (препринт arXiv:2403.06484, 2024, ICSE-FoSE) ведущих исследователей техдолга; обобщает понятийный аппарат и литературу, но не является новым количественным экспериментом и не измеряет частоту аварий или размер упущенной выручки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c5a6c009ae126aa3687e45c6690745b2d8313509e3e8e1ced05915db3df73168"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "c4864eb2a9b757084cf7916dcde1d73ab67bb6b158d9da0d687d25439bb7a73b",
+        "evidence": "3e9dd1e84517e7223a6aa9f4d3e9796e12b3cc9fa502dbefbebdf917aa6ab682",
+        "sources": {
+          "4": "c5a6c009ae126aa3687e45c6690745b2d8313509e3e8e1ced05915db3df73168"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Они разобрали 39 кодовых баз и активность в 30 737 файлах.",
+      "article_span": "Они разобрали 39 кодовых баз и активность в 30 737 файлах[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination of source code analysis, version-control mining, and issue information from Jira. By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract",
+          "limits": "Наблюдательное исследование (препринт arXiv 2022, представленный на TechDebt 2022); первый автор Адам Торнхилл аффилирован с CodeScene — разработчиком использованного инструмента оценки Code Health (риск конфликта интересов). Измеряется время цикла Jira Time-in-Development (включая ожидание, а не только чистый кодинг), а не прямые деньги или аварии в продакшене.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q3: We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination"
+        },
+        {
+          "value": "30 737",
+          "unit": "",
+          "context": "Q3: We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "4fbc005fa9fa2f8955cc7696a1f8464dc235eaf51a8c45a35c3ac55c7b48ea8f",
+        "evidence": "71743b9263b56f589f716f3691a95a9cdd4f73828ca27a451f40bcb32f46d992",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Код с низким качеством содержал в 15 раз больше дефектов, чем здоровый, задачи в нём шли в среднем на 124% дольше, а максимальный срок цикла растягивался в 9 раз.",
+      "article_span": "Код с низким качеством содержал в 15 раз больше дефектов, чем здоровый, задачи в нём шли в среднем на 124% дольше, а максимальный срок цикла растягивался в 9 раз[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination of source code analysis, version-control mining, and issue information from Jira. By analyzing activity in 30,737 files, we find that low quality code contains 15 times more defects than high quality code. Furthermore, resolving issues in low quality code takes on average 124% more time in development. Finally, we report that issue resolutions in low quality code involve higher uncertainty manifested as 9 times longer maximum cycle times.",
+          "locator": "Abstract",
+          "limits": "Наблюдательное исследование (препринт arXiv 2022, представленный на TechDebt 2022); первый автор Адам Торнхилл аффилирован с CodeScene — разработчиком использованного инструмента оценки Code Health (риск конфликта интересов). Измеряется время цикла Jira Time-in-Development (включая ожидание, а не только чистый кодинг), а не прямые деньги или аварии в продакшене.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q3: We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination"
+        },
+        {
+          "value": "124",
+          "unit": "",
+          "context": "Q3: We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q3: We analyze 39 proprietary production codebases from a variety of domains using the CodeScene tool based on a combination"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "5a0681758dbb59dca00afe32f956dc33adb925859fce7b2551db1b8807ff1934",
+        "evidence": "71743b9263b56f589f716f3691a95a9cdd4f73828ca27a451f40bcb32f46d992",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Даже в жёлтой зоне предупреждений задачи в Jira занимали в среднем на 78% больше времени по сравнению со здоровым кодом.",
+      "article_span": "Даже в жёлтой зоне предупреждений задачи в Jira занимали в среднем на 78% больше времени по сравнению со здоровым кодом[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "on average, development needs 124% longer in the Alert category compared to development time in Healthy code. Further, we note that already in the Warning category, the average development time for a Jira issue is 78% longer than in Healthy code.",
+          "locator": "Section 5.2 (RQ2)",
+          "limits": "Оценка опирается на метрику времени прохождения задачи в Jira (в минутах, без деплоя и эксплуатации), а не на прямые финансовые издержки; авторы отмечают возможные искажающие факторы процессов и команд. Первый автор аффилирован с CodeScene.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "78",
+          "unit": "",
+          "context": "Q5: on average, development needs 124% longer in the Alert category compared to development time in Healthy code. Further, w"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "03dc454c0a7e97fd4cfc3b261b0174dfc723ce5fe5038ee09d61f12729f7659b",
+        "evidence": "687d428d77f60b34becf25d4e803e3eaf431fe4fc41e69c60221afcc9ee06f0d",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "В красную зону попали лишь 350 файлов, около 1,1%, в жёлтую 3 035 файлов, то есть 9,9%, а здоровыми остались 27 352 файла, или 89%.",
+      "article_span": "В красную зону попали лишь 350 файлов, около 1,1%, в жёлтую 3 035 файлов, то есть 9,9%, а здоровыми остались 27 352 файла, или 89%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)",
+          "locator": "Section 4.2, Table 1",
+          "limits": "Распределение файлов по собственной шкале CodeScene (39 проприетарных кодовых баз); категория Alert («красный» код, с которым сравнивают показатели в 15× и 124%) составляет всего 1,14% файлов (350 из 30 737), поэтому нельзя переносить кратности на всю кодовую базу целиком.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "350",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        },
+        {
+          "value": "1,1",
+          "source_value": "1.14",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        },
+        {
+          "value": "3 035",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        },
+        {
+          "value": "9,9",
+          "source_value": "9.87",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        },
+        {
+          "value": "27 352",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        },
+        {
+          "value": "89",
+          "source_value": "88.99",
+          "unit": "",
+          "context": "Q4: Distribution of Code Health #Healthy files 27,352 (88.99%) #Warning files 3,035 (9.87%) #Alert files 350 (1.14%)"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "fe5197fdb25bea8488e5fbf06fbc157277f23c7298cf25faa3000b6ba50b3131",
+        "evidence": "3aa40a72e13c9fe1dcf084596abb1a625a79f3020bf60b5e9145ff25f1de3799",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Сами авторы прямо пишут о границе вывода: наблюдение не доказывает причину, ведь частые срочные баги тоже способны ухудшать код файла.",
+      "article_span": "Сами авторы прямо пишут о границе вывода: наблюдение не доказывает причину, ведь частые срочные баги тоже способны ухудшать код файла[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Another internal validity threat relates to our causality claims. Does low quality code lead to additional defects or is the code quality low because of the many defects? In the same vein, although less probable, code quality could be lower because developers resolve issues in corresponding files too slowly",
+          "locator": "Section 5.4 (Threats to Validity)",
+          "limits": "Сами авторы прямо признают ограничение наблюдательного дизайна: исследование показывает корреляцию, а не доказывает строгую причинность (частые баги и правки в спешке сами могут ухудшать качество файла).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "871304e9a2ac379838d9252cb5c1e1f6e05555d48e153b7ab95e5cc4ed113a6e",
+        "evidence": "056b453c54e09e7d0483f62f1a0f4b6de40cf42b354ea029614c41fc118367b3",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "В той же статье приведено исследование 2015 года на 1 831 участника: лишь 10% сказали, что их бизнес-менеджер активно управляет техдолгом.",
+      "article_span": "В той же статье приведено исследование 2015 года на 1 831 участника: лишь 10% сказали, что их бизнес-менеджер активно управляет техдолгом[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Consequently, in a study involving 1,831 participants, only 10% reported that their business manager was actively managing TD ( Ernst et al., 2015 ) .",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Вторичная ссылка внутри Tornhill & Borg (2022) на опрос Ernst et al. (2015) — данные самоотчётов, а не прямое измерение финансовых потерь, причём за 2015 год.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2015",
+          "unit": "",
+          "context": "Q6: Consequently, in a study involving 1,831 participants, only 10% reported that their business manager was actively managi"
+        },
+        {
+          "value": "1 831",
+          "unit": "",
+          "context": "Q6: Consequently, in a study involving 1,831 participants, only 10% reported that their business manager was actively managi"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q6: Consequently, in a study involving 1,831 participants, only 10% reported that their business manager was actively managi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "e85b108b6ed7db3d1908d89a88dd43a85b1091e3d1afeab645dad68d2835f151",
+        "evidence": "175b400add358179bfaea0102a3c9ddbeb0037ab1a7d2138ce5e0070710912ae",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "А по данным 2018 года, методично отслеживают его только 7,2% организаций.",
+      "article_span": "А по данным 2018 года, методично отслеживают его только 7,2% организаций[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Given those numbers, it is surprising that as few as 7.2% of organizations methodically track TD ( Martini et al., 2018 ) .",
+          "locator": "Section 6 (Discussion)",
+          "limits": "Вторичная ссылка внутри Tornhill & Borg (2022) на исследование Martini et al. (2018); показатель отражает практику учёта техдолга в опрошенной выборке 2018 года и может отличаться от текущей ситуации.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2018",
+          "unit": "",
+          "context": "Q7: Given those numbers, it is surprising that as few as 7.2% of organizations methodically track TD ( Martini et al., 2018 "
+        },
+        {
+          "value": "7,2",
+          "unit": "",
+          "context": "Q7: Given those numbers, it is surprising that as few as 7.2% of organizations methodically track TD ( Martini et al., 2018 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:07:26+00:00",
+      "hashes": {
+        "article": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+        "claim": "471df532fadab1083c38afa79cc4a646e076eaec1b21e3f8d2927a8804c5c576",
+        "evidence": "aa6271506c482d58b711429a3956decb809945aa3e12f2c3552ae18fd235d90b",
+        "sources": {
+          "5": "2e144a1ad16615eea177468216a21f4403003bcb66895df680acfe7cda92b5a5"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 7.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:10:54+00:00",
+      "revision": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+      "content_revision": "01015b8d433bf68f938b78586629a944180b2f3d0f7d35ae7c4c4bb59c2ad0f5",
+      "approved_at": "2026-12-31T11:10:54+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T11:07:17+00:00",
+      "revision": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+      "content_revision": "01015b8d433bf68f938b78586629a944180b2f3d0f7d35ae7c4c4bb59c2ad0f5"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:07:27+00:00",
+      "revision": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+      "content_revision": "01015b8d433bf68f938b78586629a944180b2f3d0f7d35ae7c4c4bb59c2ad0f5"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:07:27+00:00",
+      "revision": "dd5bf6c68b528f85c94971baa55846735ff2664c855d9e58528f3d827be523e9",
+      "content_revision": "01015b8d433bf68f938b78586629a944180b2f3d0f7d35ae7c4c4bb59c2ad0f5"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

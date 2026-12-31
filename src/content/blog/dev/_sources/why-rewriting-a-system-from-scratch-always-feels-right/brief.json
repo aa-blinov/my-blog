@@ -1,0 +1,1068 @@
+{
+  "article": "src/content/blog/dev/why-rewriting-a-system-from-scratch-always-feels-right.md",
+  "revision": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+  "content_revision": "0c2bc96a91f27fecc18c346ede45671e753d72ec1028a1db4473ad7472d47a56",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему переписать систему с нуля почти всегда кажется хорошей идеей?",
+  "answer": "Читать старый код тяжелее, чем писать новый, поэтому в глаза бросается его неряшливость, а годы исправлений редких сбоев остаются невидимыми. В воображении новая система выглядит гладкой, хотя на практике склонна обрастать лишними возможностями (эффект второй системы) и терять старые проверки; чаще безопаснее заменять модули постепенно по схеме фикуса-душителя.",
+  "reader_stake": "Помогает разработчику и руководителю трезво оценить желание всё снести и переписать заново, прежде чем заморозить развитие продукта на месяцы и заново наступить на старые редкие ошибки.",
+  "second_turn": "Защита от полной переписки тоже имеет цену и исключения: Postgres справился с эффектом второй системы благодаря расширяемому ядру, а постепенная миграция вынуждает держать временную прослойку и две кодовые базы сразу, где часть проверок оседает в TODO, тесты отстают, а старые баги переезжают в новый код.",
+  "why_link": "Образ уродливой функции на две страницы, в каждой «лишней» строчке которой спрятано исправление реальной аварии, точно объясняет, почему хочется переписать всё с нуля — и чем это кончается.",
+  "dropped_sources": [
+    {
+      "title": "Mobile App Rewrites via Dual Boot (Gaurav Nijhara et al., arXiv:2608.15135v1, 2026)",
+      "url": "https://arxiv.org/html/2608.15135v1",
+      "reason": "Узкий мобильный кейс с dual-boot и линковщиком; оставлен за скобками ради компактного набора из 5 источников."
+    },
+    {
+      "title": "An empirical study of the systemic and technical migration towards microservices (Michael Ayas H, Leitner P, Hebig R, 2023)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10201508/",
+      "reason": "При автоматической загрузке страница вернула 167 байт без текста статьи."
+    },
+    {
+      "title": "A Specification-Driven Framework for AI-Assisted Legacy Software Modernization (Enkhzol Dovdon et al., arXiv:2612.22166v1, 2026)",
+      "url": "https://arxiv.org/html/2612.22166v1",
+      "reason": "Фокус на AI-агентах и генерации спецификаций выходит за рамки темы статьи."
+    },
+    {
+      "title": "The Journey to Serverless Migration (Muhammad Hamza, Muhammad Azeem Akbar, Kari Smolander, arXiv:2311.13249, 2023)",
+      "url": "https://arxiv.org/abs/2311.13249",
+      "reason": "Фокус на миграции в serverless-архитектуру слишком узок для общего разбора переписывания с нуля."
+    },
+    {
+      "title": "Strangler Fig pattern — Azure Architecture Center (Microsoft)",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig",
+      "reason": "Вторичное описание облачного провайдера; выбран первоисточник Мартина Фаулера."
+    },
+    {
+      "title": "Model-Driven Legacy System Modernization at Scale (Tobias Böhm et al., arXiv:2602.04341v1, 2026)",
+      "url": "https://arxiv.org/html/2602.04341v1",
+      "reason": "Частный отчёт о model-driven промежуточной модели; менее релевантен асимметрии чтения/письма и рискам переписывания."
+    }
+  ],
+  "form": "object-lesson",
+  "opening": "Предмет",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему старый код выглядит хуже, чем он есть",
+      "claim_ids": [
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Как вырастить новую систему вокруг старой",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Где ломается даже аккуратная замена",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Joel Spolsky — Things You Should Never Do, Part I (Joel on Software, 2000)",
+      "tip": "Joel Spolsky (2000): эссе Things You Should Never Do, Part I — асимметрия чтения и написания кода, кейс Netscape",
+      "url": "https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/",
+      "locator": "Полный текст эссе",
+      "snapshot": "sources/source-01.html",
+      "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "6bdfdfee89f4b4d658218d663441ca591f1ea52d6707d4e2235af7079a8fa50c",
+      "downloaded_at": "2026-12-31T11:00:56+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:28+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Martin Fowler — Strangler Fig (martinfowler.com, 2024; orig. 2004)",
+      "tip": "Martin Fowler (2004/2024): Strangler Fig — постепенная замена легаси-системы вместо полного переписывания",
+      "url": "https://martinfowler.com/bliki/StranglerFigApplication.html",
+      "locator": "Полный текст заметки bliki",
+      "snapshot": "sources/source-02.html",
+      "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "fc7a1158b0ac18c7882d3ce247c990c7dae0e3165755fb9bb69c5cc03543b767",
+      "downloaded_at": "2026-12-31T11:00:57+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:28+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Joseph M. Hellerstein — Looking Back at Postgres (arXiv:1901.01973v1, 2019)",
+      "tip": "Hellerstein J. M. (2019): Looking Back at Postgres, arXiv:1901.01973v1 — эффект второй системы Брукса и пример Postgres",
+      "url": "https://arxiv.org/html/1901.01973v1",
+      "locator": "Раздел о Second System Effect (Retrospective / Conclusion)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "3731dec8bdcbd679aceb887a6b589d810e5c742a8ce5e2c252a3d099f3bb217b",
+      "downloaded_at": "2026-12-31T11:01:26+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:28+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Wesley K. G. Assunção, Luciano Marchezan, Alexander Egyed, Rudolf Ramler — Contemporary Software Modernization: Perspectives and Challenges to Deal with Legacy Systems (arXiv:2407.04017v1, 2024)",
+      "tip": "Assunção et al. (2024): Contemporary Software Modernization, arXiv:2407.04017v1 — модернизация легаси, big-bang vs пошаговые стратегии",
+      "url": "https://arxiv.org/html/2407.04017v1",
+      "locator": "Введение, подходы и вызовы модернизации",
+      "snapshot": "sources/source-04.html",
+      "sha256": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "88161862efcfa4c58d349d2bf2b4fedb0f66a67dfbcbadbe26f48ef8d1e09688",
+      "downloaded_at": "2026-12-31T11:00:57+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:28+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Xiaowen Zhang, Huaien Zhang, Shin Hwei Tan — Bidirectional Code Reuse in Software Redesign: An Action Research Study of Static Analyzers (arXiv:2604.07919v4, 2026)",
+      "tip": "Zhang et al. (2026): Bidirectional Code Reuse in Software Redesign, arXiv:2604.07919v4 — кейс переписывания Soot/SootUp, FindBugs/SpotBugs, ANTLR3/ANTLR4",
+      "url": "https://arxiv.org/html/2604.07919v4",
+      "locator": "Введение, находки action research и дискуссия",
+      "snapshot": "sources/source-05.html",
+      "sha256": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "9c3b0bbdffe44c83e0b9aaf3d47c2d2caad35c26188df73aaaf696b625cad8c9",
+      "downloaded_at": "2026-12-31T11:00:57+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:28+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Снаружи она обросла странными ветками: одна срабатывает при нехватке памяти, другая ловит выдернутую на ходу дискету, третья спасает установку на машине без Internet Explorer, а ко",
+      "article_span": "Снаружи она обросла странными ветками: одна срабатывает при нехватке памяти, другая ловит выдернутую на ходу дискету, третья спасает установку на машине без Internet Explorer, а корявый вызов LoadLibrary держит старые версии Windows 95[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Back to that two page function. Yes, I know, it’s just a simple function to display a window, but it has grown little hairs and stuff on it and nobody knows why. Well, I’ll tell you why: those are bug fixes. One of them fixes that bug that Nancy had when she tried to install the thing on a computer that didn’t have Internet Explorer. Another one fixes that bug that occurs in low memory conditions. Another one fixes that bug that occurred when the file is on a floppy disk and the user yanks out the disk in the middle. That LoadLibrary call is ugly but it makes the code work on old versions of Windows 95.",
+          "locator": "Основной текст (пример функции показа окна)",
+          "limits": "Авторское эссе (2000); гипотетическая иллюстрация типичной функции Windows-приложения, а не разбор конкретного опубликованного коммита.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q3: Back to that two page function. Yes, I know, it’s just a simple function to display a window, but it has grown little ha"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "17cc6856ff79275201c32b942a28d7e280cb7ffc16770c4b53a4376d88a4a6af",
+        "evidence": "530df9d0f065985d4b04fbf09337ae6737d011fa1fe052f8f6afbd2aecfa94a7",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На самом деле всё снести тянет по простой причине: читать чужой код тяжелее, чем писать свой.",
+      "article_span": "На самом деле всё снести тянет по простой причине: читать чужой код тяжелее, чем писать свой[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The reason that they think the old code is a mess is because of a cardinal, fundamental law of programming: It’s harder to read code than to write it.",
+          "locator": "Основной текст (раздел об иллюзии «грязного кода»)",
+          "limits": "Авторское эссе (2000), риторическое обобщение («закон») без экспериментального замера когнитивной нагрузки.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "65dee5b7c5eefa028a97d1beb28b54908f5d63ffe6fed55d1590b0e1d53dc951",
+        "evidence": "d718ced06a99166df2030b15d38ab2d59d74ab3e960e8b0d34881eb7de0bfd03",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В глаза бросается неряшливый вид строчек, тогда как годы исправлений редких сбоев остаются невидимыми.",
+      "article_span": "В глаза бросается неряшливый вид строчек, тогда как годы исправлений редких сбоев остаются невидимыми[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Each of these bugs took weeks of real-world usage before they were found. The programmer might have spent a couple of days reproducing the bug in the lab and fixing it. If it’s like a lot of bugs, the fix might be one line of code, or it might even be a couple of characters, but a lot of work and time went into those two characters. When you throw away code and start from scratch, you are throwing away all that knowledge. All those collected bug fixes. Years of programming work.",
+          "locator": "Основной текст (абзацы после примера функции)",
+          "limits": "Авторское эссе (2000); качественная оценка трудозатрат на поиск ошибок, без эмпирического распределения часов или строк кода.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "bcb8bbf53f95c01a334e0f189c431f4e02ded37cfa57769936c3d32a31e1a2be",
+        "evidence": "e7194d04e19fb3022de4aeb0553dcb01f4833882477b68ac4dcfe0208cf428f2",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Новая система в воображении кажется гладкой, хотя вторая версия склонна обрастать лишними идеями, а детали старого поведения трудно описать целиком, поэтому чаще безопаснее менять",
+      "article_span": "Новая система в воображении кажется гладкой, хотя вторая версия склонна обрастать лишними идеями, а детали старого поведения трудно описать целиком, поэтому чаще безопаснее менять модули постепенно[2][3][4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Faced with this choice, it is easy to think of the exercise as a simple replacement. We know what the old system does, so just build a new system that does exactly the same, but in a new and better technology that is easier to support changes. But we've seen this simple-sounding plan go down in flames most of the time. Replacing a serious IT system takes a long time, and the users can't wait for new features. Replacements seem easy to specify, but often it's hard to figure out the details of existing behavior.",
+          "locator": "Основной текст (абзац 3 заметки bliki)",
+          "limits": "Заметка практика (2024, Thoughtworks); формулировка «most of the time» опирается на личный и консалтинговый опыт без опубликованной выборки проектов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        },
+        {
+          "source_id": 3,
+          "quote": "Brooks argued that designers often follow up on a successful first system with a second system that fails due to being overburdened with features and ideas. Postgres was Stonebraker’s second system, and it was certainly chock full of features and ideas. Yet the system succeeded in prototyping many of the ideas, while delivering a software infrastructure that carried a number of the ideas to a successful conclusion.",
+          "locator": "Section 4. Lessons (препринт arXiv:1901.01973v1, 2019)",
+          "limits": "Личная историческая ретроспектива участника проекта для книги о премии Тьюринга (препринт arXiv, 2019); пересказывает тезис Фреда Брукса (1975) по вторичной ссылке [1], без прямого текста книги Брукса.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        },
+        {
+          "source_id": 4,
+          "quote": "In Figure 2 , we can see the three types of transition: (i) big bang, a.k.a. cold turkey ( Comella-Dorda et al., 2000 ) , which is the replacement of the legacy system with the modern one at once; (ii) incremental modernization, following a strangler pattern ( Fritzsch et al., 2019 ) , in which parts of the legacy systems are incrementally replaced by modern parts ( Seacord et al., 2003 ; Wolfart et al., 2021 ) ; and (iii) the coexistence, in which legacy and modern parts operate together in one system ( Robertson, 1997 ) .",
+          "locator": "Section 3. Multi-perspective and Challenges, пункт C3 (arXiv:2407.04017v1, 2024)",
+          "limits": "Позиционная статья-обзор (воркшоп SE in 2030, препринт arXiv, 2024); даёт таксономию переходов, но не сравнивает частоту провалов big bang и strangler на собственной выборке.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "6ef3c74f5ef2704f799d87940b8dcc22a4731d010005253ffeac04c81456cdd6",
+        "evidence": "4b27b4bf67a83ce367c8c05502634f7d23a0d3d3519cdc51d926fcd51fe5db35",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e",
+          "3": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605",
+          "4": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "По данным GAO за 2019 финансовый год, власти США потратили на IT больше 90 миллиардов долларов, и примерно 80% ушло на работу и поддержку старых систем.",
+      "article_span": "По данным GAO за 2019 финансовый год, власти США потратили на IT больше 90 миллиардов долларов, и примерно 80% ушло на работу и поддержку старых систем[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to operate and maintain legacy systems ( GAO, 2019 ) . Also, the UK government spends £4.7 billion a year on IT across all departments, and £2.3 billion goes on patching up systems, some of which date back 30 years or more ( Morris, 2021 ) .",
+          "locator": "Section 1. Introduction (arXiv:2407.04017v1, 2024)",
+          "limits": "Препринт воркшоп-статьи (2024); цифры взяты авторами из вторичных источников (отчёт GAO 2019 для США и статья Morris 2021 для Великобритании) и относятся к госсектору, где доля легаси выше, чем в молодых коммерческих продуктах.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2019",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        },
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "7609a6791f846393c2375d864c3464c8b81cdfb478427808f47a9851f425e1b1",
+        "evidence": "da502eb38f16bb38b4c6d1ad3c82986201a0708d52f3fd065cb03c9b722ce547",
+        "sources": {
+          "4": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "По данным 2021 года, власти Британии тратили на IT во всех ведомствах 4,7 миллиарда фунтов в год, а 2,3 миллиарда уходило на латание программ, местами старше 30 лет.",
+      "article_span": "По данным 2021 года, власти Британии тратили на IT во всех ведомствах 4,7 миллиарда фунтов в год, а 2,3 миллиарда уходило на латание программ, местами старше 30 лет[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to operate and maintain legacy systems ( GAO, 2019 ) . Also, the UK government spends £4.7 billion a year on IT across all departments, and £2.3 billion goes on patching up systems, some of which date back 30 years or more ( Morris, 2021 ) .",
+          "locator": "Section 1. Introduction (arXiv:2407.04017v1, 2024)",
+          "limits": "Препринт воркшоп-статьи (2024); цифры взяты авторами из вторичных источников (отчёт GAO 2019 для США и статья Morris 2021 для Великобритании) и относятся к госсектору, где доля легаси выше, чем в молодых коммерческих продуктах.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2021",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        },
+        {
+          "value": "4,7",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        },
+        {
+          "value": "2,3",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q13: For instance, the US government spent over $90 billion in fiscal year 2019 on IT, from which about 80% was used to opera"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "417d6ed33d0c497ebcf0cbfc86369317c7cac941c18b3f3e11226e780908a672",
+        "evidence": "da502eb38f16bb38b4c6d1ad3c82986201a0708d52f3fd065cb03c9b722ce547",
+        "sources": {
+          "4": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "С кодом похоже: редкий сбой всплывает после недель работы у пользователей, потом пара дней может уйти на воспроизведение и починку в лаборатории, а за всеми такими правками в одну",
+      "article_span": "С кодом похоже: редкий сбой всплывает после недель работы у пользователей, потом пара дней может уйти на воспроизведение и починку в лаборатории, а за всеми такими правками в одну строчку или пару символов стоят годы труда[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Each of these bugs took weeks of real-world usage before they were found. The programmer might have spent a couple of days reproducing the bug in the lab and fixing it. If it’s like a lot of bugs, the fix might be one line of code, or it might even be a couple of characters, but a lot of work and time went into those two characters. When you throw away code and start from scratch, you are throwing away all that knowledge. All those collected bug fixes. Years of programming work.",
+          "locator": "Основной текст (абзацы после примера функции)",
+          "limits": "Авторское эссе (2000); качественная оценка трудозатрат на поиск ошибок, без эмпирического распределения часов или строк кода.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "70d2cad285b91fcf7fb05a811abd3b02e60fb842b85e5c37c40558ff3b650458",
+        "evidence": "e7194d04e19fb3022de4aeb0553dcb01f4833882477b68ac4dcfe0208cf428f2",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Последний крупный релиз 4.0 вышел почти за три года до первой открытой беты Netscape 6.0, а версии 5.0 так и не появилось.",
+      "article_span": "Последний крупный релиз 4.0 вышел почти за три года до первой открытой беты Netscape 6.0, а версии 5.0 так и не появилось[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Netscape 6.0 is finally going into its first public beta. There never was a version 5.0. The last major release, version 4.0, was released almost three years ago.",
+          "locator": "Вступительные абзацы (абзац 1)",
+          "limits": "Авторское эссе (2000), кейс Netscape конца 1990-х; это мнение и исторический пример практика, без количественной статистики по отрасли.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.0",
+          "unit": "",
+          "context": "Q1: Netscape 6.0 is finally going into its first public beta. There never was a version 5.0. The last major release, version"
+        },
+        {
+          "value": "6.0",
+          "unit": "",
+          "context": "Q1: Netscape 6.0 is finally going into its first public beta. There never was a version 5.0. The last major release, version"
+        },
+        {
+          "value": "5.0",
+          "unit": "",
+          "context": "Q1: Netscape 6.0 is finally going into its first public beta. There never was a version 5.0. The last major release, version"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "93e87e5ad3ea7e7db69cd813ff1ad227cb363a54ec66580e92639c0527043f96",
+        "evidence": "50e7229441a0d25c7e63fa25956831a46c4f2e719c0d1085b61c27b250407583",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Сполски предупреждал: при старте с нуля команда обычно уже другая, большего опыта по сравнению с первой версией у неё нет, поэтому она повторяет большинство старых промахов и добав",
+      "article_span": "Сполски предупреждал: при старте с нуля команда обычно уже другая, большего опыта по сравнению с первой версией у неё нет, поэтому она повторяет большинство старых промахов и добавляет новые[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "It’s important to remember that when you start from scratch there is absolutely no reason to believe that you are going to do a better job than you did the first time. First of all, you probably don’t even have the same programming team that worked on version one, so you don’t actually have “more experience”. You’re just going to make most of the old mistakes again, and introduce some new problems that weren’t in the original version.",
+          "locator": "Заключительная часть эссе (предпоследний абзац)",
+          "limits": "Авторское эссе (2000); аргумент практика, не учитывающий случаи, когда меняется сама предметная модель или платформа становится неподдерживаемой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "d5925e3ac4568e890f445efcea18df9de961e58614b0ed5593fdba8e06b673ff",
+        "evidence": "a3e3e3417a75f826efcde9343fdf5b9d46f8e3641b7e145a0080ae93f3dce4e0",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Сполски описывает это на примере сетевого модуля, который сам открывает диалоговые окна, хотя это работа интерфейса, и чинят такое по шагам, перенося код и меняя стыки.",
+      "article_span": "Сполски описывает это на примере сетевого модуля, который сам открывает диалоговые окна, хотя это работа интерфейса, и чинят такое по шагам, перенося код и меняя стыки[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "First, there are architectural problems. The code is not factored correctly. The networking code is popping up its own dialog boxes from the middle of nowhere; this should have been handled in the UI code. These problems can be solved, one at a time, by carefully moving code, refactoring, changing interfaces.",
+          "locator": "Основной текст (разбор трёх видов «бардака»)",
+          "limits": "Авторское эссе (2000); пример основан на опыте автора (включая проект Juno), без контролируемого сравнения стоимости рефакторинга и переписывания.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "69f58df9194f0523c4e93cbc909c1036ce660a8e99034dbcd315fd798bc42928",
+        "evidence": "c505b817192d548e8037bcfe437d6a2902f0ccbf2acde50fe11095ec27f27067",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "А если тормозит отрисовка, как по слухам было в Netscape, переписать можно один узкий кусок: по правилу большого пальца Сполски, 1% работы даёт 99% отдачи.",
+      "article_span": "А если тормозит отрисовка, как по слухам было в Netscape, переписать можно один узкий кусок: по правилу большого пальца Сполски, 1% работы даёт 99% отдачи[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A second reason programmers think that their code is a mess is that it is inefficient. The rendering code in Netscape was rumored to be slow. But this only affects a small part of the project, which you can optimize or even rewrite. You don’t have to rewrite the whole thing. When optimizing for speed, 1% of the work gets you 99% of the bang.",
+          "locator": "Основной текст (вторая причина «бардака»)",
+          "limits": "Авторское эссе (2000); «1% работы даёт 99% эффекта» — риторическое правило большого пальца, а не измеренный бенчмарк; сам автор оговаривает, что про Netscape пишет по слухам («was rumored»).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q7: A second reason programmers think that their code is a mess is that it is inefficient. The rendering code in Netscape wa"
+        },
+        {
+          "value": "99",
+          "unit": "",
+          "context": "Q7: A second reason programmers think that their code is a mess is that it is inefficient. The rendering code in Netscape wa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "9a106bbbffb4bec9d1b1fda7720190d321702dc74ece7e155609588b818a0c06",
+        "evidence": "d55d9dedc5b52af1f8451eb4a50e61115577e9bacb9a247a6003bc67a5900385",
+        "sources": {
+          "1": "8bcf0f5d4a737eec2e0140f836bff2e32782c860a26e6d825cda6f0a8c07f38a"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Консультант Мартин Фаулер привёз метафору постепенной замены из тропического леса Квинсленда, где побывал в 2001 году.",
+      "article_span": "Консультант Мартин Фаулер привёз метафору постепенной замены из тропического леса Квинсленда, где побывал в 2001 году[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "During a vacation in the rain forests of Queensland in 2001, we saw some strangler figs . These are vines that germinate in a nook of a tree. As it grows, it draws nutrients from the host tree until it reaches the ground to grow roots and the canopy to get sunlight. It can then become self-sustaining, and its original host tree may die leaving the fig as an echo of its shape.",
+          "locator": "Вступительный абзац заметки bliki (обновление 22 August 2024)",
+          "limits": "Заметка практика и консультанта Thoughtworks (оригинал 2004, переработка 2024); метафора заимствована из наблюдений в природе, не является эмпирическим исследованием.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2001",
+          "unit": "",
+          "context": "Q8: During a vacation in the rain forests of Queensland in 2001, we saw some strangler figs . These are vines that germinate"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "329f1ab6a3974c301918f1ec8f04ed07b9770e594da67a2fc4c9baf109c34a6f",
+        "evidence": "f2bdfef3907c3966eb366a2b7eef4a672fa384cae5e3da5970e0bc938f64f424",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Он увидел там фикусы-душители: лоза прорастает в развилке дерева-хозяина, тянет соки, опускает корни в землю и выходит кроной к солнцу.",
+      "article_span": "Он увидел там фикусы-душители: лоза прорастает в развилке дерева-хозяина, тянет соки, опускает корни в землю и выходит кроной к солнцу[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "During a vacation in the rain forests of Queensland in 2001, we saw some strangler figs . These are vines that germinate in a nook of a tree. As it grows, it draws nutrients from the host tree until it reaches the ground to grow roots and the canopy to get sunlight. It can then become self-sustaining, and its original host tree may die leaving the fig as an echo of its shape.",
+          "locator": "Вступительный абзац заметки bliki (обновление 22 August 2024)",
+          "limits": "Заметка практика и консультанта Thoughtworks (оригинал 2004, переработка 2024); метафора заимствована из наблюдений в природе, не является эмпирическим исследованием.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "63ebd75460cde529365308dd2881a7e90b0baaf47f1c52c44ef7dc2c18b7d727",
+        "evidence": "f2bdfef3907c3966eb366a2b7eef4a672fa384cae5e3da5970e0bc938f64f424",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Со временем растение держит себя само, а прежний ствол может отмереть, оставив после себя зелёную оболочку той же формы.",
+      "article_span": "Со временем растение держит себя само, а прежний ствол может отмереть, оставив после себя зелёную оболочку той же формы[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "During a vacation in the rain forests of Queensland in 2001, we saw some strangler figs . These are vines that germinate in a nook of a tree. As it grows, it draws nutrients from the host tree until it reaches the ground to grow roots and the canopy to get sunlight. It can then become self-sustaining, and its original host tree may die leaving the fig as an echo of its shape.",
+          "locator": "Вступительный абзац заметки bliki (обновление 22 August 2024)",
+          "limits": "Заметка практика и консультанта Thoughtworks (оригинал 2004, переработка 2024); метафора заимствована из наблюдений в природе, не является эмпирическим исследованием.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "7a70df14becbb37a575406ce52cb04b5a3d2c9056cf4938cbf2c36b0190c8461",
+        "evidence": "f2bdfef3907c3966eb366a2b7eef4a672fa384cae5e3da5970e0bc938f64f424",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В том же обзоре выделяют три пути перехода: замена одним махом («big bang»), постепенное вытеснение по схеме фикуса-душителя и сосуществование старого и нового.",
+      "article_span": "В том же обзоре выделяют три пути перехода: замена одним махом («big bang»), постепенное вытеснение по схеме фикуса-душителя и сосуществование старого и нового[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "In Figure 2 , we can see the three types of transition: (i) big bang, a.k.a. cold turkey ( Comella-Dorda et al., 2000 ) , which is the replacement of the legacy system with the modern one at once; (ii) incremental modernization, following a strangler pattern ( Fritzsch et al., 2019 ) , in which parts of the legacy systems are incrementally replaced by modern parts ( Seacord et al., 2003 ; Wolfart et al., 2021 ) ; and (iii) the coexistence, in which legacy and modern parts operate together in one system ( Robertson, 1997 ) .",
+          "locator": "Section 3. Multi-perspective and Challenges, пункт C3 (arXiv:2407.04017v1, 2024)",
+          "limits": "Позиционная статья-обзор (воркшоп SE in 2030, препринт arXiv, 2024); даёт таксономию переходов, но не сравнивает частоту провалов big bang и strangler на собственной выборке.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "4743a2ab1ccc35397c750d1eeaadba4685198b7323d0b816db06623c999bb61e",
+        "evidence": "eee15279167b45e6d2c4f4951378b104f4bb61325a13e4843b219dfc09bab398",
+        "sources": {
+          "4": "2737d98cbd07ec6422a9954c06cde718249790508485a13be4386fd40e585c99"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Фаулер пишет, что план «сделать точно так же на новой технологии» чаще всего сгорает: работа тянется долго, пользователям нужны свежие функции без ожидания, а тонкости старого пове",
+      "article_span": "Фаулер пишет, что план «сделать точно так же на новой технологии» чаще всего сгорает: работа тянется долго, пользователям нужны свежие функции без ожидания, а тонкости старого поведения трудно распутать[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Faced with this choice, it is easy to think of the exercise as a simple replacement. We know what the old system does, so just build a new system that does exactly the same, but in a new and better technology that is easier to support changes. But we've seen this simple-sounding plan go down in flames most of the time. Replacing a serious IT system takes a long time, and the users can't wait for new features. Replacements seem easy to specify, but often it's hard to figure out the details of existing behavior.",
+          "locator": "Основной текст (абзац 3 заметки bliki)",
+          "limits": "Заметка практика (2024, Thoughtworks); формулировка «most of the time» опирается на личный и консалтинговый опыт без опубликованной выборки проектов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "d056441e3ccb067649ddc37c5d749d69dff5a4e13865e751dd50924562760379",
+        "evidence": "bb1a49a95e47fe81fdf3f98c1fa53de99378b922e053c0f8a40de2be6c437cdc",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Фред Брукс писал, что после удачной первой системы команды часто перегружают вторую идеями и терпят провал.",
+      "article_span": "Фред Брукс писал, что после удачной первой системы команды часто перегружают вторую идеями и терпят провал[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Brooks argued that designers often follow up on a successful first system with a second system that fails due to being overburdened with features and ideas. Postgres was Stonebraker’s second system, and it was certainly chock full of features and ideas. Yet the system succeeded in prototyping many of the ideas, while delivering a software infrastructure that carried a number of the ideas to a successful conclusion.",
+          "locator": "Section 4. Lessons (препринт arXiv:1901.01973v1, 2019)",
+          "limits": "Личная историческая ретроспектива участника проекта для книги о премии Тьюринга (препринт arXiv, 2019); пересказывает тезис Фреда Брукса (1975) по вторичной ссылке [1], без прямого текста книги Брукса.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "959354543971d0256cdaca59559bfe50337c0997ed7ec5f6407cb3d5c8ba4cf6",
+        "evidence": "166d107f4fad7241489c3e39037171be67849b1fb4fdad66970196c6c1f032af",
+        "sources": {
+          "3": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Postgres Майкла Стоунбрейкера была как раз такой второй системой, битком набитой замыслами, но она успела опробовать многие идеи и довести часть из них до дела.",
+      "article_span": "Postgres Майкла Стоунбрейкера была как раз такой второй системой, битком набитой замыслами, но она успела опробовать многие идеи и довести часть из них до дела[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Brooks argued that designers often follow up on a successful first system with a second system that fails due to being overburdened with features and ideas. Postgres was Stonebraker’s second system, and it was certainly chock full of features and ideas. Yet the system succeeded in prototyping many of the ideas, while delivering a software infrastructure that carried a number of the ideas to a successful conclusion.",
+          "locator": "Section 4. Lessons (препринт arXiv:1901.01973v1, 2019)",
+          "limits": "Личная историческая ретроспектива участника проекта для книги о премии Тьюринга (препринт arXiv, 2019); пересказывает тезис Фреда Брукса (1975) по вторичной ссылке [1], без прямого текста книги Брукса.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "555f8b637b9282ad7166ff0ceb4785a102a9c4a2948ad78173ea69eec90e0593",
+        "evidence": "166d107f4fad7241489c3e39037171be67849b1fb4fdad66970196c6c1f032af",
+        "sources": {
+          "3": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Участник проекта Джозеф Хеллерштейн связывает это с расширяемым ядром: архитектуру строили под дополнения, чтобы пробовать идеи и оставлять сильные.",
+      "article_span": "Участник проекта Джозеф Хеллерштейн связывает это с расширяемым ядром: архитектуру строили под дополнения, чтобы пробовать идеи и оставлять сильные[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This was not an accident—at base, Postgres was designed for extensibility , and that design was sound. With extensibility as an architectural core, it is possible to be creative and stop worrying so much about discipline: you can try many extensions and let the strong succeed. Done well, the “second system” is not doomed; it benefits from the confidence, pet projects, and ambitions developed during the first system.",
+          "locator": "Section 4. Lessons (препринт arXiv:1901.01973v1, 2019)",
+          "limits": "Ретроспективная оценка одного выдающегося академического проекта (Postgres после Ingres); успех расширяемости в серверных СУБД может не переноситься напрямую на обычные продуктовые команды.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "ce7435c85a5a3975af7b7a52784e771fa0b9c522f79dbac49056362f6e5ceb0e",
+        "evidence": "3e3c3d6498f2beaefe0653535ae2f1d189f9682888a86a7f2305d0e5ea1afafe",
+        "sources": {
+          "3": "f839e1997e0aa15c08f467580409ffd7467d6f454c61d85e466098ffa2feb605"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Фаулер считает, что меньший риск и более ранняя польза окупают эти затраты.",
+      "article_span": "Фаулер считает, что меньший риск и более ранняя польза окупают эти затраты[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "When doing this, people often balk at the necessity of building transitional architecture to allow the new and legacy system to coexist, code that will go away once the modernization is complete. While this may appear to be a waste, the reduced risk and earlier value from the gradual approach outweigh its costs.",
+          "locator": "Основной текст (раздел о временной архитектуре)",
+          "limits": "Заметка практика (2024); вывод о превышении пользы над ценой временной архитектуры качественный, без числовой оценки бюджета и сроков двойной поддержки.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "d286c0a8b50c7c09687aea7c3cf51d8e611bebcf4a418a782e18527c06d7566b",
+        "evidence": "aab5d805feab5bc39fea8f90646c73e83c83e9fac621ce62e3197b8d7e790156",
+        "sources": {
+          "2": "ac274ebe2a36e7553e9f1923e7fbfbc3ff52504c542eec5353127ffba335989e"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В исследовании статического анализатора Soot (он проверяет код без запуска) и его новой версии SootUp среди 22 фрагментов кода, найденных по ключевым словам, 17 содержали пометки T",
+      "article_span": "В исследовании статического анализатора Soot (он проверяет код без запуска) и его новой версии SootUp среди 22 фрагментов кода, найденных по ключевым словам, 17 содержали пометки TODO со скопированными кусками[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Among the 22 code instances, 17 contain TODO comments that embed copied code fragments from Soot as placeholders for future adaptation. These TODOs correspond to validation methods, which perform integrity and correctness checks on generated Jimple or other intermediate representation (IR) bodies.",
+          "locator": "Section 3.1, характеристика [C1] (arXiv:2604.07919v4, 2026)",
+          "limits": "Препринт action-research исследования (arXiv v4, декабрь 2026; указано Empirical Software Engineering); выборка мала (22 фрагмента кода по поиску ключевых слов в одном open-source статическом анализаторе Soot/SootUp), и перенос на веб-сервисы требует осторожности.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "22",
+          "unit": "",
+          "context": "Q15: Among the 22 code instances, 17 contain TODO comments that embed copied code fragments from Soot as placeholders for fut"
+        },
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q15: Among the 22 code instances, 17 contain TODO comments that embed copied code fragments from Soot as placeholders for fut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "b96a3bc82419bde5eaf6ff143fb590464cc750a5798aa065c470c98af4b14a84",
+        "evidence": "3152aede4cd424ee05ccb48bb43fefc3b2e8136ec7b9e6488f6131e0f4f869be",
+        "sources": {
+          "5": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Внутри оказались отложенные проверки целостности и корректности промежуточного представления кода.",
+      "article_span": "Внутри оказались отложенные проверки целостности и корректности промежуточного представления кода[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Among the 22 code instances, 17 contain TODO comments that embed copied code fragments from Soot as placeholders for future adaptation. These TODOs correspond to validation methods, which perform integrity and correctness checks on generated Jimple or other intermediate representation (IR) bodies.",
+          "locator": "Section 3.1, характеристика [C1] (arXiv:2604.07919v4, 2026)",
+          "limits": "Препринт action-research исследования (arXiv v4, декабрь 2026; указано Empirical Software Engineering); выборка мала (22 фрагмента кода по поиску ключевых слов в одном open-source статическом анализаторе Soot/SootUp), и перенос на веб-сервисы требует осторожности.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "27e79bee4d19696e7e2bd56eb0f5ac7bef7e003e342578484f13f6ad3c94c754",
+        "evidence": "3152aede4cd424ee05ccb48bb43fefc3b2e8136ec7b9e6488f6131e0f4f869be",
+        "sources": {
+          "5": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Заодно в SootUp нашлись исправления для двух старых багов из Soot: в прежнем проекте их не починили, и при переносе кода эти ошибки перекочевали в новую версию.",
+      "article_span": "Заодно в SootUp нашлись исправления для двух старых багов из Soot: в прежнем проекте их не починили, и при переносе кода эти ошибки перекочевали в новую версию[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Specifically, we discovered two fixes in SootUp for residual bugs that were initially reported in Soot ( SootUp, 2022 ; SootUp, 2021a ) . As Soot had left these bugs unfixed, they were inherited by SootUp during code migration.",
+          "locator": "Section 3.2, характеристика [C3] (arXiv:2604.07919v4, 2026)",
+          "limits": "Препринт action-research исследования (2026); зафиксировано лишь два подтверждённых остаточных бага при миграции Soot -> SootUp, однако это наглядный пример наследования ошибок; также в Section 5 авторы вручную разметили 1 805 пар методов (из них 0 из 168 пар тестов Soot/SootUp оказались сопоставимыми переносами).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:05:28+00:00",
+      "hashes": {
+        "article": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+        "claim": "1448120402e4c470e4417b311180c6512a32f1384e5fdb953f22d15e6e228e79",
+        "evidence": "e7c56b979d48e547a9a5499ea34587d3fca045ec27effd2901867dc40401bbd1",
+        "sources": {
+          "5": "017ad93d051d71f36af6a2a9f94cb1fad7a8cd0d0a862248e64fb7a8ec9d89eb"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:07:27+00:00",
+      "revision": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+      "content_revision": "0c2bc96a91f27fecc18c346ede45671e753d72ec1028a1db4473ad7472d47a56",
+      "approved_at": "2026-12-31T11:07:27+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T11:05:15+00:00",
+      "revision": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+      "content_revision": "0c2bc96a91f27fecc18c346ede45671e753d72ec1028a1db4473ad7472d47a56"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:05:29+00:00",
+      "revision": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+      "content_revision": "0c2bc96a91f27fecc18c346ede45671e753d72ec1028a1db4473ad7472d47a56"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:05:29+00:00",
+      "revision": "3aaf56837a73648284aabdc94997e9b3fb0d042fa76886f3d93527433f815a7b",
+      "content_revision": "0c2bc96a91f27fecc18c346ede45671e753d72ec1028a1db4473ad7472d47a56"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

@@ -1,0 +1,1407 @@
+{
+  "article": "src/content/blog/dev/what-happens-to-programming-when-writing-code-is-nearly-free.md",
+  "revision": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+  "content_revision": "92f4bc53a57ee5cc6ee35a641858f947589e798571965278dbd5c2edef3eec92",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Что произойдёт с профессией программиста, когда написание кода станет почти бесплатным?",
+  "answer": "Дешёвый код ускоряет отдельные задачи и открывает вход новичкам, но не убирает саму профессию: в реальных проектах узким местом оказываются постановка задачи, ревью, проверка, интеграция и доведение продукта до пользователей. Даже при скачке объёма написанного кода в разы число релизов растёт гораздо скромнее, а замена человека требует качества и взаимозаменяемости, которых цепочка разработки пока не показывает.",
+  "reader_stake": "Читатель перестаёт путать скорость генерации строк с производительностью всей разработки и получает трезвую рамку: какие части работы программиста действительно дешевеют, а за что работодатели и команды всё равно платят временем и вниманием.",
+  "second_turn": "После аргумента о парадоксе Джевонса и красивых +55,8% / +26,08% из первых экспериментов данные 2025–2026 годов резко разворачивают картину: на зрелых open-source репозиториях опытные разработчики в РКИ METR замедляются на 19%, хотя уверены, что ускорились, а на данных более 500 000 разработчиков GitHub взрыв коммитов и строк сдувается к скромным +20–30% по релизам и нулевому росту аудитории новых приложений.",
+  "why_link": "Скинуть коллеге, который спорит «ИИ заменит программистов» или «парадокс Джевонса всё спасёт»: внутри рядом стоят +55,8% в лабораторном тесте, −19% в РКИ на живых репозиториях и затухание от +958% строк кода до +20% релизов.",
+  "dropped_sources": [
+    {
+      "title": "Brooks F. P., Jr. (1986). No Silver Bullet—Essence and Accident in Software Engineering",
+      "url": "https://worrydream.com/refs/Brooks_1986_-_No_Silver_Bullet.pdf",
+      "reason": "Классическое эссе про компиляторы (языки высокого уровня) и «сущностную» vs «случайную» сложность. Не включено из-за лимита в 5 источников: приоритет отдан свежей эмпирике ИИ-инструментов и формальной рамке парадокса Джевонса."
+    },
+    {
+      "title": "Jevons W. S. (1865). The Coal Question, Chapter VII (Of the Economy of Fuel)",
+      "url": "https://archive.org/download/coalquestionani00jevogoog/coalquestionani00jevogoog_djvu.txt",
+      "reason": "Первоисточник парадокса Джевонса, но OCR-текст архива содержит искажения символов (например, ve^y, eflected). Вместо него взят чистый arXiv HTML Narayanan & Pace (2025), который переносит парадокс Джевонса прямо на рынки труда ИИ."
+    },
+    {
+      "title": "Brand J., Demirer M., Finucane C., Kreps A. A. (2025). Firm Productivity and Learning with Digital Technologies: Evidence from Cloud Computing",
+      "url": "https://www.mertdemirer.com/Papers/Demirer_cloud_productivity.pdf",
+      "reason": "Сильная эмпирическая аналогия с облаками (+33% эффективности в первый год и 4 года на стабилизацию), отсечена из-за лимита в 5 источников в пользу прямых исследований продуктивности ИИ-кодинга."
+    },
+    {
+      "title": "Xu F., Medappa P. K., Tunc M. M., Vroegindeweij M., Fransoo J. C. (2025/2026). AI-Assisted Programming Decreases the Productivity of Experienced Developers by Increasing the Technical Debt and Maintenance Burden",
+      "url": "https://arxiv.org/html/2510.10165v3",
+      "reason": "Показывает рост нагрузки по ревью на опытных разработчиков, но при лимите в 5 источников выбрано более масштабное исследование Demirer, Musolff, Yang (2026) на 500 000+ разработчиков GitHub и трёх поколениях ИИ-инструментов."
+    },
+    {
+      "title": "METR (2026-02-24). We are Changing our Developer Productivity Experiment Design",
+      "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+      "reason": "Методологический пост в блоге о проблемах отбора и мультиагентного трекинга в повторном исследовании. Приоритет отдан цитируемому препринту Becker et al. (2025, arXiv:2507.09089v2), при этом устаревание ранней версии инструментов учтено в ограничениях."
+    },
+    {
+      "title": "Cui et al. (SSRN 4945566 и старая ссылка MIT Economics PDF)",
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4945566",
+      "reason": "SSRN возвращает HTTP 403, старый путь economics.mit.edu/sites/default/files/2024-09/... возвращает HTTP 404. Заменено рабочей авторской копией на mertdemirer.com."
+    }
+  ],
+  "form": "argue-with-myself",
+  "opening": "Сцена читателя",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Почему спор про дешёвый код легко выиграть на бумаге",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что ломает картину в живом репозитории",
+      "claim_ids": [
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Самое сильное возражение к этой картине",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "О чём до сих пор спорят",
+      "claim_ids": [
+        "C26",
+        "C27"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Peng S., Kalliamvakou E., Cihon P., Demirer M. (2023). The Impact of AI on Developer Productivity: Evidence from GitHub Copilot. arXiv:2302.06590v1",
+      "tip": "Peng et al., 2023 (arXiv:2302.06590v1) — контролируемый эксперимент с GitHub Copilot",
+      "url": "https://arxiv.org/html/2302.06590v1",
+      "locator": "Abstract, Experimental Design, Results, Discussion",
+      "snapshot": "sources/source-01.html",
+      "sha256": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "3ef948671496baf0ccc8b521d0f733ce9c25ebb8461f51da25c65dae442eb2e4",
+      "downloaded_at": "2026-12-31T11:20:50+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:40+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Cui K. Z., Demirer M., Jaffe S., Musolff L., Peng S., Salz T. (2025). The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers. Working paper (June 2025)",
+      "tip": "Cui et al., 2025 — три полевых эксперимента с GitHub Copilot (4 867 разработчиков)",
+      "url": "https://www.mertdemirer.com/Papers/Demirer_AI_productivity.pdf",
+      "locator": "Abstract, Section 1 (Introduction), Results, Heterogeneity",
+      "snapshot": "sources/source-02.pdf",
+      "sha256": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4",
+      "text_snapshot": "sources/source-02.pdf.txt",
+      "text_sha256": "82fab4e8a23fcc6f15805db30228f33708d0bebfe3183e015d94ca14e6060a5e",
+      "downloaded_at": "2026-12-31T11:20:50+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:40+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Becker J., Rush N., Barnes E., Rein D. (2025). Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. METR, arXiv:2507.09089v2",
+      "tip": "Becker et al., 2025 (METR, arXiv:2507.09089v2) — РКИ с опытными open-source разработчиками",
+      "url": "https://arxiv.org/html/2507.09089v2",
+      "locator": "Abstract, Introduction, Results, Discussion",
+      "snapshot": "sources/source-03.html",
+      "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "a6e89b26bc621b8ab217a80fd12fb391a4056d5b8e7bbb28ae6353e57520aee7",
+      "downloaded_at": "2026-12-31T11:20:50+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:40+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Demirer M., Musolff L., Yang L. (2026). Writing Code vs. Shipping Code: Productivity Effects Across Generations of AI Coding Tools. Working paper (September 6, 2026)",
+      "tip": "Demirer, Musolff, Yang, 2026 — три поколения ИИ-инструментов на данных более 500 000 разработчиков GitHub",
+      "url": "https://www.mertdemirer.com/Papers/Demirer_Writing_vs_shipping_code.pdf",
+      "locator": "Abstract, Section 1 (Introduction), Results, Marketplace Analysis, Conclusion",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "43be0d140576abb1bd2c91b76a4ed18bce82f568840c20e606f2b77249413c61",
+      "downloaded_at": "2026-12-31T11:20:50+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:40+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Narayanan R. P., Pace R. K. (2025). Will Neural Scaling Laws Activate Jevons Paradox in AI Labor Markets? A Time-Varying Elasticity of Substitution (VES) Analysis. arXiv:2503.05816v1",
+      "tip": "Narayanan, Pace, 2025 (arXiv:2503.05816v1) — парадокс Джевонса и эластичность замещения ИИ",
+      "url": "https://arxiv.org/html/2503.05816v1",
+      "locator": "Abstract, Section 1 (Introduction), Section 2 (Jevons Paradox and Elasticity), Conclusion",
+      "snapshot": "sources/source-05.html",
+      "sha256": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "e91daaf94d613b0080f7ec99281e7dec134046f53443c4fa48868ca52f94cc60",
+      "downloaded_at": "2026-12-31T11:20:51+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:40+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В раннем препринте команда Пэна проверила GitHub Copilot на фрилансерах: из 166 предложений приняли 95, распределив 45 человек в опытную группу и 50 в контрольную.",
+      "article_span": "В раннем препринте команда Пэна проверила GitHub Copilot на фрилансерах: из 166 предложений приняли 95, распределив 45 человек в опытную группу и 50 в контрольную[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A total of 166 offers were sent during the experiment, and 95 were accepted. The 95 developers were randomly assigned into control and treated groups, with 45 in the treated group and 50 in control. Thirty-five developers from both the treated and control groups completed the task and survey.",
+          "locator": "Results",
+          "limits": "Препринт 2023 года; небольшая выборка фрилансеров с Upwork (большинство из Индии и Пакистана, доход $10–19 тыс./год), 35 завершивших в каждой группе. Это раннее поколение GitHub Copilot (май–июнь 2022, Codex).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "166",
+          "unit": "",
+          "context": "Q1: A total of 166 offers were sent during the experiment, and 95 were accepted. The 95 developers were randomly assigned in"
+        },
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q1: A total of 166 offers were sent during the experiment, and 95 were accepted. The 95 developers were randomly assigned in"
+        },
+        {
+          "value": "45",
+          "unit": "",
+          "context": "Q1: A total of 166 offers were sent during the experiment, and 95 were accepted. The 95 developers were randomly assigned in"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q1: A total of 166 offers were sent during the experiment, and 95 were accepted. The 95 developers were randomly assigned in"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "7c4d8a86ba8c6fc4ba3be219a7ba8b5b8bddc8cbcc2c0180b47fd9926f0a91ec",
+        "evidence": "ff45066bfc4d4ca343cb09936a8309f10f18b6f812a7c96f3f59555eacdb61bc",
+        "sources": {
+          "1": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Из дошедших до конца разработчиков группа с помощником уложилась в 71 минуту против 161 минуты без него, то есть сэкономила 56% времени.",
+      "article_span": "Из дошедших до конца разработчиков группа с помощником уложилась в 71 минуту против 161 минуты без него, то есть сэкономила 56% времени[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minutes for the control group. This represents a 55.8% reduction in completion time. The p-value for the t-test is 0.0017, and a 95% confidence interval for the improvement is between [21%, 89%]. There are four outliers with time to completion above 300 min. All outliers are in the control group, however our results remain robust if these outliers are dropped.",
+          "locator": "Results",
+          "limits": "Оценка условна на завершении одной изолированной задачи (HTTP-сервер на JavaScript) с очень широким 95% доверительным интервалом [21%, 89%]; все 4 выброса дольше 300 минут оказались в контрольной группе. Разница в доле успешных решений (+7 п.п.) статистически незначима.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "71",
+          "source_value": "71.17",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        },
+        {
+          "value": "161",
+          "source_value": "160.89",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        },
+        {
+          "value": "56",
+          "source_value": "55.8",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "69df715a0bd9b7309d5dc9cae5c993835d4a285bf6e33a5de0fbc41823c62e3e",
+        "evidence": "2f8fef0b6b217ccb78094dcf6e7ced0f6ae9ee6db0122c123a5888554a4ce0ac",
+        "sources": {
+          "1": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "95-процентный интервал вышел широким, 21-89%, а все четыре выброса дольше 300 минут оказались в контрольной группе.",
+      "article_span": "95-процентный интервал вышел широким, 21-89%, а все четыре выброса дольше 300 минут оказались в контрольной группе[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minutes for the control group. This represents a 55.8% reduction in completion time. The p-value for the t-test is 0.0017, and a 95% confidence interval for the improvement is between [21%, 89%]. There are four outliers with time to completion above 300 min. All outliers are in the control group, however our results remain robust if these outliers are dropped.",
+          "locator": "Results",
+          "limits": "Оценка условна на завершении одной изолированной задачи (HTTP-сервер на JavaScript) с очень широким 95% доверительным интервалом [21%, 89%]; все 4 выброса дольше 300 минут оказались в контрольной группе. Разница в доле успешных решений (+7 п.п.) статистически незначима.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        },
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        },
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        },
+        {
+          "value": "300",
+          "unit": "",
+          "context": "Q2: Conditioning on completing the task, the average completion time from the treated group is 71.17 minutes and 160.89 minu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "c544f51ab5e2fff3ddfef54208c003c7902841d0d8174aafa56e60e2c2f5de8b",
+        "evidence": "2f8fef0b6b217ccb78094dcf6e7ced0f6ae9ee6db0122c123a5888554a4ce0ac",
+        "sources": {
+          "1": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Цуй, Демирер и соавторы свели три эксперимента в крупных компаниях на 4 867 разработчиках и получили прирост в 26% завершённых задач.",
+      "article_span": "Цуй, Демирер и соавторы свели три эксперимента в крупных компаниях на 4 867 разработчиках и получили прирост в 26% завершённых задач[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Though each experiment is noisy, when data is combined across three experiments and 4,867 de- velopers, our analysis reveals a 26.08% increase (SE: 10.3%) in completed tasks among developers using the AI tool. Notably, less experienced developers had higher adop- tion rates and greater productivity gains.",
+          "locator": "Abstract",
+          "limits": "Рабочая версия от июня 2025 года (позднее опубликована в Management Science); три корпоративных эксперимента (Microsoft, Accenture и анонимная компания из Fortune 100), каждый по отдельности шумный. Изучалось автодополнение GitHub Copilot, а не более поздние автономные агенты.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4 867",
+          "unit": "",
+          "context": "Q4: Though each experiment is noisy, when data is combined across three experiments and 4,867 de- velopers, our analysis rev"
+        },
+        {
+          "value": "26",
+          "source_value": "26.08",
+          "unit": "",
+          "context": "Q4: Though each experiment is noisy, when data is combined across three experiments and 4,867 de- velopers, our analysis rev"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "ed692a3102a32b7d9d1de119ece7fed64fb1bfccdb9f11e0be041948b7cd1265",
+        "evidence": "408ee5adb256a704444771b0101d01484c3c7b854ae1fbbff3511418efa20294",
+        "sources": {
+          "2": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Испытания шли два-восемь месяцев: коммитов стало больше примерно на 14% (оценка шумная, стандартная ошибка 10%), компиляций на 38%.",
+      "article_span": "Испытания шли два-восемь месяцев: коммитов стало больше примерно на 14% (оценка шумная, стандартная ошибка 10%), компиляций на 38%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "These experiments lasted two to eight months, after which all groups were granted access to Copilot. Our preferred estimates from an instrumental variable regression suggest that usage of the coding assistant causes a 26.08% (SE: 10.3%) increase in the weekly number of completed tasks for those using the tool.4 When we look at outcomes of secondary interest, our results support this interpretation, with a 13.55% (SE: 10.0%) increase in the number of code updates (commits) and a 38.38% (SE: 12.55%) increase in the number of times code was compiled.",
+          "locator": "Section 1, Introduction",
+          "limits": "Длительность полевых экспериментов от 2 до 8 месяцев; оценка коммитов (+13,55%, SE 10,0%) шумная и не дотягивает до строгой значимости; IV-оценка относится к тем, кто реально пользовался инструментом (LATE).",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14",
+          "source_value": "13.55",
+          "unit": "",
+          "context": "Q5: These experiments lasted two to eight months, after which all groups were granted access to Copilot. Our preferred estim"
+        },
+        {
+          "value": "10",
+          "source_value": "10.0",
+          "unit": "",
+          "context": "Q5: These experiments lasted two to eight months, after which all groups were granted access to Copilot. Our preferred estim"
+        },
+        {
+          "value": "38",
+          "source_value": "38.38",
+          "unit": "",
+          "context": "Q5: These experiments lasted two to eight months, after which all groups were granted access to Copilot. Our preferred estim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "b664a423d595915e21df502d60dd6f039b262f6c3a144cbede3c58d385cf468f",
+        "evidence": "848bc535d0f1154494a917a38e6a182d8465cfc0e15667dcf0e2bf390e98f6f0",
+        "sources": {
+          "2": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Разработчики с меньшим стажем прибавили 27-39%, более опытные коллеги 8-13%, хотя оценки по стажу вышли шумными и статистически незначимыми.",
+      "article_span": "Разработчики с меньшим стажем прибавили 27-39%, более опытные коллеги 8-13%, хотя оценки по стажу вышли шумными и статистически незначимыми[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "While our estimates are noisy and not statistically significant at conventional levels, the pattern persists across all three main outcome measures: short-tenure developers increase their output by 27% to 39% while long-tenure developers experience smaller gains of 8% to 13%.",
+          "locator": "Section 5, Heterogeneity Analysis",
+          "limits": "Сами авторы подчёркивают: оценки по подгруппам стажа шумные и статистически незначимы на стандартных уровнях; часть опытных разработчиков могла раньше бросать инструмент.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "27",
+          "unit": "",
+          "context": "Q6: While our estimates are noisy and not statistically significant at conventional levels, the pattern persists across all "
+        },
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q6: While our estimates are noisy and not statistically significant at conventional levels, the pattern persists across all "
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q6: While our estimates are noisy and not statistically significant at conventional levels, the pattern persists across all "
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q6: While our estimates are noisy and not statistically significant at conventional levels, the pattern persists across all "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "0a010e651375605d9a3a050233893c6e03df2d5f20aeee2cd387c8fe18a4dca3",
+        "evidence": "b93e578a6888a4071b189b908ce19a8bfc2a52deb914fb6cd9b4957cd7f66223",
+        "sources": {
+          "2": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В феврале-июне 2025 года команда METR поставила испытание: 16 опытных авторов закрыли 246 задач в зрелых open-source проектах, с которыми работали в среднем по 5 лет, в основном в",
+      "article_span": "В феврале-июне 2025 года команда METR поставила испытание: 16 опытных авторов закрыли 246 задач в зрелых open-source проектах, с которыми работали в среднем по 5 лет, в основном в Cursor Pro и Claude 3.5/3.7 Sonnet[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the productivity of experienced open-source developers. 16 developers with moderate AI experience complete 246 tasks in mature projects on which they have an average of 5 years of prior experience. Each task is randomly assigned to allow or disallow usage of early-2025 AI tools. When AI tools are allowed, developers primarily use Cursor Pro, a popular code editor, and Claude 3.5/3.7 Sonnet. Before starting tasks, developers forecast that allowing AI will reduce completion time by 24%. After completing the study, developers estimate that allowing AI reduced completion time by 20%. Surprisingly, we find that allowing AI actually increases completion time by 19%—AI tooling slowed developers down. This slowdown also contradicts predictions from experts in economics (39% shorter) and ML (38% shorter).",
+          "locator": "Abstract",
+          "limits": "Препринт METR (arXiv:2507.09089v2); малая неслучайная выборка (16 опытных open-source разработчиков, 246 задач), инструменты уровня февраля–июня 2025 (в основном Cursor Pro и Claude 3.5/3.7 Sonnet). Нельзя переносить на новичков, новые проекты или более поздние модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "246",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "3.7",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "b5cbca877a7240e98a3c8d2c9ffbb53ead6fda7b577783eb6d376801bfa6def2",
+        "evidence": "84111a770531c0c7b541ac74e130cccc5ac192d27959497528460c334d379e61",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "До старта участники ждали экономии 24%, после финиша оценивали её в 20%, экономисты ставили на 39%, специалисты по машинному обучению на 38%.",
+      "article_span": "До старта участники ждали экономии 24%, после финиша оценивали её в 20%, экономисты ставили на 39%, специалисты по машинному обучению на 38%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the productivity of experienced open-source developers. 16 developers with moderate AI experience complete 246 tasks in mature projects on which they have an average of 5 years of prior experience. Each task is randomly assigned to allow or disallow usage of early-2025 AI tools. When AI tools are allowed, developers primarily use Cursor Pro, a popular code editor, and Claude 3.5/3.7 Sonnet. Before starting tasks, developers forecast that allowing AI will reduce completion time by 24%. After completing the study, developers estimate that allowing AI reduced completion time by 20%. Surprisingly, we find that allowing AI actually increases completion time by 19%—AI tooling slowed developers down. This slowdown also contradicts predictions from experts in economics (39% shorter) and ML (38% shorter).",
+          "locator": "Abstract",
+          "limits": "Препринт METR (arXiv:2507.09089v2); малая неслучайная выборка (16 опытных open-source разработчиков, 246 задач), инструменты уровня февраля–июня 2025 (в основном Cursor Pro и Claude 3.5/3.7 Sonnet). Нельзя переносить на новичков, новые проекты или более поздние модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        },
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "87095748da6ef7faad8c804746a2ce6df383392f95e5316cdf0eb8ad0abcf2c1",
+        "evidence": "84111a770531c0c7b541ac74e130cccc5ac192d27959497528460c334d379e61",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "С инструментами ИИ задачи заняли на 19% больше времени.",
+      "article_span": "С инструментами ИИ задачи заняли на 19% больше времени[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the productivity of experienced open-source developers. 16 developers with moderate AI experience complete 246 tasks in mature projects on which they have an average of 5 years of prior experience. Each task is randomly assigned to allow or disallow usage of early-2025 AI tools. When AI tools are allowed, developers primarily use Cursor Pro, a popular code editor, and Claude 3.5/3.7 Sonnet. Before starting tasks, developers forecast that allowing AI will reduce completion time by 24%. After completing the study, developers estimate that allowing AI reduced completion time by 20%. Surprisingly, we find that allowing AI actually increases completion time by 19%—AI tooling slowed developers down. This slowdown also contradicts predictions from experts in economics (39% shorter) and ML (38% shorter).",
+          "locator": "Abstract",
+          "limits": "Препринт METR (arXiv:2507.09089v2); малая неслучайная выборка (16 опытных open-source разработчиков, 246 задач), инструменты уровня февраля–июня 2025 (в основном Cursor Pro и Claude 3.5/3.7 Sonnet). Нельзя переносить на новичков, новые проекты или более поздние модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19",
+          "unit": "",
+          "context": "Q8: We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "0d2ada3225b21cda15b57a12febfe267b81c66016e14b7787345b978fad4dc16",
+        "evidence": "84111a770531c0c7b541ac74e130cccc5ac192d27959497528460c334d379e61",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Разбор подвыборки размеченных записей экрана показал сдвиг времени: при разрешённом ИИ разработчики тратили меньшую долю на набор кода и поиск информации, переходили к промптам, ож",
+      "article_span": "Разбор подвыборки размеченных записей экрана показал сдвиг времени: при разрешённом ИИ разработчики тратили меньшую долю на набор кода и поиск информации, переходили к промптам, ожиданию и проверке выдачи ИИ, а доля простоя стала чуть выше[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On the subset of labeled screen recordings, when AI is allowed, developers spend less time actively coding and searching for/reading information, and instead spend time prompting AI, waiting on and reviewing AI outputs, and idle.",
+          "locator": "Section 3.2, Activity Labels",
+          "limits": "Разметка выполнена вручную на подвыборке задач с валидными записями экрана (74 задачи из 246); показывает перераспределение времени внутри данного РКИ, а не точный вес каждого механизма во всей индустрии.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "c62365b3db568c136f76e91ea4e2bc4318d537b1affd13b57e6001bb8a9296e5",
+        "evidence": "3b45537ab37557fd83842c12f66cb51ac86859888c52f987b09342989234b4dc",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Телеметрия GitHub в рабочей статье Демирера, Мусольффа и Янга показала ту же воронку на масштабе.",
+      "article_span": "Телеметрия GitHub в рабочей статье Демирера, Мусольффа и Янга показала ту же воронку на масштабе[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study design, we find that autocomplete, interactive coding agents, and autonomous coding agents each significantly increase coding activity (“commits”), with respective cumulative effects of 30%, 180%, and 240%. These gains, however, attenuate sharply across the production hierarchy: the 240% cumulative effect falls to 80% for the number of projects, and to 30% for actual releases. This pattern is consistent with the weak-link hypothesis: the strong productivity gains from AI are attenuated by human bottlenecks in the production chain, with an estimated elasticity of substitution of 0.23 between AI and human effort, which indicates strong complementarities.",
+          "locator": "Abstract",
+          "limits": "Рабочая статья (сентябрь 2026 года, ещё не рецензируемая журналом); наблюдательный дизайн matched event study на open-source данных GitHub (2022–середина 2026), не РКИ. Возможна неполная наблюдаемость корпоративной разработки и эффект новизны для агентных инструментов.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "f1973c472c738397c0ed02a82bc377690135ea6b2149652610ce6af5f41ed4e0",
+        "evidence": "a9713ac7b221a942ac5b4ff52c2492f8b3233f35d9892b067b825c178cea1417",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Среди более 500 000 разработчиков коммиты выросли на 30% с автодополнением, а накопленным итогом на 180% при добавлении интерактивных (синхронных) агентов и на 240% при добавлении",
+      "article_span": "Среди более 500 000 разработчиков коммиты выросли на 30% с автодополнением, а накопленным итогом на 180% при добавлении интерактивных (синхронных) агентов и на 240% при добавлении автономных, причём эти 240% сжались до 80% по проектам и 30% по релизам[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study design, we find that autocomplete, interactive coding agents, and autonomous coding agents each significantly increase coding activity (“commits”), with respective cumulative effects of 30%, 180%, and 240%. These gains, however, attenuate sharply across the production hierarchy: the 240% cumulative effect falls to 80% for the number of projects, and to 30% for actual releases. This pattern is consistent with the weak-link hypothesis: the strong productivity gains from AI are attenuated by human bottlenecks in the production chain, with an estimated elasticity of substitution of 0.23 between AI and human effort, which indicates strong complementarities.",
+          "locator": "Abstract",
+          "limits": "Рабочая статья (сентябрь 2026 года, ещё не рецензируемая журналом); наблюдательный дизайн matched event study на open-source данных GitHub (2022–середина 2026), не РКИ. Возможна неполная наблюдаемость корпоративной разработки и эффект новизны для агентных инструментов.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "500 000",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        },
+        {
+          "value": "180",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        },
+        {
+          "value": "240",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "d03735cda874046a4f0915d68abb2cdcb334d0314a0115535bc7cc77bb7f655d",
+        "evidence": "a9713ac7b221a942ac5b4ff52c2492f8b3233f35d9892b067b825c178cea1417",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "У синхронных агентов строки взлетели на 958%, pull request на 86%, релизы на 20%.",
+      "article_span": "У синхронных агентов строки взлетели на 958%, pull request на 86%, релизы на 20%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same pattern: 234% on lines of code, 30% on commits, 9% on releases.",
+          "locator": "Section 1, Introduction",
+          "limits": "Относится к open-source проектам GitHub в рамках matched event study; короткий горизонт наблюдения после появления агентных инструментов и возможные отличия внутренних релизных циклов в компаниях.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "958",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        },
+        {
+          "value": "86",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "c95a2b3f472bd2d2985a5be23866fed7db8d38fd0f40f88be959f918c12252fc",
+        "evidence": "28f4cf38707d45b67e2a7646d12003b32fe81cff9199b939191b8ccc73d9dfb1",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "У автодополнения 234% по строкам, 30% по коммитам и 9% по релизам.",
+      "article_span": "У автодополнения 234% по строкам, 30% по коммитам и 9% по релизам[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same pattern: 234% on lines of code, 30% on commits, 9% on releases.",
+          "locator": "Section 1, Introduction",
+          "limits": "Относится к open-source проектам GitHub в рамках matched event study; короткий горизонт наблюдения после появления агентных инструментов и возможные отличия внутренних релизных циклов в компаниях.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "234",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q12: Sync agents raise lines of code by 958% and pull requests by 86%, but releases by only 20%. Autocomplete shows the same "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "156c147ed867df00d4662dc0ceacea0cec7dc7b4b297e65dfba88b919f5a567b",
+        "evidence": "28f4cf38707d45b67e2a7646d12003b32fe81cff9199b939191b8ccc73d9dfb1",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "По оценке модели авторов, эластичность замещения (насколько легко ИИ заменяет человеческие усилия) составила 0,23, что значит сильную взаимодополняемость.",
+      "article_span": "По оценке модели авторов, эластичность замещения (насколько легко ИИ заменяет человеческие усилия) составила 0,23, что значит сильную взаимодополняемость[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study design, we find that autocomplete, interactive coding agents, and autonomous coding agents each significantly increase coding activity (“commits”), with respective cumulative effects of 30%, 180%, and 240%. These gains, however, attenuate sharply across the production hierarchy: the 240% cumulative effect falls to 80% for the number of projects, and to 30% for actual releases. This pattern is consistent with the weak-link hypothesis: the strong productivity gains from AI are attenuated by human bottlenecks in the production chain, with an estimated elasticity of substitution of 0.23 between AI and human effort, which indicates strong complementarities.",
+          "locator": "Abstract",
+          "limits": "Рабочая статья (сентябрь 2026 года, ещё не рецензируемая журналом); наблюдательный дизайн matched event study на open-source данных GitHub (2022–середина 2026), не РКИ. Возможна неполная наблюдаемость корпоративной разработки и эффект новизны для агентных инструментов.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,23",
+          "unit": "",
+          "context": "Q11: using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study desig"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "7970a3740283dd29a722e4f2178b813265632c199e89fd74534ebcf4257dd65a",
+        "evidence": "a9713ac7b221a942ac5b4ff52c2492f8b3233f35d9892b067b825c178cea1417",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "По парадоксу Джевонса, когда ресурс дешевеет, спрос может обогнать падение цены за счёт старых пользователей и новых применений.",
+      "article_span": "По парадоксу Джевонса, когда ресурс дешевеет, спрос может обогнать падение цены за счёт старых пользователей и новых применений[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Jevons’ Paradox occurs when increased efficiency in a resource leads to greater total demand due to both intensive margins (existing users consuming more) and extensive margins (new users or applications entering the market which may take time). For example, the extensive margin of uses from electricity has dwarfed the initial uses of electricity for lighting, but many uses took many years to emerge. In elasticity terms, this implies a long-term price elasticity of demand less than − 1 -1 (i.e., highly elastic, E < − 1 E<-1 ), where the percentage increase in quantity demanded exceeds the percentage decrease in price.",
+          "locator": "Section 1, Introduction",
+          "limits": "Теоретический препринт по экономике (arXiv:2503.05816v1, не эмпирическая проверка на программистах); простая модель частичного равновесия без макроэкономических обратных связей, а «новые применения» могут возникать годами.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "957976158815c9b0a4192b66bfb7ad8c7c9499291563689f64a8a4acb9d1e3c4",
+        "evidence": "ac523437704a0569ff3f50ab9487fa9c24ead6e0c9e8a38632355ea48267ee64",
+        "sources": {
+          "5": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Электричество здесь хрестоматийный пример: новые сферы его расхода далеко переросли освещение, пусть на это и ушли годы.",
+      "article_span": "Электричество здесь хрестоматийный пример: новые сферы его расхода далеко переросли освещение, пусть на это и ушли годы[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Jevons’ Paradox occurs when increased efficiency in a resource leads to greater total demand due to both intensive margins (existing users consuming more) and extensive margins (new users or applications entering the market which may take time). For example, the extensive margin of uses from electricity has dwarfed the initial uses of electricity for lighting, but many uses took many years to emerge. In elasticity terms, this implies a long-term price elasticity of demand less than − 1 -1 (i.e., highly elastic, E < − 1 E<-1 ), where the percentage increase in quantity demanded exceeds the percentage decrease in price.",
+          "locator": "Section 1, Introduction",
+          "limits": "Теоретический препринт по экономике (arXiv:2503.05816v1, не эмпирическая проверка на программистах); простая модель частичного равновесия без макроэкономических обратных связей, а «новые применения» могут возникать годами.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "023017ca9b35f92b7ef136a1c6ffe17aa8cbee39effe11097a4acc1f8d4332b1",
+        "evidence": "ac523437704a0569ff3f50ab9487fa9c24ead6e0c9e8a38632355ea48267ee64",
+        "sources": {
+          "5": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Пока качество ИИ недостаточно высоко, чтобы эластичность замещения перешагнула 1, никакое снижение цены (пока она остаётся выше 0) рынок целиком не забирает.",
+      "article_span": "Пока качество ИИ недостаточно высоко, чтобы эластичность замещения перешагнула 1, никакое снижение цены (пока она остаётся выше 0) рынок целиком не забирает[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In fact, unless AI quality rises sufficiently (elasticity of substitution above 1), no level of AI price declines (provided p A > 0 p_{A}>0 ) will result in complete capture of markets.",
+          "locator": "Section 1, Introduction",
+          "limits": "Теоретическое условие модели частичного равновесия с CES-функцией полезности: оно не задаёт срок, когда качество ИИ превысит порог эластичности замещения 1 в конкретных задачах разработки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q16: In fact, unless AI quality rises sufficiently (elasticity of substitution above 1), no level of AI price declines (provi"
+        },
+        {
+          "value": "0",
+          "unit": "",
+          "context": "Q16: In fact, unless AI quality rises sufficiently (elasticity of substitution above 1), no level of AI price declines (provi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "c5620edb24f47d75c5a8c27c348cc632f00a773bd4211596c936dcab810bf00b",
+        "evidence": "2aac0b5591006743ce7b8d4aa6068219c34c3903bd940a66e212947f4c2fc5a2",
+        "sources": {
+          "5": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Авторы METR сами просят не обобщать вывод.",
+      "article_span": "Авторы METR сами просят не обобщать вывод[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We caution readers against overgeneralizing on the basis of our results. The slowdown we observe does not imply that current AI tools do not often improve developer’s productivity—we find evidence that the high developer familiarity with repositories and the size and maturity of the repositories both contribute to the observed slowdown, and these factors do not apply in many software development settings. For example, our results are consistent with small greenfield projects or development in unfamiliar codebases seeing substantial speedup from AI assistance.",
+          "locator": "Section 4.1, Key Caveats",
+          "limits": "Прямая оговорка авторов METR: замедление привязано к зрелым крупным репозиториям и глубокому знакомству авторов с кодом и не опровергает ускорения на зелёных проектах или в незнакомых кодовых базах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "1e20d7a5b2f9eb5fe8e11b792fcc072e368d6ffc4f719f2545a0460a4a832dc3",
+        "evidence": "fff44a3de18150a40e34626f6abf6c9cc78387f72adeb378d355c71545c58c7d",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Замедление привязано к крупным зрелым базам и знакомому коду, а на небольших новых проектах или в чужом репозитории ИИ способен заметно ускорять работу.",
+      "article_span": "Замедление привязано к крупным зрелым базам и знакомому коду, а на небольших новых проектах или в чужом репозитории ИИ способен заметно ускорять работу[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We caution readers against overgeneralizing on the basis of our results. The slowdown we observe does not imply that current AI tools do not often improve developer’s productivity—we find evidence that the high developer familiarity with repositories and the size and maturity of the repositories both contribute to the observed slowdown, and these factors do not apply in many software development settings. For example, our results are consistent with small greenfield projects or development in unfamiliar codebases seeing substantial speedup from AI assistance.",
+          "locator": "Section 4.1, Key Caveats",
+          "limits": "Прямая оговорка авторов METR: замедление привязано к зрелым крупным репозиториям и глубокому знакомству авторов с кодом и не опровергает ускорения на зелёных проектах или в незнакомых кодовых базах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "546b284fa0d076cbb8a78e2ad09a2210a0f18d4e5f2c0006d7255943c9cbc4c7",
+        "evidence": "fff44a3de18150a40e34626f6abf6c9cc78387f72adeb378d355c71545c58c7d",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В когортах новых репозиториев GitHub доля проектов, оставшихся без активности после первого месяца, выросла на 9 процентных пунктов между 2021 и началом 2026 года.",
+      "article_span": "В когортах новых репозиториев GitHub доля проектов, оставшихся без активности после первого месяца, выросла на 9 процентных пунктов между 2021 и началом 2026 года[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points between the 2021 and 2026 cohorts. The rise accelerates with the arrival of agentic tools: the share increases by about 1.2 percentage points per year over 2021–2024, and by 3.9 percentage points in 2025 alone.",
+          "locator": "Section 6.2, Mechanisms Underlying Attenuation",
+          "limits": "Наблюдательная динамика по когортам репозиториев (2021–2026): рост доли заброшенных проектов совпал по времени с приходом агентов, но само совпадение не исключает других факторов (массовый вход новичков, учебные и тестовые репозитории).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "2021",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "2026",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "af1d4cc6fd56d452592d47f8993502345d269ab35095413abf0a734b9a322d77",
+        "evidence": "3b2db6db09d91f6ea090ea1d6f1ca5789e41dede7b47cf07dd5742d6a0e40277",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Темп подскочил примерно с 1,2 пункта в год за 2021-2024 годы до 3,9 за один 2025 год.",
+      "article_span": "Темп подскочил примерно с 1,2 пункта в год за 2021-2024 годы до 3,9 за один 2025 год[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points between the 2021 and 2026 cohorts. The rise accelerates with the arrival of agentic tools: the share increases by about 1.2 percentage points per year over 2021–2024, and by 3.9 percentage points in 2025 alone.",
+          "locator": "Section 6.2, Mechanisms Underlying Attenuation",
+          "limits": "Наблюдательная динамика по когортам репозиториев (2021–2026): рост доли заброшенных проектов совпал по времени с приходом агентов, но само совпадение не исключает других факторов (массовый вход новичков, учебные и тестовые репозитории).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,2",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "2021",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "2024",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "3,9",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q13: Finally, the first row of Panel B shows that the share of repositories that are abandoned rises by 9 percentage points b"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "8b0e9f79e9ecdefd2015be1f70c96dfc33621281a88b92b971b813099d7bdd0e",
+        "evidence": "3b2db6db09d91f6ea090ea1d6f1ca5789e41dede7b47cf07dd5742d6a0e40277",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Тест Copilot смотрел на одну изолированную задачу и не оценивал команды, другие языки и качество.",
+      "article_span": "Тест Copilot смотрел на одну изолированную задачу и не оценивал команды, другие языки и качество[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "This study examines a standardized programming task in an experiment to obtain a precise measure of productivity, instead of a task where developers collaborate on large projects in professional proprietary and/or open-source settings. Productivity benefits may vary across specific tasks and programming languages, so more research is needed to understand how our results generalizes to other tasks. Finally, this study does not examine the effects of AI on code quality.",
+          "locator": "Discussion",
+          "limits": "Прямое ограничение авторов: нет проверки на крупных командных кодовых базах, разных языках, качестве, безопасности и сопровождаемости кода.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "5ea6e3345b95cc8afd9c1b315cbc893b5ca599ac864f1169ebe3584f53c25e01",
+        "evidence": "40c78bceb36f904b7898c3745e35c8823baac04f7e85af79a405db62652d6ade",
+        "sources": {
+          "1": "822281f1c03f34dd8b67db978a9c17627d690b3f6a3e04347695c491c396d341"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В полевых опытах не все участники следовали назначению, так что оценка отражала эффект среди тех, кого убедили включить помощник.",
+      "article_span": "В полевых опытах не все участники следовали назначению, так что оценка отражала эффект среди тех, кого убедили включить помощник[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "First, due to imperfect compliance, we rely on instrumental variables (IV) estima- tion, which identifies a LATE. The LATE represents an average treatment effect (ATE) for a potentially selected subset of individuals—namely, those whom the encouragement designs successfully convince to adopt Copilot.",
+          "locator": "Section 4.4, Discussion",
+          "limits": "Методологическое ограничение полевых РКИ: из-за неполного соблюдения назначения IV измеряет локальный средний эффект (LATE) только для «податливой» подвыборки, который может отличаться от среднего эффекта по всей компании.",
+          "snapshot": "sources/source-02.pdf",
+          "sha256": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "3581472cfbe6f23e29ed76130954dd5cc15fac5c8ec84ce5bcbe46b44921a5aa",
+        "evidence": "888e7eb7bff40dc8db93d4daf97ea8d5055604cb69809467834754e2527d6e6a",
+        "sources": {
+          "2": "932bdd4ef1c75391935d759b1b7d918b073c86b6c654a5f40d6e18f258459cd4"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Выборка METR мала, рабочая статья по GitHub ещё ждёт рецензии и опирается на наблюдательные данные (хотя авторы проверяют устойчивость причинной трактовки), а модель экономики лишь",
+      "article_span": "Выборка METR мала, рабочая статья по GitHub ещё ждёт рецензии и опирается на наблюдательные данные (хотя авторы проверяют устойчивость причинной трактовки), а модель экономики лишь ставит условие без сроков[3][4][5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        4,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We conduct a randomized controlled trial (RCT) to understand how AI tools at the February–June 2025 frontier affect the productivity of experienced open-source developers. 16 developers with moderate AI experience complete 246 tasks in mature projects on which they have an average of 5 years of prior experience. Each task is randomly assigned to allow or disallow usage of early-2025 AI tools. When AI tools are allowed, developers primarily use Cursor Pro, a popular code editor, and Claude 3.5/3.7 Sonnet. Before starting tasks, developers forecast that allowing AI will reduce completion time by 24%. After completing the study, developers estimate that allowing AI reduced completion time by 20%. Surprisingly, we find that allowing AI actually increases completion time by 19%—AI tooling slowed developers down. This slowdown also contradicts predictions from experts in economics (39% shorter) and ML (38% shorter).",
+          "locator": "Abstract",
+          "limits": "Препринт METR (arXiv:2507.09089v2); малая неслучайная выборка (16 опытных open-source разработчиков, 246 задач), инструменты уровня февраля–июня 2025 (в основном Cursor Pro и Claude 3.5/3.7 Sonnet). Нельзя переносить на новичков, новые проекты или более поздние модели.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524"
+        },
+        {
+          "source_id": 4,
+          "quote": "using data on more than 500,000 GitHub developers combined with their AI usage telemetry. In a matched event study design, we find that autocomplete, interactive coding agents, and autonomous coding agents each significantly increase coding activity (“commits”), with respective cumulative effects of 30%, 180%, and 240%. These gains, however, attenuate sharply across the production hierarchy: the 240% cumulative effect falls to 80% for the number of projects, and to 30% for actual releases. This pattern is consistent with the weak-link hypothesis: the strong productivity gains from AI are attenuated by human bottlenecks in the production chain, with an estimated elasticity of substitution of 0.23 between AI and human effort, which indicates strong complementarities.",
+          "locator": "Abstract",
+          "limits": "Рабочая статья (сентябрь 2026 года, ещё не рецензируемая журналом); наблюдательный дизайн matched event study на open-source данных GitHub (2022–середина 2026), не РКИ. Возможна неполная наблюдаемость корпоративной разработки и эффект новизны для агентных инструментов.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        },
+        {
+          "source_id": 5,
+          "quote": "In fact, unless AI quality rises sufficiently (elasticity of substitution above 1), no level of AI price declines (provided p A > 0 p_{A}>0 ) will result in complete capture of markets.",
+          "locator": "Section 1, Introduction",
+          "limits": "Теоретическое условие модели частичного равновесия с CES-функцией полезности: оно не задаёт срок, когда качество ИИ превысит порог эластичности замещения 1 в конкретных задачах разработки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "521f19ea5832ff93c544aa5ff01bbad0a73ed6e42af206b49c193531fa1e65d4",
+        "evidence": "af72adc7d000ca3d229f2daa5055e39853761cf3872f9093691cab1ab22e0f5c",
+        "sources": {
+          "3": "f68aefd82e5e13d479deaa578e42cf8948ad0e2523b873d948dd200bd0b80524",
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df",
+          "5": "31f575d7a8951b491df15917a31a354709ee46b0b578cb9e3e208385c625f0ba"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "С начала 2025 года ежемесячный поток новых приложений на четырёх изученных площадках в среднем примерно удвоился, при этом суммарная вовлечённость пользователей после запуска не вы",
+      "article_span": "С начала 2025 года ежемесячный поток новых приложений на четырёх изученных площадках в среднем примерно удвоился, при этом суммарная вовлечённость пользователей после запуска не выросла ни на одной из них[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "New apps have risen across all marketplaces since early 2025, with monthly entry roughly doubling on average. Usage, however, has not followed: total engagement with new apps after launch has not increased in any marketplace. While this rules out market expansion effects of AI, one possibility is that these apps still raise consumer surplus through better matching—consumers use or switch to niche apps that are better matched to their tastes—even though total usage remains the same. Our evidence does not support this hypothesis either: the share of new apps that fail to reach even a modest audience has risen everywhere, so the expansion is concentrated in apps with little or no user base.",
+          "locator": "Section 1, Introduction (Marketplace summary)",
+          "limits": "Четыре площадки (Apple App Store, Google Play Store, Chrome Web Store, SourceForge), выборка до середины 2026 года — меньше полутора лет после запуска агентных инструментов; рейтинги и загрузки не полностью отражают ценность бесплатных приложений, а спрос и обнаружение продуктов требуют времени.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q14: New apps have risen across all marketplaces since early 2025, with monthly entry roughly doubling on average. Usage, how"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "9e6bf2eaf7116a7b94e1a53a59d1949a3336b89ad707571dad44144560a8b248",
+        "evidence": "d2f56ab1229e58162b65cc14249d4c19cd42d47da7e2afe0dabe3f5325523c48",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Доля новинок без заметной аудитории увеличилась на всех четырёх площадках.",
+      "article_span": "Доля новинок без заметной аудитории увеличилась на всех четырёх площадках[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "New apps have risen across all marketplaces since early 2025, with monthly entry roughly doubling on average. Usage, however, has not followed: total engagement with new apps after launch has not increased in any marketplace. While this rules out market expansion effects of AI, one possibility is that these apps still raise consumer surplus through better matching—consumers use or switch to niche apps that are better matched to their tastes—even though total usage remains the same. Our evidence does not support this hypothesis either: the share of new apps that fail to reach even a modest audience has risen everywhere, so the expansion is concentrated in apps with little or no user base.",
+          "locator": "Section 1, Introduction (Marketplace summary)",
+          "limits": "Четыре площадки (Apple App Store, Google Play Store, Chrome Web Store, SourceForge), выборка до середины 2026 года — меньше полутора лет после запуска агентных инструментов; рейтинги и загрузки не полностью отражают ценность бесплатных приложений, а спрос и обнаружение продуктов требуют времени.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:28:40+00:00",
+      "hashes": {
+        "article": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+        "claim": "ad481299f3dde74d1f364e8b0fe838ce350056b8bfd3cc02a3b40e9a43ce1895",
+        "evidence": "d2f56ab1229e58162b65cc14249d4c19cd42d47da7e2afe0dabe3f5325523c48",
+        "sources": {
+          "4": "2e0cadd6e3d78a0ac2d12085d86d0b6ea0877ef3fb8ede365a2b7f238c2075df"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 7.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:30:41+00:00",
+      "revision": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+      "content_revision": "92f4bc53a57ee5cc6ee35a641858f947589e798571965278dbd5c2edef3eec92",
+      "approved_at": "2026-12-31T11:30:42+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T11:28:23+00:00",
+      "revision": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+      "content_revision": "92f4bc53a57ee5cc6ee35a641858f947589e798571965278dbd5c2edef3eec92"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:28:41+00:00",
+      "revision": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+      "content_revision": "92f4bc53a57ee5cc6ee35a641858f947589e798571965278dbd5c2edef3eec92"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:28:41+00:00",
+      "revision": "005f42e1f604f49e8449ac9927d4db722009ca3908404f9f83055dbd050a680d",
+      "content_revision": "92f4bc53a57ee5cc6ee35a641858f947589e798571965278dbd5c2edef3eec92"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

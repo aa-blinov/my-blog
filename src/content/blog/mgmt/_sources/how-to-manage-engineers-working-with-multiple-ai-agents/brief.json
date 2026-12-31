@@ -1,0 +1,1285 @@
+{
+  "article": "src/content/blog/mgmt/how-to-manage-engineers-working-with-multiple-ai-agents.md",
+  "revision": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+  "content_revision": "36de2dbf3213be20efdfd7a173e074fb8d86866121b5ca1d7630d01739a441b3",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как управлять командой инженеров, каждый из которых работает с несколькими ИИ-агентами?",
+  "answer": "Перестраивать работу команды вокруг проверки изменений, ограничив приток неконтролируемых PR: разделять риск и корректность через детерминированные ворота CI и eval, держать файлы контекста минимальными, а человеческое внимание беречь для архитектуры и сложных решений.",
+  "reader_stake": "Тимлид или инженер, внедряющий несколько кодинг-агентов, видит рост числа коммитов и PR, но рискует получить очередь на ревью, усталость сеньоров и тихую деградацию проверки, если управляет командой по старым метрикам генерации кода.",
+  "second_turn": "Кажется, что проблему ревью и ошибок снимет подробный общий AGENTS.md с описанием всего репозитория и автогенерация инструкций, однако оценка ETH Zurich показывает: такие файлы не дают статистически значимого прироста решений и увеличивают стоимость инференса (до 19% для ручных файлов и на 20–23% для автогенерируемых), а опыт Roblox указывает на размывание внимания модели при раздувании файла правил.",
+  "why_link": "Свежие данные на 720 тысячах разработчиков, опыте Roblox и тесте AGENTS.md объясняют, почему несколько ИИ-агентов на инженера забивают ревью и почему длинный AGENTS.md часто мешает.",
+  "dropped_sources": [
+    {
+      "title": "AI-to-AI Code Reviews of GitHub Pull Requests (arXiv:2608.21311, 2026)",
+      "url": "https://arxiv.org/html/2608.21311v1",
+      "reason": "Фокусируется на статистике бот-ревью в открытых репозиториях; для управленческого вопроса о рисках и воротах CI глубже подходит производственный разбор Roblox (arXiv:2612.17494)."
+    },
+    {
+      "title": "Li H., Zhang H., Hassan A. E. The Rise of AI Teammates in Software Engineering (SE) 3.0 (arXiv:2507.15003, 2025)",
+      "url": "https://arxiv.org/html/2507.15003v1",
+      "reason": "Датасет открытых PR (AIDev) важен, но Chen и Stratton (2026) дают более свежие сквозные данные по корпоративным командам с GitHub, Jira и календарём."
+    },
+    {
+      "title": "Chatlatanagulchai W. et al. Agent READMEs: An Empirical Study of Context Files for Agentic Coding (arXiv:2511.12884, 2025)",
+      "url": "https://arxiv.org/html/2511.12884v2",
+      "reason": "Описательный обзор содержимого 2 303 файлов контекста; вместо него взята причинная оценка Gloaguen et al. (2026) с замером доли решённых задач и стоимости."
+    },
+    {
+      "title": "Ogenrwot D., Businge J. AgenticFlict: A Large-Scale Dataset of Merge Conflicts in AI Coding Agent Pull Requests on GitHub (arXiv:2604.03551, 2026)",
+      "url": "https://arxiv.org/html/2604.03551v2",
+      "reason": "Узкий датасет конфликтов слияния в открытых репозиториях, второстепенный по отношению к узкому месту ревью, контекстным файлам и когнитивной нагрузке."
+    },
+    {
+      "title": "Khatri P. Do Context Files Help Coding Agents? A Two-Agent Ablation Study on Real Repositories (arXiv:2607.27250, 2026)",
+      "url": "https://arxiv.org/html/2607.27250v1",
+      "reason": "Меньшая выборка (17 задач в 3 репозиториях) по сравнению с оценкой Gloaguen et al. (2026) на SWE-bench и CTXbench (138 задач в 12 репозиториях)."
+    },
+    {
+      "title": "2025 DORA State of AI-assisted Software Development Report",
+      "url": "https://dora.dev/research/2025/",
+      "reason": "Отчёт требует регистрации для скачивания и не отдаёт прямой открытый текст для архивирования снимком."
+    }
+  ],
+  "form": "question-ladder",
+  "opening": "Сцена читателя",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Куда пропадает скорость от нескольких агентов?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Поможет ли подробный общий AGENTS.md и ИИ на ревью?",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему человек всё равно выдыхается от надзора?",
+      "claim_ids": [
+        "C16",
+        "C17",
+        "C18"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Как перестроить команду вокруг проверки?",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Chen F., Stratton J. Artificial Intelligence in the Firm: Bottlenecks in Software Production (2026)",
+      "tip": "Chen & Stratton, 2026 — Artificial Intelligence in the Firm: Bottlenecks in Software Production (Harvard / Jellyfish working paper)",
+      "url": "https://fion.ac/jellyfish.pdf",
+      "locator": "Working paper PDF: abstract, main results, code review mechanism",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "49f86e0e3c1fce6ddaa6cf1632b3c5bd25ff868ee7052962f952a889715c777e",
+      "downloaded_at": "2026-12-31T11:18:04+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Mehta K., Swerdlow A., Setayeshfar S., Rahn D. Scaling Engineering Judgment at Roblox: Building Safe Autonomy into AI Code Review (arXiv:2612.17494, 2026)",
+      "tip": "Mehta et al., 2026 — Scaling Engineering Judgment at Roblox (arXiv:2612.17494)",
+      "url": "https://arxiv.org/html/2612.17494v1",
+      "locator": "HTML preprint: abstract, risk tiers, CI/eval gates, deployment results",
+      "snapshot": "sources/source-02.html",
+      "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "0496b163f3548a8644616c2407fdfc2bc6e07715029c228e3b366c025653482c",
+      "downloaded_at": "2026-12-31T11:18:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Gloaguen T., Mündler-Sasahara N., Müller M. N., Raychev V., Vechev M. Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? (arXiv:2602.11988, 2026)",
+      "tip": "Gloaguen et al., 2026 — Evaluating AGENTS.md (arXiv:2602.11988)",
+      "url": "https://arxiv.org/html/2602.11988v3",
+      "locator": "HTML preprint: abstract, evaluation setup, results, recommendations",
+      "snapshot": "sources/source-03.html",
+      "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "fac60ec4028eb2391426fa39b5e5038708380d2ea00a4f03420c7ce301c1b36a",
+      "downloaded_at": "2026-12-31T11:18:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Park Y. S., Arvi N., Lee H. R., Lim S., Ma Q., Kim J. The Work Behind Delegation: A Framework for Supervising AI Coding Agents (arXiv:2609.24234, 2026)",
+      "tip": "Park et al., 2026 — The Work Behind Delegation: A Framework for Supervising AI Coding Agents (arXiv:2609.24234)",
+      "url": "https://arxiv.org/html/2609.24234v1",
+      "locator": "HTML preprint: abstract, supervisory workflow framework, findings",
+      "snapshot": "sources/source-04.html",
+      "sha256": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "92e0f0d9af390cfe96071175cae40b135da66e1f72cd17bf65cf59f61bec29f5",
+      "downloaded_at": "2026-12-31T11:18:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00"
+    },
+    {
+      "id": 5,
+      "title": "White M., Rose M., Buckman M., McDonnell A., Ortega F., Trinkenreich B. Feeling Easier, Working Harder: Cognitive Load in AI-Assisted Code Comprehension (arXiv:2611.12019, 2026)",
+      "tip": "White et al., 2026 — Feeling Easier, Working Harder: Cognitive Load in AI-Assisted Code Comprehension (arXiv:2611.12019)",
+      "url": "https://arxiv.org/html/2611.12019v1",
+      "locator": "HTML preprint: abstract, methodology, tDRT results, qualitative findings",
+      "snapshot": "sources/source-05.html",
+      "sha256": "12796e2604a1eddff5f38a11ac8d0742e896ee3b31a6abdb6472c2d8d9d6138a",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "5bbe26859e0272e2111ce100d847e0178413840261c463516faef09b5f36a2fd",
+      "downloaded_at": "2026-12-31T11:18:04+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Чен и Страттон собрали телеметрию GitHub, Jira и календарей: 445 миллионов событий для 720 542 сотрудников в 655 компаниях.",
+      "article_span": "Чен и Страттон собрали телеметрию GitHub, Jira и календарей: 445 миллионов событий для 720 542 сотрудников в 655 компаниях[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work events — GitHub coding activity, Jira issues, and Google Calendar events — for 720,542 workers at 655 firms. We estimate the effects of two generations of AI coding tools — assistants and agents — by exploiting variation in timing of firm adoption. AI substantially increases code output but has small effects on final software output and no detectable effect on employment. Code review becomes the bottleneck. Code waits longer to reach a reviewer, spends longer in active review, and receives more requested changes.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рабочая статья (Job Market Paper, не рецензирована в журнале); опирается на проприетарную телеметрию Jellyfish за январь 2021 — август 2026 года, дизайн разности разностей предполагает параллельные тренды до внедрения, долгосрочные прогнозы основаны на калиброванной модели.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "445",
+          "unit": "",
+          "context": "Q1: We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work eve"
+        },
+        {
+          "value": "720 542",
+          "unit": "",
+          "context": "Q1: We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work eve"
+        },
+        {
+          "value": "655",
+          "unit": "",
+          "context": "Q1: We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work eve"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "b692dbe9d7f77465a138364160087e911408dec5cd7731504b6bbeb68620d34e",
+        "evidence": "2bc015ebfa3062c508e8362e63efe20fe5b9b1a20a2a444bc4a7c1a95ef86071",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Кода стало заметно больше, готовый софт сдвинулся слабо, заметного сдвига в занятости не нашли.",
+      "article_span": "Кода стало заметно больше, готовый софт сдвинулся слабо, заметного сдвига в занятости не нашли[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work events — GitHub coding activity, Jira issues, and Google Calendar events — for 720,542 workers at 655 firms. We estimate the effects of two generations of AI coding tools — assistants and agents — by exploiting variation in timing of firm adoption. AI substantially increases code output but has small effects on final software output and no detectable effect on employment. Code review becomes the bottleneck. Code waits longer to reach a reviewer, spends longer in active review, and receives more requested changes.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рабочая статья (Job Market Paper, не рецензирована в журнале); опирается на проприетарную телеметрию Jellyfish за январь 2021 — август 2026 года, дизайн разности разностей предполагает параллельные тренды до внедрения, долгосрочные прогнозы основаны на калиброванной модели.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "cb8fdb075b804f140a1dd13c5eb7b0698497a6d6a1c798052e1cb4ce41d7708c",
+        "evidence": "2bc015ebfa3062c508e8362e63efe20fe5b9b1a20a2a444bc4a7c1a95ef86071",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Узким местом стало ревью.",
+      "article_span": "Узким местом стало ревью[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We study these dynamics using a novel proprietary dataset from an engineering analytics platform, covering 445M work events — GitHub coding activity, Jira issues, and Google Calendar events — for 720,542 workers at 655 firms. We estimate the effects of two generations of AI coding tools — assistants and agents — by exploiting variation in timing of firm adoption. AI substantially increases code output but has small effects on final software output and no detectable effect on employment. Code review becomes the bottleneck. Code waits longer to reach a reviewer, spends longer in active review, and receives more requested changes.",
+          "locator": "Abstract, p. 1",
+          "limits": "Рабочая статья (Job Market Paper, не рецензирована в журнале); опирается на проприетарную телеметрию Jellyfish за январь 2021 — август 2026 года, дизайн разности разностей предполагает параллельные тренды до внедрения, долгосрочные прогнозы основаны на калиброванной модели.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "4c228b0529ea076d2a4c89705c2a19e84aa53b6b8e46fa8aa78cc6c1ea902fe6",
+        "evidence": "2bc015ebfa3062c508e8362e63efe20fe5b9b1a20a2a444bc4a7c1a95ef86071",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "С агентами открытых пулл-реквестов стало больше на 35,7%, но закрытые задачи в Jira выросли на 13,7% (на грани значимости), а рост выше 30,7% авторы исключают.",
+      "article_span": "С агентами открытых пулл-реквестов стало больше на 35,7%, но закрытые задачи в Jira выросли на 13,7% (на грани значимости), а рост выше 30,7% авторы исключают[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and we can rule out increases larger than 30.7%. We cannot attribute significant changes in engineering employment to either generation of tools. Code review explains much of this gap. After agent adoption, the time from a pull request’s submission to its merge increases by 56.1%.",
+          "locator": "Section 6 / Summary of empirical findings, p. 48",
+          "limits": "Рабочая статья (не рецензирована); эффект агентов на закрытые задачи Jira погранично значим, часть внедрения в телеметрии не наблюдаема (оценка take-up считается нижней границей), не разделяет индивидуальную параллельную работу нескольких агентов от последовательной.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "35,7",
+          "unit": "",
+          "context": "Q2: Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and"
+        },
+        {
+          "value": "13,7",
+          "unit": "",
+          "context": "Q2: Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and"
+        },
+        {
+          "value": "30,7",
+          "unit": "",
+          "context": "Q2: Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "e3cc460bf02ceee5394abfbbaf3c5ea7f0d70f01d36e6970ab135e82019e28f4",
+        "evidence": "150639b1cb5b8e9776dea5a48f8ec2b8c88c8a9068a2a33685059b92a1fd3e7b",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Путь до слияния растянулся на 56,1%.",
+      "article_span": "Путь до слияния растянулся на 56,1%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and we can rule out increases larger than 30.7%. We cannot attribute significant changes in engineering employment to either generation of tools. Code review explains much of this gap. After agent adoption, the time from a pull request’s submission to its merge increases by 56.1%.",
+          "locator": "Section 6 / Summary of empirical findings, p. 48",
+          "limits": "Рабочая статья (не рецензирована); эффект агентов на закрытые задачи Jira погранично значим, часть внедрения в телеметрии не наблюдаема (оценка take-up считается нижней границей), не разделяет индивидуальную параллельную работу нескольких агентов от последовательной.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56,1",
+          "unit": "",
+          "context": "Q2: Following agent adoption, pull requests opened increase by 35.7%, while Jira issues resolved increase by only 13.7%, and"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "5f431de8cec3abe30990eb0542da483fdcdf05c28637adc4d4de537b1fd05a06",
+        "evidence": "150639b1cb5b8e9776dea5a48f8ec2b8c88c8a9068a2a33685059b92a1fd3e7b",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "На человека в месяц прибавилось около 1,1 слитого запроса к базовым 4,2, и до слияния доходят лишь 62,7% дополнительных запросов против базовых 86,1%.",
+      "article_span": "На человека в месяц прибавилось около 1,1 слитого запроса к базовым 4,2, и до слияния доходят лишь 62,7% дополнительных запросов против базовых 86,1%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "1.08 additional pull requests merged per worker-month, or 26.0% of the baseline mean of 4.16, compared to 35.7% for pull requests opened. Put differently, only about 62.7% of the additional pull requests opened following agent adoption are merged, well below the 86.1% of pull requests merged at baseline.",
+          "locator": "Section 4 (Intermediate code output / Pull requests merged), p. 32",
+          "limits": "Рабочая статья (не рецензирована); расчёт доли слитых дополнительных PR (62,7%) сравнивает маржинальный прирост со средним базовым уровнем (86,1%) и не уточняет, закрыты ли неслитые PR как дефектные, дублирующиеся или просто ещё стоящие в очереди.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,1",
+          "source_value": "1.08",
+          "unit": "",
+          "context": "Q3: 1.08 additional pull requests merged per worker-month, or 26.0% of the baseline mean of 4.16, compared to 35.7% for pull"
+        },
+        {
+          "value": "4,2",
+          "source_value": "4.16",
+          "unit": "",
+          "context": "Q3: 1.08 additional pull requests merged per worker-month, or 26.0% of the baseline mean of 4.16, compared to 35.7% for pull"
+        },
+        {
+          "value": "62,7",
+          "unit": "",
+          "context": "Q3: 1.08 additional pull requests merged per worker-month, or 26.0% of the baseline mean of 4.16, compared to 35.7% for pull"
+        },
+        {
+          "value": "86,1",
+          "unit": "",
+          "context": "Q3: 1.08 additional pull requests merged per worker-month, or 26.0% of the baseline mean of 4.16, compared to 35.7% for pull"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "e163399c03ae5cb9c4ea43c0d09bc316ea4af4ce94807d66b12d9d9729972f0b",
+        "evidence": "e93c9c50dbe43a2f5f6f17d9be45463847093594df0183dcb2d8d37214042eb8",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Ждать приходится дольше везде: в очереди до первого комментария код лежит лишние 1,7 дня (плюс 59,9% к 2,8 дня), а активное ревью выросло на 2,3 дня (плюс 58,5% к 4 дням).",
+      "article_span": "Ждать приходится дольше везде: в очереди до первого комментария код лежит лишние 1,7 дня (плюс 59,9% к 2,8 дня), а активное ревью выросло на 2,3 дня (плюс 58,5% к 4 дням)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseline mean of 2.78 days, and the amount of time in active review, by 2.33 days, or 58.5% of the baseline mean of 3.98 days.",
+          "locator": "Section 5 (Code review bottleneck), Figure 7 Panel C, p. 37",
+          "limits": "Рабочая статья (не рецензирована); данные описывают корпоративный GitHub/Jira без контроля сложности каждого PR вне длины описания задачи и без выделения конкретного числа агентов на инженера.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,7",
+          "source_value": "1.67",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        },
+        {
+          "value": "59,9",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        },
+        {
+          "value": "2,8",
+          "source_value": "2.78",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        },
+        {
+          "value": "2,3",
+          "source_value": "2.33",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        },
+        {
+          "value": "58,5",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        },
+        {
+          "value": "4",
+          "source_value": "3.98",
+          "unit": "",
+          "context": "Q4: AI agents significantly lengthen both the amount of time that code is in a backlog, by 1.67 days, or 59.9% of the baseli"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "841d0052e9a03465dda21c48bdcfcee8867f3034d7f3a30fc7344d6533a91a6a",
+        "evidence": "b81218186c0fb31a180da83540951acd998df298b861063193e00f8c6889bbb3",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Но к июлю 2026 года ИИ в ревью пробовали 79,1% компаний, однако нейросети пишут лишь 23,3% всех комментариев, и хотя бы один ИИ-комментарий получают 10,8% пулл-реквестов.",
+      "article_span": "Но к июлю 2026 года ИИ в ревью пробовали 79,1% компаний, однако нейросети пишут лишь 23,3% всех комментариев, и хотя бы один ИИ-комментарий получают 10,8% пулл-реквестов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Take-up of AI in the code review process is high: as of July 2026, 79.1% of firms had used AI tools in the code review process. Panel B examines usage of AI on the intensive margin and the extent to which humans remain involved. It shows that only 23.3% of all review comments are generated by AI, and only 10.8% of pull requests receive at least one AI-generated comment.",
+          "locator": "Section 5 (AI tools in code review), Figure 8, p. 39",
+          "limits": "Рабочая статья (не рецензирована); данные о доле ИИ-комментариев отражают период до июля 2026 года и наблюдают только явные следы ИИ-ревьюеров в GitHub, не учитывая локальную самопроверку агентом до открытия PR.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2026",
+          "unit": "",
+          "context": "Q5: Take-up of AI in the code review process is high: as of July 2026, 79.1% of firms had used AI tools in the code review p"
+        },
+        {
+          "value": "79,1",
+          "unit": "",
+          "context": "Q5: Take-up of AI in the code review process is high: as of July 2026, 79.1% of firms had used AI tools in the code review p"
+        },
+        {
+          "value": "23,3",
+          "unit": "",
+          "context": "Q5: Take-up of AI in the code review process is high: as of July 2026, 79.1% of firms had used AI tools in the code review p"
+        },
+        {
+          "value": "10,8",
+          "unit": "",
+          "context": "Q5: Take-up of AI in the code review process is high: as of July 2026, 79.1% of firms had used AI tools in the code review p"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "5b40e0783597f65ddb0f12f24a58be2c43a8b84de1987c352d2c4ddf50f766f2",
+        "evidence": "f281eda4908028dbc3513db9eb8de30714c58ad08508c9fa4733cf0ea6e6c384",
+        "sources": {
+          "1": "d1dfbccfba2c5d249b14a7f6d1d65e254beb99ed785aba45bbf9b67a18463ea2"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Инженеры Roblox описывают это прямо: несколько подсказок в AGENTS.md работают, а десятки спорящих правил раздувают контекст и размывают внимание модели.",
+      "article_span": "Инженеры Roblox описывают это прямо: несколько подсказок в AGENTS.md работают, а десятки спорящих правил раздувают контекст и размывают внимание модели[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Packing all of that guidance into an AGENTS.md file or a single prompt works for a few instructions, but breaks down at scale as dozens of competing rules bloat context and dilute model attention. Because LLMs perform best on narrow tasks with tailored context, the Alignment Engine fans out every matching exemplar as an isolated, parallel sub-agent alongside the open-ended review for general bugs. Deterministic glob targeting guarantees an exemplar runs whenever its files are touched, and isolated execution ensures that adding new exemplars never degrades accuracy on existing ones.",
+          "locator": "Section 4.1 (Scaling Institutional Knowledge Without Context Bloat)",
+          "limits": "Индустриальный препринт без контролируемого абляционного сравнения `AGENTS.md` против изолированных под-агентов в опубликованной таблице; вывод опирается на внутренний инженерный опыт Roblox.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "867d24083735ef2a2c724d718ad0baac7f0dca5a9dc0e8aa860e455d6fc0edd0",
+        "evidence": "ee8b291052077f829b485b147b955554d9a558cee74c4a274fc5716bb6ceb87a",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Команда из ETH Zurich проверила эту догадку на Python-задачах с разными кодинг-агентами.",
+      "article_span": "Команда из ETH Zurich проверила эту догадку на Python-задачах с разными кодинг-агентами[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Surprisingly, we find that providing context files does not generally improve task success rates, while increasing inference cost by over 20% on average. This observation holds across different LLMs, coding agents, and for both LLM-generated and developer-committed context files.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (версия v3, сентябрь 2026); оценивается только решение Python-задач на SWE-bench и CTXbench, а не стиль кода, соблюдение архитектурных конвенций или скорость онбординга.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "836baaf1afd70f7c058ae0243e0378c7aaa74a1cf2412b4e9eb8ad0f303ee869",
+        "evidence": "bfde92a41cbe6090ca06ae5130ce0d7f809b2584f427acf28d989ef29561f65f",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Файлы контекста в среднем почти не поднимают долю решённых задач, зато повышают расходы на инференс больше чем на 20%.",
+      "article_span": "Файлы контекста в среднем почти не поднимают долю решённых задач, зато повышают расходы на инференс больше чем на 20%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Surprisingly, we find that providing context files does not generally improve task success rates, while increasing inference cost by over 20% on average. This observation holds across different LLMs, coding agents, and for both LLM-generated and developer-committed context files.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (версия v3, сентябрь 2026); оценивается только решение Python-задач на SWE-bench и CTXbench, а не стиль кода, соблюдение архитектурных конвенций или скорость онбординга.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q10: Surprisingly, we find that providing context files does not generally improve task success rates, while increasing infer"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "4c90bba8ce96a72e8bd94e833618b6d0742c6ed1880e6cbc8ab4b79b4182a309",
+        "evidence": "bfde92a41cbe6090ca06ae5130ce0d7f809b2584f427acf28d989ef29561f65f",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Если файл генерирует сама модель, успех даже проседает на 0,5% на SWE-bench и на 2% на CTXbench, хотя это укладывается в шум.",
+      "article_span": "Если файл генерирует сама модель, успех даже проседает на 0,5% на SWE-bench и на 2% на CTXbench, хотя это укладывается в шум[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , respectively. With p-values of 87 % 87\\% and 37 % 37\\% (see Table 3 ) under a two-sided test, this indicates that they have no significant effect on performance. Meanwhile, they increase the # steps in every setting, on average by 2.45 2.45 and 3.92 3.92 , respectively, leading to a significant (p-value < 0.001%) cost increase of 20% and 23% on average, respectively (see Table 2 ).",
+          "locator": "Section 4.2 (LLM-generated context files increase cost and don't improve performance)",
+          "limits": "Препринт arXiv; снижение доли решений статистически незначимо (p = 87% и 37%), результаты относятся к Python и конкретному набору из четырёх агентов; стоимость выросла статистически значимо (p < 0,001%).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,5",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "0c6f0da899a8eaf775204b40bb3f03bfee2558e50bdb926eecfe099999e8cf73",
+        "evidence": "ca0c6eca12952fcdba74894966c372319f4946fb3c6a67207d943b8b583aa25d",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Число шагов растёт на 2,5 и 3,9, а цена подскакивает на 20% и 23%.",
+      "article_span": "Число шагов растёт на 2,5 и 3,9, а цена подскакивает на 20% и 23%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , respectively. With p-values of 87 % 87\\% and 37 % 37\\% (see Table 3 ) under a two-sided test, this indicates that they have no significant effect on performance. Meanwhile, they increase the # steps in every setting, on average by 2.45 2.45 and 3.92 3.92 , respectively, leading to a significant (p-value < 0.001%) cost increase of 20% and 23% on average, respectively (see Table 2 ).",
+          "locator": "Section 4.2 (LLM-generated context files increase cost and don't improve performance)",
+          "limits": "Препринт arXiv; снижение доли решений статистически незначимо (p = 87% и 37%), результаты относятся к Python и конкретному набору из четырёх агентов; стоимость выросла статистически значимо (p < 0,001%).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,5",
+          "source_value": "2.45",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        },
+        {
+          "value": "3,9",
+          "source_value": "3.92",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q11: Specifically, the average resolution rate is reduced by 0.5 % 0.5\\% and 2 % 2\\% on average on SWE-bench and CTXbench , r"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "be0ff7924d6adc2305afc42c219caa58d3906bc667cf84f15ac7830e89fb290e",
+        "evidence": "ca0c6eca12952fcdba74894966c372319f4946fb3c6a67207d943b8b583aa25d",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Ручные файлы от разработчиков заметно обошли сгенерированные и добавили в среднем 2,4% решений, но по сравнению с работой без такого файла прирост остался статистически незначимым.",
+      "article_span": "Ручные файлы от разработчиков заметно обошли сгенерированные и добавили в среднем 2,4% решений, но по сравнению с работой без такого файла прирост остался статистически незначимым[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Developer-provided context files improve agent performance by 2.4 % 2.4\\% on average ( p = 21 % p=21\\% ), significantly outperforming LLM-generated ones ( p = 3.8 % p=3.8\\% ) (see Table 3 ). Despite not being agent-specific, they improve performance for all agents but Claude Code (see Figure 3 right). However, developer-provided context files also increase the average number of steps and the cost, on average by 3.34 3.34 steps and at most 19%, respectively.",
+          "locator": "Section 4.2 (Developer-provided context files increase cost and outperform LLM-generated ones)",
+          "limits": "Препринт arXiv; выборка CTXbench ограничена 138 задачами из 12 Python-репозиториев, прирост +2,4% относительно отсутствия файла статистически незначим (p = 21%), преимущество над LLM-сгенерированными файлами значимо (p = 3,8%), для Claude Code эффект не был положительным.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,4",
+          "unit": "",
+          "context": "Q12: Developer-provided context files improve agent performance by 2.4 % 2.4\\% on average ( p = 21 % p=21\\% ), significantly "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "5a0aaedc9200786980f63c81c6966ab48bb6bbe3ca98bf1a03695cff316a036e",
+        "evidence": "0543247dd22034e76a4002705b867dc85a8173953533badfe0f59eb1f8357a75",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Выиграли все проверенные агенты, кроме Claude Code, при лишних 3,3 шага и удорожании до 19%.",
+      "article_span": "Выиграли все проверенные агенты, кроме Claude Code, при лишних 3,3 шага и удорожании до 19%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Developer-provided context files improve agent performance by 2.4 % 2.4\\% on average ( p = 21 % p=21\\% ), significantly outperforming LLM-generated ones ( p = 3.8 % p=3.8\\% ) (see Table 3 ). Despite not being agent-specific, they improve performance for all agents but Claude Code (see Figure 3 right). However, developer-provided context files also increase the average number of steps and the cost, on average by 3.34 3.34 steps and at most 19%, respectively.",
+          "locator": "Section 4.2 (Developer-provided context files increase cost and outperform LLM-generated ones)",
+          "limits": "Препринт arXiv; выборка CTXbench ограничена 138 задачами из 12 Python-репозиториев, прирост +2,4% относительно отсутствия файла статистически незначим (p = 21%), преимущество над LLM-сгенерированными файлами значимо (p = 3,8%), для Claude Code эффект не был положительным.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3,3",
+          "source_value": "3.34",
+          "unit": "",
+          "context": "Q12: Developer-provided context files improve agent performance by 2.4 % 2.4\\% on average ( p = 21 % p=21\\% ), significantly "
+        },
+        {
+          "value": "19",
+          "unit": "",
+          "context": "Q12: Developer-provided context files improve agent performance by 2.4 % 2.4\\% on average ( p = 21 % p=21\\% ), significantly "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "89aa097985f10f1f5a1bae40d8b90d35064199c695de6ca0e9cbfb30f9282b81",
+        "evidence": "0543247dd22034e76a4002705b867dc85a8173953533badfe0f59eb1f8357a75",
+        "sources": {
+          "3": "9a653cc779a6d9060514016663cb330b197974e9167edb7397961c5b3d9545f2"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Парк с коллегами понаблюдали за 19 опытными разработчиками и выделили семь этапов надзора: планировать, следить, ждать, проверять, обучать, править руками и обновлять артефакты.",
+      "article_span": "Парк с коллегами понаблюдали за 19 опытными разработчиками и выделили семь этапов надзора: планировать, следить, ждать, проверять, обучать, править руками и обновлять артефакты[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The framework was based on a qualitative study with 19 experienced developers, where we observed participants working with agents and asked them to reconstruct their supervision workflows as diagrams. Our analysis identified seven supervisory stages— Plan , Monitor , Wait , Review , Teach , Manual Fix , and Update Assets —and loops connecting them. Together, these stages and loops capture how supervision is organized in agentic software development",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт arXiv; качественное наблюдение за 19 опытными разработчиками в рамках одного 40-минутного сеанса с ретроспективной схемой процесса; не измеряет количественную продуктивность, число дефектов или работу целой команды.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19",
+          "unit": "",
+          "context": "Q13: The framework was based on a qualitative study with 19 experienced developers, where we observed participants working wi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "49f18bead2e53a7dc42e9803fcf0635a6a714c9f1d7a7d199cd3aa80836ecedd",
+        "evidence": "cd4e5d0c526349cef69390448f7de50543298e6a42572c2474313dc8c772c408",
+        "sources": {
+          "4": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Уайт с коллегами дали 20 студентам-новичкам разбирать фрагменты Java с ИИ и параллельно мерили реакцию на тактильный сигнал.",
+      "article_span": "Уайт с коллегами дали 20 студентам-новичкам разбирать фрагменты Java с ИИ и параллельно мерили реакцию на тактильный сигнал[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We conducted a 3x2 within-subjects study with 20 novice computer science students who reviewed Java code snippets of varying lengths with or without AI assistance, followed by an AI-unassisted comprehension quiz. Objective cognitive workload was continuously captured using a standardized tactile Detection-Response Task (tDRT) during both reading and quiz phases, and then compared to subjective post-quiz NASA-TLX and SEQ scores. Results : AI assistance significantly increased objective cognitive workload, raising tDRT reaction times by 11.2%, yet participants’ perceived workload remained unchanged. Code comprehension scores were high under both conditions, with no evidence that AI assistance improved comprehension at the difficulty levels evaluated; scores clustering near the maximum limited power to detect benefits on harder tasks. Qualitatively, participants reported trusting the AI conditionally—verifying its output against their own reading for more complex snippets, but directly trusting it for simpler code—and, while many felt their reading process was unchanged, a notable subset shifted toward skimming or reading the AI’s explanations in place of the code itself.",
+          "locator": "Abstract (Method & Results)",
+          "limits": "Препринт arXiv; малая выборка из 20 студентов-новичков по информатике, читавших короткие фрагменты Java с ИИ в отдельном браузере на втором мониторе; потолочный эффект в тесте на понимание не дал проверить пользу на сложных задачах, а результаты нельзя напрямую переносить на опытных инженеров и параллельных агентов в IDE.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "12796e2604a1eddff5f38a11ac8d0742e896ee3b31a6abdb6472c2d8d9d6138a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q16: We conducted a 3x2 within-subjects study with 20 novice computer science students who reviewed Java code snippets of var"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "b233b0ffab83964e4d4b665975c5e2309ab66b0c9fe18fd2552e8d47e6ccb972",
+        "evidence": "c7a6f5bee3af1f2470ab5b33f86c601643a36dce591b61f8d45680d04d1cb719",
+        "sources": {
+          "5": "12796e2604a1eddff5f38a11ac8d0742e896ee3b31a6abdb6472c2d8d9d6138a"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "С подсказками реакция замедлилась на 11,2%, хотя в анкетах студенты оценивали нагрузку как прежнюю, и заметная часть начала пробегать код глазами или читать лишь пояснения нейросет",
+      "article_span": "С подсказками реакция замедлилась на 11,2%, хотя в анкетах студенты оценивали нагрузку как прежнюю, и заметная часть начала пробегать код глазами или читать лишь пояснения нейросети[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We conducted a 3x2 within-subjects study with 20 novice computer science students who reviewed Java code snippets of varying lengths with or without AI assistance, followed by an AI-unassisted comprehension quiz. Objective cognitive workload was continuously captured using a standardized tactile Detection-Response Task (tDRT) during both reading and quiz phases, and then compared to subjective post-quiz NASA-TLX and SEQ scores. Results : AI assistance significantly increased objective cognitive workload, raising tDRT reaction times by 11.2%, yet participants’ perceived workload remained unchanged. Code comprehension scores were high under both conditions, with no evidence that AI assistance improved comprehension at the difficulty levels evaluated; scores clustering near the maximum limited power to detect benefits on harder tasks. Qualitatively, participants reported trusting the AI conditionally—verifying its output against their own reading for more complex snippets, but directly trusting it for simpler code—and, while many felt their reading process was unchanged, a notable subset shifted toward skimming or reading the AI’s explanations in place of the code itself.",
+          "locator": "Abstract (Method & Results)",
+          "limits": "Препринт arXiv; малая выборка из 20 студентов-новичков по информатике, читавших короткие фрагменты Java с ИИ в отдельном браузере на втором мониторе; потолочный эффект в тесте на понимание не дал проверить пользу на сложных задачах, а результаты нельзя напрямую переносить на опытных инженеров и параллельных агентов в IDE.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "12796e2604a1eddff5f38a11ac8d0742e896ee3b31a6abdb6472c2d8d9d6138a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11,2",
+          "unit": "",
+          "context": "Q16: We conducted a 3x2 within-subjects study with 20 novice computer science students who reviewed Java code snippets of var"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "d462c88b2205bc92502972f293ae8245282f63515821a73fe5f2cdf9eb3cbc68",
+        "evidence": "c7a6f5bee3af1f2470ab5b33f86c601643a36dce591b61f8d45680d04d1cb719",
+        "sources": {
+          "5": "12796e2604a1eddff5f38a11ac8d0742e896ee3b31a6abdb6472c2d8d9d6138a"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Она проверила больше 400 000 пулл-реквестов и свыше 350 миллионов строк, сейчас она делает больше 30 000 проверок в неделю.",
+      "article_span": "Она проверила больше 400 000 пулл-реквестов и свыше 350 миллионов строк, сейчас она делает больше 30 000 проверок в неделю[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs over 30,000 reviews every week across thousands of repositories. Engineers act on 73% of its findings, 91% of its clean sign-offs hold up, and it has autonomously landed more than 15,000 pull requests under engineer-defined guardrails.",
+          "locator": "Abstract",
+          "limits": "Индустриальный препринт arXiv от самой Roblox без независимого рецензирования и открытых данных; метрики относятся к внутренней платформе крупной компании и отражают состояние на декабрь 2026 года.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "400 000",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        },
+        {
+          "value": "350",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        },
+        {
+          "value": "30 000",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "90fdced0353a1047f040a76be21eb3d5dc1906d7e5f1f040c4586261cf26c7d9",
+        "evidence": "4a9d67e9f62e7a7ec7329fc2e9bbf3202457ecc65c29231acffe8d2ffcef8f87",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Инженеры действуют по 73% её замечаний, 91% чистых одобрений держится, а свыше 15 000 запросов платформа слила автономно в заданных людьми границах.",
+      "article_span": "Инженеры действуют по 73% её замечаний, 91% чистых одобрений держится, а свыше 15 000 запросов платформа слила автономно в заданных людьми границах[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs over 30,000 reviews every week across thousands of repositories. Engineers act on 73% of its findings, 91% of its clean sign-offs hold up, and it has autonomously landed more than 15,000 pull requests under engineer-defined guardrails.",
+          "locator": "Abstract",
+          "limits": "Индустриальный препринт arXiv от самой Roblox без независимого рецензирования и открытых данных; метрики относятся к внутренней платформе крупной компании и отражают состояние на декабрь 2026 года.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "73",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        },
+        {
+          "value": "91",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        },
+        {
+          "value": "15 000",
+          "unit": "",
+          "context": "Q6: It has since reviewed more than 400,000 pull requests spanning more than 350 million lines of code, and it now performs "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "9aef3dc1faa0a908f3f796caae89ad00ac4f023c52a46249a1be42eab3cf3b95",
+        "evidence": "4a9d67e9f62e7a7ec7329fc2e9bbf3202457ecc65c29231acffe8d2ffcef8f87",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Узкие правила там вынесли в изолированных под-агентов, которые запускаются по шаблонам затронутых файлов, чтобы новые проверки не мешали старым.",
+      "article_span": "Узкие правила там вынесли в изолированных под-агентов, которые запускаются по шаблонам затронутых файлов, чтобы новые проверки не мешали старым[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Packing all of that guidance into an AGENTS.md file or a single prompt works for a few instructions, but breaks down at scale as dozens of competing rules bloat context and dilute model attention. Because LLMs perform best on narrow tasks with tailored context, the Alignment Engine fans out every matching exemplar as an isolated, parallel sub-agent alongside the open-ended review for general bugs. Deterministic glob targeting guarantees an exemplar runs whenever its files are touched, and isolated execution ensures that adding new exemplars never degrades accuracy on existing ones.",
+          "locator": "Section 4.1 (Scaling Institutional Knowledge Without Context Bloat)",
+          "limits": "Индустриальный препринт без контролируемого абляционного сравнения `AGENTS.md` против изолированных под-агентов в опубликованной таблице; вывод опирается на внутренний инженерный опыт Roblox.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "acd2b0161dfcd1bd4c6f69fd2242ff74f6c0d3b5e6c63d9d02135460c7583c7f",
+        "evidence": "ee8b291052077f829b485b147b955554d9a558cee74c4a274fc5716bb6ceb87a",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Перед автослиянием корректность сверяют с радиусом поражения по трём осям: охват, тяжесть поломки и простота обнаружения с откатом.",
+      "article_span": "Перед автослиянием корректность сверяют с радиусом поражения по трём осям: охват, тяжесть поломки и простота обнаружения с откатом[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "To capture that difference, autonomous merge evaluates blast radius alongside correctness across three dimensions: reach , measuring how widely impact could spread; severity , measuring how seriously functionality would degrade; and recoverability , measuring how easily a failure can be detected and rolled back.",
+          "locator": "Section 6.1 (Layered Risk Assessment and Engineer-Defined Boundaries)",
+          "limits": "Индустриальный препринт одной компании; таксономия радиуса поражения (reach, severity, recoverability) описана как архитектурный подход без опубликованной статистики инцидентов по каждому уровню риска.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "978e53d54baa69ca5cbe90177f489170a76914e437520dce6688feebf00a4615",
+        "evidence": "a7ff126a42aeeb208f59a487cf863543b24755b83b0f481a3b3640001f893516",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Нейросеть оценивает риск и уверенность, а детерминированный код проверяет допуск, защищает ветки и держит мгновенный рубильник, чтобы команда могла сузить охват или выключить автос",
+      "article_span": "Нейросеть оценивает риск и уверенность, а детерминированный код проверяет допуск, защищает ветки и держит мгновенный рубильник, чтобы команда могла сузить охват или выключить автослияние[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Deterministic gates outside the model loop: Our models produce findings, confidence scores, and risk assessments, while deterministic code enforces policy eligibility, branch protections, and instant kill switches that let teams narrow scope or disable autonomy immediately.",
+          "locator": "Section 6.2 (Runtime Security and Deterministic Guardrails)",
+          "limits": "Индустриальный препринт без внешнего аудита безопасности; эффективность детерминированных ворот зависит от зрелости CI, покрытия тестами и прав доступа в конкретной организации.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "a70ce67bbfb6f435d3eb57ee8a3f9185fa5526b45995785f6585089e73a8a910",
+        "evidence": "63dcbef448382c22ab3f1d8f9df7d748900883ee1b63f11314746a8e6defadd8",
+        "sources": {
+          "2": "19361cb7f4c1af5e4d7d942855d8a65df1ed927e7502c3f44f3adcb27e7657eb"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Один разработчик сказал прямо: повторяешь агенту ту же просьбу снова и снова, значит, проекту не хватает хука.",
+      "article_span": "Один разработчик сказал прямо: повторяешь агенту ту же просьбу снова и снова, значит, проекту не хватает хука[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Developers turned recurring supervision into assets that reduced the need to repeat the same intervention in later work. As one developer put it, “if I catch myself repeating the same instruction to the agent, that’s not a prompting problem, that’s a missing hook.” One developer, after getting “tired of writing the same review comments,” built “a static linter that checks for this automatically before commit.”",
+          "locator": "Section 7.2.3 (Externalizing Repeated Supervision into Assets — Assets for Agents)",
+          "limits": "Препринт arXiv; самоотчёты разработчиков из обсуждений на Reddit, которые описывают практики и субъективную пользу, но не оценивают затраты на поддержку хуков, линтеров и файлов ошибок во времени.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "5d1ca30e7f95b62b0188405575d500ab6383d4db99bb5dd994d88181189a077d",
+        "evidence": "79ea1dd7ede91ef9e5baa69404a2e420a337273f2522a9d84a6147480b211aaf",
+        "sources": {
+          "4": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Другой устал писать однотипные замечания на ревью и собрал статический линтер до коммита.",
+      "article_span": "Другой устал писать однотипные замечания на ревью и собрал статический линтер до коммита[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Developers turned recurring supervision into assets that reduced the need to repeat the same intervention in later work. As one developer put it, “if I catch myself repeating the same instruction to the agent, that’s not a prompting problem, that’s a missing hook.” One developer, after getting “tired of writing the same review comments,” built “a static linter that checks for this automatically before commit.”",
+          "locator": "Section 7.2.3 (Externalizing Repeated Supervision into Assets — Assets for Agents)",
+          "limits": "Препринт arXiv; самоотчёты разработчиков из обсуждений на Reddit, которые описывают практики и субъективную пользу, но не оценивают затраты на поддержку хуков, линтеров и файлов ошибок во времени.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "288192217ca626df0a97bfa1d29f5634f348432182759395cfadc3996b26a15c",
+        "evidence": "79ea1dd7ede91ef9e5baa69404a2e420a337273f2522a9d84a6147480b211aaf",
+        "sources": {
+          "4": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "В одном из отзывов разработчик настраивает взаимную проверку моделей разных поставщиков, чтобы ловить слепые зоны другой архитектуры.",
+      "article_span": "В одном из отзывов разработчик настраивает взаимную проверку моделей разных поставщиков, чтобы ловить слепые зоны другой архитектуры[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "One developer used “multiple models from different providers to have them all audit each other’s work,” explaining that each model had “its own biases and blindspots” and that “getting a second opinion from a different architecture is extremely useful.”",
+          "locator": "Section 7.2.2 (Distributing Supervisory Work — Delegated Supervision)",
+          "limits": "Препринт arXiv; единичный качественный отзыв из анализа 102 веток Reddit за май — август 2026 года (смещение к активным пользователям r/ClaudeCode, r/codex, r/ExperiencedDevs), без контролируемого замера доли найденных багов.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T11:24:36+00:00",
+      "hashes": {
+        "article": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+        "claim": "9f75c573664dc72cd09cf72f619a93a7ae78c579cd78566099cb91947c626e73",
+        "evidence": "9ae762a5df3b4856bf12c9e43cfe1804f1a076cda2ac7a085f3ce4b78f917ea1",
+        "sources": {
+          "4": "4d2184869387a6a03518979c8f3a085bf8beb4dbeb31f85d635ef61722af3c55"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T11:31:21+00:00",
+      "revision": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+      "content_revision": "36de2dbf3213be20efdfd7a173e074fb8d86866121b5ca1d7630d01739a441b3",
+      "approved_at": "2026-12-31T11:31:22+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T11:24:26+00:00",
+      "revision": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+      "content_revision": "36de2dbf3213be20efdfd7a173e074fb8d86866121b5ca1d7630d01739a441b3"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T11:24:36+00:00",
+      "revision": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+      "content_revision": "36de2dbf3213be20efdfd7a173e074fb8d86866121b5ca1d7630d01739a441b3"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T11:24:36+00:00",
+      "revision": "4be94171498589a22e9a825c10c6aee09f3a74a50ac3189abd28be65e8096351",
+      "content_revision": "36de2dbf3213be20efdfd7a173e074fb8d86866121b5ca1d7630d01739a441b3"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
