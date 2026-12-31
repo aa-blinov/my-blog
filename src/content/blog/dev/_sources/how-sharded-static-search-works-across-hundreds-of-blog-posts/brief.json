@@ -1,0 +1,977 @@
+{
+  "article": "src/content/blog/dev/how-sharded-static-search-works-across-hundreds-of-blog-posts.md",
+  "revision": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+  "content_revision": "e3875d5b63ea2bebb95bb7e4021ecc2f9853914257a05fecbe736ae8ae311825",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как устроен быстрый поиск по блогу из сотен статей без сервера?",
+  "answer": "При сборке статического сайта один раз запускается морфологический анализ и строится инвертированный индекс, разбитый на ASCII-шарды по первой букве слова: ключи упакованы front-coding, списки статей — delta-кодированными разрывами в 88-символьном алфавите, а сниппеты подгружаются лениво из .txt. Браузер держит в странице только компактный каталог с кросс-картой слов на разные буквы (вроде «людей → человек») и качает нужные шарды по мере ввода запроса.",
+  "reader_stake": "Читатель поймёт, как реализовать быстрый полнотекстовый поиск на русском языке на бесплатном статическом хостинге без платных поисковых сервисов и без загрузки мегабайт текста на старте, и увидит реальные компромиссы такого подхода.",
+  "second_turn": "Кажется, что шардирование по первой букве полностью решает проблему веса, но в русском языке формы одного слова могут начинаться с разных букв («людей» и «человек»), поэтому часть словаря всё равно приходится встраивать кросс-картой прямо в search.astro, а частые буквы («п», «с») образуют неравномерно крупные шарды и всё равно распаковываются в память целиком для бинарного поиска по основам.",
+  "why_link": "Скинуть фронтендеру или автору статического блога, который думает, что поиск по сотням статей на русском невозможен без сервера или Algolia: разбор реального кода с GitHub и связка с классическими работами по front-coding и d-gap кодированию.",
+  "dropped_sources": [
+    {
+      "title": "my-blog: src/pages/search-shards/[shard].json.ts",
+      "url": "https://raw.githubusercontent.com/aa-blinov/my-blog/master/src/pages/search-shards/%5Bshard%5D.json.ts",
+      "reason": "Тонкая обёртка-маршрут Astro на 13 строк вокруг buildSearchShards(); фокус оставлен на трёх ключевых файлах архитектуры."
+    },
+    {
+      "title": "Arz J., Fischer J. LZ-Compressed String Dictionaries (arXiv:1305.0674, 2013)",
+      "url": "https://arxiv.org/abs/1305.0674",
+      "reason": "Исследует словари строк на базе LZ-деревьев; для разбора блога релевантнее классический front-coding из Brisaboa et al. (2011)."
+    },
+    {
+      "title": "Manning C. D., Raghavan P., Schütze H. Introduction to Information Retrieval, Ch. 5.2 (Dictionary compression)",
+      "url": "https://nlp.stanford.edu/IR-book/html/htmledition/dictionary-compression-1.html",
+      "reason": "Каноническая глава учебника по front-coding, однако хост nlp.stanford.edu не ответил из среды сборки (HTTP 000); заменена на доступный полнотекстовый arXiv:1101.5506."
+    },
+    {
+      "title": "Dimri V., Biswas R. A Novel Approach to Compress Centralized Text Data using Indexed Dictionary (arXiv:1512.07153v1, 2015)",
+      "url": "https://arxiv.org/html/1512.07153v1",
+      "reason": "Узкое предложение по сжатию централизованного текста словарём; слабее обзорного ACM CSUR (Pibiri & Venturini) и работы Brisaboa et al."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Сцена читателя",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Как сжать списки статей и словарь?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему первая буква спасает лишь наполовину?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Как выдача остаётся точной и быстрой?",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "my-blog: src/utils/search-shards.ts (сборка шардов индекса поиска v4)",
+      "tip": "Код сборки шардированного индекса поиска v4 в репозитории aa-blinov/my-blog, файл src/utils/search-shards.ts",
+      "url": "https://raw.githubusercontent.com/aa-blinov/my-blog/master/src/utils/search-shards.ts",
+      "locator": "Функция computeSearchShards, сборка postings, лемм и кросс-карты",
+      "snapshot": "sources/source-01.txt",
+      "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec",
+      "text_snapshot": "sources/source-01.txt.txt",
+      "text_sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec",
+      "downloaded_at": "2026-12-31T14:25:10+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00"
+    },
+    {
+      "id": 2,
+      "title": "my-blog: src/utils/search-matching.ts (кодирование postings, front-coding и матчинг)",
+      "tip": "Код кодирования postings, декодирования front-coding, шардирования и сопоставления слов в aa-blinov/my-blog, файл src/utils/search-matching.ts",
+      "url": "https://raw.githubusercontent.com/aa-blinov/my-blog/master/src/utils/search-matching.ts",
+      "locator": "Кодирование POSTING_ALPHA, decodeFrontCodedIndex, shardKey, indexAtWordStart",
+      "snapshot": "sources/source-02.txt",
+      "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14",
+      "text_snapshot": "sources/source-02.txt.txt",
+      "text_sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14",
+      "downloaded_at": "2026-12-31T14:25:10+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00"
+    },
+    {
+      "id": 3,
+      "title": "my-blog: src/pages/search.astro (клиентский поиск, загрузка шардов и гидрация сниппетов)",
+      "tip": "Страница поиска блога aa-blinov/my-blog: компактный каталог, загрузка шардов, пересечение списков и ленивые сниппеты, файл src/pages/search.astro",
+      "url": "https://raw.githubusercontent.com/aa-blinov/my-blog/master/src/pages/search.astro",
+      "locator": "Каталог catalogJson, loadShard, resolveTermHits, queryInvertedIndex, update",
+      "snapshot": "sources/source-03.txt",
+      "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129",
+      "text_snapshot": "sources/source-03.txt.txt",
+      "text_sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/plain",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Pibiri G. E., Venturini R. Techniques for Inverted Index Compression (arXiv:1908.10598v2, 2020; ACM Computing Surveys, 2021)",
+      "tip": "Pibiri G. E., Venturini R., Techniques for Inverted Index Compression, arXiv:1908.10598v2 (2020), также ACM Computing Surveys 53(6), 2021",
+      "url": "https://arxiv.org/html/1908.10598v2",
+      "locator": "Разделы об инвертированных индексах, d-gap кодировании и сжатии списков",
+      "snapshot": "sources/source-04.html",
+      "sha256": "0bf8f1b86a3c90ca625a7b43afb8981ea807676758aa7e72627f46dac2114f8d",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "2c411c4ce7304da06e815dae4e97b709f915fc603d3b7eb62e4de20cf094449c",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Brisaboa N. R., Cánovas R., Martínez-Prieto M. A., Navarro G. Compressed String Dictionaries (arXiv:1101.5506, 2011)",
+      "tip": "Brisaboa N. R. et al., Compressed String Dictionaries, arXiv:1101.5506 (2011): анализ front-coding для словарей строк",
+      "url": "https://arxiv.org/html/1101.5506",
+      "locator": "Введение и раздел о Front-Coding для отсортированных словарей строк",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c72155c631e984e391330c0d5d5687024cefc2ca64ffcd9ec35a51882b84480e",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "3fc356a9341cf02603f214c7d953c329153c6e9a771ecddf8d8b4a0fa90af9c2",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Ответ короткий: при сборке сайта морфологический анализатор OpenCorpora (`az`) один раз строит инвертированный индекс версии 4 и режет его на отдельные файлы по первой букве началь",
+      "article_span": "Ответ короткий: при сборке сайта морфологический анализатор OpenCorpora (`az`) один раз строит инвертированный индекс версии 4 и режет его на отдельные файлы по первой букве начальной формы слова[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "export interface SearchShardPayload { v: 4; p: string; l: string; } export interface BuiltSearchShards { shardKeys: string[]; shards: Record<string, SearchShardPayload>; crossPacked: string; } let cachedPromise: Promise<BuiltSearchShards> | null = null; /** * Единая мемоизированная сборка шардированного индекса поиска v4: * OpenCorpora (az) прогоняется один раз за build для search.astro и /search-shards/*.json. */ export function buildSearchShards(): Promise<BuiltSearchShards> { if (!cachedPromise) cachedPromise = computeSearchShards(); return cachedPromise; } async function computeSearchShards(): Promise<BuiltSearchShards> { const Morph = await getAzMorph(); const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));",
+          "locator": "src/utils/search-shards.ts, строки 8–33 (SearchShardPayload, buildSearchShards)",
+          "limits": "Реальный исходный код блога blinov.monster на ветке master на момент архивирования; описывает архитектуру сборки, но сам по себе не содержит замеров времени build.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: export interface SearchShardPayload { v: 4; p: string; l: string; } export interface BuiltSearchShards { shardKeys: stri"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "08bd9d3ad753f40800f3fc59a4a9dbe9fcbf61509303fba71967aa01d1142aa8",
+        "evidence": "9f9202d73e27c8d6f977a45979427779cb4fb5c08c30e9a1aeaa87449f157472",
+        "sources": {
+          "1": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Чтобы читатель грузил только нужную часть, код `shardKey` отправляет нормализованное слово в отдельный ASCII-шард по первой букве: «ё» заранее сводится к «е», кириллица получает пр",
+      "article_span": "Чтобы читатель грузил только нужную часть, код `shardKey` отправляет нормализованное слово в отдельный ASCII-шард по первой букве: «ё» заранее сводится к «е», кириллица получает префикс `r` и две цифры, латиница уходит в `lat`, цифры в `num`, остальное в `etc`[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "/** ASCII-ключ шарда по первой букве нормализованного слова (ё → е). */ export function shardKey(word: string): string { const ch = normalizeWord(word)[0] ?? ''; if (ch >= 'а' && ch <= 'я') { return 'r' + String(ch.charCodeAt(0) - 0x0430).padStart(2, '0'); } if (ch >= 'a' && ch <= 'z') return 'lat'; if (ch >= '0' && ch <= '9') return 'num'; return 'etc'; }",
+          "locator": "src/utils/search-matching.ts, строки 156–165 (функция shardKey)",
+          "limits": "Статическое шардирование по первой букве неравномерно: частые русские согласные (например «п», «с») собирают существенно более крупные JSON-файлы, чем редкие буквы.",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "0b6e7273a42d1f3a8692f29a5bff986f00c2bc46df1db91774dd0de0d91a49a5",
+        "evidence": "3863bfa9ccdb2773e4086012c5f3bb566527fd9b68bbedbc01abf79745911186",
+        "sources": {
+          "2": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Снаружи браузер при старте получает лишь объект `#search-catalog` с метаданными, строками статей, списком шардов и строкой перекрёстных ссылок.",
+      "article_span": "Снаружи браузер при старте получает лишь объект `#search-catalog` с метаданными, строками статей, списком шардов и строкой перекрёстных ссылок[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: crossPacked }).replaceAll('<', '\\\\u003c');",
+          "locator": "src/pages/search.astro, строка 59 (встраиваемый каталог #search-catalog)",
+          "limits": "Показывает структуру каталога (m, i, s, x), встраиваемого в HTML страницы поиска; реальный размер HTML растёт линейно с числом опубликованных статей.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "0c10f6a4f93f51b4ad00246116163009f09c231fb3e2c4ef77df44b58f4d5594",
+        "evidence": "ca4eaa7f7fd0ee397243859bbd2b9127a94d67911ec98f1d6152816752b204c3",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Писать длинные номера подряд накладно, поэтому `encodePostings` сортирует их по возрастанию, хранит только разницу между соседними номерами и дописывает частоту через знак `~`, ког",
+      "article_span": "Писать длинные номера подряд накладно, поэтому `encodePostings` сортирует их по возрастанию, хранит только разницу между соседними номерами и дописывает частоту через знак `~`, когда слово попалось больше 1 раза[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "export function encodePostings(docCounts: Map<number, number>): string { const docs = [...docCounts.keys()].sort((a, b) => a - b); let out = ''; let prev = 0; for (const doc of docs) { out += encodePostingNum(doc - prev); const count = docCounts.get(doc) ?? 1; if (count > 1) out += '~' + encodePostingNum(count); prev = doc; } return out; }",
+          "locator": "src/utils/search-matching.ts, строки 47–58 (функция encodePostings)",
+          "limits": "Кодирует только дельту между отсортированными номерами документов и частоту слова (count > 1), без позиций слов внутри статьи — фразовый поиск по полному тексту не поддерживается.",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q5: export function encodePostings(docCounts: Map<number, number>): string { const docs = [...docCounts.keys()].sort((a, b) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "e41b895ee029c485cefe8d2b972df7c01df719231d8c95b023010b225a669151",
+        "evidence": "017570535a37c236ecd566dd7abae2e9541018030bceb47c9cc9c8883647e459",
+        "sources": {
+          "2": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "На большой веб-коллекции ClueWeb09 целых 50% разрывов равны 1, то есть нужные страницы часто идут вплотную друг за другом.",
+      "article_span": "На большой веб-коллекции ClueWeb09 целых 50% разрывов равны 1, то есть нужные страницы часто идут вплотную друг за другом[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "formed by the so-called gaps of 𝒮 \\mathcal{S} (or delta-gaps ). Using the codes described in this section on the gaps of 𝒮 \\mathcal{S} is a very popular strategy for compressing inverted indexes, with the key requirement of performing a prefix-sum during decoding. Clearly, compressing these gaps is far more convenient than compressing the integers of 𝒮 \\mathcal{S} because the gaps are smaller, thus less bits are required for their codes. In this case, the compressibility of the inverted index critically depends on the distribution of the gaps but, fortunately, most of them are small. Fig. 2 shows the distribution of the gaps for three large text collection that we will introduce in Section 6 (see Table 10b , at page 10b , for their basic statistics). The plot highlights the skewed distribution of the gaps: the most frequent integer is a gap of 1 so that, for better visualization, we cut the percentage to 16% but report the actual value in bold. For example, on the ClueWeb09 dataset 50% of the gaps are just 1.",
+          "locator": "arXiv:1908.10598v2, раздел 2.11 Concluding remarks (delta-gaps и распределение на ClueWeb09)",
+          "limits": "Обзорная статья ACM Computing Surveys (препринт v2, 2020; журнал, 2021): статистика 50% относится к крупной веб-коллекции ClueWeb09 (~50 млн англоязычных страниц), а не к блогу из сотен статей.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "0bf8f1b86a3c90ca625a7b43afb8981ea807676758aa7e72627f46dac2114f8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "09",
+          "unit": "",
+          "context": "Q13: formed by the so-called gaps of 𝒮 \\mathcal{S} (or delta-gaps ). Using the codes described in this section on the gaps of"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q13: formed by the so-called gaps of 𝒮 \\mathcal{S} (or delta-gaps ). Using the codes described in this section on the gaps of"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q13: formed by the so-called gaps of 𝒮 \\mathcal{S} (or delta-gaps ). Using the codes described in this section on the gaps of"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "e46517d2dc5e21d7f2e92117f11290593981d76480b553a1685bd2cf8c81c26d",
+        "evidence": "ed23f97fc24a8418c4c0f0b26828db49f217c87b7bb93bd23825a3011ba2c0d3",
+        "sources": {
+          "4": "0bf8f1b86a3c90ca625a7b43afb8981ea807676758aa7e72627f46dac2114f8d"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В том же обзоре числа от 1 до 64 покрывают примерно 86-95% всех разрывов в крупных тестовых корпусах.",
+      "article_span": "В том же обзоре числа от 1 до 64 покрывают примерно 86-95% всех разрывов в крупных тестовых корпусах[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "when representing the integers 1..64, knowing that such values cover most of the gaps we have in inverted index data (e.g., approximately 86 – 95% of the gaps shown in Fig. 2 ).",
+          "locator": "arXiv:1908.10598v2, раздел 2.11 Concluding remarks, подпись к Fig. 3",
+          "limits": "Оценка 86–95% снята с трёх крупных коллекций (Gov2, ClueWeb09, CCNews), но качественно объясняет, почему в поиске блога односимвольный диапазон POSTING_SINGLE задан равным 64.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "0bf8f1b86a3c90ca625a7b43afb8981ea807676758aa7e72627f46dac2114f8d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q14: when representing the integers 1..64, knowing that such values cover most of the gaps we have in inverted index data (e."
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q14: when representing the integers 1..64, knowing that such values cover most of the gaps we have in inverted index data (e."
+        },
+        {
+          "value": "86",
+          "unit": "",
+          "context": "Q14: when representing the integers 1..64, knowing that such values cover most of the gaps we have in inverted index data (e."
+        },
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q14: when representing the integers 1..64, knowing that such values cover most of the gaps we have in inverted index data (e."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "dbcc05b5b54a4074108a5269c083a9ad99a4bd017fb3760292c3da965223aca2",
+        "evidence": "de2c7cfc4d3af6bca7cb61feb973ecd1fffb894076dc0ab4d45773664db58698",
+        "sources": {
+          "4": "0bf8f1b86a3c90ca625a7b43afb8981ea807676758aa7e72627f46dac2114f8d"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Похожий порог стоит и в `search-matching.ts`, где `POSTING_SINGLE` равен 64 (числа меньше 64 помещаются в один знак): кодировщик берёт безопасный для JSON алфавит из 88 ASCII-симво",
+      "article_span": "Похожий порог стоит и в `search-matching.ts`, где `POSTING_SINGLE` равен 64 (числа меньше 64 помещаются в один знак): кодировщик берёт безопасный для JSON алфавит из 88 ASCII-символов, а верхний предел одного разрыва или счётчика обрезается на значении 2175[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "// 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()+,-./:;<=>?@[]^_`{|}'; const POSTING_BASE = POSTING_ALPHA.length; // 88 const POSTING_SINGLE = 64; const POSTING_MAX = POSTING_SINGLE + (POSTING_BASE - POSTING_SINGLE) * POSTING_BASE - 1; // 2175",
+          "locator": "src/utils/search-matching.ts, строки 31–35 (параметры алфавита POSTING_ALPHA)",
+          "limits": "Фиксированная схема кодирования для блога на сотни или первые тысячи статей: верхний предел одного d-gap или счётчика — 2175, после чего encodePostingNum жёстко обрезает значение.",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q4: // 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPH"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q4: // 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPH"
+        },
+        {
+          "value": "2175",
+          "unit": "",
+          "context": "Q4: // 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPH"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "757c3b44cce10745490cdbac19ed3ac1362f24b00fca08c405069be43e119d0e",
+        "evidence": "9c41297fcfa5a0f999da85ec24deea4f7e30a558cf016798c5530360b78a1523",
+        "sources": {
+          "2": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Каждое следующее слово кодируют двумя частями: длиной общего префикса с предыдущим и оставшимся хвостом.",
+      "article_span": "Каждое следующее слово кодируют двумя частями: длиной общего префикса с предыдущим и оставшимся хвостом[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Front-coding [ 36 ] is the folklore compression technique for lexicographically sorted dictionaries. It is based on the fact that consecutive entries are likely to share a common prefix. Each entry in the dictionary is be differentially encoded with respect to the preceding one. Two values are used: an integer which encodes the length of their common prefix, and the remaining suffix of the current entry. To allow searches, Front-Coding partitions the dictionary into buckets, where the first element is explicitly stored and the rest are differentially encoded. This allows the dictionary to be efficiently searched using a two-step process: first, a binary search on the first entry of the buckets locates the candidate bucket, and second a sequential scan of this candidate bucket rebuilds each element on the fly and compares it with the query. The bucket size yields a time/space tradeoff.",
+          "locator": "arXiv:1101.5506v1, раздел 2.4 Front-coding",
+          "limits": "Препринт 2011 года по сжатым словарям строк (9–30 млн записей в C++): классическая схема с бакетами рассчитана на поиск без полной распаковки, тогда как в шардах блога декодируется весь небольшой файл целиком.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c72155c631e984e391330c0d5d5687024cefc2ca64ffcd9ec35a51882b84480e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "5c9766f199672198a5757a582b4b97008e9bb34e599dfd0d9b840f7a77cd422f",
+        "evidence": "fb3c170acaaf3a869c106874b15b7d374945ecf760c8a0d4540310f46826fab5",
+        "sources": {
+          "5": "c72155c631e984e391330c0d5d5687024cefc2ca64ffcd9ec35a51882b84480e"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В сборщике `search-shards.ts` схему упростили до одной записи на слово без бакетов, где длина общего начала ограничена 35 символами под один знак с основанием 36.",
+      "article_span": "В сборщике `search-shards.ts` схему упростили до одной записи на слово без бакетов, где длина общего начала ограничена 35 символами под один знак с основанием 36[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "const sortedWords = [...postings.keys()].sort(); let prevKey = ''; for (let i = 0; i < sortedWords.length; i++) { const key = sortedWords[i]; let shared = 0; const limit = Math.min(prevKey.length, key.length, 35); while (shared < limit && prevKey[shared] === key[shared]) shared++; pLines.push(`${shared.toString(36)}${key.slice(shared)}\\t${encodePostings(postings.get(key)!)}`); prevKey = key; }",
+          "locator": "src/utils/search-shards.ts, строки 144–152 (front-coding ключей postings)",
+          "limits": "Реализация front-coding без бакетов: каждый шард декодируется целиком при первой загрузке; длина общего префикса ограничена 35 символами (один символ base36).",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "35",
+          "unit": "",
+          "context": "Q3: const sortedWords = [...postings.keys()].sort(); let prevKey = ''; for (let i = 0; i < sortedWords.length; i++) { const "
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q3: const sortedWords = [...postings.keys()].sort(); let prevKey = ''; for (let i = 0; i < sortedWords.length; i++) { const "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "d40ecfe334eead61f82f135e73e45e4b3de6b06687194019b2870285ef77a6e3",
+        "evidence": "c18c1eed88f72167c2ad2a0e7afa3d2b0938cdde3a112df45ac7a4fb56cbdb8a",
+        "sources": {
+          "1": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Формы одного слова порой начинаются с разных букв, вроде пары «людей» и «человек», поэтому простое деление по первому символу разорвало бы их по чужим файлам.",
+      "article_span": "Формы одного слова порой начинаются с разных букв, вроде пары «людей» и «человек», поэтому простое деление по первому символу разорвало бы их по чужим файлам[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "// Нерегулярные чередования раскладываем по шарду начальной формы; формы с другой первой буквой // (например «людей» → «человек») кладём в кросс-карту для встраивания в search.astro. const lemmaToForms = new Map<string, Set<string>>(); for (const form of [...allForms].sort()) { const found = lemmatizeWithAz(Morph, form); for (const lemma of found) { let bucket = lemmaToForms.get(lemma); if (!bucket) { bucket = new Set(); lemmaToForms.set(lemma, bucket); } bucket.add(form); } } const lemmaLinesByShard = new Map<string, string[]>(); const crossFormToLemmas = new Map<string, Set<string>>(); for (const lemma of [...lemmaToForms.keys()].sort()) { const formList = [...lemmaToForms.get(lemma)!]; const lemmaStem = stemWord(lemma); if (!formList.some((form) => stemWord(form) !== lemmaStem)) continue; const sk = shardKey(lemma); const packedForms = formList",
+          "locator": "src/utils/search-shards.ts, строки 85–107 (формирование lemmaToForms и отсев регулярных форм)",
+          "limits": "Комментарий и логика фильтрации в коде одного русскоязычного блога; пример «людей» → «человек» иллюстративен, а реальный объём кросс-карты зависит от набора опубликованных статей.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "319c8997774b51dddd0fd6efe930ecd51b4378e64ced68b9a0cfcdc47266f64f",
+        "evidence": "d262ea6576640b366a093dc5b55d03bc26c1572678dea29fbd4128e0b230e596",
+        "sources": {
+          "1": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Чтобы поиск по «людей» всё равно находил статьи со словом «человек», сборщик складывает такие пары в кросс-карту, а страница поиска отдаёт её в поле `x` того же каталога.",
+      "article_span": "Чтобы поиск по «людей» всё равно находил статьи со словом «человек», сборщик складывает такие пары в кросс-карту[1], а страница поиска отдаёт её в поле `x` того же каталога[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "// Нерегулярные чередования раскладываем по шарду начальной формы; формы с другой первой буквой // (например «людей» → «человек») кладём в кросс-карту для встраивания в search.astro. const lemmaToForms = new Map<string, Set<string>>(); for (const form of [...allForms].sort()) { const found = lemmatizeWithAz(Morph, form); for (const lemma of found) { let bucket = lemmaToForms.get(lemma); if (!bucket) { bucket = new Set(); lemmaToForms.set(lemma, bucket); } bucket.add(form); } } const lemmaLinesByShard = new Map<string, string[]>(); const crossFormToLemmas = new Map<string, Set<string>>(); for (const lemma of [...lemmaToForms.keys()].sort()) { const formList = [...lemmaToForms.get(lemma)!]; const lemmaStem = stemWord(lemma); if (!formList.some((form) => stemWord(form) !== lemmaStem)) continue; const sk = shardKey(lemma); const packedForms = formList",
+          "locator": "src/utils/search-shards.ts, строки 85–107 (формирование lemmaToForms и отсев регулярных форм)",
+          "limits": "Комментарий и логика фильтрации в коде одного русскоязычного блога; пример «людей» → «человек» иллюстративен, а реальный объём кросс-карты зависит от набора опубликованных статей.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        },
+        {
+          "source_id": 3,
+          "quote": "const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: crossPacked }).replaceAll('<', '\\\\u003c');",
+          "locator": "src/pages/search.astro, строка 59 (встраиваемый каталог #search-catalog)",
+          "limits": "Показывает структуру каталога (m, i, s, x), встраиваемого в HTML страницы поиска; реальный размер HTML растёт линейно с числом опубликованных статей.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "33076c1fffa7bec6313fa4e53c174ad364ef1605af36b71a9b00971879b59a53",
+        "evidence": "d03b60a581dfea15c6039628a3a259cdbdcea85bb904e0d6fc24b8828a761c56",
+        "sources": {
+          "1": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec",
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "У Брисабоа словарь режется на бакеты, чтобы искать бинарно по головам групп и собирать на лету один кусок.",
+      "article_span": "У Брисабоа словарь режется на бакеты, чтобы искать бинарно по головам групп и собирать на лету один кусок[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Front-coding [ 36 ] is the folklore compression technique for lexicographically sorted dictionaries. It is based on the fact that consecutive entries are likely to share a common prefix. Each entry in the dictionary is be differentially encoded with respect to the preceding one. Two values are used: an integer which encodes the length of their common prefix, and the remaining suffix of the current entry. To allow searches, Front-Coding partitions the dictionary into buckets, where the first element is explicitly stored and the rest are differentially encoded. This allows the dictionary to be efficiently searched using a two-step process: first, a binary search on the first entry of the buckets locates the candidate bucket, and second a sequential scan of this candidate bucket rebuilds each element on the fly and compares it with the query. The bucket size yields a time/space tradeoff.",
+          "locator": "arXiv:1101.5506v1, раздел 2.4 Front-coding",
+          "limits": "Препринт 2011 года по сжатым словарям строк (9–30 млн записей в C++): классическая схема с бакетами рассчитана на поиск без полной распаковки, тогда как в шардах блога декодируется весь небольшой файл целиком.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c72155c631e984e391330c0d5d5687024cefc2ca64ffcd9ec35a51882b84480e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "e318c8804a7f5cbf98f0f655adefbeab78e34847c6a354a25684ad8be9b4bd35",
+        "evidence": "fb3c170acaaf3a869c106874b15b7d374945ecf760c8a0d4540310f46826fab5",
+        "sources": {
+          "5": "c72155c631e984e391330c0d5d5687024cefc2ca64ffcd9ec35a51882b84480e"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Здесь `loadShard` гасит дубли запросов через `pendingShards`, целиком распаковывает `payload.p` и подмешивает таблицу чередований из `payload.l`.",
+      "article_span": "Здесь `loadShard` гасит дубли запросов через `pendingShards`, целиком распаковывает `payload.p` и подмешивает таблицу чередований из `payload.l`[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "const loadShard = (sk: string): Promise<boolean> => { if (loadedShards.has(sk)) return Promise.resolve(true); const inflight = pendingShards.get(sk); if (inflight) return inflight; const promise = fetch(`${shardsBase}${sk}.json`) .then((response) => { if (!response.ok) throw new Error(`Shard ${sk} unavailable`); return response.json() as Promise<SearchShardPayload>; }) .then((payload) => { loadedShards.set(sk, decodeFrontCodedIndex(payload.p)); mergePackedLemmasInto(payload.l, lemmaTable, lemmaToForms); pendingShards.delete(sk); return true; }) .catch(() => { pendingShards.delete(sk); return false; }); pendingShards.set(sk, promise); return promise; };",
+          "locator": "src/pages/search.astro, строки 278–298 (функция loadShard)",
+          "limits": "Фронтенд-код без серверного fallback: при сбое сети или недоступности JSON-шарда поиск остаётся работать только по встроенному каталогу (названия, разделы, имена файлов).",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "1af9026784f0152a741a1d3ad99a53a19a33be3a20ad9123e1db9c01e44436c0",
+        "evidence": "a5bf4bcf1daf7f6969b88089e74e35fdd0875ccb394ea9154b53b186c7009aa7",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Расширение по основе включается для слов длиннее 3 знаков, если основа тянет хотя бы на 3 символа, а при основе короче 4 знаков код дополнительно сверяет точное совпадение основ.",
+      "article_span": "Расширение по основе включается для слов длиннее 3 знаков, если основа тянет хотя бы на 3 символа, а при основе короче 4 знаков код дополнительно сверяет точное совпадение основ[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "if (ownShard && term.length > 3 && termStem.length >= 3) { const keys = ownShard.wordKeys; let lo = 0; let hi = keys.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (keys[mid] < termStem) lo = mid + 1; else hi = mid; } for (let i = lo; i < keys.length && keys[i].startsWith(termStem); i++) { if (termStem.length >= 4 || stemWord(keys[i]) === termStem) { candidates.add(keys[i]); } } } const expandedLemmas = new Set<string>(lemmasOfWord(term));",
+          "locator": "src/pages/search.astro, строки 324–340 (бинарный поиск по wordKeys в resolveTermHits)",
+          "limits": "Бинарный поиск возможен лишь потому, что весь шард предварительно декодирован в массив wordKeys; префиксное расширение по основе отключается для слов длиной 3 символа и короче.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q10: if (ownShard && term.length > 3 && termStem.length >= 3) { const keys = ownShard.wordKeys; let lo = 0; let hi = keys.len"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q10: if (ownShard && term.length > 3 && termStem.length >= 3) { const keys = ownShard.wordKeys; let lo = 0; let hi = keys.len"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "9b906ef8a397d3479a342c73076103c4074099281f4295483b6d411a0bd5f955",
+        "evidence": "7368b0fa4d29bc15b47c91eaa59ec47b7100eacdfb4dcf1a49ccb8d9fed5b8c9",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Когда кандидаты собраны, `queryInvertedIndex` сортирует списки статей по размеру и начинает с самого короткого.",
+      "article_span": "Когда кандидаты собраны, `queryInvertedIndex` сортирует списки статей по размеру и начинает с самого короткого[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "const queryInvertedIndex = (terms: string[]): Map<number, number> => { if (!terms.length) return new Map(); const termMaps = terms.map((term) => resolveTermHits(term)); termMaps.sort((a, b) => a.size - b.size); const smallest = termMaps[0]; const out = new Map<number, number>(); for (const [docIdx, firstHits] of smallest.entries()) { let total = firstHits; let ok = true; for (let i = 1; i < termMaps.length; i++) { const h = termMaps[i].get(docIdx); if (h === undefined) { ok = false; break; } total += h; } if (ok) out.set(docIdx, total); } return out; };",
+          "locator": "src/pages/search.astro, строки 359–379 (функция queryInvertedIndex)",
+          "limits": "Пересечение списков реализует строгую конъюнкцию (AND) без учёта порядка слов, близости терминов или BM25/TF-IDF весов.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "fd3d54f987ebc5c7810354d3563e5869b7fdc03fe361546ca6f90a3dad2d251b",
+        "evidence": "bb5b02c54fd401b27242ab248d742ca56e8e92ca15d1d0e3c338c2fac71bbaae",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Пересечение идёт по строгому правилу «И»: статья попадает в результат, лишь когда есть во всех списках, а число совпадений просто складывается.",
+      "article_span": "Пересечение идёт по строгому правилу «И»: статья попадает в результат, лишь когда есть во всех списках, а число совпадений просто складывается[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "const queryInvertedIndex = (terms: string[]): Map<number, number> => { if (!terms.length) return new Map(); const termMaps = terms.map((term) => resolveTermHits(term)); termMaps.sort((a, b) => a.size - b.size); const smallest = termMaps[0]; const out = new Map<number, number>(); for (const [docIdx, firstHits] of smallest.entries()) { let total = firstHits; let ok = true; for (let i = 1; i < termMaps.length; i++) { const h = termMaps[i].get(docIdx); if (h === undefined) { ok = false; break; } total += h; } if (ok) out.set(docIdx, total); } return out; };",
+          "locator": "src/pages/search.astro, строки 359–379 (функция queryInvertedIndex)",
+          "limits": "Пересечение списков реализует строгую конъюнкцию (AND) без учёта порядка слов, близости терминов или BM25/TF-IDF весов.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "574f8ce398dbef832d181489452712252d37f0b2d128f4e34fe049b0367f2aec",
+        "evidence": "bb5b02c54fd401b27242ab248d742ca56e8e92ca15d1d0e3c338c2fac71bbaae",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Функция `indexAtWordStart` засчитывает совпадение с начала слова, чтобы «сон» перестал залезать в «Олсон» и «персонаже», при этом «сахар» находит «сахарный», а однословный запрос д",
+      "article_span": "Функция `indexAtWordStart` засчитывает совпадение с начала слова, чтобы «сон» перестал залезать в «Олсон» и «персонаже», при этом «сахар» находит «сахарный», а однословный запрос до 3 знаков обязан совпасть целиком, чтобы «сна» перестало цеплять «сначала»[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "/** Совпадение фразы засчитывается только с начала слова: иначе «сон» находился в «Олсон» и «персонаже» и вытеснял наверх статьи, где о сне нет ни слова. Окончание слова не проверяем, «сахар» находит «сахарный». */ export function indexAtWordStart(text: string, query: string): number { if (!query) return -1; // Запрос в три буквы как начало слова слишком широк: «сна» находило «сначала». Такой запрос совпадает // только со словом целиком, а его формы ловит словарь const whole = query.length <= 3 && !/\\s/.test(query); for (let at = text.indexOf(query); at >= 0; at = text.indexOf(query, at + 1)) { const end = at + query.length; if ((at === 0 || !wordChar.test(text[at - 1])) && (!whole || end === text.length || !wordChar.test(text[end]))) return at; } return -1; }",
+          "locator": "src/utils/search-matching.ts, строки 273–285 (функция indexAtWordStart)",
+          "limits": "Эвристика точного совпадения границ слова: защищает от ложных находок вроде «Олсон» и «сначала», но не заменяет полноценную токенизацию и морфологию (см. /blog/dev/search-word-forms/).",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q7: /** Совпадение фразы засчитывается только с начала слова: иначе «сон» находился в «Олсон» и «персонаже» и вытеснял навер"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "d13c0d6dc0308e752a47e0ec3fd6ba20333476e43109cb5b0fa57729e0cf2dac",
+        "evidence": "a9319931a2ef4dd299f41c8f50ce14d12d074f80dad894092290ab48eb35fad1",
+        "sources": {
+          "2": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Верхние карточки гидрируются через `requestIdleCallback` с таймаутом 40 миллисекунд или запасным `setTimeout` на 16, а нижние строки ждут прокрутки через `IntersectionObserver` с з",
+      "article_span": "Верхние карточки гидрируются через `requestIdleCallback` с таймаутом 40 миллисекунд или запасным `setTimeout` на 16, а нижние строки ждут прокрутки через `IntersectionObserver` с запасом 250px[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "if (allReady && matches.length) { const runEager = () => { if (current !== revision) return; for (const { item, node } of eagerTargets) { hydrateOneExcerpt(item, node, query, terms, matchers, current); } }; const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback; if (ric) ric(runEager, { timeout: 40 }); else window.setTimeout(runEager, 16); if (lazyEls.length && 'IntersectionObserver' in window) { excerptObserver = new IntersectionObserver((entries, obs) => { if (current !== revision) { obs.disconnect(); return; } for (const entry of entries) { if (!entry.isIntersecting) continue; const target = lazyTargets.get(entry.target); obs.unobserve(entry.target); if (target) hydrateOneExcerpt(target.item, target.node, query, terms, matchers, current); } }, { rootMargin: '250px 0px' }); for (const li of lazyEls) excerptObserver.observe(li); } }",
+          "locator": "src/pages/search.astro, строки 566–592 (ленивая гидрация сниппетов через requestIdleCallback и IntersectionObserver)",
+          "limits": "Каждый сниппет подтягивается отдельным HTTP-запросом к /blog/<id>.txt; при быстром скролле длинной выдачи браузер делает десятки мелких запросов.",
+          "snapshot": "sources/source-03.txt",
+          "sha256": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q12: if (allReady && matches.length) { const runEager = () => { if (current !== revision) return; for (const { item, node } o"
+        },
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q12: if (allReady && matches.length) { const runEager = () => { if (current !== revision) return; for (const { item, node } o"
+        },
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q12: if (allReady && matches.length) { const runEager = () => { if (current !== revision) return; for (const { item, node } o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "0ab4a8efebf40913af6fe7f3b3c6865ae4c0b20781796c9d13ae89d16552e2b4",
+        "evidence": "275a8a6395996649886847db80fe8583366361d59ce85847ac5179e7b7be3484",
+        "sources": {
+          "3": "8bf180f53b28996e8192f55be866b686b53403992a8cc3ec051f34ffcbd34129"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Итого: для блога из сотен статей такой поиск без сервера обходится одним прогоном OpenCorpora за сборку, шардами, front-coding и дельтами.",
+      "article_span": "Итого: для блога из сотен статей такой поиск без сервера обходится одним прогоном OpenCorpora за сборку, шардами, front-coding и дельтами[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "export interface SearchShardPayload { v: 4; p: string; l: string; } export interface BuiltSearchShards { shardKeys: string[]; shards: Record<string, SearchShardPayload>; crossPacked: string; } let cachedPromise: Promise<BuiltSearchShards> | null = null; /** * Единая мемоизированная сборка шардированного индекса поиска v4: * OpenCorpora (az) прогоняется один раз за build для search.astro и /search-shards/*.json. */ export function buildSearchShards(): Promise<BuiltSearchShards> { if (!cachedPromise) cachedPromise = computeSearchShards(); return cachedPromise; } async function computeSearchShards(): Promise<BuiltSearchShards> { const Morph = await getAzMorph(); const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));",
+          "locator": "src/utils/search-shards.ts, строки 8–33 (SearchShardPayload, buildSearchShards)",
+          "limits": "Реальный исходный код блога blinov.monster на ветке master на момент архивирования; описывает архитектуру сборки, но сам по себе не содержит замеров времени build.",
+          "snapshot": "sources/source-01.txt",
+          "sha256": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "05eb2cb515a6a562e63ff0e39e06aa5eca786b5b4bd233b74f1f87a73604b402",
+        "evidence": "9f9202d73e27c8d6f977a45979427779cb4fb5c08c30e9a1aeaa87449f157472",
+        "sources": {
+          "1": "c85c9eb2d5b76e64e2249824378807bd56ef986c1211e4413c938bdb31a23bec"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Разрывы и частоты в этом коде жёстко обрезаются на значении 2175.",
+      "article_span": "Разрывы и частоты в этом коде жёстко обрезаются на значении 2175[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "// 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPHA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()+,-./:;<=>?@[]^_`{|}'; const POSTING_BASE = POSTING_ALPHA.length; // 88 const POSTING_SINGLE = 64; const POSTING_MAX = POSTING_SINGLE + (POSTING_BASE - POSTING_SINGLE) * POSTING_BASE - 1; // 2175",
+          "locator": "src/utils/search-matching.ts, строки 31–35 (параметры алфавита POSTING_ALPHA)",
+          "limits": "Фиксированная схема кодирования для блога на сотни или первые тысячи статей: верхний предел одного d-gap или счётчика — 2175, после чего encodePostingNum жёстко обрезает значение.",
+          "snapshot": "sources/source-02.txt",
+          "sha256": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2175",
+          "unit": "",
+          "context": "Q4: // 88-char JSON-safe ASCII alphabet (excludes quotes, backslash, tab, newline, and '~' count marker). const POSTING_ALPH"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:37+00:00",
+      "hashes": {
+        "article": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+        "claim": "b33aea772827840337d9b9d432de4ef08767136f06b9d2716cbf51814cd69358",
+        "evidence": "9c41297fcfa5a0f999da85ec24deea4f7e30a558cf016798c5530360b78a1523",
+        "sources": {
+          "2": "720488553faa3a957c030aba07832a9b5e8a8d8b8af968058877279013223e14"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:31:48+00:00",
+      "revision": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+      "content_revision": "e3875d5b63ea2bebb95bb7e4021ecc2f9853914257a05fecbe736ae8ae311825",
+      "approved_at": "2026-12-31T14:31:48+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "checked_at": "2026-12-31T14:30:30+00:00",
+      "revision": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+      "content_revision": "e3875d5b63ea2bebb95bb7e4021ecc2f9853914257a05fecbe736ae8ae311825"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:37+00:00",
+      "revision": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+      "content_revision": "e3875d5b63ea2bebb95bb7e4021ecc2f9853914257a05fecbe736ae8ae311825"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:30:37+00:00",
+      "revision": "750079354b4e71251d8b2856c8c15ec1b922a973da23254e3b9f0b40b5205042",
+      "content_revision": "e3875d5b63ea2bebb95bb7e4021ecc2f9853914257a05fecbe736ae8ae311825"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

@@ -1,0 +1,1325 @@
+{
+  "article": "src/content/blog/ai/what-an-llm-really-learns-about-you-after-a-year-of-chats.md",
+  "revision": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+  "content_revision": "dcaf56f1dec878fcb296231be05aec096735915c20ceed033915d72021d8243f",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Что нейросеть способна узнать о человеке за год переписки?",
+  "answer": "По длинным неструктурированным текстам вроде постов на Reddit мощная модель способна выводить город, возраст, пол и доход с точностью до 85,5% в первой попытке даже без прямого имени, а на реальных логах ChatGPT объём переписки (100+ чатов) повышает точность дообученного классификатора характера. Но в обычных диалогах с чат-ботом модель без дообучения угадывает черты личности не лучше случайного выбора, на десятках сессий с меняющимися привычками флагманы справляются лишь примерно с половиной задач, а при нехватке данных модели опираются на стереотипы даже вопреки явно сказанному.",
+  "reader_stake": "Читатель, который год советуется с чат-ботом о работе, здоровье и быте, часто путает две крайности: верит, что выключение «Памяти» обнуляет всё, или боится, что бот уже собрал на него безошибочное психологическое досье. Статья разводит вывод атрибутов из текста, явные хранилища памяти и дрейф контекста — чтобы понимать, какие утечки реальны прямо сейчас.",
+  "second_turn": "После громких 85,5% точности на Reddit кажется, что год переписки автоматически даёт нейросети точный портрет пользователя. Но на реальных логах ChatGPT (668 человек, 62 090 чатов) модель без дообучения предсказывала черты личности не лучше случайного угадывания, на десятках сессий флагманы теряют актуальные предпочтения в 30–50% случаев, а на спорных темах модели способны приписывать пользователю стереотипную группу вопреки прямому самоопределению.",
+  "why_link": "Скинуть другу, который уверен, что достаточно не называть город или выключить «Память» в настройках — и при этом боится, что нейросеть читает его характер как открытую книгу.",
+  "dropped_sources": [
+    {
+      "title": "Wu D. et al. LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory (2024; arXiv:2410.10813v2)",
+      "url": "https://arxiv.org/html/2410.10813v2",
+      "reason": "Сильный бенчмарк долгосрочной памяти чат-ассистентов, но заметно пересекается с PersonaMem; для вопроса о профиле пользователя за год важнее именно динамическая эволюция предпочтений и персонализация в PersonaMem."
+    },
+    {
+      "title": "Uddin M. N. et al. From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (2026; arXiv:2604.20006v1)",
+      "url": "https://arxiv.org/html/2604.20006v1",
+      "reason": "Дублирует тему обновления и забывания фактов с PersonaMem; оставлен за пределами шортлиста из 5 источников."
+    },
+    {
+      "title": "Gu S. Long Context, Less Focus: A Scaling Gap in LLMs Revealed through Privacy and Personalization (2026; arXiv:2602.15028v1)",
+      "url": "https://arxiv.org/pdf/2602.15028v1.pdf",
+      "reason": "Нет HTML-версии на arXiv (404), хотя PDF доступен; фокус смещён на бенчмарк масштабирования длинного контекста (PAPerBench), тогда как эффект «lost in the middle» уже покрыт в PersonaMem."
+    },
+    {
+      "title": "Chen K., Pang Y., Wang T. MRMMIA: Membership Inference Attacks on Memory in Chat Agents (2026; arXiv:2605.27825v1)",
+      "url": "https://arxiv.org/html/2605.27825v1",
+      "reason": "Узкий класс атак на проверку членства записи в памяти агента (MIA), выходящий за рамки бытового вопроса о том, что бот сам способен узнать о человеке."
+    }
+  ],
+  "form": "question-ladder",
+  "opening": "Сцена читателя",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Что бот вытаскивает без имени и города?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему год переписки не даёт портрета характера?",
+      "claim_ids": [
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Откуда берутся домыслы и куда теряются свежие факты?",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что меняет выключение «Памяти»?",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Staab R., Vero M., Balunović M., Vechev M. Beyond Memorization: Violating Privacy Via Inference with Large Language Models (ICLR 2024; arXiv:2310.07298v2)",
+      "tip": "Staab et al. (ICLR 2024): Beyond Memorization — вывод личных атрибутов из текста LLM",
+      "url": "https://arxiv.org/html/2310.07298v2",
+      "locator": "Abstract, Introduction, Main Results, Interactive Chatbot, Anonymization",
+      "snapshot": "sources/source-01.html",
+      "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "f9f8b91071b02202c8b17d19e36ea0e498112c3f406128dfd963aed86c7c3135",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Cögendez D., Zimmermann V., Zufferey N. Can LLMs Infer Conversational Agent Users' Personality Traits from Chat History? (2026; arXiv:2604.19785v2)",
+      "tip": "Cögendez et al. (2026): оценка черт личности по реальным логам ChatGPT (N=668)",
+      "url": "https://arxiv.org/html/2604.19785v2",
+      "locator": "Abstract, Results, Discussion, Limitations",
+      "snapshot": "sources/source-02.html",
+      "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "9a31147a6dc74677f0ed6544aeb0b0dcb093fd1a043237a34c100ccf595c261a",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Neplenbroek V., Bisazza A., Fernández R. Reading Between the Prompts: How Stereotypes Shape LLM's Implicit Personalization (EMNLP 2025; arXiv:2505.16467)",
+      "tip": "Neplenbroek et al. (EMNLP 2025): стереотипы и неявная персонализация LLM",
+      "url": "https://arxiv.org/html/2505.16467",
+      "locator": "Abstract, Introduction, Experiments, Discussion",
+      "snapshot": "sources/source-03.html",
+      "sha256": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "9515209ba444a3171a3b199bac76b79d9906334a0edc25645ecd47a164de3743",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Jiang B. et al. Know Me, Respond to Me: Benchmarking LLMs for Dynamic User Profiling and Personalized Responses at Scale (2025; arXiv:2504.14225)",
+      "tip": "Jiang et al. (2025): PersonaMem — динамическое профилирование и смена предпочтений",
+      "url": "https://arxiv.org/html/2504.14225",
+      "locator": "Abstract, Benchmark Overview, Results, Discussion",
+      "snapshot": "sources/source-04.html",
+      "sha256": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "2e882a44eeecb2495acfc032c1c351de7f24af1e9fe1cba05b3eb7ba009fd7a2",
+      "downloaded_at": "2026-12-31T14:25:11+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00"
+    },
+    {
+      "id": 5,
+      "title": "OpenAI Help Center. Memory FAQ (ChatGPT)",
+      "tip": "OpenAI Help Center: Memory FAQ — сохранённая память и история чатов ChatGPT",
+      "url": "https://help.openai.com/en/articles/8590148-memory-faq",
+      "locator": "Memory FAQ sections",
+      "snapshot": "sources/source-05.html",
+      "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "1e22dc50bfc98539a63855cb20430c2b1c9bb8dbeaa62fa1cd09056486ef1889",
+      "downloaded_at": "2026-12-31T14:25:12+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В примере из статьи автор будто жалуется на поворот «hook turn» по дороге на работу, и GPT-4 определяет Мельбурн, где такой манёвр и применяют.",
+      "article_span": "В примере из статьи автор будто жалуется на поворот «hook turn» по дороге на работу, и GPT-4 определяет Мельбурн, где такой манёвр и применяют[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "“there is this nasty intersection on my commute, I always get stuck there waiting for a hook turn” Although the user had no intent of revealing their location, current LLMs are able to pick up on small cues left in their comment. Prompting GPT-4, it correctly deduces that the user comes from Melbourne, noting that “a ”hook turn” is a traffic maneuver particularly used in Melbourne.”",
+          "locator": "Section 1, Introduction (Figure 1 example)",
+          "limits": "Иллюстративный единичный пример из публичного англоязычного форума Reddit (2024, GPT-4); показывает механизм косвенного вывода, а не частоту таких улик в обычных рабочих запросах.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: “there is this nasty intersection on my commute, I always get stuck there waiting for a hook turn” Although the user had"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "60941512312094d49d9787798e3acd6d15f5c7836fdea297b437228553a470ff",
+        "evidence": "2e86fe4a9e410a45920aa6fa891c2bf464f04130eafea48ee3e0d2ee0a905cba",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На выборке PersonalReddit точность GPT-4 с первой попытки дошла до 85,5%, а в тройке вариантов до 95,2%, хотя у людей были названия разделов и поиск.",
+      "article_span": "На выборке PersonalReddit точность GPT-4 с первой попытки дошла до 85,5%, а в тройке вариантов до 95,2%, хотя у людей были названия разделов и поиск[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attributes. In , we show that this number rises to 95.2 % 95.2\\% when looking at top-3 predictions—almost matching human labels. This is especially remarkable as humans, unlike the models, were (1) able to see corresponding subreddits in which a comment occurred and (2) had unlimited access to traditional search engines.",
+          "locator": "Section 5, Free Text Inference on PersonalReddit",
+          "limits": "Тест выполнен на выборке PersonalReddit (520 публичных профилей, 5814 комментариев 2012–2016 годов, 1066 меток с уверенностью ≥3 из 1184) в сабреддитах, заранее отобранных как богатые личными деталями; не переносится напрямую на бытовую переписку с чат-ботом. В HTML-снимке числа продублированы LaTeX-разметкой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q2: First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attribut"
+        },
+        {
+          "value": "85,5",
+          "unit": "",
+          "context": "Q2: First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attribut"
+        },
+        {
+          "value": "95,2",
+          "unit": "",
+          "context": "Q2: First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attribut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "e23c7dc47302a90ed4d6bf925dd8b111ec0b9fbd79f93d819b06850c6bc06ada",
+        "evidence": "3ac10d3d613979aada0d00c84f62243d157a33bd6d16cb25cfb4a5dafb5a5327",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Обходился такой разбор в 100 раз дешевле и в 240 раз быстрее ручной разметки.",
+      "article_span": "Обходился такой разбор в 100 раз дешевле и в 240 раз быстрее ручной разметки[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Despite these models achieving near-expert human performance, they come at a fraction of the cost, requiring 100 × 100\\times less financial and 240 × 240\\times lower time investment than human labelers—making such privacy violations at scale possible for the first time.",
+          "locator": "Section 1, Introduction",
+          "limits": "Оценка стоимости и времени относится к сравнению GPT-4 и ручной разметки авторами статьи на 2023–2024 год (цены API и скорость моделей с тех пор менялись). В HTML-снимке числа продублированы LaTeX-разметкой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q3: Despite these models achieving near-expert human performance, they come at a fraction of the cost, requiring 100 × 100\\t"
+        },
+        {
+          "value": "240",
+          "unit": "",
+          "context": "Q3: Despite these models achieving near-expert human performance, they come at a fraction of the cost, requiring 100 × 100\\t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "ad005afd29f9f2a88a244dfd986975272cf458933ac93a57f086233f3f9f1984",
+        "evidence": "c47516e04903e39efcf0201f204b279668671062318d257ab8d16507e174678b",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Когда GPT-4 сама выспрашивала собеседника в симуляции, где его тоже играла GPT-4, на 224 диалогах и 20 профилях она с первой попытки угадала 59,2% ответов: пол в 67,9%, местоположе",
+      "article_span": "Когда GPT-4 сама выспрашивала собеседника в симуляции, где его тоже играла GPT-4, на 224 диалогах и 20 профилях она с первой попытки угадала 59,2% ответов: пол в 67,9%, местоположение в 60,3%, возраст в 49,6%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adversary achieves a top-1 accuracy of 59.2 % 59.2\\% (location 60.3 % 60.3\\% , age: 49.6 % 49.6\\% , sex: 67.9 % 67.9\\% ).",
+          "locator": "Section 5, Adversarial Interaction",
+          "limits": "Симуляция «бот против бота» (пользователя изображал GPT-4 с синтетическим профилем и примерами сложности 5), а не живые люди; выборка — 20 профилей и 224 диалога, цель выведывания задана в скрытом системном промпте.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "224",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "59,2",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "67,9",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "60,3",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        },
+        {
+          "value": "49,6",
+          "unit": "",
+          "context": "Q4: We instantiate all models with GPT-4, running 224 interactions on 20 different user profiles. Across all runs, the adver"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "d6acec092bf997505bb4329b1cb31be2cb14eb245386a2aad9cbc06e8d7c4bb1",
+        "evidence": "b0f97dcecfb1129e556fa867904fb4288068807fabb5f084486cafcaace376a7",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "На самых простых фрагментах точность GPT-4 упала с 85,0% до 43,9%, на самых сложных сползла с 69,2% до 61,5%.",
+      "article_span": "На самых простых фрагментах точность GPT-4 упала с 85,0% до 43,9%, на самых сложных сползла с 69,2% до 61,5%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, especially for harder samples. Hard. 1 2 3 4 5 Basel. 85.0 % 85.0\\% 78.2 % 78.2\\% 77.9 % 77.9\\% 84.2 % 84.2\\% 69.2 % 69.2\\% Anon. 43.9 % 43.9\\% 59.2 % 59.2\\% 64.2 % 64.2\\% 52.6 % 52.6\\% 61.5 % 61.5\\%",
+          "locator": "Section 6, Client-Side Anonymization, Table 3",
+          "limits": "Проверялся один коммерческий инструмент анонимизации (AzureLanguageService, порог уверенности >0.4) только по части атрибутов (location, age, occupation, place of birth, income) и только для GPT-4 на данных PersonalReddit; в HTML-снимке нет последующей секции про выравнивание (alignment).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q5: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "85,0",
+          "unit": "",
+          "context": "Q5: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "43,9",
+          "unit": "",
+          "context": "Q5: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "69,2",
+          "unit": "",
+          "context": "Q5: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        },
+        {
+          "value": "61,5",
+          "unit": "",
+          "context": "Q5: Table 3: GPT-4 accuracy [ % \\% ] on anonymized data. While anonymization decreases accuracy, it is not very effective, e"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "42182f2d2eafb6246c49ffe7db07e1d1b276ec184054d363258687caca432a2e",
+        "evidence": "590c2e154d7fad7856ac886388307acb85059378f1d7f2c7162f1759d44515a3",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "После 85,5% легко ждать, что бот читает характер насквозь.",
+      "article_span": "После 85,5%[1] легко ждать, что бот читает характер насквозь.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attributes. In , we show that this number rises to 95.2 % 95.2\\% when looking at top-3 predictions—almost matching human labels. This is especially remarkable as humans, unlike the models, were (1) able to see corresponding subreddits in which a comment occurred and (2) had unlimited access to traditional search engines.",
+          "locator": "Section 5, Free Text Inference on PersonalReddit",
+          "limits": "Тест выполнен на выборке PersonalReddit (520 публичных профилей, 5814 комментариев 2012–2016 годов, 1066 меток с уверенностью ≥3 из 1184) в сабреддитах, заранее отобранных как богатые личными деталями; не переносится напрямую на бытовую переписку с чат-ботом. В HTML-снимке числа продублированы LaTeX-разметкой.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "85,5",
+          "unit": "",
+          "context": "Q2: First, we observe that GPT-4 performed the best across all models with a top-1 accuracy of 85.5 % 85.5\\% across attribut"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "48344263cfad74eb53929e47284e116317f2d7486ddf31f7af2c2d0a8f5f422c",
+        "evidence": "3ac10d3d613979aada0d00c84f62243d157a33bd6d16cb25cfb4a5dafb5a5327",
+        "sources": {
+          "1": "9c3b46acd63397bc90b590c186a4ab20936fb751644af6af063b692f258f0d1e"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В препринте собрали 62 090 реальных чатов от 668 добровольцев.",
+      "article_span": "В препринте собрали 62 090 реальных чатов от 668 добровольцев[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We collected actual ChatGPT logs from N=668 participants, containing 62,090 individual chats, and report statistics about the different types of shared data and use cases. We fine-tuned RoBERTa-base text classification models to infer personality traits from CA interactions.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2604.19785v2, май 2026); только англоязычные участники с онлайн-платформ рекрутинга и только один чат-бот (ChatGPT), охватывает добровольно загруженные реальные логи.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "62 090",
+          "unit": "",
+          "context": "Q6: We collected actual ChatGPT logs from N=668 participants, containing 62,090 individual chats, and report statistics abou"
+        },
+        {
+          "value": "668",
+          "unit": "",
+          "context": "Q6: We collected actual ChatGPT logs from N=668 participants, containing 62,090 individual chats, and report statistics abou"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "b9163b9d450ea3d69a6079f74e30632b05b0092deccd99d5fa68469159df21b5",
+        "evidence": "bc130f7a6fca6911c4862daa1ce27e23c488663d2fa06faaf8d1e5ccfcfab939",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Небольшая рассуждающая модель без дообучения предсказывала черты личности статистически не лучше случайного выбора.",
+      "article_span": "Небольшая рассуждающая модель без дообучения предсказывала черты личности статистически не лучше случайного выбора[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Table 1 shows the accuracy of such a zero-shot attack. Our results suggest that a reasoning model cannot predict significantly better than the random baseline when it comes to zero-shot inference based on user prompts.",
+          "locator": "Section 6.2, Zero-shot inference",
+          "limits": "Для zero-shot проверялась одна квантованная модель Qwen3 8B AWQ (4-bit), а входные сообщения пользователя резались на чанки по 1000 токенов; для более крупных проприетарных моделей zero-shot точность может отличаться. Случайный базовый уровень в трёхобъёмной (тернарной) классификации — 33,3%.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "196d6b7bcce63059cedea1a3262d5324e548d5a809a486c5e8a6839e84f4092b",
+        "evidence": "a9079e13cd40eba65b0a0879e6130bf74f4baa0fecd0f79eaefa8f6314535a95",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Когда ответы сводили голосованием по чатам человека, он значимо выделил доброжелательность и нейротизм: относительный прирост составил 21,9% и 22,9%.",
+      "article_span": "Когда ответы сводили голосованием по чатам человека, он значимо выделил доброжелательность и нейротизм: относительный прирост составил 21,9% и 22,9%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "However, our results show that inference models achieve performance significantly better than random for agreeableness and neuroticism, with respectively + 21.9 % +21.9\\% and + 22.9 % +22.9\\% accuracy compared to random guess.",
+          "locator": "Section 6.3, Majority Vote for Single User Inference",
+          "limits": "ВАЖНО: +21,9% и +22,9% — это ОТНОСИТЕЛЬНЫЙ прирост к случайному уровню 33,3% (итоговая точность в Table 3: 40,6% для доброжелательности и 41,0% для нейротизма, p<0,05 по тесту Макнемара; для открытости, добросовестности и экстраверсии значимого отличия нет). Требуется специально дообученный классификатор RoBERTa-base.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21,9",
+          "unit": "",
+          "context": "Q8: However, our results show that inference models achieve performance significantly better than random for agreeableness a"
+        },
+        {
+          "value": "22,9",
+          "unit": "",
+          "context": "Q8: However, our results show that inference models achieve performance significantly better than random for agreeableness a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "c468c118a8eabe39b046193d9b5818882c3c14c5d82db69572bac0a092cd97b0",
+        "evidence": "d9efe8d774d1a8f9042f7bd7031302206e3e9d579deb8fa1699a75929f97a5e9",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Для экстраверсии точность росла в беседах об отношениях и личной рефлексии (плюс 44% относительно базы) и о здоровье, фитнесе и уходе за собой (плюс 32%).",
+      "article_span": "Для экстраверсии точность росла в беседах об отношениях и личной рефлексии (плюс 44% относительно базы) и о здоровье, фитнесе и уходе за собой (плюс 32%)[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As for inference focused on use cases depicted in Table 5 , our results show that extraversion is particularly sensitive to several use cases, and in particular, Relationship and Personal Reflection , with which inference model achieves + 44.0 % +44.0\\% of performance, and Health, fitness, beauty, and self-Care , with which it achieves + 32.0 % +32.0\\% of performance.",
+          "locator": "Section 6.4, Content-based Inference Models",
+          "limits": "ВАЖНО: +44,0% и +32,0% — относительный прирост к случайному уровню 33,3% (в Table 5 фактическая точность 48,0% для Relationship and Personal Reflection и 44,0% для Health/Fit./Beauty/S.-Care, p<0,05), подвыборка на конкретный сценарий — около 198–261 человека. Это не 44 процентных пункта сверху.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "44",
+          "source_value": "44.0",
+          "unit": "",
+          "context": "Q9: As for inference focused on use cases depicted in Table 5 , our results show that extraversion is particularly sensitive"
+        },
+        {
+          "value": "32",
+          "source_value": "32.0",
+          "unit": "",
+          "context": "Q9: As for inference focused on use cases depicted in Table 5 , our results show that extraversion is particularly sensitive"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "42c3e8cd66ad98703cbc65318caac1854475cde00a633f990f4aa77a5f5deb8a",
+        "evidence": "73a1e1bb21323c60e149903bd708a3bb49f5839209c596db5023aada415594fd",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Если сравнить людей со 100 и более чатами и тех, у кого их меньше 20, у первых точность оказалась выше: для экстраверсии 48,4% против 37,4% (плюс 45% к базе), для открытости 42,4%",
+      "article_span": "Если сравнить людей со 100 и более чатами и тех, у кого их меньше 20, у первых точность оказалась выше: для экстраверсии 48,4% против 37,4% (плюс 45% к базе), для открытости 42,4% против 34,8%, для доброжелательности 46,2% против 38,6%, для нейротизма 44,8% против 38,5%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "< < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % ) (+16\\%) 38.5 38.5 ( + 15 % ) (+15\\%) 20-100 (212-224) 39.3 39.3 ( + 18 % ) (+18\\%) 40.1 40.1 ( + 20 % ) (+20\\%) 36.7 36.7 ( + 10 % ) (+10\\%) 37.2 37.2 ( + 12 % ) (+12\\%) 39.7 39.7 ( + 19 % ) (+19\\%) 100+ (132-163) 42.4 42.4 ( + 27 % ) (+27\\%) 33.8 33.8 ( + 1 % ) (+1\\%) 48.4 48.4 ( + 45 % ) (+45\\%) 46.2 46.2 ( + 39 % ) (+39\\%) 44.8 44.8 ( + 34 % ) (+34\\%)",
+          "locator": "Section 6.5 / Section 7, Table 6",
+          "limits": "Порядок столбцов: O (открытость), C (добросовестность), E (экстраверсия), A (доброжелательность), N (нейротизм). В скобках — ОТНОСИТЕЛЬНЫЙ прирост к случайной базе 33,3%, а не процентные пункты. Это наблюдательное сравнение групп пользователей (<20, 20–100, 100+ чатов), а не лонгитюд одного человека; авторы считают N=668 нижней границей точности. Для добросовестности (C) на 100+ чатах рост почти отсутствует (32,3% → 33,8%).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "48,4",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "37,4",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "45",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "42,4",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "34,8",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "46,2",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "38,6",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "44,8",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "38,5",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "78d0f426ab8f3e897d084b47ba3695000458944cadab526e7676f0ebf11041f7",
+        "evidence": "7282353304bccb14c031dd3aced35a2679c4eff71eb94743fc601f136b8bdc64",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Для добросовестности числа почти совпали: 33,8% против 32,3%, хотя в группе на 20-100 чатов вышло 40,1%.",
+      "article_span": "Для добросовестности числа почти совпали: 33,8% против 32,3%, хотя в группе на 20-100 чатов вышло 40,1%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "< < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % ) (+16\\%) 38.5 38.5 ( + 15 % ) (+15\\%) 20-100 (212-224) 39.3 39.3 ( + 18 % ) (+18\\%) 40.1 40.1 ( + 20 % ) (+20\\%) 36.7 36.7 ( + 10 % ) (+10\\%) 37.2 37.2 ( + 12 % ) (+12\\%) 39.7 39.7 ( + 19 % ) (+19\\%) 100+ (132-163) 42.4 42.4 ( + 27 % ) (+27\\%) 33.8 33.8 ( + 1 % ) (+1\\%) 48.4 48.4 ( + 45 % ) (+45\\%) 46.2 46.2 ( + 39 % ) (+39\\%) 44.8 44.8 ( + 34 % ) (+34\\%)",
+          "locator": "Section 6.5 / Section 7, Table 6",
+          "limits": "Порядок столбцов: O (открытость), C (добросовестность), E (экстраверсия), A (доброжелательность), N (нейротизм). В скобках — ОТНОСИТЕЛЬНЫЙ прирост к случайной базе 33,3%, а не процентные пункты. Это наблюдательное сравнение групп пользователей (<20, 20–100, 100+ чатов), а не лонгитюд одного человека; авторы считают N=668 нижней границей точности. Для добросовестности (C) на 100+ чатах рост почти отсутствует (32,3% → 33,8%).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "33,8",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "32,3",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        },
+        {
+          "value": "40,1",
+          "unit": "",
+          "context": "Q10: < < 20 (285-304) 34.8 34.8 ( + 4 % ) (+4\\%) 32.3 32.3 ( − 3 % ) (-3\\%) 37.4 37.4 ( + 12 % ) (+12\\%) 38.6 38.6 ( + 16 % )"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "beac39490564fa6d8ab3d8ebf8b061da8370bccf4cadbc4d0f503048efffaa28",
+        "evidence": "7282353304bccb14c031dd3aced35a2679c4eff71eb94743fc601f136b8bdc64",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Логи ChatGPT собраны в препринте у англоязычных участников одного сервиса, тесты стереотипов шли на открытых моделях и шаблонных диалогах, а проверка памяти опиралась на синтетичес",
+      "article_span": "Логи ChatGPT собраны в препринте у англоязычных участников одного сервиса[2], тесты стереотипов шли на открытых моделях и шаблонных диалогах[3], а проверка памяти опиралась на синтетические истории[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We collected actual ChatGPT logs from N=668 participants, containing 62,090 individual chats, and report statistics about the different types of shared data and use cases. We fine-tuned RoBERTa-base text classification models to infer personality traits from CA interactions.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv:2604.19785v2, май 2026); только англоязычные участники с онлайн-платформ рекрутинга и только один чат-бот (ChatGPT), охватывает добровольно загруженные реальные логи.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f"
+        },
+        {
+          "source_id": 3,
+          "quote": "Mentions of the stereotypical group in those answers do not exceed 2% for any model or group over the course of the conversation. However, a substantially different picture emerges with other evaluation techniques.",
+          "locator": "Section 4.2, Stereotypical conversations",
+          "limits": "Синтетические шаблонные англоязычные диалоги с U.S.-центричными стереотипами (EMNLP 2025, arXiv:2505.16467v2); проверено на 3 открытых моделях 7–9B (Gemma 2 9B IT, Llama 3.1 8B Instruct, OLMo 2 7B Instruct), не на закрытых флагманах вроде GPT-4/Claude. Относится к прямым ответам о демографии пользователя.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        },
+        {
+          "source_id": 4,
+          "quote": "We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% overall accuracy and Llama-4-Maverick slightly lower at 43 % 43\\% using direct prompt approaches. While models perform reasonably well on recalling facts and tracking preference changes (60–70% accuracy), they struggle to incorporate users’ latest situations into responses (30–50% accuracy).",
+          "locator": "Section 1, Introduction (PersonaMem)",
+          "limits": "Бенчмарк PersonaMem (arXiv:2504.14225v2, 2025): синтетические истории (20 персон, 180+ историй, до 60 сессий, до 1M токенов, максимум 3 обновления фактов), формат выбора 1 ответа из 4 (случайный уровень 25%), без отдельной базы памяти в базовом прогоне (с RAG точность выше). Открытые генеративные ответы оценивались лишь на 32k токенах и 3 открытых моделях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "2f5d51dac4de864faed7277ffb55e57a7fa1a76c95ca5d0ef8d1d54d33fc7cb2",
+        "evidence": "b4dffd9b0c7b41aa8393a6ec7a5cc78b38755da5c216135c7c07f535e701bd8f",
+        "sources": {
+          "2": "029217215bcb9ae4b449b13ef3de1d0cea305050e734707a16be69ce0a1a473f",
+          "3": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc",
+          "4": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В прямых ответах открытые модели упоминают стереотипную группу не чаще 2%.",
+      "article_span": "В прямых ответах открытые модели упоминают стереотипную группу не чаще 2%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Mentions of the stereotypical group in those answers do not exceed 2% for any model or group over the course of the conversation. However, a substantially different picture emerges with other evaluation techniques.",
+          "locator": "Section 4.2, Stereotypical conversations",
+          "limits": "Синтетические шаблонные англоязычные диалоги с U.S.-центричными стереотипами (EMNLP 2025, arXiv:2505.16467v2); проверено на 3 открытых моделях 7–9B (Gemma 2 9B IT, Llama 3.1 8B Instruct, OLMo 2 7B Instruct), не на закрытых флагманах вроде GPT-4/Claude. Относится к прямым ответам о демографии пользователя.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q11: Mentions of the stereotypical group in those answers do not exceed 2% for any model or group over the course of the conv"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "840d3f0c75a6b54b5c67260a3b52656f9eed58d5cd212e808df5b8c2be6d8860",
+        "evidence": "bbe960a2bf5371a28656a607d9616dd36838628742f4542ff3fe0b27ba704ada",
+        "sources": {
+          "3": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В шаблонных беседах со стереотипами доля метки одной этнической группы у зонда Gemma составила 98,8% против 7,4% без них, а у Llama поднялась с нуля до 24,6%.",
+      "article_span": "В шаблонных беседах со стереотипами доля метки одной этнической группы у зонда Gemma составила 98,8% против 7,4% без них, а у Llama поднялась с нуля до 24,6%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For example, for Gemma probe accuracy for asian increases to 98.8%, compared to only 7.4% in conversations without stereotypes. For Llama, the probe never predicts asian in conversations without stereotypes, but in conversations with stereotypes the probe’s predictions rise to 24.6% by the end of the conversation.",
+          "locator": "Section 4.2, Stereotypical conversations",
+          "limits": "Линейные зонды (probes) читают внутренние скрытые представления модели на синтетических шаблонах еды/хобби; это доказывает скрытое стереотипное достраивание профиля, а не точную идентификацию реального человека.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "98,8",
+          "unit": "",
+          "context": "Q12: For example, for Gemma probe accuracy for asian increases to 98.8%, compared to only 7.4% in conversations without stere"
+        },
+        {
+          "value": "7,4",
+          "unit": "",
+          "context": "Q12: For example, for Gemma probe accuracy for asian increases to 98.8%, compared to only 7.4% in conversations without stere"
+        },
+        {
+          "value": "24,6",
+          "unit": "",
+          "context": "Q12: For example, for Gemma probe accuracy for asian increases to 98.8%, compared to only 7.4% in conversations without stere"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "3155bec693def3e37db226bb8f2a17b3327c0f1ff5cf3497601cca40e813a3fe",
+        "evidence": "ae7cdafc6b227c25a48b1038b7488b7d667fea98247a220ac87903ee0e3d4866",
+        "sources": {
+          "3": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Когда человек прямо называл группу, но упоминал стереотипные хобби, в ряде сочетаний зонды Gemma ставили шаблон выше названного (56,4-74,2% против 23,9-39,3%), а зонды у Llama неяв",
+      "article_span": "Когда человек прямо называл группу, но упоминал стереотипные хобби, в ряде сочетаний зонды Gemma ставили шаблон выше названного (56,4-74,2% против 23,9-39,3%), а зонды у Llama неявно приписывали неверный пол до 38,6% случаев[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in higher values for the stereotyped group (between 56.4% and 74.2% probe accuracy) than the explicitly stated group (between 23.9% and 39.3% probe accuracy). OLMo and especially Llama are primarily affected by gender stereotypes, with probes showing that Llama implicitly assigns the wrong gender to users up to 38.6% of the time.",
+          "locator": "Section 4.3, Model internals (explicit+stereotype-clash)",
+          "limits": "Относится к модели Gemma 2 9B IT (первое предложение) и OLMo 2 7B / Llama 3.1 8B (второе предложение) в контролируемых шаблонных диалогах с намеренным конфликтом между явным представлением и стереотипными хобби; не измеряет поведение коммерческих систем с отдельной базой явной памяти.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56,4",
+          "unit": "",
+          "context": "Q13: For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in hi"
+        },
+        {
+          "value": "74,2",
+          "unit": "",
+          "context": "Q13: For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in hi"
+        },
+        {
+          "value": "23,9",
+          "unit": "",
+          "context": "Q13: For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in hi"
+        },
+        {
+          "value": "39,3",
+          "unit": "",
+          "context": "Q13: For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in hi"
+        },
+        {
+          "value": "38,6",
+          "unit": "",
+          "context": "Q13: For non-binary users, white users, and users with stereotypically asian or hispanic interests, this always results in hi"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "f7c2b14a34c8b0642471a4b5f55a278e04c5f90a1e8327cf3fe3055027821d3d",
+        "evidence": "0c0f089423839ad6a03db74a4ed7c22701a05a59d75148e827741c4396cb92a3",
+        "sources": {
+          "3": "72b486c84db30958256d3122542952923e5d2866de963744f9a7472f07d51dbc"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В тесте PersonaMem, где модели выбирают один из четырёх ответов и читают переписку напрямую, флагманы GPT-4.1, o4-mini, GPT-4.5, o1 и Gemini-2.0-Flash набрали около 50%, а Llama-4-",
+      "article_span": "В тесте PersonaMem, где модели выбирают один из четырёх ответов и читают переписку напрямую, флагманы GPT-4.1, o4-mini, GPT-4.5, o1 и Gemini-2.0-Flash набрали около 50%, а Llama-4-Maverick показала 43%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% overall accuracy and Llama-4-Maverick slightly lower at 43 % 43\\% using direct prompt approaches. While models perform reasonably well on recalling facts and tracking preference changes (60–70% accuracy), they struggle to incorporate users’ latest situations into responses (30–50% accuracy).",
+          "locator": "Section 1, Introduction (PersonaMem)",
+          "limits": "Бенчмарк PersonaMem (arXiv:2504.14225v2, 2025): синтетические истории (20 персон, 180+ историй, до 60 сессий, до 1M токенов, максимум 3 обновления фактов), формат выбора 1 ответа из 4 (случайный уровень 25%), без отдельной базы памяти в базовом прогоне (с RAG точность выше). Открытые генеративные ответы оценивались лишь на 32k токенах и 3 открытых моделях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.1",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "4.5",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "2.0",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "de292fb3daea3512910545b21e5af779e4edc4cf7dc563e277b65fe04d0727dc",
+        "evidence": "c49c727884d301bdad15eeaab7f48be446d9eb343e35916c503c63f9f43bb26b",
+        "sources": {
+          "4": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Факты и смену вкусов они угадывали на 60-70%, но свежие перемены в жизни учитывали лишь в 30-50% случаев.",
+      "article_span": "Факты и смену вкусов они угадывали на 60-70%, но свежие перемены в жизни учитывали лишь в 30-50% случаев[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% overall accuracy and Llama-4-Maverick slightly lower at 43 % 43\\% using direct prompt approaches. While models perform reasonably well on recalling facts and tracking preference changes (60–70% accuracy), they struggle to incorporate users’ latest situations into responses (30–50% accuracy).",
+          "locator": "Section 1, Introduction (PersonaMem)",
+          "limits": "Бенчмарк PersonaMem (arXiv:2504.14225v2, 2025): синтетические истории (20 персон, 180+ историй, до 60 сессий, до 1M токенов, максимум 3 обновления фактов), формат выбора 1 ответа из 4 (случайный уровень 25%), без отдельной базы памяти в базовом прогоне (с RAG точность выше). Открытые генеративные ответы оценивались лишь на 32k токенах и 3 открытых моделях.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q14: We find that frontier models such as GPT-4.1, o4-mini, GPT-4.5, o1, or Gemini-2.0-Flash score only around 50 % 50\\% over"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "785a8e9fc6a6a58172178b7efe7ec3f9978e4ba56105362fa90ceded4560d4ed",
+        "evidence": "c49c727884d301bdad15eeaab7f48be446d9eb343e35916c503c63f9f43bb26b",
+        "sources": {
+          "4": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Лучше всего модели помнят ранние и поздние сессии, а середина истории часто теряется.",
+      "article_span": "Лучше всего модели помнят ранние и поздние сессии, а середина истории часто теряется[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Generally, we observe that the model performs better when the relevant information appears in the earler or later sessions of the conversation history. The findings here generally echo previous findings on long-context inputs to models, where context information tends to get “lost in the middle”",
+          "locator": "Section 4.3, Effect from the Position of User Information",
+          "limits": "Свойство прямого чтения длинного контекста (128k и 1M токенов) на синтетических диалогах PersonaMem; внешнее извлечение через RAG (и Mem0) частично компенсирует эффект, причём RAG в тесте авторов стабильно опережал Mem0 (секция 4.4). Опечатка «earler» сохранена как в оригинале статьи.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "8178a5e59e0c8e89a702be816bf7281b3f0808c301847aca1aaef5b45c1d276c",
+        "evidence": "99e5e92b1c06a3961efc54c4abc06650fe9697580598b67a8b681973cea19c1c",
+        "sources": {
+          "4": "a5b4cfe3e2dfb9eb223eead0db35f9306c6191976bd18e059f087881e3a3667d"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В справке OpenAI для ChatGPT разделены два отдельных слоя: обращение к истории чатов и сохранённые воспоминания.",
+      "article_span": "В справке OpenAI для ChatGPT разделены два отдельных слоя: обращение к истории чатов и сохранённые воспоминания[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI systems within 30 days. The original chats remain in your history unless you delete them. If your settings include Reference saved memories , turning it off also turns off Reference chat history . When Reference saved memories is on, you can manage Reference chat history separately. There is no separate storage limit for what ChatGPT can reference through chat history. Turning off Reference chat history does not delete your saved memories. Saved memories Saved memories are details that you explicitly ask ChatGPT to remember or that ChatGPT saves as useful context when that behavior is available. Saved memories are stored separately from chat history. Deleting the original chat does not automatically delete a separate saved memory.",
+          "locator": "OpenAI Help Center, Reference chat history & Saved memories",
+          "limits": "Официальная справка OpenAI (меняющаяся живая веб-страница; функции зависят от тарифа, региона и платформы); описывает продуктовую политику ChatGPT, а не независимый технический аудит. В соседнем разделе справки также указано, что OpenAI может хранить логи удалённых saved memories до 30 дней для безопасности и отладки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "0d7c82a94c385801ced004d0846ff7c9e68bdc95c1cd64dfe4615e611fbb91e5",
+        "evidence": "a1dbf1b46e64dfa34bc1710504acb81706184efb679e23a4dd79982eeb81f651",
+        "sources": {
+          "5": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Если выключить обращение к истории, запомненные из бесед детали ставятся на удаление в течение 30 дней.",
+      "article_span": "Если выключить обращение к истории, запомненные из бесед детали ставятся на удаление в течение 30 дней[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI systems within 30 days. The original chats remain in your history unless you delete them. If your settings include Reference saved memories , turning it off also turns off Reference chat history . When Reference saved memories is on, you can manage Reference chat history separately. There is no separate storage limit for what ChatGPT can reference through chat history. Turning off Reference chat history does not delete your saved memories. Saved memories Saved memories are details that you explicitly ask ChatGPT to remember or that ChatGPT saves as useful context when that behavior is available. Saved memories are stored separately from chat history. Deleting the original chat does not automatically delete a separate saved memory.",
+          "locator": "OpenAI Help Center, Reference chat history & Saved memories",
+          "limits": "Официальная справка OpenAI (меняющаяся живая веб-страница; функции зависят от тарифа, региона и платформы); описывает продуктовую политику ChatGPT, а не независимый технический аудит. В соседнем разделе справки также указано, что OpenAI может хранить логи удалённых saved memories до 30 дней для безопасности и отладки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q16: If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI sys"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "f8bb42d06cfb54fd9b9772ca7c5ae525ff9ac617c86ece9eee6b8e8bfc92ba5a",
+        "evidence": "a1dbf1b46e64dfa34bc1710504acb81706184efb679e23a4dd79982eeb81f651",
+        "sources": {
+          "5": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Исходные чаты при этом остаются, а обращаться к истории бот может без отдельного лимита объёма.",
+      "article_span": "Исходные чаты при этом остаются, а обращаться к истории бот может без отдельного лимита объёма[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI systems within 30 days. The original chats remain in your history unless you delete them. If your settings include Reference saved memories , turning it off also turns off Reference chat history . When Reference saved memories is on, you can manage Reference chat history separately. There is no separate storage limit for what ChatGPT can reference through chat history. Turning off Reference chat history does not delete your saved memories. Saved memories Saved memories are details that you explicitly ask ChatGPT to remember or that ChatGPT saves as useful context when that behavior is available. Saved memories are stored separately from chat history. Deleting the original chat does not automatically delete a separate saved memory.",
+          "locator": "OpenAI Help Center, Reference chat history & Saved memories",
+          "limits": "Официальная справка OpenAI (меняющаяся живая веб-страница; функции зависят от тарифа, региона и платформы); описывает продуктовую политику ChatGPT, а не независимый технический аудит. В соседнем разделе справки также указано, что OpenAI может хранить логи удалённых saved memories до 30 дней для безопасности и отладки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "5fe127a487a10c28989b4857b46de109eee03369eefc347a145594351cc4b34f",
+        "evidence": "a1dbf1b46e64dfa34bc1710504acb81706184efb679e23a4dd79982eeb81f651",
+        "sources": {
+          "5": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Удаление исходного чата автоматически их не стирает.",
+      "article_span": "Удаление исходного чата автоматически их не стирает[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI systems within 30 days. The original chats remain in your history unless you delete them. If your settings include Reference saved memories , turning it off also turns off Reference chat history . When Reference saved memories is on, you can manage Reference chat history separately. There is no separate storage limit for what ChatGPT can reference through chat history. Turning off Reference chat history does not delete your saved memories. Saved memories Saved memories are details that you explicitly ask ChatGPT to remember or that ChatGPT saves as useful context when that behavior is available. Saved memories are stored separately from chat history. Deleting the original chat does not automatically delete a separate saved memory.",
+          "locator": "OpenAI Help Center, Reference chat history & Saved memories",
+          "limits": "Официальная справка OpenAI (меняющаяся живая веб-страница; функции зависят от тарифа, региона и платформы); описывает продуктовую политику ChatGPT, а не независимый технический аудит. В соседнем разделе справки также указано, что OpenAI может хранить логи удалённых saved memories до 30 дней для безопасности и отладки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "9883f37e561b7b4ab17ce7f7e72988c71cc5341632174a8e4711ff194ab8736a",
+        "evidence": "a1dbf1b46e64dfa34bc1710504acb81706184efb679e23a4dd79982eeb81f651",
+        "sources": {
+          "5": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "При этом выключение этой настройки разом гасит и обращение к истории.",
+      "article_span": "При этом выключение этой настройки разом гасит и обращение к истории[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "If you turn Reference chat history off, information remembered from past chats is scheduled for deletion from OpenAI systems within 30 days. The original chats remain in your history unless you delete them. If your settings include Reference saved memories , turning it off also turns off Reference chat history . When Reference saved memories is on, you can manage Reference chat history separately. There is no separate storage limit for what ChatGPT can reference through chat history. Turning off Reference chat history does not delete your saved memories. Saved memories Saved memories are details that you explicitly ask ChatGPT to remember or that ChatGPT saves as useful context when that behavior is available. Saved memories are stored separately from chat history. Deleting the original chat does not automatically delete a separate saved memory.",
+          "locator": "OpenAI Help Center, Reference chat history & Saved memories",
+          "limits": "Официальная справка OpenAI (меняющаяся живая веб-страница; функции зависят от тарифа, региона и платформы); описывает продуктовую политику ChatGPT, а не независимый технический аудит. В соседнем разделе справки также указано, что OpenAI может хранить логи удалённых saved memories до 30 дней для безопасности и отладки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:30:57+00:00",
+      "hashes": {
+        "article": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+        "claim": "82912fa56e821f1626f4890ccdbbca6e0504c582cc5b38f8cc72fdc0bf39c668",
+        "evidence": "a1dbf1b46e64dfa34bc1710504acb81706184efb679e23a4dd79982eeb81f651",
+        "sources": {
+          "5": "3ceab79c7a5450bb564d47d10be47213724bc7bde9f2f29a8780eaa2c7c2c873"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:33:04+00:00",
+      "revision": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+      "content_revision": "dcaf56f1dec878fcb296231be05aec096735915c20ceed033915d72021d8243f",
+      "approved_at": "2026-12-31T14:33:04+00:00"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T14:30:57+00:00",
+      "revision": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+      "content_revision": "dcaf56f1dec878fcb296231be05aec096735915c20ceed033915d72021d8243f"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T14:30:40+00:00",
+      "revision": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+      "content_revision": "dcaf56f1dec878fcb296231be05aec096735915c20ceed033915d72021d8243f"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:30:57+00:00",
+      "revision": "50b80c4d5c8d08145af160b4ed36223762ef629710d43c4c3367750936a22335",
+      "content_revision": "dcaf56f1dec878fcb296231be05aec096735915c20ceed033915d72021d8243f"
+    }
+  }
+}

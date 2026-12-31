@@ -1,0 +1,1520 @@
+{
+  "article": "src/content/blog/ai/how-many-clicks-an-ai-spends-controlling-a-computer.md",
+  "revision": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+  "content_revision": "b014be8ddb205ec0a986e69ff9ef4dea3d12067068d0950aafcc91ebe899e9c3",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Сколько кликов и шагов тратит нейросеть, когда управляет компьютером?",
+  "answer": "По данным открытых бенчмарков с реальными траекториями, даже лучшие ИИ-агенты тратят в 2,7–4,3 раза больше шагов, чем нужно человеку на ту же задачу, а в провальных попытках на живых сайтах длина пути вырастает почти вдвое. На длинных рабочих сценариях счёт идёт уже на сотни вызовов инструментов и десятки минут ожидания, и часто агент останавливается лишь тогда, когда упирается в жёсткий лимит шагов или времени.",
+  "reader_stake": "Читатель поймёт, почему демо-ролики «ИИ сам кликает по кнопкам» расходятся с реальным временем и ценой задачи, и научится смотреть в описании агента на число шагов, стоимость провала и жёсткость лимита остановки.",
+  "second_turn": "Кажется, что лишние клики лишь слегка замедляют работу. Но замеры OSWorld-Human показывают двойное усиление потерь: каждый следующий шаг становится дороже и медленнее из-за раздувающейся истории скриншотов (к концу задачи втрое медленнее старта), а в OSWorld 2.0 переход к реальным полуторачасовым сценариям превращает 30 шагов в более чем 300 вызовов инструментов при полном выполнении лишь у 20,6% задач.",
+  "why_link": "Потому что на одном экране видно, как «сменить поисковик в Chrome» превращается у ИИ-агента в 100 шагов, 10 петель, 27 минут и 8,47 доллара — и почему без жёсткого лимита шагов он может кликать бесконечно.",
+  "dropped_sources": [
+    {
+      "title": "Deng, X., Gu, Y., Zheng, B., Chen, S., Stevens, S., et al. (2023). Mind2Web: Towards a Generalist Agent for the Web.",
+      "url": "https://arxiv.org/html/2306.06070v3",
+      "reason": "Статичный офлайн-датасет веб-действий; заменён на живой бенчмарк Online-Mind2Web (2025), где напрямую измерены длина траекторий на успешных и проваленных задачах, петли и остановки."
+    },
+    {
+      "title": "Boisvert, L., Thakkar, M., Gasse, M., Caccia, M., Le Sellier De Chezelles, T., et al. (2024). WorkArena++: Towards Compositional Planning and Reasoning-based Common Knowledge Work Tasks.",
+      "url": "https://arxiv.org/abs/2407.05291",
+      "reason": "Композиционное продолжение WorkArena; базовый механизм лимита в 15 шагов, цикл повтора парсинга и верхние оценки действий оракула уже зафиксированы в исходной работе WorkArena (2024)."
+    },
+    {
+      "title": "Zhang, Z., Liu, X., Zhang, X., Wang, J., & Chen, G. (2025). UI-Evol: Automatic Knowledge Evolving for Computer Use Agents.",
+      "url": "https://arxiv.org/html/2505.21964v2",
+      "reason": "Фокус на эволюции внешней базы знаний о GUI, а не на подсчёте шагов и петель восстановления в траекториях."
+    },
+    {
+      "title": "Jia, H., Liao, J., Zhang, X., Xu, H., & Xie, T. (2025). OSWorld-MCP: Benchmarking MCP Tool Invocation In Computer-Use Agents.",
+      "url": "https://arxiv.org/html/2510.24563v2",
+      "reason": "Включает вызовы инструментов через MCP вместо чистого управления графическим интерфейсом с помощью мыши и клавиатуры."
+    },
+    {
+      "title": "Pan, Y., Kong, D., Zhou, S., Cui, C., Leng, Y., et al. (2024). WebCanvas: Benchmarking Web Agents in Online Environments.",
+      "url": "https://arxiv.org/html/2406.12373v3",
+      "reason": "Альтернативный онлайн-бенчмарк веб-агентов; исключён ради соблюдения лимита в пять первичных источников в пользу Online-Mind2Web."
+    },
+    {
+      "title": "Dai, D., Qi, H., Liu, L., Li, Y., Chen, B., et al. (2026). OSWorld-Science: A Benchmark of Computer Use Agents for Learning and Using Scientific Software.",
+      "url": "https://arxiv.org/html/2609.39903v1",
+      "reason": "Специализированный набор задач в научном ПО, выходящий за рамки повседневного и офисного управления компьютером."
+    },
+    {
+      "title": "Li, N., Qu, X., Zhou, J., Wang, J., Wen, M., et al. (2025). MobileUse: A GUI Agent with Hierarchical Reflection for Autonomous Mobile Operation.",
+      "url": "https://arxiv.org/html/2507.16853v1",
+      "reason": "Относится к мобильным интерфейсам и архитектуре иерархической рефлексии, вне рамок настольных ОС и браузерных корпоративных задач."
+    }
+  ],
+  "form": "experiment-scene",
+  "opening": "Дата-опыт",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему счётчик вообще крутится",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему каждый лишний шаг дороже предыдущего",
+      "claim_ids": [
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что стоит проверять в каждом новом демо",
+      "claim_ids": [
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Abhyankar, R., Qi, Q., & Zhang, Y. (2026). OSWorld-Human: Benchmarking the Efficiency of Computer-Use Agents. Proceedings of the 9th MLSys Conference (arXiv:2506.16042v2).",
+      "tip": "OSWorld-Human (Abhyankar et al., MLSys 2026): эталонные траектории человека для 369 задач OSWorld, задержки, петли и раздувание шагов (arXiv:2506.16042v2).",
+      "url": "https://arxiv.org/html/2506.16042v2",
+      "locator": "Abstract; Sec. 1, 3.1, 3.4, 4, 5.2; Tables 4–5",
+      "snapshot": "sources/source-02.html",
+      "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "3f30361fbe707968aa483da90edad8f1ccd6c7100a0ce85146b7edb6330792da",
+      "downloaded_at": "2026-12-31T14:25:13+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10Z"
+    },
+    {
+      "id": 2,
+      "title": "Xie, T., Zhang, D., Chen, J., Li, X., Zhao, S., Cao, R., Hua, T. J., Cheng, Z., Shin, D., Lei, F., Liu, Y., Xu, Y., Zhou, S., Savarese, S., Xiong, C., Zhong, V., & Yu, T. (2024). OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments. arXiv:2404.07972v2.",
+      "tip": "OSWorld (Xie et al., 2024): 369 реальных задач в настольных ОС, лимит 15 шагов, остановка DONE/FAIL и ошибки кликов (arXiv:2404.07972v2).",
+      "url": "https://arxiv.org/html/2404.07972v2",
+      "locator": "Abstract; Sec. 2.1, 3.3, 4.1, 5.4; Appendix C.1",
+      "snapshot": "sources/source-01.html",
+      "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "6528f5763cc8a4c6e93d594fd4ab19cac2798a7afea04c088ad363b97d0b2799",
+      "downloaded_at": "2026-12-31T14:25:13+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10Z"
+    },
+    {
+      "id": 3,
+      "title": "Drouin, A., Gasse, M., Caccia, M., Laradji, I. H., Del Verme, M., Marty, T., Boisvert, L., Thakkar, M., Cappart, Q., Vazquez, D., Chapados, N., & Lacoste, A. (2024). WorkArena: How Capable are Web Agents at Solving Common Knowledge Work Tasks? arXiv:2403.07718v5.",
+      "tip": "WorkArena (Drouin et al., 2024): 33 корпоративные задачи в ServiceNow, лимит 15 шагов, цикл повтора парсинга и число действий оракула (arXiv:2403.07718v5).",
+      "url": "https://arxiv.org/html/2403.07718v5",
+      "locator": "Sec. 5.1, 5.2, 5.3; Table 2; Appendix A.1 Table 6",
+      "snapshot": "sources/source-05.html",
+      "sha256": "ed5787819ec480c877ef924a09e95828f18f6e7a6a352d0fa46f614b286a7cba",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "49d836554fcb92d381f093801420ab6cee7d1e3e10d3a2627b989baf7c04f084",
+      "downloaded_at": "2026-12-31T14:25:14+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10Z"
+    },
+    {
+      "id": 4,
+      "title": "Xue, T., Qi, W., Shi, T., Song, C. H., Gou, B., Song, D., Sun, H., & Su, Y. (2025). An Illusion of Progress? Assessing the Current State of Web Agents. arXiv:2504.01382v4.",
+      "tip": "Online-Mind2Web (Xue et al., 2025): 300 задач на 136 живых сайтах, длина траекторий при успехе и провале, петли и преждевременная остановка (arXiv:2504.01382v4).",
+      "url": "https://arxiv.org/html/2504.01382",
+      "locator": "Sec. 2.2, 4.2, 5.1, 5.2; Table 2; Appendix E",
+      "snapshot": "sources/source-04.html",
+      "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "09f326f7f8174d67cc5ad3c2ecfc0c31062dcfc5d58de929aa32e628461164b6",
+      "downloaded_at": "2026-12-31T14:25:14+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10Z"
+    },
+    {
+      "id": 5,
+      "title": "Yuan, M., Zhou, Z., Xiong, X., Wu, W., Sun, J., Song, J., Cui, K., Xie, T., et al. (2026). OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks. arXiv:2606.29537v2.",
+      "tip": "OSWorld 2.0 (Yuan et al., 2026): 108 длинных реальных рабочих сценариев, бюджеты 150/300/500 шагов и цена каждого процента точности (arXiv:2606.29537v2).",
+      "url": "https://arxiv.org/html/2606.29537v2",
+      "locator": "Abstract; Sec. 1, 2.2.1, 3.2; Table 3",
+      "snapshot": "sources/source-03.html",
+      "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "977c3d829241a793f8b9018fa27fe040cefd6c9da49e3c9772795dc33dfceede",
+      "downloaded_at": "2026-12-31T14:25:14+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Она упёрлась в потолок 100 шагов, успев 10 раз попасть в петлю и потерять 72 действия впустую.",
+      "article_span": "Она упёрлась в потолок 100 шагов, успев 10 раз попасть в петлю и потерять 72 действия впустую[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        },
+        {
+          "value": "72",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "21d9025855509da0da94e83a8f3c7bf3f8125712be41e5dabd718f87cdeeb4f4",
+        "evidence": "d638c93f49f1d6d394f34c7957dce200a35cf0759aa9ee46efdab36c17bd5da4",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Самый долгий цикл шёл с 23 по 41 шаг и обошёлся в 8,47 доллара вместе с 27 минутами ожидания.",
+      "article_span": "Самый долгий цикл шёл с 23 по 41 шаг и обошёлся в 8,47 доллара вместе с 27 минутами ожидания[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        },
+        {
+          "value": "41",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        },
+        {
+          "value": "8,47",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        },
+        {
+          "value": "27",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "974fb2859ace78219926209040142acbf2f6f0d5cfea3b0be3023aceacd46627",
+        "evidence": "d638c93f49f1d6d394f34c7957dce200a35cf0759aa9ee46efdab36c17bd5da4",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "По замерам OSWorld-Human на 16 агентах, даже лучшие делают в 2,7-4,3 раза больше шагов, чем человек по эталонной траектории.",
+      "article_span": "По замерам OSWorld-Human на 16 агентах, даже лучшие делают в 2,7-4,3 раза больше шагов, чем человек по эталонной траектории[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an agent uses more steps to complete a task, each successive step can take 3 × \\times longer than steps at the beginning of a task. We then construct OSWorld-Human , a manually annotated version of the original OSWorld dataset that contains a human-determined trajectory for each task. We evaluate 16 agents on their efficiency using OSWorld-Human and found that even the best agents take 2.7 − - 4.3 × \\times more steps than necessary.",
+          "locator": "Abstract",
+          "limits": "Оценка 16 агентов из лидерборда OSWorld на момент подготовки статьи (MLSys 2026, arXiv:2506.16042v2); рост задержки в 3 раза связан с передачей всей накопленной истории в каждый запрос и может снижаться при кэшировании префикса или сжатии истории.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q6: We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an "
+        },
+        {
+          "value": "2,7",
+          "unit": "",
+          "context": "Q6: We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an "
+        },
+        {
+          "value": "4,3",
+          "unit": "",
+          "context": "Q6: We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "ae6e5f2b124212e42feda7ddab30c163e0afcb9d13ad77bd6ccf7011260fde4a",
+        "evidence": "3b19b2237157e8f95f60b4e1ae2b69c7c5826e0080e020764e315910710ab89b",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Компьютерный агент устроен по простому циклу: он смотрит на экран, выбирает действие и повторяет круг, пока сам не объявит об окончании или пока не кончится разрешённое число шагов",
+      "article_span": "Компьютерный агент устроен по простому циклу: он смотрит на экран, выбирает действие и повторяет круг, пока сам не объявит об окончании или пока не кончится разрешённое число шагов[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The interaction loop repeats until an action that marks termination ( DONE or FAIL , see Sec. 2.4 ) is generated or the agent reaches the max number of steps ( e.g. , 15 in our experiments).",
+          "locator": "Sec. 2.1 Task Definition",
+          "limits": "Препринт arXiv (2024), среда OSWorld на Ubuntu/виртуальных машинах; базовый лимит 15 шагов задан эвристически под короткие задачи 2024 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "c7dad483f4ecddc5b78da79309dae35527f0c4a59bc300e6ccc38d1ab2c19673",
+        "evidence": "dd7473982388e489074c7617aabcc5fdf5ed9ad7a976526748dbdec523989f62",
+        "sources": {
+          "2": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В первом наборе OSWorld потолок ставили на уровне 15 шагов.",
+      "article_span": "В первом наборе OSWorld потолок ставили на уровне 15 шагов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The interaction loop repeats until an action that marks termination ( DONE or FAIL , see Sec. 2.4 ) is generated or the agent reaches the max number of steps ( e.g. , 15 in our experiments).",
+          "locator": "Sec. 2.1 Task Definition",
+          "limits": "Препринт arXiv (2024), среда OSWorld на Ubuntu/виртуальных машинах; базовый лимит 15 шагов задан эвристически под короткие задачи 2024 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q1: The interaction loop repeats until an action that marks termination ( DONE or FAIL , see Sec. 2.4 ) is generated or the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "c73e05ef9f473f1ebb592b31aee1d30466773f0f6f1628e956ed3d73fd4f3b09",
+        "evidence": "dd7473982388e489074c7617aabcc5fdf5ed9ad7a976526748dbdec523989f62",
+        "sources": {
+          "2": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В корпоративном тесте WorkArena авторы тоже задали предел в 15 шагов, прямо объяснив, что это удерживает слабую модель от слишком долгого блуждания.",
+      "article_span": "В корпоративном тесте WorkArena авторы тоже задали предел в 15 шагов, прямо объяснив, что это удерживает слабую модель от слишком долгого блуждания[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Max step: In all tasks we give our agents a maximum of 15 steps per episode, as in He et al. (2024) . This ensures a low-performing agent will not wander for too long if they are incapable of solving the task. Note that 15 steps is considered sufficient for MiniWoB, but on WorkArena some tasks might require more than 15 steps to complete unless the agent runs in multi-action mode (see Section A.1 Table 6 for an upper bound).",
+          "locator": "Sec. 5.2 Experimental Protocol",
+          "limits": "Препринт 2024 года (v5, июль 2024); корпоративная среда ServiceNow (WorkArena, 33 задачи). Лимит в 15 шагов выбран ради сопоставимости с прошлыми работами и экономии бюджета, из-за чего сложные формы не укладываются в одно действие за шаг.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ed5787819ec480c877ef924a09e95828f18f6e7a6a352d0fa46f614b286a7cba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q15: Max step: In all tasks we give our agents a maximum of 15 steps per episode, as in He et al. (2024) . This ensures a low"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "8dbe95a74e2490861de0816beec90957aef6da50f75cf40c0b66a3b6faf4127d",
+        "evidence": "9bd5eca4dce62219a9328363a28961446f9df9b2e292c4dccbadd214a12eb37a",
+        "sources": {
+          "3": "ed5787819ec480c877ef924a09e95828f18f6e7a6a352d0fa46f614b286a7cba"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Даже эталонный скрипт, написанный человеком для оценки сложности, тратит на создание пользователя в среднем около 18 действий, а на карточку оборудования примерно 47.",
+      "article_span": "Даже эталонный скрипт, написанный человеком для оценки сложности, тратит на создание пользователя в среднем около 18 действий, а на карточку оборудования примерно 47[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "CreateChangeRequest 1,000 21.5 ± \\pm 6.2 CreateIncident 1,000 23 ± \\pm 7.9 CreateHardwareAsset 1,000 47.1 ± \\pm 10.9 CreateProblem 1,000 10 ± \\pm 3.4 CreateUser 1,000 17.9 ± \\pm 5.2",
+          "locator": "Appendix A.1 Table 6 (Forms category, Oracle Actions)",
+          "limits": "Авторы отдельно предупреждают, что оракул на Playwright написан человеком и служит ориентиром сложности (усреднено по 10 случайным экземплярам), а не математически оптимальным минимумом кликов.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ed5787819ec480c877ef924a09e95828f18f6e7a6a352d0fa46f614b286a7cba"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "source_value": "17.9",
+          "unit": "",
+          "context": "Q16: CreateChangeRequest 1,000 21.5 ± \\pm 6.2 CreateIncident 1,000 23 ± \\pm 7.9 CreateHardwareAsset 1,000 47.1 ± \\pm 10.9 Cre"
+        },
+        {
+          "value": "47",
+          "source_value": "47.1",
+          "unit": "",
+          "context": "Q16: CreateChangeRequest 1,000 21.5 ± \\pm 6.2 CreateIncident 1,000 23 ± \\pm 7.9 CreateHardwareAsset 1,000 47.1 ± \\pm 10.9 Cre"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "37d61b0318cb11a0b6c9fa7cbdc8f0b6dbdfbf8d60d8acbb38a51a53229d4957",
+        "evidence": "2be52a11422521f49f019e9d2f1bfe20df2df4f9a48dc22f3355060c06a573f3",
+        "sources": {
+          "3": "ed5787819ec480c877ef924a09e95828f18f6e7a6a352d0fa46f614b286a7cba"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Да и задачи на рабочем столе в принципе тяжелее веб-страниц: в OSWorld середина времени у людей пришлась на 112 секунд против 35 секунд на подвыборке задач WebArena, а точность выш",
+      "article_span": "Да и задачи на рабочем столе в принципе тяжелее веб-страниц: в OSWorld середина времени у людей пришлась на 112 секунд против 35 секунд на подвыборке задач WebArena, а точность вышла около 72% против 88%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "with a median completion time of 111.94 seconds (compared to 35.38 seconds in WebArena), and a significant number of examples distributed at 900 seconds or even more. In terms of accuracy, the human performance on our tasks was approximately 72.36%, significantly lower than the 88% observed on the pure web task dataset.",
+          "locator": "Sec. 3.3 Data Statistics",
+          "limits": "Препринт 2024 года; выборка людей — студенты колледжа без предварительного знакомства с примерами; сравнение WebArena опирается на подвыборку из 100 задач.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "112",
+          "source_value": "111.94",
+          "unit": "",
+          "context": "Q2: with a median completion time of 111.94 seconds (compared to 35.38 seconds in WebArena), and a significant number of exa"
+        },
+        {
+          "value": "35",
+          "source_value": "35.38",
+          "unit": "",
+          "context": "Q2: with a median completion time of 111.94 seconds (compared to 35.38 seconds in WebArena), and a significant number of exa"
+        },
+        {
+          "value": "72",
+          "source_value": "72.36",
+          "unit": "",
+          "context": "Q2: with a median completion time of 111.94 seconds (compared to 35.38 seconds in WebArena), and a significant number of exa"
+        },
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q2: with a median completion time of 111.94 seconds (compared to 35.38 seconds in WebArena), and a significant number of exa"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "944fb7b26f918502de9900ff20ccc46a05d813fb6586c9b22c7dabd664f2fc58",
+        "evidence": "db584782f344aba9e7ff66e39cf643ec5d0c266562beda0621eff8b09ee4d8f9",
+        "sources": {
+          "2": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В разборе OSWorld среди 550 неудачных запусков агентов на базе GPT-4V более 75% содержали промахи мыши по координатам, хотя в комментариях к коду модель верно описывала нужный шаг.",
+      "article_span": "В разборе OSWorld среди 550 неудачных запусков агентов на базе GPT-4V более 75% содержали промахи мыши по координатам, хотя в комментариях к коду модель верно описывала нужный шаг[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Common errors by GPT-4V agents Among the 550 failed examples from different settings in our sample, more than 75% exist mouse click inaccuracies , which is the most common error. The agent fails to click the correct coordinates despite planning detailed and accurate steps in their code comments, indicating strong planning but weak execution capabilities. Mouse click inaccuracies lead to two other frequent errors: repetitive clicks and environmental noise dilemma .",
+          "locator": "Sec. 5.4 Qualitative Analysis — Common errors by GPT-4V agents",
+          "limits": "Ручной разбор 550 неудачных запусков агентов на базе GPT-4V (2024 год); у современных моделей с улучшенным заземлением доля промахов координат может быть иной.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "550",
+          "unit": "",
+          "context": "Q3: Common errors by GPT-4V agents Among the 550 failed examples from different settings in our sample, more than 75% exist "
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q3: Common errors by GPT-4V agents Among the 550 failed examples from different settings in our sample, more than 75% exist "
+        },
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q3: Common errors by GPT-4V agents Among the 550 failed examples from different settings in our sample, more than 75% exist "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "c8a605b6e3641a210929e2e10921013142339dfd0009f426556e9974a68cec74",
+        "evidence": "eb64cae976fad82a30a894c9f3d293cb71e1e3f721505c2b616f70420c5fd446",
+        "sources": {
+          "2": "e450605c6d0a651a7030e0f08d18ee01f103a4659ccac1c9424a441f4304ce83"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Планировщик верно рассуждал, что нужно открыть список поисковиков и прокрутить до Bing, а модуль координат упорно нажимал на панель вкладок.",
+      "article_span": "Планировщик верно рассуждал, что нужно открыть список поисковиков и прокрутить до Bing, а модуль координат упорно нажимал на панель вкладок[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "bc318d69d144290b7f1f4882fe0a68d058b28b92970ce7d53601c0b2659efb39",
+        "evidence": "d638c93f49f1d6d394f34c7957dce200a35cf0759aa9ee46efdab36c17bd5da4",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Модель честно замечала в размышлениях, что перед ней всё те же поисковики, и только через 18 попыток отказалась от этой ветки.",
+      "article_span": "Модель честно замечала в размышлениях, что перед ней всё те же поисковики, и только через 18 попыток отказалась от этой ветки[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q4: For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "4171f3a02726a8f5cce625c55b5eae22df070b788407bfd91dde1d4830cb47e7",
+        "evidence": "d638c93f49f1d6d394f34c7957dce200a35cf0759aa9ee46efdab36c17bd5da4",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В проверке того же агента GTA1 авторы OSWorld-Human насчитали такие петли в 23% всех сбоев.",
+      "article_span": "В проверке того же агента GTA1 авторы OSWorld-Human насчитали такие петли в 23% всех сбоев[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "In fact, 23% of all failures for GTA1 exhibited such repetitive behavior, where the planning step is correct but the grounding model generates incorrect coordinates.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Измерено на подвыборке из 39 задач OSWorld для конкретного агента GTA1 (o3 + GTA1-7B); у монолитных моделей без отдельного модуля координат распределение причин может отличаться.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q7: In fact, 23% of all failures for GTA1 exhibited such repetitive behavior, where the planning step is correct but the gro"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q7: In fact, 23% of all failures for GTA1 exhibited such repetitive behavior, where the planning step is correct but the gro"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "45a9dd1fdff4726cb07e843040504d5ddc69256b0d4568bfe84b5ba4b9d31670",
+        "evidence": "8872be4b10f96fb127e73003dab8b29356a1e6458fb1bec70d68e555d923da13",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "В затянувшихся неудачных запусках на холостые круги уходило 66% шагов: выбраться из петли удавалось лишь в 54% случаев, в 37% агент бросал подход, а в 9% просто врезался в потолок",
+      "article_span": "В затянувшихся неудачных запусках на холостые круги уходило 66% шагов: выбраться из петли удавалось лишь в 54% случаев, в 37% агент бросал подход, а в 9% просто врезался в потолок шагов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding errors. Furthermore, the agent only recovers 54% of the time; in other cases, it either abandons its approach entirely (37%) or reaches the step limit (9%).",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Анализ провалов GTA1 длиной свыше 50 шагов на 39 задачах OSWorld; петля определяется эвристически (совпадение минимум 2 из 4 критериев между соседними шагами: текст плана, действие, координаты в пределах 50 пикс., хеш скриншота в пределах 5% пикселей).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q8: Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding error"
+        },
+        {
+          "value": "54",
+          "unit": "",
+          "context": "Q8: Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding error"
+        },
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q8: Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding error"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q8: Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding error"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "55b9da0927ca02bc6854fd21a2d86a426fddfaece7d1a38bc7c684eb8c15ab18",
+        "evidence": "d95f19ccde89fb1a1c37c234100b81b8ba4b833b1f2f5efecb37e27ec2079a82",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Замеры OSWorld-Human ломают это ожидание: к концу задачи каждый шаг способен занимать в 3 раза больше времени, чем на старте.",
+      "article_span": "Замеры OSWorld-Human ломают это ожидание: к концу задачи каждый шаг способен занимать в 3 раза больше времени, чем на старте[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an agent uses more steps to complete a task, each successive step can take 3 × \\times longer than steps at the beginning of a task. We then construct OSWorld-Human , a manually annotated version of the original OSWorld dataset that contains a human-determined trajectory for each task. We evaluate 16 agents on their efficiency using OSWorld-Human and found that even the best agents take 2.7 − - 4.3 × \\times more steps than necessary.",
+          "locator": "Abstract",
+          "limits": "Оценка 16 агентов из лидерборда OSWorld на момент подготовки статьи (MLSys 2026, arXiv:2506.16042v2); рост задержки в 3 раза связан с передачей всей накопленной истории в каждый запрос и может снижаться при кэшировании префикса или сжатии истории.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q6: We find that large model calls for planning, reflection, and judging account for most of the overall latency, and as an "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "7da4022966f0bfff0b38a9b8f52d8720a86a3dcc01cf062c94fdc78a095c53f3",
+        "evidence": "3b19b2237157e8f95f60b4e1ae2b69c7c5826e0080e020764e315910710ab89b",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В бенчмарке Online-Mind2Web авторы собрали 300 задач на 136 реальных сайтах.",
+      "article_span": "В бенчмарке Online-Mind2Web авторы собрали 300 задач на 136 реальных сайтах[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We introduce Online-Mind2Web, an online evaluation benchmark consisting of 300 diverse and realistic tasks spanning 136 websites.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (версия v4, октябрь 2025); веб-задачи на 136 живых сайтах, где вёрстка, баннеры и доступность страниц меняются со временем.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q12: We introduce Online-Mind2Web, an online evaluation benchmark consisting of 300 diverse and realistic tasks spanning 136 "
+        },
+        {
+          "value": "300",
+          "unit": "",
+          "context": "Q12: We introduce Online-Mind2Web, an online evaluation benchmark consisting of 300 diverse and realistic tasks spanning 136 "
+        },
+        {
+          "value": "136",
+          "unit": "",
+          "context": "Q12: We introduce Online-Mind2Web, an online evaluation benchmark consisting of 300 diverse and realistic tasks spanning 136 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "9b5db52cd62d4561533ef61b4b163cbb6d3e03891d4a51925ddec8ab59c80667",
+        "evidence": "4e2d2bdb064b844f5bb91f031d9421283ed509f5f1747dc736cd736b4a8f575a",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "У Browser Use, Claude Computer Use 3.7 и Operator провальные попытки тянулись почти вдвое дольше по числу шагов, чем успешные.",
+      "article_span": "У Browser Use, Claude Computer Use 3.7 и Operator провальные попытки тянулись почти вдвое дольше по числу шагов, чем успешные[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated actions or unexpected pop-up windows. In Browser Use, Claude Computer Use 3.7 and Operator, failed tasks involve nearly twice as many steps as successful ones. 2) Exploration vs. exploitation trade-off: Operator heavily favors exploration, i.e., extensively exploring a website on the fly, to maximize task completion while trading off efficiency ( 2.6 × 2.6\\times human reference, up to 44 minutes for challenging tasks). Other agents tend to directly commit to a certain (greedy) strategy, achieving a higher efficiency ( 1.0 × (1.0\\times human) but prone to getting stuck at dead ends.",
+          "locator": "Sec. 5.1 Agent Efficiency",
+          "limits": "Препринт 2025 года; метрика эффективности считается только по успешно выполненным задачам относительно эталонной длины пути человека, а оценки «почти вдвое» и «2,6×» приведены в тексте без точных доверительных интервалов в самом абзаце (полные данные показаны на графике рис. 6). Для Claude 3.7 был отключён режим рассуждений (thinking mode).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.7",
+          "unit": "",
+          "context": "Q13: 1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "3117aed39754d1180781d3b1afb641454c388b541eaec79e1af8d88ba542e95f",
+        "evidence": "c1b5dea34a3f1e37a83f2a28929a287c2c0ef13b0a34e974f70c1c89c9aeb038",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Агент Operator подолгу изучал сайт на ходу и в удачных задачах тратил в 2,6 раза больше шагов, чем человек, а трудные сценарии доходили до 44 минут.",
+      "article_span": "Агент Operator подолгу изучал сайт на ходу и в удачных задачах тратил в 2,6 раза больше шагов, чем человек, а трудные сценарии доходили до 44 минут[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated actions or unexpected pop-up windows. In Browser Use, Claude Computer Use 3.7 and Operator, failed tasks involve nearly twice as many steps as successful ones. 2) Exploration vs. exploitation trade-off: Operator heavily favors exploration, i.e., extensively exploring a website on the fly, to maximize task completion while trading off efficiency ( 2.6 × 2.6\\times human reference, up to 44 minutes for challenging tasks). Other agents tend to directly commit to a certain (greedy) strategy, achieving a higher efficiency ( 1.0 × (1.0\\times human) but prone to getting stuck at dead ends.",
+          "locator": "Sec. 5.1 Agent Efficiency",
+          "limits": "Препринт 2025 года; метрика эффективности считается только по успешно выполненным задачам относительно эталонной длины пути человека, а оценки «почти вдвое» и «2,6×» приведены в тексте без точных доверительных интервалов в самом абзаце (полные данные показаны на графике рис. 6). Для Claude 3.7 был отключён режим рассуждений (thinking mode).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2,6",
+          "unit": "",
+          "context": "Q13: 1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated"
+        },
+        {
+          "value": "44",
+          "unit": "",
+          "context": "Q13: 1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "3492c367e6fb9f0f58506cf171de615d1ed5c74b656e52495d3154e2e620b882",
+        "evidence": "c1b5dea34a3f1e37a83f2a28929a287c2c0ef13b0a34e974f70c1c89c9aeb038",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Более прямолинейные агенты держались ближе к отметке 1,0 от пути человека, но чаще упирались в тупик.",
+      "article_span": "Более прямолинейные агенты держались ближе к отметке 1,0 от пути человека, но чаще упирались в тупик[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated actions or unexpected pop-up windows. In Browser Use, Claude Computer Use 3.7 and Operator, failed tasks involve nearly twice as many steps as successful ones. 2) Exploration vs. exploitation trade-off: Operator heavily favors exploration, i.e., extensively exploring a website on the fly, to maximize task completion while trading off efficiency ( 2.6 × 2.6\\times human reference, up to 44 minutes for challenging tasks). Other agents tend to directly commit to a certain (greedy) strategy, achieving a higher efficiency ( 1.0 × (1.0\\times human) but prone to getting stuck at dead ends.",
+          "locator": "Sec. 5.1 Agent Efficiency",
+          "limits": "Препринт 2025 года; метрика эффективности считается только по успешно выполненным задачам относительно эталонной длины пути человека, а оценки «почти вдвое» и «2,6×» приведены в тексте без точных доверительных интервалов в самом абзаце (полные данные показаны на графике рис. 6). Для Claude 3.7 был отключён режим рассуждений (thinking mode).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,0",
+          "unit": "",
+          "context": "Q13: 1) Longer agent trajectories at failed tasks: Agents take notably more steps for failed tasks, primarily due to repeated"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "aff1325c74c7c3cf54dca7ac945336f6cc4140869a61fc2581aad4a16ac10f67",
+        "evidence": "c1b5dea34a3f1e37a83f2a28929a287c2c0ef13b0a34e974f70c1c89c9aeb038",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Чтобы провалы не сжигали бюджет, авторам пришлось жёстко резать попытки.",
+      "article_span": "Чтобы провалы не сжигали бюджет, авторам пришлось жёстко резать попытки[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the cost of repeated actions. For Claude Computer Use, we utilize the Computer Use OOTB Tool ( Hu et al., 2024 ) to conduct tests on a local Chrome browser. To reduce cost, we set the maximum step limit to 50 for Claude Computer Use 3.7 and disable the thinking mode.",
+          "locator": "Appendix E Implementation Details",
+          "limits": "Ограничения экспериментальной обвязки Online-Mind2Web (2025): лимиты 25 и 50 шагов выставлены авторами ради контроля расходов, а отключение thinking mode у Claude Computer Use 3.7 могло снизить его способность к планированию.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "54bffc4f9c5c0879d0088fe55c02694a302cfe29eddd18c92d5b319ad990e879",
+        "evidence": "469d6f99d32983545787caf905db33eabe5f38695472e6786848c93c5729a5a2",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Для SeeAct, Browser Use и Agent-E потолок задали в 25 шагов, а для Claude Computer Use 3.7 в 50 шагов с выключенным режимом рассуждений.",
+      "article_span": "Для SeeAct, Browser Use и Agent-E потолок задали в 25 шагов, а для Claude Computer Use 3.7 в 50 шагов с выключенным режимом рассуждений[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the cost of repeated actions. For Claude Computer Use, we utilize the Computer Use OOTB Tool ( Hu et al., 2024 ) to conduct tests on a local Chrome browser. To reduce cost, we set the maximum step limit to 50 for Claude Computer Use 3.7 and disable the thinking mode.",
+          "locator": "Appendix E Implementation Details",
+          "limits": "Ограничения экспериментальной обвязки Online-Mind2Web (2025): лимиты 25 и 50 шагов выставлены авторами ради контроля расходов, а отключение thinking mode у Claude Computer Use 3.7 могло снизить его способность к планированию.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q14: SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the "
+        },
+        {
+          "value": "3.7",
+          "unit": "",
+          "context": "Q14: SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the "
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q14: SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "7ec114f122fb889f6fe857ef93d9560b536ac75ca3d7cbb4ba814352b8fdd9b0",
+        "evidence": "469d6f99d32983545787caf905db33eabe5f38695472e6786848c93c5729a5a2",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В наборе OSWorld 2.0 собрали 108 сквозных рабочих сценариев, на каждый из которых у живого человека по медиане уходит около 1,6 часа.",
+      "article_span": "В наборе OSWorld 2.0 собрали 108 сквозных рабочих сценариев, на каждый из которых у живого человека по медиане уходит около 1,6 часа[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks, designed to capture complex and challenging real-world phenomena. Each task represents a realistic end-to-end workflow that takes human users a median of about 1.6 hours to complete and requires an average of 318 tool calls with Claude Opus 4.7 using maximum thinking, compared with about 30 in OSWorld 1.0 .",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (июль 2026, релиз v2026.06.24); 108 длинных сценариев намеренно отобраны как сложные многочасовые задачи, поэтому абсолютные цифры не отражают короткие бытовые действия.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.0",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        },
+        {
+          "value": "108",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        },
+        {
+          "value": "1,6",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "b51bc6972b5ea410d8d68fdf3bc26872e7baf3a50ca7e79e64d1bef34d241d6f",
+        "evidence": "b855287ff30ea3a53ca6a77d5a86d488b8cbfc899133d3a9f462002907ae25ae",
+        "sources": {
+          "5": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Если в OSWorld 1.0 хватало примерно 30 шагов, то здесь модели Claude Opus 4.7 в режиме максимального размышления понадобилось в среднем 318 вызовов инструментов.",
+      "article_span": "Если в OSWorld 1.0 хватало примерно 30 шагов, то здесь модели Claude Opus 4.7 в режиме максимального размышления понадобилось в среднем 318 вызовов инструментов[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks, designed to capture complex and challenging real-world phenomena. Each task represents a realistic end-to-end workflow that takes human users a median of about 1.6 hours to complete and requires an average of 318 tool calls with Claude Opus 4.7 using maximum thinking, compared with about 30 in OSWorld 1.0 .",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (июль 2026, релиз v2026.06.24); 108 длинных сценариев намеренно отобраны как сложные многочасовые задачи, поэтому абсолютные цифры не отражают короткие бытовые действия.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.0",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        },
+        {
+          "value": "4.7",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        },
+        {
+          "value": "318",
+          "unit": "",
+          "context": "Q9: We introduce OSWorld 2.0 , a benchmark of 108 long-horizon computer-use workflows across everyday and professional tasks"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "df468447486f02de82821834dd1e95b6633286333e0c6a36f42e10024097d990",
+        "evidence": "b855287ff30ea3a53ca6a77d5a86d488b8cbfc899133d3a9f462002907ae25ae",
+        "sources": {
+          "5": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Даже с пакетными действиями лидер Claude Opus 4.8 доводил до конца 20,6% задач, тратя в среднем на одну попытку около 72,4 доллара и 482 вызова инструментов за 103 хода.",
+      "article_span": "Даже с пакетными действиями лидер Claude Opus 4.8 доводил до конца 20,6% задач, тратя в среднем на одну попытку около 72,4 доллара и 482 вызова инструментов за 103 хода[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K 160.7 GPT-5.5 13.0 49.5 ∼ \\sim $25.5 149.8 37.1K 95.2 Single action Claude Opus 4.8 18.5 49.3 ∼ \\sim $76.1 190.5 259.5K 190.5 Claude Opus 4.7 13.9 49.1 ∼ \\sim $35.8 318.4 150.5K 318.4 Claude Sonnet 4.6 8.3 41.5 ∼ \\sim $22.3 253.3 185.9K 253.3",
+          "locator": "Sec. 3.2 Main Results, Table 3",
+          "limits": "Бюджет 500 шагов (ходы с пакетными или одиночными вызовами инструментов), пауза 3 секунды после каждого действия; средние по 108 задачам. Оценка зависит от версии API (2026) и режима рассуждений (max thinking для Claude).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.8",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "20,6",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "72,4",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "482",
+          "source_value": "481.8",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "103",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "b76d4a4fbb42ea4c3d482245bd47c057e5b3f58b790eeace9e1ca0b791405697",
+        "evidence": "8d82b4c9b76b6c1677779e71af34faa8504aa0cc5680b664d4eaf8f70b0d4606",
+        "sources": {
+          "5": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Одиночные действия Claude Opus 4.7 стоили в среднем около 35,8 доллара при 318 вызовах и 13,9% успеха.",
+      "article_span": "Одиночные действия Claude Opus 4.7 стоили в среднем около 35,8 доллара при 318 вызовах и 13,9% успеха[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K 160.7 GPT-5.5 13.0 49.5 ∼ \\sim $25.5 149.8 37.1K 95.2 Single action Claude Opus 4.8 18.5 49.3 ∼ \\sim $76.1 190.5 259.5K 190.5 Claude Opus 4.7 13.9 49.1 ∼ \\sim $35.8 318.4 150.5K 318.4 Claude Sonnet 4.6 8.3 41.5 ∼ \\sim $22.3 253.3 185.9K 253.3",
+          "locator": "Sec. 3.2 Main Results, Table 3",
+          "limits": "Бюджет 500 шагов (ходы с пакетными или одиночными вызовами инструментов), пауза 3 секунды после каждого действия; средние по 108 задачам. Оценка зависит от версии API (2026) и режима рассуждений (max thinking для Claude).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.7",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "35,8",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "318",
+          "source_value": "318.4",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        },
+        {
+          "value": "13,9",
+          "unit": "",
+          "context": "Q10: Batched actions Claude Opus 4.8 20.6 54.8 ∼ \\sim $72.4 481.8 224K 103 Claude Opus 4.7 18.2 48.91 ∼ \\sim $33.6 597.1 150K"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "bceb0a5fbc24ff04682cc95838085a285a621f1f78430a1ec1a18fb3559a543e",
+        "evidence": "8d82b4c9b76b6c1677779e71af34faa8504aa0cc5680b664d4eaf8f70b0d4606",
+        "sources": {
+          "5": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Модель GPT-5.5 вообще застряла на плато: на отсечках 150, 300 и 500 шагов её результат держался около 14%.",
+      "article_span": "Модель GPT-5.5 вообще застряла на плато: на отсечках 150, 300 и 500 шагов её результат держался около 14%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher scores belong only to Claude. Claude Opus 4.7 reaches 18.2% at around 150K tokens, while Claude Opus 4.8 reaches the best result on the benchmark, 20.5%, at around 225K.",
+          "locator": "Sec. 3.2 Main Results",
+          "limits": "Замеры OSWorld 2.0 (2026) на 108 задачах; в тексте для Opus 4.8 приведено округлённое значение 20,5% при ~225K выходных токенов (в таблице 3 стоит 20,6% и 224K). Вывод о плато относится только к GPT-5.5 в данной конфигурации.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q11: But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher score"
+        },
+        {
+          "value": "150",
+          "unit": "",
+          "context": "Q11: But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher score"
+        },
+        {
+          "value": "300",
+          "unit": "",
+          "context": "Q11: But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher score"
+        },
+        {
+          "value": "500",
+          "unit": "",
+          "context": "Q11: But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher score"
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q11: But GPT-5.5 plateaus there, with its 150-, 300-, and 500-step points all converging near ∼ \\sim 14%, so the higher score"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "56f8817fc0477d0aebd2d2b630db9f875ce00f11980bc5b88d8d4e68f00daf30",
+        "evidence": "73af9882e853a64461312a7387bcfe3b7e0eeff181887ddadc03774197306eca",
+        "sources": {
+          "5": "71d0595b6f7238d1bba507c76228c241b0b5ef427fa2b214ca206ccdca694158"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Сбой в Chrome и доли холостых петель сняты на узкой выборке одного агента с раздельными модулями планирования и координат.",
+      "article_span": "Сбой в Chrome и доли холостых петель сняты на узкой выборке одного агента с раздельными модулями планирования и координат[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        },
+        {
+          "source_id": 1,
+          "quote": "In fact, 23% of all failures for GTA1 exhibited such repetitive behavior, where the planning step is correct but the grounding model generates incorrect coordinates.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Измерено на подвыборке из 39 задач OSWorld для конкретного агента GTA1 (o3 + GTA1-7B); у монолитных моделей без отдельного модуля координат распределение причин может отличаться.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        },
+        {
+          "source_id": 1,
+          "quote": "Based on this criteria, we detect that 66% of steps are wasted by the agent being stuck in a loop due to grounding errors. Furthermore, the agent only recovers 54% of the time; in other cases, it either abandons its approach entirely (37%) or reaches the step limit (9%).",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Анализ провалов GTA1 длиной свыше 50 шагов на 39 задачах OSWorld; петля определяется эвристически (совпадение минимум 2 из 4 критериев между соседними шагами: текст плана, действие, координаты в пределах 50 пикс., хеш скриншота в пределах 5% пикселей).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "402d09d3c94ee27aa465e4311c39ce1669b9a572f2f23db8d35c914f9e98c9a0",
+        "evidence": "8445da2e8af56982712103c7993910fd4c8a361557be8d993047c8237ad75dc0",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "В веб-тестах потолки шагов выставляли ради экономии, а одной из моделей отключали режим рассуждений, так что новые поколения способны ошибаться реже, а кэширование истории смягчает",
+      "article_span": "В веб-тестах потолки шагов выставляли ради экономии, а одной из моделей отключали режим рассуждений[4], так что новые поколения способны ошибаться реже, а кэширование истории смягчает рост задержки.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "SeeAct, Browser Use, and Agent-E, are evaluated online using Playwright, with a maximum step limit of 25 to control the cost of repeated actions. For Claude Computer Use, we utilize the Computer Use OOTB Tool ( Hu et al., 2024 ) to conduct tests on a local Chrome browser. To reduce cost, we set the maximum step limit to 50 for Claude Computer Use 3.7 and disable the thinking mode.",
+          "locator": "Appendix E Implementation Details",
+          "limits": "Ограничения экспериментальной обвязки Online-Mind2Web (2025): лимиты 25 и 50 шагов выставлены авторами ради контроля расходов, а отключение thinking mode у Claude Computer Use 3.7 могло снизить его способность к планированию.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "18af2f01ee2845a309b8d3d3853f496fd5cdf61ed4dbffc44262a2de7813518f",
+        "evidence": "469d6f99d32983545787caf905db33eabe5f38695472e6786848c93c5729a5a2",
+        "sources": {
+          "4": "3c125990ddcb5109f5bfb4d4327e20ef3c9302d0da204e449582bab97d66172e"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "По примеру из введения OSWorld-Human, двойной межстрочный интервал у пары абзацев человек ставит меньше чем за 30 секунд, а компьютерный агент тратит на это 12 минут.",
+      "article_span": "По примеру из введения OSWorld-Human, двойной межстрочный интервал у пары абзацев человек ставит меньше чем за 30 секунд, а компьютерный агент тратит на это 12 минут[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For instance, changing the line spacing of two paragraphs in a document to double-spaced takes 12 minutes for a computer-use agent. However, for a human user with introductory computer experience, this task should take under 30 seconds.",
+          "locator": "Sec. 1 Introduction",
+          "limits": "Иллюстративный пример из введения MLSys 2026 (arXiv:2506.16042v2) для одной задачи форматирования; задержка зависит от выбранной модели и скорости API.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q5: For instance, changing the line spacing of two paragraphs in a document to double-spaced takes 12 minutes for a computer"
+        },
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q5: For instance, changing the line spacing of two paragraphs in a document to double-spaced takes 12 minutes for a computer"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "99bacca827afd3dacab8f188304ed0f91f13dddf7f7da63c58f079299250d8e5",
+        "evidence": "4097b2927b862a4ced9433467c98ce16053ca674947174d860c52689defc88fa",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Он замечал в размышлениях прежний список поисковиков и просил прокрутить настройки, пока курсор терпеливо нажимал на полоску вкладок.",
+      "article_span": "Он замечал в размышлениях прежний список поисковиков и просил прокрутить настройки, пока курсор терпеливо нажимал на полоску вкладок[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, Chrome task bb5e4c0d asks the agent to “set Bing as default search engine.” The agent fails by reaching the 100-step limit. There are 10 loops accounting for a total of 72 wasted steps. The worst offender is the loop from steps 23-41. The planner correctly intends to “click the search engine list in settings and scroll to find Bing”, but the grounding model repeatedly outputted coordinates locked around the tab bar instead of the settings pane. The planner’s reflections in successive steps repeatedly noted “still showing the same engines”, yet the grounding model never corrected. After 18 such steps, the planner abandoned its intention. This loop costed $8.47 and 27 minutes of wall-clock time.",
+          "locator": "Sec. 3.4 Detailed Cost and Failure Analysis",
+          "limits": "Разбор одного показательного сбоя агента GTA1 (планировщик o3 + модель координат GTA1-7B) на задаче Chrome; цены рассчитаны по тарифам TogetherAI, указанным в статье (2025). Это иллюстрация механизма петли, а не средний показатель по всем задачам.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:31:10Z",
+      "hashes": {
+        "article": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+        "claim": "679e174fc5deeb009c27c7a2b768e3bae68ff9ab8d8535edfb91d9c54cac5265",
+        "evidence": "d638c93f49f1d6d394f34c7957dce200a35cf0759aa9ee46efdab36c17bd5da4",
+        "sources": {
+          "1": "3bde19e0c48e50a1a163384684d3b3e4b4fa2dae7eebd0f450a6cfa573267f34"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 8.0,
+      "share": 7.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:32:47+00:00",
+      "revision": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+      "content_revision": "b014be8ddb205ec0a986e69ff9ef4dea3d12067068d0950aafcc91ebe899e9c3",
+      "approved_at": "2026-12-31T14:32:47+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T14:31:02+00:00",
+      "revision": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+      "content_revision": "b014be8ddb205ec0a986e69ff9ef4dea3d12067068d0950aafcc91ebe899e9c3"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T14:31:10+00:00",
+      "revision": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+      "content_revision": "b014be8ddb205ec0a986e69ff9ef4dea3d12067068d0950aafcc91ebe899e9c3"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:31:10+00:00",
+      "revision": "5f04d776f2fe11ff07a08eab43550505006519f9c88d45f276e4cfe717f9c0c3",
+      "content_revision": "b014be8ddb205ec0a986e69ff9ef4dea3d12067068d0950aafcc91ebe899e9c3"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

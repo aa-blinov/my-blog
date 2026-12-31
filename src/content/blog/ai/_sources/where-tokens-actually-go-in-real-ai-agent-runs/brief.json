@@ -1,0 +1,1390 @@
+{
+  "article": "src/content/blog/ai/where-tokens-actually-go-in-real-ai-agent-runs.md",
+  "revision": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+  "content_revision": "4ca9f71d6ec9c4834e403a06febab7a56683915138ad4581a289e3cd38a55595",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Куда на самом деле уходят токены при работе с ИИ-агентом?",
+  "answer": "Основную массу токенов и значительную долю счёта за ИИ-агента создаёт не длинный ответ модели, а многократное перечитывание разрастающегося входа: истории диалога, вызовов и выводов инструментов, системного промпта и инструкций проекта. Дополнительные скачки дают петли повторов после сбоев (особенно с длинными логами ошибок), разница в архитектуре харнесов и цена самого сжатия контекста, которое ломает префиксный KV-кеш.",
+  "reader_stake": "Читатель перестаёт оценивать расход агента по длине финального ответа и понимает, какие скрытые механизмы (квадратичный рост истории, сырые логи инструментов, выбор харнеса, сброс кеша при компакции и переключении модели) на самом деле съедают лимиты и бюджет — и почему жёсткое урезание промпта само по себе часто не спасает.",
+  "second_turn": "Очевидный рецепт «вырежем старый контекст, сожмём историю моделью-суммаризатором и сократим системный промпт» оказывается с подвохом: сам системный промпт объясняет лишь малую долю разрыва между харнесами (~7% в сравнении OpenHands и mini-SWE-agent), а правка или LLM-суммаризация середины истории стоит отдельных вызовов (до 7,2% цены задачи), сбрасывает префиксный KV-кеш и способна удлинить траекторию на 13–15%.",
+  "why_link": "Скинуть разработчику, который смотрит на короткий ответ агента и не понимает, откуда набежали миллионы входных токенов: разбор на телеметрии GitHub Copilot (5,7 млрд вызовов) и четырёх независимых бенчмарках без выдуманных личных логов.",
+  "dropped_sources": [
+    {
+      "title": "Zeng H., Lu Y., Cai J., Jiang E. H., Wu D., Kung P.-N., Hu W., Wang Z., Wang D., Pei J., Chang K.-W. How Do AI Agents Waste Your Money? arXiv:2611.07238 (2026)",
+      "url": "https://arxiv.org/html/2611.07238",
+      "reason": "Частично пересекается с Bai et al. (2604.22750) и Weinberger & Hozez (2608.01347); фокусируется на удалении лишних фрагментов рассуждений с помощью LLM-as-a-Judge, а не на разложении реального входа, системного промпта и KV-кеша."
+    },
+    {
+      "title": "Sadani A., Kumar D. Tool Attention Is All You Need: Dynamic Tool Gating and Lazy Schema Loading for Eliminating the MCP/Tools Tax in Scalable Agentic Workflows. arXiv:2604.21816 (2026)",
+      "url": "https://arxiv.org/html/2604.21816",
+      "reason": "Оценка налога на схемы MCP (10–60K токенов) опирается на отчёты практиков и симуляционный стенд, а не на независимую продакшен-телеметрию трасс."
+    },
+    {
+      "title": "Salim M., Latendresse J., Khatoonabadi S., Shihab E. Tokenomics: Quantifying Where Tokens Are Used in Agentic Software Engineering. arXiv:2601.14470 (2026)",
+      "url": "https://arxiv.org/html/2601.14470",
+      "reason": "Малая выборка одного фреймворка (30 задач в ChatDev на GPT-5); вытеснена более широкими мультихарнессными и производственными наборами данных."
+    },
+    {
+      "title": "Jithin VG, Ditto PS. Bud ContextCompact 2.0: Context Compaction for Agent Success and Accuracy with Small Language Models and Constrained Context Windows. arXiv:2610.25516 (2026)",
+      "url": "https://arxiv.org/html/2610.25516",
+      "reason": "Вендорская работа о малых языковых моделях (1,2B–9B) и сильно ограниченных окнах контекста, хуже отражает типичный кодинговый агент."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Предмет",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Что именно раздувает вход на каждом шаге?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему урезать промпт и сжать историю выходит боком?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему токены и доллары считают по-разному?",
+      "claim_ids": [
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Liu B., Qiu H., Goiri Í., Fonseca R., Bianchini R., Choukse E. Agentic Coding in the Wild: Characterizing GitHub Copilot Traces at Production Scale. arXiv:2608.00101v2 (2026)",
+      "tip": "Liu et al., 2026 — производственная телеметрия GitHub Copilot (7,4 млн пользователей, 5,7 млрд вызовов LLM, 946 трлн токенов)",
+      "url": "https://arxiv.org/html/2608.00101v2",
+      "locator": "Full HTML (Sections 1-9, Abstract)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "aafc1e907dfd3e7d3067bfc5c78c00cf6f73f8bdcca2a0be9cc6f66b82576257",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Bai L., Huang Z., Zeng H., Wang X., Sun J., Chang K.-W., Mihalcea R., Brynjolfsson E., Pentland A., Pei J. How Do AI Agents Spend Your Money? Analyzing and Predicting Token Consumption in Agentic Coding Tasks. arXiv:2604.22750v4 (2026)",
+      "tip": "Bai et al., 2026 — анализ потребления токенов в агентном кодинге (12 моделей, 2 харнеса, 4 среды)",
+      "url": "https://arxiv.org/html/2604.22750v4",
+      "locator": "Full HTML (Sections 1-7, Abstract)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "e297a66f4e2a4e6e60abc120ab66e46d359bc9741127498904bffc22fb82a430",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Xiao Y.-A., Gao P., Peng C., Xiong Y. Reducing Cost of LLM Agents with Trajectory Reduction. arXiv:2509.23586v2, accepted at FSE 2026 (2026)",
+      "tip": "Xiao et al., FSE 2026 — AgentDiet: удаление бесполезных, избыточных и устаревших фрагментов траектории агента",
+      "url": "https://arxiv.org/html/2509.23586v2",
+      "locator": "Full HTML (Sections 1-6, Abstract)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "39cba7f55399d0262d4bc3b82435d9acf745030142ab8de64c619805edd07aa8",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Lindenbauer T., Slinko I., Felder L., Bogomolov E., Zharov Y. The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433v3, DL4C @ NeurIPS 2025 (2025)",
+      "tip": "Lindenbauer et al., NeurIPS 2025 DL4C — сравнение маскирования наблюдений и LLM-суммаризации на SWE-bench Verified",
+      "url": "https://arxiv.org/html/2508.21433v3",
+      "locator": "Full HTML (Sections 1-6, Abstract)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "ec298ca721f422c2dd50bd383508e0800f4783fb578aa0c1be770fa5703799ab",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Weinberger S., Hozez A. Prompt-Induced Waste in Coding Agents: Reasoning, Effort, Harness Design, and End-to-End Cost. arXiv:2608.01347v6 (2026)",
+      "tip": "Weinberger and Hozez, 2026 — предрегистрированный бенчмарк влияния промпта, усилий и харнеса на лишние токены",
+      "url": "https://arxiv.org/html/2608.01347v6",
+      "locator": "Full HTML (Sections 1-11, Appendix G, Abstract)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c24fbd1f80c13e54748b3f028ad53a6a4f1ded6c2a8383c75612ec3ced963c75",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "f406a7123c4761a9fd4952c20b812a9ac96fb6b38d6dcca909906d09af18f747",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Масштаб хорошо виден на телеметрии GitHub Copilot: туда вошли 103,7 млн сессий, 7,4 млн пользователей, 5,7 млрд вызовов моделей и 7,2 млрд вызовов инструментов.",
+      "article_span": "Масштаб хорошо виден на телеметрии GitHub Copilot: туда вошли 103,7 млн сессий, 7,4 млн пользователей, 5,7 млрд вызовов моделей и 7,2 млрд вызовов инструментов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique models and 197 tools. They encompass 5.7B LLM calls and 7.2B tool calls, with 942.2T prompt tokens and 4.1T completion tokens",
+          "locator": "Section 2.2 (Dataset and Methodology), Table 3",
+          "limits": "Анонимизированная телеметрия одного продукта (GitHub Copilot) за июнь–июль 2026; содержит метаданные без текста промптов. Препринт arXiv v2 (20.11.2026), не рецензированная публикация.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "103,7",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        },
+        {
+          "value": "7,4",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        },
+        {
+          "value": "5,7",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        },
+        {
+          "value": "7,2",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "24fa0a6d2501d9d3f5b6b5e2b004dc371e0395b810588d48af684d23ab9114fe",
+        "evidence": "31b33217ee5582c235bf8d9615cc300ae91a3005473c71bdf8649872d67a6d46",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Модели получили 942,2 трлн входных токенов и выдали лишь 4,1 трлн выходных.",
+      "article_span": "Модели получили 942,2 трлн входных токенов и выдали лишь 4,1 трлн выходных[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique models and 197 tools. They encompass 5.7B LLM calls and 7.2B tool calls, with 942.2T prompt tokens and 4.1T completion tokens",
+          "locator": "Section 2.2 (Dataset and Methodology), Table 3",
+          "limits": "Анонимизированная телеметрия одного продукта (GitHub Copilot) за июнь–июль 2026; содержит метаданные без текста промптов. Препринт arXiv v2 (20.11.2026), не рецензированная публикация.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "942,2",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        },
+        {
+          "value": "4,1",
+          "unit": "",
+          "context": "Q1: Overall, the traces include 103.7M sessions and 819.3M turns from 7.4M individual users, covering at least 92 unique mod"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "80477ed9d83af5eb496e9dd47d86b270a59eb0f9c4aa5d1df2039482e3421f77",
+        "evidence": "31b33217ee5582c235bf8d9615cc300ae91a3005473c71bdf8649872d67a6d46",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "уже лежат в кэше, а медианный ответ занимает 179 токенов, так что по медиане вход перевешивает выход больше чем в 341 раз.",
+      "article_span": "уже лежат в кэше, а медианный ответ занимает 179 токенов, так что по медиане вход перевешивает выход больше чем в 341 раз[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Coding-agent workloads are strongly input-heavy: The median prompt contains 61K tokens, including 49.5K cached prompt tokens, whereas the median completion contains only 179 tokens, and 88% of calls produce fewer than 1K output tokens. The ratio of median prompt to median completion length exceeds 341:1",
+          "locator": "Section 4.1 (LLM Call Basics)",
+          "limits": "Медианы по вызовам в GitHub Copilot (июнь–июль 2026); для других классов агентов (не кодинговых) пропорция может отличаться. Соотношение токенов не равно соотношению долларов из-за тарифов и кеширования. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "179",
+          "unit": "",
+          "context": "Q2: Coding-agent workloads are strongly input-heavy: The median prompt contains 61K tokens, including 49.5K cached prompt to"
+        },
+        {
+          "value": "341",
+          "unit": "",
+          "context": "Q2: Coding-agent workloads are strongly input-heavy: The median prompt contains 61K tokens, including 49.5K cached prompt to"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "1a42cadaa9643e243a65e32a8f8ec136b3d874635c1f6be11d70f088a8868d44",
+        "evidence": "fe77be86fcd9bc099cfd8ccb4cb2f5ed9df017b358955dc0ddd6b4e7745483d6",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "В среднем в Copilot история диалога даёт 47,5% входа, вызовы функций добавляют 29,8%, системный промпт занимает 12,3%, а инструкции репозитория и прочий контекст забирают около 10%",
+      "article_span": "В среднем в Copilot история диалога даёт 47,5% входа, вызовы функций добавляют 29,8%, системный промпт занимает 12,3%, а инструкции репозитория и прочий контекст забирают около 10%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Figure 14 breaks down input tokens by source. Conversation history contributes 47.5% of input tokens on average, followed by function-call messages (29.8%) and system prompts (12.3%). Repository instructions and other contextual information account for the remaining ∼ \\sim 10%.",
+          "locator": "Section 4.1 (LLM Call Basics), Figure 14",
+          "limits": "Средняя структура входа в продакшен-трассах GitHub Copilot (июнь–июль 2026); в харнесах с большим числом подключённых MCP-серверов доля системного промпта и схем инструментов может быть выше. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "47,5",
+          "unit": "",
+          "context": "Q3: Figure 14 breaks down input tokens by source. Conversation history contributes 47.5% of input tokens on average, followe"
+        },
+        {
+          "value": "29,8",
+          "unit": "",
+          "context": "Q3: Figure 14 breaks down input tokens by source. Conversation history contributes 47.5% of input tokens on average, followe"
+        },
+        {
+          "value": "12,3",
+          "unit": "",
+          "context": "Q3: Figure 14 breaks down input tokens by source. Conversation history contributes 47.5% of input tokens on average, followe"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q3: Figure 14 breaks down input tokens by source. Conversation history contributes 47.5% of input tokens on average, followe"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "29dd20486685a500df05deff778adeaaea12ef7d4bb546c54865a487934f32c0",
+        "evidence": "a80f7edba2f43ca26e816a337cec1ff3a819682baf86ed6b44a8f1c142222154",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В независимом бенчмарке агентная задача по коду тратила в среднем 2 млн токенов: примерно в 1700 раз больше одиночного рассуждения и в 600 раз больше обычного чата на других набора",
+      "article_span": "В независимом бенчмарке агентная задача по коду тратила в среднем 2 млн токенов: примерно в 1700 раз больше одиночного рассуждения и в 600 раз больше обычного чата на других наборах задач, а вход обгонял выход более чем в 100 раз[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reasoning task and 600 × 600\\times as many as a multi-round chat. This gap comes mainly from input tokens, which outnumber output tokens by more than 100 to 1 in agentic coding, compared with ratios near or below one in the other two tasks. Agentic workflows accumulate context from many sources, and because every LLM call resends the full interaction history, the same context is processed repeatedly and cumulative input grows roughly quadratically with the number of calls.",
+          "locator": "Section 4 (Token Consumption of Coding Agents)",
+          "limits": "Сравнение 12 моделей (по 4 прогона) на SWE-bench Verified в харнесе OpenHands с отдельными наборами задач для reasoning и chat; авторы прямо оговаривают, что распределения задач различаются и цифры показывают масштаб разрыва, а не чистый эффект цикла. Препринт arXiv v4 (10.12.2026).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "source_value": "2.00",
+          "unit": "",
+          "context": "Q9: On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reason"
+        },
+        {
+          "value": "1700",
+          "unit": "",
+          "context": "Q9: On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reason"
+        },
+        {
+          "value": "600",
+          "unit": "",
+          "context": "Q9: On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reason"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q9: On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reason"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "1b9cb054b850dd52f8703b6513d4dbf7be8f99f4708994046d8770254877d416",
+        "evidence": "2d553417368b2e3ac21071cea750b3dec4bb9d0806990bb65546b28c9a51c139",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Каждый новый шаг заново отправляет прошлую переписку, поэтому суммарный вход растёт примерно квадратично с числом вызовов.",
+      "article_span": "Каждый новый шаг заново отправляет прошлую переписку, поэтому суммарный вход растёт примерно квадратично с числом вызовов[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On average, an agentic coding task consumes 2.00M tokens, roughly 1,700 × 1{,}700\\times as many as a single-round reasoning task and 600 × 600\\times as many as a multi-round chat. This gap comes mainly from input tokens, which outnumber output tokens by more than 100 to 1 in agentic coding, compared with ratios near or below one in the other two tasks. Agentic workflows accumulate context from many sources, and because every LLM call resends the full interaction history, the same context is processed repeatedly and cumulative input grows roughly quadratically with the number of calls.",
+          "locator": "Section 4 (Token Consumption of Coding Agents)",
+          "limits": "Сравнение 12 моделей (по 4 прогона) на SWE-bench Verified в харнесе OpenHands с отдельными наборами задач для reasoning и chat; авторы прямо оговаривают, что распределения задач различаются и цифры показывают масштаб разрыва, а не чистый эффект цикла. Препринт arXiv v4 (10.12.2026).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "bf0417de99fb40291c0674e53d34065ce70d899b12f20d4f25256f46a10b9f4a",
+        "evidence": "2d553417368b2e3ac21071cea750b3dec4bb9d0806990bb65546b28c9a51c139",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "токенов за вызов по 34 пачкам инструментов.",
+      "article_span": "токенов за вызов по 34 пачкам инструментов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Failure-driven Retries. The remaining 9.1% of turns, classified as Deep-loop w/failures , contain extended debugging and retry sequences. These turns have a median of 36 LLM calls–four times the median of that from turns without failures–and process 80K+ tokens per call, including accumulated error output, across 34 tool batches.",
+          "locator": "Section 3.2 (Agentic Workflow Archetypes)",
+          "limits": "Наблюдательная классификация ходов в GitHub Copilot; показывает связь сбоев с четырёхкратным числом вызовов, но не доказывает, что все дополнительные вызовы устранимы. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q4: Failure-driven Retries. The remaining 9.1% of turns, classified as Deep-loop w/failures , contain extended debugging and"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "9bf71ff756acbfb4a51d7b209271cb4e37f68c063b515a25330a20a411e9f6f1",
+        "evidence": "728fa390077bfcd5e42f06946191455ba1909b10990c51b6c8e3fe4f1023c1a7",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "У команды сборки `run_build` (заметное исключение среди инструментов, тогда как у `run_tests` успешные прогоны подробнее) успешный запуск возвращает в медиане около 60 токенов, а у",
+      "article_span": "У команды сборки `run_build` (заметное исключение среди инструментов, тогда как у `run_tests` успешные прогоны подробнее) успешный запуск возвращает в медиане около 60 токенов, а упавший часто вбрасывает в 7-8 раз больше текста с логами ошибок[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "One clearest exception to this pattern is run_build : successful builds return minimal output (a median of roughly 60 tokens), whereas failed builds inject substantially more context, often 7–8 × \\times more at the median, consistent with compilers emitting verbose diagnostics, stack traces, or error logs on failure.",
+          "locator": "Section 5 (Tool Execution — Added Prompt Tokens from Tool Outputs)",
+          "limits": "Относится к инструменту run_build; для run_tests в том же разделе авторы отмечают обратную картину (успешные прогоны дают более объёмный отчёт, чем сбойные). Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q5: One clearest exception to this pattern is run_build : successful builds return minimal output (a median of roughly 60 to"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q5: One clearest exception to this pattern is run_build : successful builds return minimal output (a median of roughly 60 to"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q5: One clearest exception to this pattern is run_build : successful builds return minimal output (a median of roughly 60 to"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "8d0872dc30cdd240242d3b3b76576c9f65218b31ca3e69932ea9d78c82ccf280",
+        "evidence": "9507a01f3bdf24bdfdf376afc965452bab903425f2fbf9952a33ae8023d29c6e",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В Trae Agent вывод инструментов резали до первых 16 КБ, но внутри этого порога всё равно регулярно оседал мусор.",
+      "article_span": "В Trae Agent вывод инструментов резали до первых 16 КБ, но внутри этого порога всё равно регулярно оседал мусор[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Although Trae Agent has a mechanism to truncate output to the first 16KB, a fixed threshold only avoids extreme cases, and we still frequently observed useless information within this threshold.",
+          "locator": "Section 2.2.1 (Useless Information)",
+          "limits": "Качественный пилотный разбор 100 траекторий одного агента (Trae Agent с Claude 4 Sonnet) на Python-задачах SWE-bench Verified; рецензируемая статья, принята на FSE 2026 (DOI: 10.1145/3797084).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "16",
+          "unit": "",
+          "context": "Q12: Although Trae Agent has a mechanism to truncate output to the first 16KB, a fixed threshold only avoids extreme cases, a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "aa5a3d8457f50929c0e8b05c2e39d56c3062b52dc18744d37e2fd6f5483c05fb",
+        "evidence": "3563904e6e34ed60a812e51d5160c496b6cb64fc04b2869ab913c69d348b2404",
+        "sources": {
+          "3": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "В сравнении харнесов mini-SWE-agent истратил на 79% меньше токенов на задачу, чем OpenHands: 0,34 млн против 1,60 млн при близкой доле решённых задач, 91,3% и 90,1%.",
+      "article_span": "В сравнении харнесов mini-SWE-agent истратил на 79% меньше токенов на задачу, чем OpenHands: 0,34 млн против 1,60 млн при близкой доле решённых задач, 91,3% и 90,1%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consumes 79% fewer tokens per task than OpenHands (0.34M vs. 1.60M) while resolving a similar share of tasks (91.3% vs. 90.1%). The reduction comes mainly from interaction length: mini-SWE-agent makes half as many LLM calls (19.3 vs. 38.8), while observation size per call is nearly unchanged (478 vs. 504 tokens), and because cumulative input grows roughly quadratically with the number of calls, halving the calls reduces input by about three quarters. OpenHands’ longer system prompt (3,058 vs. 17 tokens) accounts for only about 7% of its per-task tokens.",
+          "locator": "Section 5.1 (Across Harnesses)",
+          "limits": "Контролируемое сравнение 4 моделей (Sonnet 5, Opus 5, GPT-6 Astra, Kimi K3) на 500 задачах SWE-bench Verified (4 прогона); в харнесе с десятками MCP-схем доля статического префикса может быть заметно выше 7%. Препринт arXiv v4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "79",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "0,34",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "1,60",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "91,3",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "90,1",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "365d3fd0b2e8e69698b62467ae910fd244f855f88715536e8eb45bbd52570307",
+        "evidence": "01b664db1cd63bdb825b41deb4b3f3cda02c0b169b46389b2e3a7030c0cf1f7f",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Первый агент делал 19,3 вызова против 38,8 у второго, хотя наблюдения весили почти одинаково, 478 и 504 токена.",
+      "article_span": "Первый агент делал 19,3 вызова против 38,8 у второго, хотя наблюдения весили почти одинаково, 478 и 504 токена[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consumes 79% fewer tokens per task than OpenHands (0.34M vs. 1.60M) while resolving a similar share of tasks (91.3% vs. 90.1%). The reduction comes mainly from interaction length: mini-SWE-agent makes half as many LLM calls (19.3 vs. 38.8), while observation size per call is nearly unchanged (478 vs. 504 tokens), and because cumulative input grows roughly quadratically with the number of calls, halving the calls reduces input by about three quarters. OpenHands’ longer system prompt (3,058 vs. 17 tokens) accounts for only about 7% of its per-task tokens.",
+          "locator": "Section 5.1 (Across Harnesses)",
+          "limits": "Контролируемое сравнение 4 моделей (Sonnet 5, Opus 5, GPT-6 Astra, Kimi K3) на 500 задачах SWE-bench Verified (4 прогона); в харнесе с десятками MCP-схем доля статического префикса может быть заметно выше 7%. Препринт arXiv v4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19,3",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "38,8",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "478",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "504",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "4cd466ba86acaab2f9e76f8edc9ba5ee9919ada9f56c3c91e9175bc6ee0558fc",
+        "evidence": "01b664db1cd63bdb825b41deb4b3f3cda02c0b169b46389b2e3a7030c0cf1f7f",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "А длинный системный промпт OpenHands на 3058 токенов против 17 (mini-SWE-agent кладёт инструкции в первое сообщение) объяснил лишь около 7% его расхода на задачу.",
+      "article_span": "А длинный системный промпт OpenHands на 3058 токенов против 17 (mini-SWE-agent кладёт инструкции в первое сообщение) объяснил лишь около 7% его расхода на задачу[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consumes 79% fewer tokens per task than OpenHands (0.34M vs. 1.60M) while resolving a similar share of tasks (91.3% vs. 90.1%). The reduction comes mainly from interaction length: mini-SWE-agent makes half as many LLM calls (19.3 vs. 38.8), while observation size per call is nearly unchanged (478 vs. 504 tokens), and because cumulative input grows roughly quadratically with the number of calls, halving the calls reduces input by about three quarters. OpenHands’ longer system prompt (3,058 vs. 17 tokens) accounts for only about 7% of its per-task tokens.",
+          "locator": "Section 5.1 (Across Harnesses)",
+          "limits": "Контролируемое сравнение 4 моделей (Sonnet 5, Opus 5, GPT-6 Astra, Kimi K3) на 500 задачах SWE-bench Verified (4 прогона); в харнесе с десятками MCP-схем доля статического префикса может быть заметно выше 7%. Препринт arXiv v4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3058",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q11: The harness changes consumption nearly fivefold at similar accuracy: averaged over the four models, mini-SWE-agent consu"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "6f483f44314ebddc6b3974907048cc0faf3e015b0c29c933c058ce318dc82a0e",
+        "evidence": "01b664db1cd63bdb825b41deb4b3f3cda02c0b169b46389b2e3a7030c0cf1f7f",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Когда прошлые ходы поручили сжимать отдельным вызовам LLM-суммаризатора, сами запросы пересказа съели до 7,2% цены задачи.",
+      "article_span": "Когда прошлые ходы поручили сжимать отдельным вызовам LLM-суммаризатора, сами запросы пересказа съели до 7,2% цены задачи[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "As shown in Table 2 , the direct API cost of generating summaries accounts for up to 7.2% of the total instance cost. Importantly, these summarization calls are particularly expensive because each requires processing a unique sequence of turns, limiting cache reuse to the llm -Summary system prompt ( Figure 11 ). This poses a critical limitation given that, several modern llm APIs (e.g., Gemini) offer substantially cheaper cache hits than cache misses (up to 10 × 10\\times cheaper).",
+          "locator": "Section 5.2 (The Costs of Summarization)",
+          "limits": "Оценка только в домене разработки ПО (SWE-agent и проба на OpenHands, SWE-bench Verified) с фиксированным эвристическим окном; для задач с короткими выводами инструментов преимущество маскирования над суммаризацией может ослабевать. Воркшоп DL4C @ NeurIPS 2025.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7,2",
+          "unit": "",
+          "context": "Q14: As shown in Table 2 , the direct API cost of generating summaries accounts for up to 7.2% of the total instance cost. Im"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "f0450d2a213af24deec64cc3717961f0995a255f50ec922837d5618e61e21ebe",
+        "evidence": "b0ed873e46fe19f2ef884c5c4fb5d007074867bf7e2d8bd9173f4e85ab9c4d68",
+        "sources": {
+          "4": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Каждый пересказ читает уникальную ленту шагов мимо кэша, хотя прочитать готовый кэш у ряда провайдеров бывает до 10 раз дешевле промаха.",
+      "article_span": "Каждый пересказ читает уникальную ленту шагов мимо кэша, хотя прочитать готовый кэш у ряда провайдеров бывает до 10 раз дешевле промаха[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "As shown in Table 2 , the direct API cost of generating summaries accounts for up to 7.2% of the total instance cost. Importantly, these summarization calls are particularly expensive because each requires processing a unique sequence of turns, limiting cache reuse to the llm -Summary system prompt ( Figure 11 ). This poses a critical limitation given that, several modern llm APIs (e.g., Gemini) offer substantially cheaper cache hits than cache misses (up to 10 × 10\\times cheaper).",
+          "locator": "Section 5.2 (The Costs of Summarization)",
+          "limits": "Оценка только в домене разработки ПО (SWE-agent и проба на OpenHands, SWE-bench Verified) с фиксированным эвристическим окном; для задач с короткими выводами инструментов преимущество маскирования над суммаризацией может ослабевать. Воркшоп DL4C @ NeurIPS 2025.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q14: As shown in Table 2 , the direct API cost of generating summaries accounts for up to 7.2% of the total instance cost. Im"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "99ab08981c0e385f5ab406d6d9e90e2a6bd02c67f4c546269d98ec741b035698",
+        "evidence": "b0ed873e46fe19f2ef884c5c4fb5d007074867bf7e2d8bd9173f4e85ab9c4d68",
+        "sources": {
+          "4": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На Gemini 2.5 Flash она довела среднюю траекторию до 52 ходов: на 15% длиннее, чем при маскировании наблюдений с его 44 ходами, и на 4% длиннее сырого агента с 50 ходами.",
+      "article_span": "На Gemini 2.5 Flash она довела среднюю траекторию до 52 ходов: на 15% длиннее, чем при маскировании наблюдений с его 44 ходами, и на 4% длиннее сырого агента с 50 ходами[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the mean trajectory length of the Observation Masking (44 turns) and 4 % 4\\% over that of the Raw Agent (50 turns). Likewise, for Qwen3-Coder 480B, we observe an increase of the mean trajectory length by 15 % 15\\% compared to the Raw Agent and 13 % 13\\% compared to the Observation Masking strategy.",
+          "locator": "Section 4.4 (The Trajectory Elongation Effect)",
+          "limits": "Эффект наблюдался на Gemini 2.5 Flash и Qwen3-Coder 480B в SWE-agent на SWE-bench Verified; в том же исследовании для коротких траекторий Qwen3-32B (thinking) экономичнее оказалась LLM-суммаризация. Воркшоп DL4C @ NeurIPS 2025.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.5",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "52",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "44",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "c0761cb199afce89b35c3729b0933a4119b1f31ffb1d7ffa6a08fee9f01e7fd3",
+        "evidence": "95c6f6ff89e333b852585b5956cf0c0059591ac73eb9ce58fb20f611a952a000",
+        "sources": {
+          "4": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "На Qwen3-Coder 480B путь вырос на 15% к сырому агенту и на 13% к маскированию.",
+      "article_span": "На Qwen3-Coder 480B путь вырос на 15% к сырому агенту и на 13% к маскированию[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the mean trajectory length of the Observation Masking (44 turns) and 4 % 4\\% over that of the Raw Agent (50 turns). Likewise, for Qwen3-Coder 480B, we observe an increase of the mean trajectory length by 15 % 15\\% compared to the Raw Agent and 13 % 13\\% compared to the Observation Masking strategy.",
+          "locator": "Section 4.4 (The Trajectory Elongation Effect)",
+          "limits": "Эффект наблюдался на Gemini 2.5 Flash и Qwen3-Coder 480B в SWE-agent на SWE-bench Verified; в том же исследовании для коротких траекторий Qwen3-32B (thinking) экономичнее оказалась LLM-суммаризация. Воркшоп DL4C @ NeurIPS 2025.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "480",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q15: For Gemini 2.5 Flash the mean trajectory length using llm -Summary is 52 turns, which is a 15 % 15\\% increase over the m"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "a30affc33c1f3a06af2c1eb439d03eb5963323355ae6b869c9c339f8b691fc02",
+        "evidence": "95c6f6ff89e333b852585b5956cf0c0059591ac73eb9ce58fb20f611a952a000",
+        "sources": {
+          "4": "74c763b760b90638eb5fb2ce0fa7193fbef8d6bbf95448a2b202496bb728b330"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "В рецензируемом опыте с Trae Agent модуль рефлексии обрабатывает шаги длиннее 500 токенов и применяет сокращение спустя 2 шага.",
+      "article_span": "В рецензируемом опыте с Trae Agent модуль рефлексии обрабатывает шаги длиннее 500 токенов и применяет сокращение спустя 2 шага[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the percentage of deleted tokens among the processed tokens because the reflection module only processes steps longer than the token threshold ( θ = 500 \\theta=500 ) and only applies the reduction after a = 2 a=2 steps. The reduced input tokens then lead to a reduction in the computational cost of the agent ($) of 28.6%–44.1%. This reduction is smaller due to costs related to output tokens and invalidated KV Caches, but is still significant. After we further consider the computational overhead of the reflection module itself ($+), the final cost reduction becomes 21.1%–35.9%.",
+          "locator": "Section 5.2.1 (RQ1. Efficiency Improvement)",
+          "limits": "Реализовано только в одном агенте (Trae Agent) с двумя моделями (Claude 4 Sonnet и Gemini 2.5 Pro) на 200 задачах SWE-bench Verified и 300 задачах Multi-SWE-bench Flash; сами авторы указывают на ограниченную внешнюю валидность (бюджет эксперимента ~$2000). Принята на FSE 2026.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "500",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "f2d819cb3bbd31ca842118e8bdbe5971feb9b69149ffe2a455f38509276972ce",
+        "evidence": "51bd1aaef1ad434d281627747d7629a0d66daac251a070281a91087f72c2c242",
+        "sources": {
+          "3": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Он срезал накопленный вход на 39,9-59,7%, но из-за цены вывода и сброшенного KV-кэша счёт упал на 28,6-44,1%, а когда вычли цену самого модуля, осталась экономия в 21,1-35,9%.",
+      "article_span": "Он срезал накопленный вход на 39,9-59,7%, но из-за цены вывода и сброшенного KV-кэша счёт упал на 28,6-44,1%, а когда вычли цену самого модуля, осталась экономия в 21,1-35,9%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the percentage of deleted tokens among the processed tokens because the reflection module only processes steps longer than the token threshold ( θ = 500 \\theta=500 ) and only applies the reduction after a = 2 a=2 steps. The reduced input tokens then lead to a reduction in the computational cost of the agent ($) of 28.6%–44.1%. This reduction is smaller due to costs related to output tokens and invalidated KV Caches, but is still significant. After we further consider the computational overhead of the reflection module itself ($+), the final cost reduction becomes 21.1%–35.9%.",
+          "locator": "Section 5.2.1 (RQ1. Efficiency Improvement)",
+          "limits": "Реализовано только в одном агенте (Trae Agent) с двумя моделями (Claude 4 Sonnet и Gemini 2.5 Pro) на 200 задачах SWE-bench Verified и 300 задачах Multi-SWE-bench Flash; сами авторы указывают на ограниченную внешнюю валидность (бюджет эксперимента ~$2000). Принята на FSE 2026.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "39,9",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "59,7",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "28,6",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "44,1",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "21,1",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        },
+        {
+          "value": "35,9",
+          "unit": "",
+          "context": "Q13: This results in a reduction in the accumulated input tokens (1 - I) of 39.9%–59.7%. This reduction is lower than the per"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "9aa54672d3828a059ffd83845a564bccd6d331caa1eecb5d1d35f5ecaf213eb3",
+        "evidence": "51bd1aaef1ad434d281627747d7629a0d66daac251a070281a91087f72c2c242",
+        "sources": {
+          "3": "15d4f43c24a4ecc805fb14483bbf094f4e1e5d475772296c36910b4978043472"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В паре Claude Code и PI.DEV на одних и тех же моделях, задачах и промптах первый слал в 12-15 раз больший фиксированный префикс и делал в 2-7 раз больше ходов, поэтому один успех с",
+      "article_span": "В паре Claude Code и PI.DEV на одних и тех же моделях, задачах и промптах первый слал в 12-15 раз больший фиксированный префикс и делал в 2-7 раз больше ходов, поэтому один успех стоил в 5-30 раз дороже при сопоставимой доле решений[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–7 × \\times more turns, producing 5–30 × \\times higher cost per success at comparable success rates.",
+          "locator": "Section 6 (Harness effects)",
+          "limits": "Предрегистрированный бенчмарк на 24 детерминированных задачах (6 открытых моделей ≥500B через Together и Claude Sonnet 5) в двух харнесах (Claude Code через шлюз трансляции протокола и PI.DEV); масштаб реальных многофайловых репозиториев может менять абсолютный разрыв. Препринт arXiv v6 (10.09.2026).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c24fbd1f80c13e54748b3f028ad53a6a4f1ded6c2a8383c75612ec3ced963c75"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        },
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q16: On matched model–task–prompt triples, Claude Code transmits a 12–15 × \\times larger fixed prefix than PI.DEV and uses 2–"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "d9f336fd3c5b672855e0b72425a61cb93725b8b00a16746a6df5d8449e5b9b8b",
+        "evidence": "71ab7b3b727a0b5f6fb77d61648e5657c8b8604ca13ec4328af9a1ce9bcaaf04",
+        "sources": {
+          "5": "c24fbd1f80c13e54748b3f028ad53a6a4f1ded6c2a8383c75612ec3ced963c75"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В одном замере под OpenHands чтение из KV-кэша заняло 95% всех токенов, но только 52% денег.",
+      "article_span": "В одном замере под OpenHands чтение из KV-кэша заняло 95% всех токенов, но только 52% денег[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of tokens but 22% of cost. Non-cached input and cache creation track each other closely, consistent with new context being cached as soon as it enters the conversation; together they are 4% of tokens but 26% of cost.",
+          "locator": "Section 7 (Token–Cost Dynamics Across Phases and Rounds — Phase-level dynamics)",
+          "limits": "Измерено для одной модели и одного харнеса (Claude Sonnet 4.5 под OpenHands) по опубликованным ценам API на дату исследования; при иных тарифах на чтение кеша и вывод доли в долларах сдвинутся. Препринт arXiv v4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        },
+        {
+          "value": "52",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "0464328032eb6f5e749a9119ed82e08ac17d0adcd18cc0e629ad81f42ca1cde3",
+        "evidence": "44cf8536761962c9e89fb58d47f708468c4a0a1527b1b40b2856c059c55b2963",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Крошечный вывод при 0,8% токенов потянул 22% цены, а свежий вход и запись в кэш дали 4% объёма и 26% расходов.",
+      "article_span": "Крошечный вывод при 0,8% токенов потянул 22% цены, а свежий вход и запись в кэш дали 4% объёма и 26% расходов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of tokens but 22% of cost. Non-cached input and cache creation track each other closely, consistent with new context being cached as soon as it enters the conversation; together they are 4% of tokens but 26% of cost.",
+          "locator": "Section 7 (Token–Cost Dynamics Across Phases and Rounds — Phase-level dynamics)",
+          "limits": "Измерено для одной модели и одного харнеса (Claude Sonnet 4.5 под OpenHands) по опубликованным ценам API на дату исследования; при иных тарифах на чтение кеша и вывод доли в долларах сдвинутся. Препринт arXiv v4.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "0,8",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        },
+        {
+          "value": "22",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        },
+        {
+          "value": "26",
+          "unit": "",
+          "context": "Q10: Token volume and cost diverge (Figure 7 ): cache reads are 95% of tokens but 52% of cost, whereas output is 0.8% of toke"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "155c79073e12b0b9814f32357f9c4066083726e2f2f4ad6fb5c0b6f14eefe35c",
+        "evidence": "44cf8536761962c9e89fb58d47f708468c4a0a1527b1b40b2856c059c55b2963",
+        "sources": {
+          "2": "0f58a9b6a5c9d11232d7ab0a6675884a695c2a4710a758cd753db76ef9290773"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "В Copilot попадания в KV-кэш внутри одного хода держатся в среднем на 90%, а между ходами падают до 52%.",
+      "article_span": "В Copilot попадания в KV-кэш внутри одного хода держатся в среднем на 90%, а между ходами падают до 52%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "KV cache hit rates average 90% within a turn, but falls to 52% across turn boundaries and to 6% after model switches;",
+          "locator": "Abstract",
+          "limits": "Средние значения hit rate в трассах GitHub Copilot; медиана внутри хода выше (97,9% по Section 4.3), а межходовое падение зависит от времени простоя и политики TTL провайдера. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q6: KV cache hit rates average 90% within a turn, but falls to 52% across turn boundaries and to 6% after model switches;"
+        },
+        {
+          "value": "52",
+          "unit": "",
+          "context": "Q6: KV cache hit rates average 90% within a turn, but falls to 52% across turn boundaries and to 6% after model switches;"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "488a14037a0146dcd16e5ae91fd221e88b9ce018efdd060efd9a6dad77583bdb",
+        "evidence": "87af1a8026e25f8fe0a127978eacffbd13f727902bc60ac056b48e5dc8d63320",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Харнес держит префикс целым до редкой компакции контекста: она переписывает почти всю историю, оставляет один системный промпт, и в расчёте авторов префиксный кэш после неё обнуляе",
+      "article_span": "Харнес держит префикс целым до редкой компакции контекста: она переписывает почти всю историю, оставляет один системный промпт, и в расчёте авторов префиксный кэш после неё обнуляется[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We also verify that the GitHub Copilot coding-agent harness does not modify the prompt prefix except during context compaction, which is rare; because compaction rewrites almost the entire history except the system prompt, we reset the prefix cache to zero after each compaction.",
+          "locator": "Section 9 (Idleness-Aware KV Offloading)",
+          "limits": "Допущение моделирования кеша в оценке авторов, основанное на том, как устроена компакция в харнесе GitHub Copilot; в трассах сама компакция описана как редкое событие. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "e0d224619efc9dd5d4845c937425f53f0ced77dd46d23ff9f857b89c3037ed56",
+        "evidence": "bba0e6b71f8cbbd1eceed1a4ef644938c7c0c428c3d2d44f5a33be8ff71df0cb",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Примерно в 6,4% сессий модель меняется прямо по ходу работы, чаще всего вынужденно из-за лимитов запросов или сбоев: перед таким шагом доля неудач доходит до 36% против обычных 8%.",
+      "article_span": "Примерно в 6,4% сессий модель меняется прямо по ходу работы, чаще всего вынужденно из-за лимитов запросов или сбоев: перед таким шагом доля неудач доходит до 36% против обычных 8%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We observe that model switches affect ∼ \\sim 6.4% of sessions and are predominantly reactive , triggered by errors (36% non-success rate before switches vs. 8% baseline) or by rate limiting.",
+          "locator": "Section 4.4 (Model Switches)",
+          "limits": "Описывает сессии GitHub Copilot; включает как ручное переключение пользователем, так и автоматическое перенаправление в auto mode. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6,4",
+          "unit": "",
+          "context": "Q7: We observe that model switches affect ∼ \\sim 6.4% of sessions and are predominantly reactive , triggered by errors (36% "
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q7: We observe that model switches affect ∼ \\sim 6.4% of sessions and are predominantly reactive , triggered by errors (36% "
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q7: We observe that model switches affect ∼ \\sim 6.4% of sessions and are predominantly reactive , triggered by errors (36% "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "8d7837ee964f45f5d816dd09f01e6fcf22feb4e31debd4f21875f46ec0c66a8b",
+        "evidence": "48485a1ea8207a5590b974222ab0dfde381b1dc937e0f14897750df12747602c",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "После смены модели попадания в KV-кэш рушатся до 6%, и почти всю длинную тетрадь приходится перечитывать мимо кэша.",
+      "article_span": "После смены модели попадания в KV-кэш рушатся до 6%, и почти всю длинную тетрадь приходится перечитывать мимо кэша[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "KV cache hit rates average 90% within a turn, but falls to 52% across turn boundaries and to 6% after model switches;",
+          "locator": "Abstract",
+          "limits": "Средние значения hit rate в трассах GitHub Copilot; медиана внутри хода выше (97,9% по Section 4.3), а межходовое падение зависит от времени простоя и политики TTL провайдера. Препринт arXiv v2.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q6: KV cache hit rates average 90% within a turn, but falls to 52% across turn boundaries and to 6% after model switches;"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:11+00:00",
+      "hashes": {
+        "article": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+        "claim": "1bae9f37da6f01539544e9c167695cff3beed8d4412a1841697003bff5324900",
+        "evidence": "87af1a8026e25f8fe0a127978eacffbd13f727902bc60ac056b48e5dc8d63320",
+        "sources": {
+          "1": "a8bde4ba77e326355a40988982d7283ab625f4f0e830856179d5b4405f9e5b79"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 7.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:19:26+00:00",
+      "revision": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+      "content_revision": "4ca9f71d6ec9c4834e403a06febab7a56683915138ad4581a289e3cd38a55595",
+      "approved_at": "2026-12-31T14:19:26+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 99,
+      "checked_at": "2026-12-31T14:18:00+00:00",
+      "revision": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+      "content_revision": "4ca9f71d6ec9c4834e403a06febab7a56683915138ad4581a289e3cd38a55595"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:11+00:00",
+      "revision": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+      "content_revision": "4ca9f71d6ec9c4834e403a06febab7a56683915138ad4581a289e3cd38a55595"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:18:11+00:00",
+      "revision": "5764544968403014ffe7a1c304c238b1ac5ef2976e535962047477c97c4b26d7",
+      "content_revision": "4ca9f71d6ec9c4834e403a06febab7a56683915138ad4581a289e3cd38a55595"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

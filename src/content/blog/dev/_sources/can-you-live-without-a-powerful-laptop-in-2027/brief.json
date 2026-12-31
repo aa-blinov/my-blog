@@ -1,0 +1,999 @@
+{
+  "article": "src/content/blog/dev/can-you-live-without-a-powerful-laptop-in-2027.md",
+  "revision": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+  "content_revision": "b01ed852efe353631ea972a6e74c21c7d8e5651342fb7d6faa87f4c779ea1442",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Можно ли жить без мощного ноутбука в 2027 году?",
+  "answer": "Для части задач — да, если работа сводится к тексту, браузеру и удалённому терминалу с устойчивой сетью; для остальных остаётся жёсткий размен между задержкой отклика, офлайном в перелётах, батареей, безопасностью конечной точки и требованиями к локальной памяти и GPU.",
+  "reader_stake": "Читатель разберётся, какие физические и архитектурные ограничения (задержка ввода-вывода, нестабильность бортового Wi-Fi, защита данных на клиенте, расход батареи и память под модели) реально определяют выбор между лёгким клиентом с облаком и мощным ноутбуком, чтобы не принимать решение по маркетинговым лозунгам одного из лагерей.",
+  "second_turn": "Даже когда тяжёлые вычисления уезжают в облако, спор не решается чистым выбором «всё локально» или «всё удалённо»: современные системы автодополнения кода и мобильного ИИ показывают, что часть отклика приходится оставлять на самом устройстве, а при слабом локальном железе или плохой сети гибридная схема только добавляет накладные расходы.",
+  "why_link": "Честный разбор спора «тонкий клиент против мощного ноутбука» без выдуманного дневника: реальные замеры задержки SSH и Mosh, Starlink в межконтинентальных перелётах, NIST по VDI, каскад локальной и облачной моделей из ACM FSE 2026 и замеры батареи на локальных LLM.",
+  "dropped_sources": [
+    {
+      "title": "Deber J., Jota R., Forlines C., Wigdor D. How Much Faster is Fast Enough? User Perception of Latency & Latency Improvements in Direct and Indirect Touch. CHI 2015",
+      "url": "https://www.tactuallabs.com/papers/howMuchFasterIsFastEnoughCHI15.pdf",
+      "reason": "Официальная копия PDF на сайте Tactual Labs вернула HTTP 404; открытого зеркала полного текста не потребовалось, так как пороги восприятия задержки покрыты Mosh и arXiv:2603.26603v2."
+    },
+    {
+      "title": "Marthen B. D., Zheng Y., Liu Y., et al. AgentTax: Understanding AI Coding Agents as an Emerged Systems Workload. arXiv:2612.22614v1 (2026)",
+      "url": "https://arxiv.org/html/2612.22614v1",
+      "reason": "Сильная работа про нагрузку ИИ-агентов на общие HPC-кластеры, но выходит за фокус статьи о тонком клиенте и облачном devbox (оставлена за рамками лимита в 5 источников)."
+    },
+    {
+      "title": "VS Code Remote Development Overview (Microsoft Docs)",
+      "url": "https://code.visualstudio.com/docs/remote/remote-overview",
+      "reason": "Документация конкретного вендора; приоритет отдан рецензируемым публикациям, arXiv-замерам и стандарту NIST."
+    },
+    {
+      "title": "GitHub Codespaces: Understanding the codespace lifecycle (GitHub Docs)",
+      "url": "https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle",
+      "reason": "Документация конкретного облачного сервиса (таймауты, биллинг, типы машин) быстро устаревает и относится к коммерческим условиям, которые сознательно исключены."
+    }
+  ],
+  "form": "two-camps",
+  "opening": "Вопрос в лоб",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Кто с кем спорит",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что показали замеры канала и защиты",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Где ломается чистый выбор «всё или ничего»",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "О чём оба лагеря согласны",
+      "claim_ids": [
+        "C17",
+        "C18"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Souppaya M., Scarfone K. Guide to Enterprise Telework, Remote Access, and Bring Your Own Device (BYOD) Security. NIST SP 800-46 Rev. 2 (2016)",
+      "tip": "NIST SP 800-46 Rev. 2 (2016) — федеральное руководство по безопасности удалённого доступа, VDI и тонких клиентов",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-46r2.pdf",
+      "locator": "Official PDF (sections on remote access, desktop sharing, VDI, thin clients, client security)",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "686e1abc7f4b32a65191019d32d31d8aae2a9f0700f669d077976093131c2485",
+      "downloaded_at": "2026-12-31T14:12:22+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:35+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Winstein K., Balakrishnan H. Mosh: An Interactive Remote Shell for Mobile Clients. USENIX ATC 2012",
+      "tip": "Winstein K., Balakrishnan H. Mosh: An Interactive Remote Shell for Mobile Clients (MIT, USENIX ATC 2012) — замеры задержки SSH против Mosh, локальное предсказательное эхо и роуминг",
+      "url": "https://mosh.org/mosh-paper.pdf",
+      "locator": "Full paper PDF (abstract, sections 2–6)",
+      "snapshot": "sources/source-01.pdf",
+      "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d",
+      "text_snapshot": "sources/source-01.pdf.txt",
+      "text_sha256": "d10e83e0673e37da345592d2d7ab9cacbd9a87dfe995c296b573d5e4d7821bbe",
+      "downloaded_at": "2026-12-31T14:12:13+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:35+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Ullah M. A., Borgianni L., Kokkinen H., Anttonen A., Giordano S. A First Look at Starlink In-Flight Performance: An Intercontinental Empirical Study. arXiv:2508.09839v1 (2025)",
+      "tip": "Ullah et al. (2025), arXiv:2508.09839v1 — замеры Starlink на межконтинентальных рейсах: скорость, RTT, переключения спутников и провалы на снижении",
+      "url": "https://arxiv.org/html/2508.09839v1",
+      "locator": "Full HTML preprint (abstract, sections 3–5)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "7810e37bbef089f6c7cbab4ff187f59526888735f3cb00ecbe1f8ab822554465",
+      "downloaded_at": "2026-12-31T14:12:13+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:35+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Ehsani E., Giamattei L., Malavolta I., Pietrantuono R. Sustainability Is Not Linear: Quantifying Performance, Energy, and Privacy Trade-offs in On-Device Intelligence. arXiv:2603.26603v2 (2026)",
+      "tip": "Ehsani et al. (2026), arXiv:2603.26603v2 — эмпирические замеры энергии, памяти, скорости и приватности локальных LLM на смартфонах Android",
+      "url": "https://arxiv.org/html/2603.26603v2",
+      "locator": "Full HTML preprint (abstract, results, threats to validity)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "c74ba18bff5610d4205aa3cda72caba3ba01160c5b6975ff6118c61516ae8831",
+      "downloaded_at": "2026-12-31T14:12:23+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:35+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Lu H., Fan L., Chen J., Chen Q., Wei Z., Liu Z. Balancing Latency and Accuracy of Code Completion via Local-Cloud Model Cascading. arXiv:2603.05974v2 (2026)",
+      "tip": "Lu et al. (2026), arXiv:2603.05974v2 (ACM FSE) — каскад локальной малой модели и облачной большой для автодополнения кода: баланс задержки и точности",
+      "url": "https://arxiv.org/html/2603.05974v2",
+      "locator": "Full HTML preprint (abstract, introduction, experiments)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "9e189416a34e80ccaf93b16f48257109b447a9e3fd927291b568582bf622b6e9",
+      "downloaded_at": "2026-12-31T14:12:23+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:35+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Мобильный компьютер проще потерять или украсть, поэтому организациям советуют заранее считать, что устройство окажется у злоумышленников.",
+      "article_span": "Мобильный компьютер проще потерять или украсть, поэтому организациям советуют заранее считать, что устройство окажется у злоумышленников[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The mobile nature of these devices makes them more likely to be lost or stolen, which places the data on the devices at increased risk of compromise. When planning telework security policies and controls, organizations should assume that client devices will be acquired by malicious parties",
+          "locator": "Section 2.1, Lack of Physical Security Controls",
+          "limits": "Официальное руководство NIST SP 800-46 Rev. 2 выпущено в 2016 году; это нормативные рекомендации для корпоративной безопасности и удалённой работы, а не эмпирическая статистика инцидентов 2026–2027 годов.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "f487735e688843be759ca595d6e795ccc44666da9460226c4ce78dd1062c1325",
+        "evidence": "facbd87d2a7ada59ea59de7e7c41fe6ee0f38f66fe0d4c8e61fa7f8c5423f729",
+        "sources": {
+          "1": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Пользователь подключается к удалённой системе со стандартизированными образами ОС, а после закрытия сессии виртуальный образ сбрасывается, чтобы следующий вошёл в чистую среду: это",
+      "article_span": "Пользователь подключается к удалённой системе со стандартизированными образами ОС, а после закрытия сессии виртуальный образ сбрасывается, чтобы следующий вошёл в чистую среду: это особенно полезно на личных и чужих устройствах[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Another similar remote access method, called virtual desktop infrastructure (VDI), involves the user connecting to a system that contains virtual images of standardized, non-simulated operating systems and desktops. When the teleworker is finished with a remote access session, the virtual image is discarded so that the next user will have a clean virtual desktop. VDI is particularly helpful for safeguarding telework on BYOD and third-party-controlled devices",
+          "locator": "Section 2.2.2, Application Portals",
+          "limits": "Руководство 2016 года; описывает архитектурный принцип очистки сессии VDI, но не оценивает удобство работы разработчиков, задержку отрисовки экрана и стоимость поддержки кластеров VDI.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "317ea9cf1c17fcd3d9f5fdf1234932fb294014158dbcaf66128d333480aa67fc",
+        "evidence": "a7995cadd971d1511ea68eae98b378910d98de6650305db8aa807062df71ad44",
+        "sources": {
+          "1": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "На записях шести пользователей за 40 часов Mosh мгновенно показывал результат 70% нажатий клавиш.",
+      "article_span": "На записях шести пользователей за 40 часов Mosh мгновенно показывал результат 70% нажатий клавиш[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Our evaluation analyzed keystroke traces from six different users covering a period of 40 hours of real-world us- age. Mosh was able to immediately display the ef- fects of 70% of the user keystrokes.",
+          "locator": "Abstract, p. 1 (двухколоночный PDF; pdftotext сохранил переносы строк us-age, ef-fects)",
+          "limits": "Работа 2012 года; малая выборка из 6 пользователей и 40 часов терминальных сессий (не GUI и не современные IDE). Речь идёт только о текстовом терминале, а оставшиеся около 30% нажатий (навигация, стрелки, управляющие команды) локально не предсказываются.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q1: Our evaluation analyzed keystroke traces from six different users covering a period of 40 hours of real-world us- age. M"
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q1: Our evaluation analyzed keystroke traces from six different users covering a period of 40 hours of real-world us- age. M"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "438482dfa5e5741134b6ba3945cbf65074d57c6d703d0825b2a582262280e395",
+        "evidence": "bd35aa2cedaad45ec304031a8cb1585ebd0655974f1c6c3fd138315cd87c1d91",
+        "sources": {
+          "2": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "На старой сети EV-DO медианный отклик у Mosh держался ниже 5 мс против 503 мс у SSH.",
+      "article_span": "На старой сети EV-DO медианный отклик у Mosh держался ниже 5 мс против 503 мс у SSH[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Over a commer- cial EV-DO (3G) network, median keystroke response mote servers feel more like the local computer, because latency with Mosh was less than 5 ms, compared with most keystrokes are reflected immediately on the user’s 503 ms for SSH.",
+          "locator": "Abstract, p. 1 (двухколоночный PDF; pdftotext -layout чередует строки правой колонки)",
+          "limits": "Замер на коммерческой сети EV-DO (3G) 2012 года, не отражает современные сети 5G/Wi-Fi 6; к тому же Mosh работает через UDP и не заменяет локальную графическую среду или браузер.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q2: Over a commer- cial EV-DO (3G) network, median keystroke response mote servers feel more like the local computer, becaus"
+        },
+        {
+          "value": "503",
+          "unit": "",
+          "context": "Q2: Over a commer- cial EV-DO (3G) network, median keystroke response mote servers feel more like the local computer, becaus"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "fb464b421ddb667b0f166a3a525126a7867ab3dca14cfd071f585b8cc1d33763",
+        "evidence": "ae0a36018ce5f7a0ab0ac0e1c715ba56b1d6d6b3d6a66122cf2c6db650da78b2",
+        "sources": {
+          "2": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "А в стресс-тесте на Verizon LTE с параллельной загрузкой медиана SSH взлетала до 5,4 секунды: медиана Mosh оставалась ниже 0,005 секунды, хотя среднее всё равно тянуло до 1,7 секун",
+      "article_span": "А в стресс-тесте на Verizon LTE с параллельной загрузкой медиана SSH взлетала до 5,4 секунды: медиана Mosh оставалась ниже 0,005 секунды, хотя среднее всё равно тянуло до 1,7 секунды из-за непредсказуемых клавиш[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s",
+          "locator": "Section 4, p. 5, таблица Verizon LTE с параллельной TCP-загрузкой (pdftotext -layout чередует левую колонку)",
+          "limits": "Стресс-тест 2012 года на Verizon LTE при одновременной TCP-загрузке (bufferbloat); показывает резкую разницу медиан (5.36 с против <0.005 с), но среднее время у Mosh всё равно остаётся 1.70 с (σ=2.60 с) из-за непредсказуемых клавиш.",
+          "snapshot": "sources/source-01.pdf",
+          "sha256": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5,4",
+          "source_value": "5.36",
+          "unit": "",
+          "context": "Q3: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s"
+        },
+        {
+          "value": "0,005",
+          "unit": "",
+          "context": "Q3: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s"
+        },
+        {
+          "value": "1,7",
+          "source_value": "1.70",
+          "unit": "",
+          "context": "Q3: SSH 5.36 s 5.03 s 2.14 s Mosh was confident enough to display its predictions, Mosh < 0.005 s 1.70 s 2.60 s"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "3bfa9d632e498a1feb05c5f2ee9f78768811d083cff0d35cbf9ada6751a67d2c",
+        "evidence": "8931247509b8c184c4284019d1a3b1e57f332a1af39a0659a7271cec9b59bb92",
+        "sources": {
+          "2": "6286b16b2798935c4908130c5f355858894a1444c6e61f75dfa4f61e8c38ab0d"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Одно пользовательское устройство вытягивало медиану 64 Мбит/с на приём и 24 Мбит/с на отдачу: выше 17 000 футов (больше пяти километров) медиана отдачи держалась около 33 Мбит/с, а",
+      "article_span": "Одно пользовательское устройство вытягивало медиану 64 Мбит/с на приём и 24 Мбит/с на отдачу: выше 17 000 футов (больше пяти километров) медиана отдачи держалась около 33 Мбит/с, а при снижении падала примерно до 20 Мбит/с[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mbps \\mathrm{Mbps} for the downlink and uplink, respectively. The median uplink throughput is approximately 33 Mbps \\mathrm{Mbps} when the aircraft maintains an altitude above 17,000 feet \\mathrm{feet} . However, a significant reduction in uplink performance is observed during the aircraft descent phase, with the median throughput dropping to around 20 Mbps \\mathrm{Mbps} at lower altitudes.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (не рецензирован на дату публикации); всего 2 коммерческих рейса в мае и июле 2025 года (airBaltic над Балтикой и Hawaiian Airlines над Тихим океаном). Рейсы без Starlink остаются без такой связи, а результаты зависят от загрузки салона.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q4: Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mb"
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q4: Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mb"
+        },
+        {
+          "value": "17 000",
+          "unit": "",
+          "context": "Q4: Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mb"
+        },
+        {
+          "value": "33",
+          "unit": "",
+          "context": "Q4: Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mb"
+        },
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q4: Our measurement results show that a single user device experiences median throughputs of 64 Mbps \\mathrm{Mbps} and 24 Mb"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "d4d32fd087b970147cda8d4c8305d9645cc04c0015c2cd1a28938979f1d907bf",
+        "evidence": "b3b93903123702b584972827b0f015afa9c213e5b909a2b695797e44a48d615b",
+        "sources": {
+          "3": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Спутник на высоте 550 км при высоком угле обзора даёт задержку почти в 60 раз ниже геостационарного на 35 786 км, а в сводке Ookla у Starlink вышло 44 мс против 703-757 мс у осталь",
+      "article_span": "Спутник на высоте 550 км при высоком угле обзора даёт задержку почти в 60 раз ниже геостационарного на 35 786 км, а в сводке Ookla у Starlink вышло 44 мс против 703-757 мс у остальных провайдеров[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO satellite at 35,786 km \\mathrm{km} . Therefore, Starlink exhibits a RTT of 44 ms \\mathrm{ms} , whereas all other providers report significantly higher RTT ranging from 703 ms \\mathrm{ms} to 757 ms \\mathrm{ms} , primarily due to the use of multi-orbit architectures, MEO and GEO satellite systems.",
+          "locator": "Section II, Technical background (данные Ookla Speedtest Q1 2025)",
+          "limits": "Вторичная сводка из отчёта Ookla Speedtest Q1 2025 внутри препринта; при этом в 2025 году большинство авиакомпаний-партнёров всё ещё использовали GEO/многоорбитальные решения (например, Viasat) с RTT выше 700 мс.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "550",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "35 786",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "44",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "703",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "757",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "d1c97da5d1e7cb52339785344b70d312d362a89715911fb32d3c203f325845dc",
+        "evidence": "2123606c71a8b4d3cc040fc4cbf2f1c7ae1221d9bdf14aa2f86189b13f52af76",
+        "sources": {
+          "3": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "В самих полётах медианный пинг до станции вышел 62 мс над Тихим океаном и 23 мс над Балтикой, причём над Тихим океаном медианное расстояние около 2 450 км до Токио добавляло ещё 16",
+      "article_span": "В самих полётах медианный пинг до станции вышел 62 мс над Тихим океаном и 23 мс над Балтикой, причём над Тихим океаном медианное расстояние около 2 450 км до Токио добавляло ещё 16,3 мс[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Flight I and Flight II experienced median RTT of 62 ms \\mathrm{ms} and 23 ms \\mathrm{ms} , respectively. During Flight I, we Ping a Starlink ground station in Tokyo. The median distance between aircraft and Tokyo was around 2,450 km \\mathrm{km} , which contributed an additional two-way propagation delay of 16.3 ms \\mathrm{ms}",
+          "locator": "Section IV-D, Ping",
+          "limits": "Измерения ICMP Ping (без учёта наземного участка до рабочего сервера, который добавляет отдельную задержку); 19 513 проб над Тихим океаном и 1 610 над Балтикой — не описывают полярные маршруты и грозовые фронты.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "62",
+          "unit": "",
+          "context": "Q6: Flight I and Flight II experienced median RTT of 62 ms \\mathrm{ms} and 23 ms \\mathrm{ms} , respectively. During Flight I"
+        },
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q6: Flight I and Flight II experienced median RTT of 62 ms \\mathrm{ms} and 23 ms \\mathrm{ms} , respectively. During Flight I"
+        },
+        {
+          "value": "2 450",
+          "unit": "",
+          "context": "Q6: Flight I and Flight II experienced median RTT of 62 ms \\mathrm{ms} and 23 ms \\mathrm{ms} , respectively. During Flight I"
+        },
+        {
+          "value": "16,3",
+          "unit": "",
+          "context": "Q6: Flight I and Flight II experienced median RTT of 62 ms \\mathrm{ms} and 23 ms \\mathrm{ms} , respectively. During Flight I"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "49b89fecf9776268457f411c06e5333684a2348dd554b5a58edacb100a89fd37",
+        "evidence": "a7e56b8a1368bd373de6cc212e24c2fb5c895ec3f2d0d3bd94a29ffe04f4e5cc",
+        "sources": {
+          "3": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Эти цифры ниже заметного порога в 200 мс и провал отклика сами по себе не доказывают: замер доходил лишь до наземной станции, без участка до сервера.",
+      "article_span": "Эти цифры ниже заметного порога в 200 мс[4] и провал отклика сами по себе не доказывают: замер доходил лишь до наземной станции, без участка до сервера.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Established guidelines in human-computer interaction dictate that interaction latencies exceeding 200 milliseconds rapidly become perceptible to human users, and systemic delays extending beyond two to three seconds disrupt natural conversational flow and cause cognitive friction [ 53 , 54 ] . As results demonstrate, several of the larger models, such as the 8B and 9B variants, exhibit end-to-end latencies extending well beyond 10 seconds per query. Consequently, while these models are technically feasible to execute on an unrooted mobile device, they are practically unusable for real-time, interactive digital assistant applications",
+          "locator": "Section IV-A 2, Latency breakdown and user experience",
+          "limits": "Препринт arXiv (май 2026); замер на CPU флагманского Android-смартфона Samsung Galaxy S25 Ultra с llama.cpp. На ноутбуках с широкой шиной памяти, активным охлаждением или GPU/NPU абсолютные секунды будут ниже, поэтому прямо переносить цифры на десктоп нельзя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q16: Established guidelines in human-computer interaction dictate that interaction latencies exceeding 200 milliseconds rapid"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "5167cdc41f95a9f7e6dbed0ed921e9b9af17884b0f153477f0c8f98f1de29035",
+        "evidence": "1bfdb3d05d5760a3bbd9685380ee582c591ee1fd01bdcd45270af49b7f5e0aa7",
+        "sources": {
+          "4": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Явно выше порога в сводке Ookla держатся остальные спутниковые провайдеры с задержкой 703-757 мс.",
+      "article_span": "Явно выше порога в сводке Ookla держатся остальные спутниковые провайдеры с задержкой 703-757 мс[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO satellite at 35,786 km \\mathrm{km} . Therefore, Starlink exhibits a RTT of 44 ms \\mathrm{ms} , whereas all other providers report significantly higher RTT ranging from 703 ms \\mathrm{ms} to 757 ms \\mathrm{ms} , primarily due to the use of multi-orbit architectures, MEO and GEO satellite systems.",
+          "locator": "Section II, Technical background (данные Ookla Speedtest Q1 2025)",
+          "limits": "Вторичная сводка из отчёта Ookla Speedtest Q1 2025 внутри препринта; при этом в 2025 году большинство авиакомпаний-партнёров всё ещё использовали GEO/многоорбитальные решения (например, Viasat) с RTT выше 700 мс.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "703",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        },
+        {
+          "value": "757",
+          "unit": "",
+          "context": "Q5: At the highest elevation angles, a LEO satellite at 550 km \\mathrm{km} altitude has nearly 60 times lower RTT than a GEO"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "9331ad2b97f1fddb2c95c0db7a329c5b9dc8cf3dad1a8a3648c5df4d6b2b8336",
+        "evidence": "2123606c71a8b4d3cc040fc4cbf2f1c7ae1221d9bdf14aa2f86189b13f52af76",
+        "sources": {
+          "3": "de9eb539eda6b2826c86040c01a5c95308ea7aea2c089b648b43d42b85cc3224"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "Прямой удалённый стол шифрует трафик целиком и прячет его от межсетевых экранов и систем обнаружения атак на периметре компании.",
+      "article_span": "Прямой удалённый стол шифрует трафик целиком и прячет его от межсетевых экранов и систем обнаружения атак на периметре компании[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "However, because this involves end-to-end encryption of the communications across the organization’s perimeter, the contents of the communication are hidden from the network security controls at the perimeter, such as firewalls and intrusion detection systems.",
+          "locator": "Section 2.2.3, Remote Desktop Access, p. 9",
+          "limits": "Нормативный документ NIST 2016 года; касается классического корпоративного периметра и прямого удалённого рабочего стола (в современных zero-trust архитектурах модель контроля частично меняется).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "99f2d1bf18518b6e264758f839ca28033d7eef53e532d3fae955580f02e2daba",
+        "evidence": "24e65611789ccb51165c300c3ddc576509c217eaa4d4eac34cc13a556c29c558",
+        "sources": {
+          "1": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Локальная виртуальная машина поверх хостовой ОС выручает лишь пока система чиста: при её взломе под угрозой может оказаться и сама виртуалка.",
+      "article_span": "Локальная виртуальная машина поверх хостовой ОС выручает лишь пока система чиста: при её взломе под угрозой может оказаться и сама виртуалка[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Using a VM to support telework security works well as long as the telework computer itself does not have any malware that will attack the VM. For hypervisors that run within the host OS (i.e., not bare-metal hypervisors), any compromise within the host OS could affect the security of the VM and the VM image.",
+          "locator": "Section 4.3.2, Using Virtual Machines, p. 26",
+          "limits": "Речь идёт о локальной ВМ как расширении концепции тонкого клиента в документе 2016 года; качественный принцип доверия к хостовой ОС сохраняется, но количественных оценок вероятности взлома документ не даёт.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "342023ef2ec7ac2729705e658d22b036bf9c7d35169f39d05f77da0cc694399c",
+        "evidence": "a3405d0ba2f41754eb0dee9fca08befff69cb5eafe6ac84b4d47a5c3900d1649",
+        "sources": {
+          "1": "8d236e4b51c0ff0005e6a5be5724de6ba404954021d26c7d7aa4665b6b38a7de"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "По исследованию 2023 года, на которое ссылаются авторы, 44% разработчиков ждут построчную подсказку быстрее 0,5 секунды, а 45% считают главным минусом низкое качество ответов.",
+      "article_span": "По исследованию 2023 года, на которое ссылаются авторы, 44% разработчиков ждут построчную подсказку быстрее 0,5 секунды, а 45% считают главным минусом низкое качество ответов[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "A recent study shows that 44% of developers expect statement-level completions within 0.5 seconds ( Wang et al., 2023 ) , indicating the importance of responsiveness. At the same time, high accuracy is equally important. Inaccurate or irrelevant suggestions can disrupt the development flow and erode trust in the tool. Indeed, 45% of users identify low-quality completions as the primary issue with current code completion tools ( Wang et al., 2023 ) .",
+          "locator": "Section 1, Introduction",
+          "limits": "Вторичное цитирование опроса Wang et al., 2023 внутри статьи MCCom (ACM FSE 2026); ожидания относятся именно к автодополнению кода, а не ко всем видам удалённой работы.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q11: A recent study shows that 44% of developers expect statement-level completions within 0.5 seconds ( Wang et al., 2023 ) "
+        },
+        {
+          "value": "44",
+          "unit": "",
+          "context": "Q11: A recent study shows that 44% of developers expect statement-level completions within 0.5 seconds ( Wang et al., 2023 ) "
+        },
+        {
+          "value": "0,5",
+          "unit": "",
+          "context": "Q11: A recent study shows that 44% of developers expect statement-level completions within 0.5 seconds ( Wang et al., 2023 ) "
+        },
+        {
+          "value": "45",
+          "unit": "",
+          "context": "Q11: A recent study shows that 44% of developers expect statement-level completions within 0.5 seconds ( Wang et al., 2023 ) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "e488dd472177a58a73f2f81c9b6783c61848e51475add0263e57709ac8be8e95",
+        "evidence": "8cfefb9c86dea151655dd8bb47516b1fb7d26efa16b6403d9ce264b7602f0b4a",
+        "sources": {
+          "5": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Малая модель на 121 млн параметров даёт в среднем около 74% качества большой на 7 млрд, снижает задержку вплоть до 48%, режет обращения к облаку в среднем на 46% и поднимает долю т",
+      "article_span": "Малая модель на 121 млн параметров даёт в среднем около 74% качества большой на 7 млрд, снижает задержку вплоть до 48%, режет обращения к облаку в среднем на 46% и поднимает долю точных совпадений в среднем почти на 9% относительно базовой модели[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of 73.8% of the performance of the state-of-the-art 7B model. We evaluate MCCom on the RepoEval benchmark and a new benchmark, StmtEval, collected from real-world projects. Experimental results show that our approach not only reduces inference latency by up to 47.9% and cuts down LLM usage by an average of 46.3%, but also improves the exact match rate of the large model by an average of 8.9%.",
+          "locator": "Abstract",
+          "limits": "Статья ACM FSE 2026 (препринт v2, март 2026); замеры выполнены на бенчмарках RepoEval и StmtEval для построчного автодополнения кода, не для произвольных агентных задач или тяжёлой компиляции.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "121",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        },
+        {
+          "value": "74",
+          "source_value": "73.8",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        },
+        {
+          "value": "7",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        },
+        {
+          "value": "48",
+          "source_value": "47.9",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        },
+        {
+          "value": "46",
+          "source_value": "46.3",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        },
+        {
+          "value": "9",
+          "source_value": "8.9",
+          "unit": "",
+          "context": "Q12: we also train a lightweight model with only 121M parameters to implement MCCom . The small model achieves an average of "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "1a223ba16f80b0064b893a8553fac5ea0ad495bf0657f850d2708a689267b6f3",
+        "evidence": "631ba4e36cbdeab069370c7283bdb4b63df287dd0c284c3a60d31cf08368bc56",
+        "sources": {
+          "5": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Облако держали с задержкой сети около 200 мс, а роль клиента играла дискретная видеокарта RTX 3080Ti.",
+      "article_span": "Облако держали с задержкой сети около 200 мс, а роль клиента играла дискретная видеокарта RTX 3080Ti[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "typical deployment configuration involves hosting 7B-scale code models on A100 GPUs with an average network latency of approximately 200ms. We adopt the same latency assumption in our measurements. As we did not have access to A100 GPUs, we used A800 GPUs, which offer comparable performance, to conduct our experiments. On the client side, we used an NVIDIA RTX 3080Ti to simulate the user’s environment. This setup may be above the average hardware specifications found in developers’ systems",
+          "locator": "Section 6.4, Threats to validity",
+          "limits": "Критическая оговорка об оборудовании: клиентская часть имитировалась на дискретной видеокарте RTX 3080Ti (12 ГБ VRAM), что существенно мощнее типичного ультрабука или тонкого клиента; сетевая задержка фиксирована на уровне 200 мс.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q13: typical deployment configuration involves hosting 7B-scale code models on A100 GPUs with an average network latency of a"
+        },
+        {
+          "value": "3080",
+          "unit": "",
+          "context": "Q13: typical deployment configuration involves hosting 7B-scale code models on A100 GPUs with an average network latency of a"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "580454c28f3aa50781639126ae4090ae550302b1a5515cd89d65901ae629bac7",
+        "evidence": "ea4d5ecf1284075a21b6103ad947aed5f91d6c86f0691936172350d63c8ea072",
+        "sources": {
+          "5": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Авторы прямо пишут: если локальная модель слаба, её подсказки чаще отвергают и уходят в облако, из-за чего выигрыш гибрида может сойти на нет и добавить лишние накладные расходы.",
+      "article_span": "Авторы прямо пишут: если локальная модель слаба, её подсказки чаще отвергают и уходят в облако, из-за чего выигрыш гибрида может сойти на нет и добавить лишние накладные расходы[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "its benefits in latency reduction and accuracy improvement may diminish if the small model is weak. In such cases, users are more likely to reject the small model’s suggestions and fall back to the large model frequently, resulting in limited savings and additional overhead from running the small model.",
+          "locator": "Section 6.5, Limitation",
+          "limits": "Качественное ограничение авторов: при слабой локальной модели (как раз в сценарии совсем слабого ноутбука) гибридный каскад теряет выигрыш и превращается в двойной расход времени.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "7a1cbfc25b1b61391ecddea18efaba013d8ce98ed5808603abaf10220bf1e89e",
+        "evidence": "bb0d54241d01c2ae8091cfb6fddd0822d522562ef11993eb0a6e8c7eb38fe3c2",
+        "sources": {
+          "5": "9ad3433b1ea96f1009c173430390c9676f65731d7d7372cb668f54ccd313035c"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Вылез парадокс: умная квантизация помогает втиснуть крупную модель в память, но по сравнению со стандартной смешанной схемой почти не экономит заряд, ведь батарею определяет архите",
+      "article_span": "Вылез парадокс: умная квантизация помогает втиснуть крупную модель в память, но по сравнению со стандартной смешанной схемой почти не экономит заряд, ведь батарею определяет архитектура модели[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "we uncovered a counter-intuitive quantization-energy paradox: while modern importance-aware quantization successfully reduces memory footprints to fit larger models into RAM, we found it yields negligible energy savings compared to standard mixed-precision methods. This proves that for battery life, the architecture of the model, not its quantization scheme, is the decisive factor.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv (май 2026); эмпирический кейс-стади выполнен на одном флагманском смартфоне Samsung Galaxy S25 Ultra без root-доступа, на задаче суммаризации текста длиной до 100 токенов (не на ноутбуках с активным охлаждением и NPU/GPU).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "f262802686c546a74a347b8bc45514a059e08746c8ddf77004a4eab6e2d1695f",
+        "evidence": "d102c078b27df7e41c735786f4f8781aaec3b6fd12d14ca4388a1833f59679cd",
+        "sources": {
+          "4": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Задержки выше 200 мс человек замечает, а несколько самых крупных моделей уходили далеко за 10 секунд на запрос и рвали живой диалог.",
+      "article_span": "Задержки выше 200 мс человек замечает, а несколько самых крупных моделей уходили далеко за 10 секунд на запрос и рвали живой диалог[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Established guidelines in human-computer interaction dictate that interaction latencies exceeding 200 milliseconds rapidly become perceptible to human users, and systemic delays extending beyond two to three seconds disrupt natural conversational flow and cause cognitive friction [ 53 , 54 ] . As results demonstrate, several of the larger models, such as the 8B and 9B variants, exhibit end-to-end latencies extending well beyond 10 seconds per query. Consequently, while these models are technically feasible to execute on an unrooted mobile device, they are practically unusable for real-time, interactive digital assistant applications",
+          "locator": "Section IV-A 2, Latency breakdown and user experience",
+          "limits": "Препринт arXiv (май 2026); замер на CPU флагманского Android-смартфона Samsung Galaxy S25 Ultra с llama.cpp. На ноутбуках с широкой шиной памяти, активным охлаждением или GPU/NPU абсолютные секунды будут ниже, поэтому прямо переносить цифры на десктоп нельзя.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "200",
+          "unit": "",
+          "context": "Q16: Established guidelines in human-computer interaction dictate that interaction latencies exceeding 200 milliseconds rapid"
+        },
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q16: Established guidelines in human-computer interaction dictate that interaction latencies exceeding 200 milliseconds rapid"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:22:35+00:00",
+      "hashes": {
+        "article": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+        "claim": "f3e570a69f8f3a358462ccb573817420e4dc4979bf72b28295045c41bc151fc2",
+        "evidence": "1bfdb3d05d5760a3bbd9685380ee582c591ee1fd01bdcd45270af49b7f5e0aa7",
+        "sources": {
+          "4": "c855f6c44514c648a3b5a6edd9e96377fa3995639f0116bfc16411123909180a"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.33,
+      "share": 4.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:23:29+00:00",
+      "revision": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+      "content_revision": "b01ed852efe353631ea972a6e74c21c7d8e5651342fb7d6faa87f4c779ea1442",
+      "approved_at": "2026-12-31T14:23:29+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T14:21:31+00:00",
+      "revision": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+      "content_revision": "b01ed852efe353631ea972a6e74c21c7d8e5651342fb7d6faa87f4c779ea1442"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:22:37+00:00",
+      "revision": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+      "content_revision": "b01ed852efe353631ea972a6e74c21c7d8e5651342fb7d6faa87f4c779ea1442"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:22:37+00:00",
+      "revision": "fa65f32d003d1a5794941efe4017b9dfd153f5ba7f7f34ce3d53cdbcc1a11615",
+      "content_revision": "b01ed852efe353631ea972a6e74c21c7d8e5651342fb7d6faa87f4c779ea1442"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

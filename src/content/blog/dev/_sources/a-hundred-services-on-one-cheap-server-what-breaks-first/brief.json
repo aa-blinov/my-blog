@@ -1,0 +1,1260 @@
+{
+  "article": "src/content/blog/dev/a-hundred-services-on-one-cheap-server-what-breaks-first.md",
+  "revision": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+  "content_revision": "19781bebd5ab173f41c8ec72b5fa7054b5ea18f16316a9cdf43ee972063b8a2d",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Сто сервисов на одном дешёвом сервере: во что система упирается первой?",
+  "answer": "Первым упирается не средний CPU, а общие ресурсы Linux с жёсткими порогами и очередями: память и её резерв под page cache (от троттлинга по memory.high до OOM killer на memory.max), единый поток сброса грязных страниц ядра и конкуренция за очередь диска с шумными соседями и бэкапами (невидимые для iostat паузы записи), а также лимиты файловых дескрипторов/epoll-наблюдателей и цена TLS-рукопожатий на входе.",
+  "reader_stake": "Читатель поймёт, почему сложить «по 1% CPU и 50 МБ на сервис» на одном дешёвом VPS не работает, и научится отличать настоящие первые узкие места (RAM/OOM, page cache, dirty throttling, IOPS, дескрипторы, TLS) от успокаивающей средней загрузки процессора.",
+  "second_turn": "Даже если каждому сервису выставить квоты, общая очередь блочного устройства, единственный поток сброса грязных страниц (flusher thread) в ядре и неизолированный служебный I/O (например, page frame reclaim) связывают их судьбы: фоновый бэкап или всплеск случайной записи способен резко замедлить соседей, пока графики CPU и iostat выглядят спокойно.",
+  "why_link": "Честный разбор без выдуманных аварий: почему сервер «с загрузкой CPU 15%» замирает намертво, со ссылками на документацию ядра Linux и реальные замеры.",
+  "dropped_sources": [
+    {
+      "title": "Hotness Fragmentation Limits Linux Proactive Reclaim: An Experimental Study of Object Placement, zswap, and cgroup v2 memory.reclaim (2026)",
+      "url": "https://arxiv.org/html/2612.02176v1",
+      "reason": "Узкий эксперимент с синтетической C-нагрузкой на 64-байтных объектах и zswap с отключённой записью на диск; исключён, чтобы уложиться в 5 основных источников и сохранить покрытие I/O, дескрипторов и TLS."
+    },
+    {
+      "title": "Benchmarking Linux CGroup and Schedule Idle (2026)",
+      "url": "https://arxiv.org/html/2611.23655v1",
+      "reason": "Фокус исключительно на планировщике CPU (CFS и SCHED_IDLE) для serverless; отложен в пользу RAM/OOM, IOPS, dirty throttling, дескрипторов и TLS."
+    },
+    {
+      "title": "An Interference-aware Approach for Co-located Container Orchestration with Novel Metric (2024)",
+      "url": "https://arxiv.org/pdf/2402.08917",
+      "reason": "Посвящена алгоритму кластерной оркестрации и метрике задержки планировщика, а не механизмам отказа на одном дешёвом Linux-хосте."
+    },
+    {
+      "title": "Ambar: Memory Management for Agentic AI Sandboxes at Scale (2026)",
+      "url": "https://arxiv.org/abs/2611.35212",
+      "reason": "Рассматривает дата-центровый тиринг памяти (CXL/SSD) для ИИ-песочниц, неприменимо напрямую к обычному бюджетному VPS."
+    },
+    {
+      "title": "Felter et al. (2015), An Updated Performance Comparison of Virtual Machines and Linux Containers (IBM RC25482 / IEEE ISPASS 2015)",
+      "url": "https://ieeexplore.ieee.org/document/7095802",
+      "reason": "Классическое сравнение KVM и Docker на ядре 2014 года; не имеет стабильного прямого OA PDF на сайте издателя и устарело в части cgroup v2."
+    }
+  ],
+  "form": "postmortem",
+  "opening": "Начало с конца",
+  "ending": "Деталь без вывода",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Первая гипотеза: хватило бы лимитов памяти",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему квоты перестают разводить соседей",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Лимиты соединений и цена TLS на входе",
+      "claim_ids": [
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "На что смотреть раньше средней загрузки",
+      "claim_ids": [
+        "C25",
+        "C26"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Linux Kernel Documentation: Control Group v2",
+      "tip": "Официальная документация ядра Linux: cgroup v2 (memory.high, memory.max, memory.oom.group, PSI и I/O-контроллер)",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "locator": "Memory Interface Files, PSI, IO Interface Files, PIDs",
+      "snapshot": "sources/source-01.html",
+      "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "5889d325ab9d3eafa53da8495476b6357d9844713f33e58b60cc19cc5c94f5d3",
+      "downloaded_at": "2026-12-31T14:11:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Kwon et al. (2020), DC-Store: Eliminating Noisy Neighbor Containers using Deterministic I/O Performance and Resource Isolation (USENIX FAST '20)",
+      "tip": "Kwon et al., USENIX FAST 2020: DC-Store — шумные соседи в контейнерах, детерминированный I/O и изоляция ресурсов",
+      "url": "https://files.usenix.org/s3fs-public/cdn/fast20-kwon.pdf",
+      "locator": "Abstract, Introduction, Evaluation",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "601ae20321fae0a8c98017f96aa47075300c08167420a29a8d688d4dec588827",
+      "downloaded_at": "2026-12-31T14:11:54+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Kondo (2026), Invisible Yet Dominant: Big Stalls of Kernel I/O Mechanisms in Cloud OLTP Databases (arXiv:2609.12597v1)",
+      "tip": "Kondo (2026), arXiv:2609.12597 — паузы записи из-за единственного flusher-потока ядра и dirty throttling",
+      "url": "https://arxiv.org/html/2609.12597v1",
+      "locator": "Abstract, Section 2, Section 3",
+      "snapshot": "sources/source-04.html",
+      "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "3e8fc07cf285794fb66a578a70fbfac02fe9f0297f98817b2c3e7bc28b238fbd",
+      "downloaded_at": "2026-12-31T14:11:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Linux Kernel Documentation: Documentation for /proc/sys/fs/",
+      "tip": "Официальная документация ядра Linux: sysctl /proc/sys/fs/ (file-max, file-nr, nr_open, epoll/max_user_watches)",
+      "url": "https://docs.kernel.org/admin-guide/sysctl/fs.html",
+      "locator": "file-max & file-nr, nr_open, epoll/max_user_watches",
+      "snapshot": "sources/source-02.html",
+      "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "0fba5971846f61b76bb4621f1fca0b6b5d63b6a9aa15c3aba34edb92275b1be5",
+      "downloaded_at": "2026-12-31T14:11:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Gómez-Cambronero et al. (2026), Layered Performance Analysis of TLS 1.3 Handshakes: Classical, Hybrid, and Pure Post-Quantum Key Exchange (arXiv:2603.11006v2)",
+      "tip": "Gómez-Cambronero et al. (2026), arXiv:2603.11006 — послойные замеры рукопожатий TLS 1.3 через балансировщик и бэкенд",
+      "url": "https://arxiv.org/html/2603.11006v2",
+      "locator": "Abstract, Section 3, Section 4",
+      "snapshot": "sources/source-05.html",
+      "sha256": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "6a03c1a50c0bcbe80ac83efc5fbb21af677a46b499f44db93eb4f23058eb48ac",
+      "downloaded_at": "2026-12-31T14:11:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Мягкий порог `memory.high` работает как тормоз: когда группа его перешагивает, ядро замедляет её процессы и жёстче выжимает из них память, но OOM killer на этом рубеже не срабатыва",
+      "article_span": "Мягкий порог `memory.high` работает как тормоз: когда группа его перешагивает, ядро замедляет её процессы и жёстче выжимает из них память, но OOM killer на этом рубеже не срабатывает[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Memory usage throttle limit. If a cgroup’s usage goes over the high boundary, the processes of the cgroup are throttled and put under heavy reclaim pressure. Going over the high limit never invokes the OOM killer and under extreme conditions the limit may be breached.",
+          "locator": "Memory Interface Files — memory.high",
+          "limits": "Официальная документация ядра Linux (живая версия docs.kernel.org, cgroup v2); описывает контракт интерфейса без привязки к конкретной нагрузке или объёму RAM на VPS.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "1f2afa3667b2ea575e56613b0a06069da775da9ed9558c11b40df745b3d5727a",
+        "evidence": "6f019c1e9a9d7849d846b8b90c7444e928fd38a6731deeb6eb4d29f5eb94d051",
+        "sources": {
+          "1": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Когда потребление группы добирается до жёсткого потолка `memory.max` и ужать память уже не выходит, внутри группы приходит OOM killer.",
+      "article_span": "Когда потребление группы добирается до жёсткого потолка `memory.max` и ужать память уже не выходит, внутри группы приходит OOM killer[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "If a cgroup’s memory usage reaches this limit and can’t be reduced, the OOM killer is invoked in the cgroup. Under certain circumstances, the usage may go over the limit temporarily.",
+          "locator": "Memory Interface Files — memory.max",
+          "limits": "Официальная документация ядра Linux (cgroup v2); относится к жёсткому лимиту контейнера/cgroup, при этом некоторые типы аллокаций не вызывают OOM killer, а возвращают -ENOMEM или игнорируются.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "b8634325c9fd8834a0d5a89682adc0ea3597d229b4ce302eeae9687f31c1cf72",
+        "evidence": "01230f2912d440c9e28e3879c100ab8445d59b79698f8336313f301bf5566ed9",
+        "sources": {
+          "1": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Дальше всё решает флаг `memory.oom.group`: если его включить, ядро закроет группу целиком вместе с потомками, чтобы не оставлять её наполовину живой.",
+      "article_span": "Дальше всё решает флаг `memory.oom.group`: если его включить, ядро закроет группу целиком вместе с потомками, чтобы не оставлять её наполовину живой[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Determines whether the cgroup should be treated as an indivisible workload by the OOM killer. If set, all tasks belonging to the cgroup or to its descendants (if the memory cgroup is not a leaf cgroup) are killed together or not at all. This can be used to avoid partial kills to guarantee workload integrity.",
+          "locator": "Memory Interface Files — memory.oom.group",
+          "limits": "Официальная документация ядра Linux (cgroup v2); по умолчанию значение 0, то есть при срабатывании OOM killer убивается отдельный процесс, а процессы с oom_score_adj = -1000 не завершаются никогда.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "b7d996ee5f6e2054614c309b8144bfebdb81298107b32433fd33787b3b574a11",
+        "evidence": "b234f2e0cce7a5af74cd8dcbe97043c9299cee5bcf463ca7d1a420cb6d2ae8c4",
+        "sources": {
+          "1": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Механизм cgroup writeback работает лишь там, где его явно поддерживает файловая система: документация ядра перечисляет `ext2`, `ext4`, `btrfs`, `f2fs` и `xfs`, а на остальных файло",
+      "article_span": "Механизм cgroup writeback работает лишь там, где его явно поддерживает файловая система: документация ядра перечисляет `ext2`, `ext4`, `btrfs`, `f2fs` и `xfs`, а на остальных файловых системах любая фоновая запись грязных страниц падает в общую корневую группу[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "cgroup writeback requires explicit support from the underlying filesystem. Currently, cgroup writeback is implemented on ext2, ext4, btrfs, f2fs, and xfs. On other filesystems, all writeback IOs are attributed to the root cgroup.",
+          "locator": "Writeback",
+          "limits": "Официальная документация ядра Linux (cgroup v2); перечень поддерживаемых ФС отражает актуальную ветку документации ядра (на старых ядрах или overlay/tmpfs/сетевых ФС поведение может отличаться).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q4: cgroup writeback requires explicit support from the underlying filesystem. Currently, cgroup writeback is implemented on"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: cgroup writeback requires explicit support from the underlying filesystem. Currently, cgroup writeback is implemented on"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "7749c2aeecaf4ce4f7cf8693ce62a6f159dc4377f025f268655012a345fb7c57",
+        "evidence": "70a5251a856a0c81f8afefcb29c216edc7df061d4993550a65f5e84d543b760c",
+        "sources": {
+          "1": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "В контроллере `blkio` операции с метаданными, включая освобождение страниц памяти, выпадали из ограничений.",
+      "article_span": "В контроллере `blkio` операции с метаданными, включая освобождение страниц памяти, выпадали из ограничений[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "not taken by I/O throttling of the blkio cgroup.",
+          "locator": "Section 1 (Introduction), p. 184",
+          "limits": "Рецензируемая статья USENIX FAST '20 (2020), тестовый стенд — Xeon E5-2690 v3 (48 ядер), 256 ГБ DDR4, Linux 5.0.7+, Docker 18.09.7+, прототип SSD; в PDF-извлечении начало фразы («metadata I/O services, including page frame reclaiming, are») находится на предыдущей строке в двухколоночной вёрстке, речь идёт о cgroup v1 blkio (в современном cgroup v2 используется io-контроллер).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "b8d285e000629a1615775dc32b9fc8edec5fa809f3ba7e24845b0c62216c065e",
+        "evidence": "f80c706dc5585c1615fb582fae6858b1f835ff38548a15a555b4852aa5b5b7b4",
+        "sources": {
+          "2": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "В cgroup v2 работает контроллер `io`, где учёт writeback зависит от перечисленных выше ФС.",
+      "article_span": "В cgroup v2 работает контроллер `io`, где учёт writeback зависит от перечисленных выше ФС[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "cgroup writeback requires explicit support from the underlying filesystem. Currently, cgroup writeback is implemented on ext2, ext4, btrfs, f2fs, and xfs. On other filesystems, all writeback IOs are attributed to the root cgroup.",
+          "locator": "Writeback",
+          "limits": "Официальная документация ядра Linux (cgroup v2); перечень поддерживаемых ФС отражает актуальную ветку документации ядра (на старых ядрах или overlay/tmpfs/сетевых ФС поведение может отличаться).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q4: cgroup writeback requires explicit support from the underlying filesystem. Currently, cgroup writeback is implemented on"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "e8c3cd2f0ee8a21592313ea6875d78f7b98802237fda3b5faafa82ed46c3b512",
+        "evidence": "70a5251a856a0c81f8afefcb29c216edc7df061d4993550a65f5e84d543b760c",
+        "sources": {
+          "1": "8ce8edeee65eb41df9f1a2791f1495c6d227501d0316009e40cdb9924a7fed73"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Всплеск записи соседа поднимал задержку случайного чтения до 400 микросекунд, в 1,4 раза дольше обычного.",
+      "article_span": "Всплеск записи соседа поднимал задержку случайного чтения до 400 микросекунд, в 1,4 раза дольше обычного[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "increases as high as 400 us (1.42 times longer).",
+          "locator": "Section 2 / Motivation (Figure 1), p. 184",
+          "limits": "Рецензируемая статья USENIX FAST '20 (2020); синтетический тест из 4 контейнеров FIO на одном 2 ТБ NVMe SSD, разделённом на 4 раздела (базовая задержка случайного чтения около 280 мкс в первые 30 с до старта всплесков записи на соседнем разделе).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "400",
+          "unit": "",
+          "context": "Q9: increases as high as 400 us (1.42 times longer)."
+        },
+        {
+          "value": "1,4",
+          "source_value": "1.42",
+          "unit": "",
+          "context": "Q9: increases as high as 400 us (1.42 times longer)."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "1faa02ac9af517f3ed1edc75f361ffdd76dd34a6a7958c8338859cd3c2484973",
+        "evidence": "bc33a8ba297911808220197e89083e3cf907aa3ea3990ed6de4ebd0fb0314d2c",
+        "sources": {
+          "2": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Когда записью заняли все три остальных раздела, чтение замедлилось в 4,5 раза.",
+      "article_span": "Когда записью заняли все три остальных раздела, чтение замедлилось в 4,5 раза[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "the latency on the read service is 4.5 times higher than the",
+          "locator": "Section 2 / Motivation (Figure 1), p. 184",
+          "limits": "Рецензируемая статья USENIX FAST '20 (2020); в PDF-колонке фраза продолжается словами «normal operations.»; сценарий — когда все три остальных раздела того же 2 ТБ NVMe SSD заняты всплесками записи FIO, а не обычные микросервисы на сетевом блочном хранилище VPS.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4,5",
+          "unit": "",
+          "context": "Q10: the latency on the read service is 4.5 times higher than the"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "71e2d5e10fdf2e2085e7ccb6b844311a635eaf0b61348bdc6207fda713ba285b",
+        "evidence": "ed547f1d9d32d739534d824d416088a56e589b4c1ff2f51f4f6b593516bca497",
+        "sources": {
+          "2": "0cd1bd5621ec0eedb9cd6297ddba8942e7868bce0f495a06657cc01ec84ba4a0"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "На одно блочное устройство в ядре приходится единственный поток сброса грязных страниц, kernel flusher thread.",
+      "article_span": "На одно блочное устройство в ядре приходится единственный поток сброса грязных страниц, kernel flusher thread[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Specifically, the kernel’s flusher thread (KFT), responsible for writing dirty pages back to disk, operates as a single thread per block device. On distributed block storage, whose per-I/O latency is inherently higher due to network-attached access and data replication, this single KFT cannot drain dirty pages fast enough, triggering the kernel’s memory protection mechanism—IO-less Dirty Throttle ( fen, 2012 ) —which forcibly pauses foreground write system calls. Furthermore, distributed block storage typically exposes only two I/O queues per device for multi-tenant QoS isolation, and this limited number of queues exacerbates congestion when the single KFT cannot drain dirty pages promptly.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт-постер arXiv (сентябрь 2026), без рецензирования; механизм описан для распределённого облачного блочного хранилища (сетевой доступ + репликация) и баз данных с буферизованным I/O, на локальном NVMe с малой задержкой эффект может быть слабее.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "d88648ed4403498f279bc479e5af993500ea3390f746ed92e33076932306223f",
+        "evidence": "7a78adeaad35dce635715d15330a9e140d0062eeec7972896f609aa3cc7c1c65",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Тогда срабатывает защита IO-less Dirty Throttle (появившаяся ещё в 2012 году): она насильно ставит вызовы записи приложений на паузу.",
+      "article_span": "Тогда срабатывает защита IO-less Dirty Throttle (появившаяся ещё в 2012 году): она насильно ставит вызовы записи приложений на паузу[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Specifically, the kernel’s flusher thread (KFT), responsible for writing dirty pages back to disk, operates as a single thread per block device. On distributed block storage, whose per-I/O latency is inherently higher due to network-attached access and data replication, this single KFT cannot drain dirty pages fast enough, triggering the kernel’s memory protection mechanism—IO-less Dirty Throttle ( fen, 2012 ) —which forcibly pauses foreground write system calls. Furthermore, distributed block storage typically exposes only two I/O queues per device for multi-tenant QoS isolation, and this limited number of queues exacerbates congestion when the single KFT cannot drain dirty pages promptly.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт-постер arXiv (сентябрь 2026), без рецензирования; механизм описан для распределённого облачного блочного хранилища (сетевой доступ + репликация) и баз данных с буферизованным I/O, на локальном NVMe с малой задержкой эффект может быть слабее.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2012",
+          "unit": "",
+          "context": "Q11: Specifically, the kernel’s flusher thread (KFT), responsible for writing dirty pages back to disk, operates as a single "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "a3e62a012ca7c8103cb1d04a2597fb7a732d65a63e24af5e9bb3a9a506c3b991",
+        "evidence": "7a78adeaad35dce635715d15330a9e140d0062eeec7972896f609aa3cc7c1c65",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На распределённых дисках к этому обычно добавляется узкий канал, всего две очереди на устройство, что быстро собирает пробку.",
+      "article_span": "На распределённых дисках к этому обычно добавляется узкий канал, всего две очереди на устройство, что быстро собирает пробку[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Specifically, the kernel’s flusher thread (KFT), responsible for writing dirty pages back to disk, operates as a single thread per block device. On distributed block storage, whose per-I/O latency is inherently higher due to network-attached access and data replication, this single KFT cannot drain dirty pages fast enough, triggering the kernel’s memory protection mechanism—IO-less Dirty Throttle ( fen, 2012 ) —which forcibly pauses foreground write system calls. Furthermore, distributed block storage typically exposes only two I/O queues per device for multi-tenant QoS isolation, and this limited number of queues exacerbates congestion when the single KFT cannot drain dirty pages promptly.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Препринт-постер arXiv (сентябрь 2026), без рецензирования; механизм описан для распределённого облачного блочного хранилища (сетевой доступ + репликация) и баз данных с буферизованным I/O, на локальном NVMe с малой задержкой эффект может быть слабее.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "61a7693122c37426f52e4565aa8484bebabb04429a6c99efb864a47bb01caade",
+        "evidence": "7a78adeaad35dce635715d15330a9e140d0062eeec7972896f609aa3cc7c1c65",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "В тяжёлом прогоне PostgreSQL с базой на одном облачном диске AWS такой поток вызвал 2 513 пауз.",
+      "article_span": "В тяжёлом прогоне PostgreSQL с базой на одном облачном диске AWS такой поток вызвал 2 513 пауз[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 through WAL separation, but the DATA-side single-KFT bottleneck persists. Method 3 records only 755 pauses—a 70.0% (2,513 → \\to 755) reduction from Method 1",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); счётчик пауз получен через eBPF tracepoint writeback:balance_dirty_pages на одном тяжёлом прогоне TPC-C (PostgreSQL 16.4, AWS gp3, 80K IOPS), автор прямо отмечает, что эти паузы почти не видны в стандартных счётчиках вроде /proc/diskstats.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 513",
+          "unit": "",
+          "context": "Q13: Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "588d109660a5cbbaef19e97ac5a226f1bb9c8bd76cc9e65af2bf74333f2808ee",
+        "evidence": "459857d374201ef2845fe6da05e970a53275809a69706b84ba4a3e4b1ab9ba33",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Отдельный диск для журнала транзакций WAL опустил их число до 2 094, но главное горлышко на стороне данных осталось.",
+      "article_span": "Отдельный диск для журнала транзакций WAL опустил их число до 2 094, но главное горлышко на стороне данных осталось[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 through WAL separation, but the DATA-side single-KFT bottleneck persists. Method 3 records only 755 pauses—a 70.0% (2,513 → \\to 755) reduction from Method 1",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); счётчик пауз получен через eBPF tracepoint writeback:balance_dirty_pages на одном тяжёлом прогоне TPC-C (PostgreSQL 16.4, AWS gp3, 80K IOPS), автор прямо отмечает, что эти паузы почти не видны в стандартных счётчиках вроде /proc/diskstats.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 094",
+          "unit": "",
+          "context": "Q13: Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "511c670178416293074ad8fd9e1b47ca97e8854dc7979ff62173812bd5126083",
+        "evidence": "459857d374201ef2845fe6da05e970a53275809a69706b84ba4a3e4b1ab9ba33",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Когда автор разнёс таблицы по трём дискам при той же суммарной квоте, добавив потоки сброса и очереди, пауз стало 755, на 70% меньше.",
+      "article_span": "Когда автор разнёс таблицы по трём дискам при той же суммарной квоте, добавив потоки сброса и очереди, пауз стало 755, на 70% меньше[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 through WAL separation, but the DATA-side single-KFT bottleneck persists. Method 3 records only 755 pauses—a 70.0% (2,513 → \\to 755) reduction from Method 1",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); счётчик пауз получен через eBPF tracepoint writeback:balance_dirty_pages на одном тяжёлом прогоне TPC-C (PostgreSQL 16.4, AWS gp3, 80K IOPS), автор прямо отмечает, что эти паузы почти не видны в стандартных счётчиках вроде /proc/diskstats.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "755",
+          "unit": "",
+          "context": "Q13: Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 t"
+        },
+        {
+          "value": "70",
+          "source_value": "70.0",
+          "unit": "",
+          "context": "Q13: Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "819814b85c663a5d6da7a51a0079abe365d0a53b113d3efc30d880f09675f207",
+        "evidence": "459857d374201ef2845fe6da05e970a53275809a69706b84ba4a3e4b1ab9ba33",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Тот же шаг поднял пропускную способность транзакций на 23% и среднюю полосу записи на 21,7% относительно одного диска.",
+      "article_span": "Тот же шаг поднял пропускную способность транзакций на 23% и среднюю полосу записи на 21,7% относительно одного диска[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and the average write bandwidth improves by 21.7%. More tellingly, Method 3 reduces the maximum New–Order transaction latency by 59.4% (1,238.2 ms → \\to 502.5 ms).",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); стенд AWS c6in.8xlarge (32 vCPU, 64 ГБ RAM, Rocky Linux 9.8, ядро 5.14), PostgreSQL 16.4, TPC-C (HammerDB, 100 ГБ, 256 VU) и суммарно 80K IOPS / 2.0 ГБ/с на 1 против 4 дисков gp3 — значительно крупнее дешёвого VPS, цифры нельзя линейно переносить на малый сервер.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "23",
+          "unit": "",
+          "context": "Q12: Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and t"
+        },
+        {
+          "value": "21,7",
+          "unit": "",
+          "context": "Q12: Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "ea6020ffb746d0798dc91cd280cbdef42c72d66faec97141407a9980be92f25f",
+        "evidence": "21c1247d2233acaaf8af1f1c3e7e30a20b156b29cc16d090bcec72b7a1dba19c",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Максимальная задержка операции New-Order сжалась на 59,4%, с 1 238,2 до 502,5 миллисекунды.",
+      "article_span": "Максимальная задержка операции New-Order сжалась на 59,4%, с 1 238,2 до 502,5 миллисекунды[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and the average write bandwidth improves by 21.7%. More tellingly, Method 3 reduces the maximum New–Order transaction latency by 59.4% (1,238.2 ms → \\to 502.5 ms).",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); стенд AWS c6in.8xlarge (32 vCPU, 64 ГБ RAM, Rocky Linux 9.8, ядро 5.14), PostgreSQL 16.4, TPC-C (HammerDB, 100 ГБ, 256 VU) и суммарно 80K IOPS / 2.0 ГБ/с на 1 против 4 дисков gp3 — значительно крупнее дешёвого VPS, цифры нельзя линейно переносить на малый сервер.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "59,4",
+          "unit": "",
+          "context": "Q12: Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and t"
+        },
+        {
+          "value": "1 238,2",
+          "unit": "",
+          "context": "Q12: Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and t"
+        },
+        {
+          "value": "502,5",
+          "unit": "",
+          "context": "Q12: Method 3 (SteelDB), which eliminates these stalls, delivers the highest throughput—a 23% improvement over Method 1—and t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "19a780aaa4683ece09a029284bdedcc7da86adef37afc355fb3967151a5c2a07",
+        "evidence": "21c1247d2233acaaf8af1f1c3e7e30a20b156b29cc16d090bcec72b7a1dba19c",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Противно то, что эти остановки ловил трассировщик eBPF, а привычные счётчики диска их почти не видели.",
+      "article_span": "Противно то, что эти остановки ловил трассировщик eBPF, а привычные счётчики диска их почти не видели[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Method 1, with its overwhelmed single KFT, suffers 2,513 pause episodes across the run; Method 2 reduces this to 2,094 through WAL separation, but the DATA-side single-KFT bottleneck persists. Method 3 records only 755 pauses—a 70.0% (2,513 → \\to 755) reduction from Method 1",
+          "locator": "Section 3 (Evaluation and Future Work)",
+          "limits": "Препринт-постер arXiv (2026); счётчик пауз получен через eBPF tracepoint writeback:balance_dirty_pages на одном тяжёлом прогоне TPC-C (PostgreSQL 16.4, AWS gp3, 80K IOPS), автор прямо отмечает, что эти паузы почти не видны в стандартных счётчиках вроде /proc/diskstats.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "a366e614d18321f30859fc8479acb6ff33da69e6658f9bca15264a812d2cda4d",
+        "evidence": "459857d374201ef2845fe6da05e970a53275809a69706b84ba4a3e4b1ab9ba33",
+        "sources": {
+          "3": "e831830411e6d986dbaf3514505726aeb6fed68ce62285a6c4ecf41d8c1db61d"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Общий потолок для всей системы задаёт `file-max`: когда он заканчивается, сыплются ошибки, что свободных дескрипторов больше нет.",
+      "article_span": "Общий потолок для всей системы задаёт `file-max`: когда он заканчивается, сыплются ошибки, что свободных дескрипторов больше нет[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The value in file-max denotes the maximum number of file- handles that the Linux kernel will allocate. When you get lots of error messages about running out of file handles, you might want to increase this limit. Historically,the kernel was able to allocate file handles dynamically, but not to free them again. The three values in file-nr denote the number of allocated file handles, the number of allocated but unused file handles, and the maximum number of file handles. Linux 2.6 and later always reports 0 as the number of free file handles -- this is not an error, it just means that the number of allocated file handles exactly matches the number of used file handles. Attempts to allocate more file descriptors than file-max are reported with printk , look for: VFS: file-max limit <number> reached in the kernel logs.",
+          "locator": "Section 1 (/proc/sys/fs) — file-max & file-nr",
+          "limits": "Официальная документация ядра Linux 7.4.0 (docs.kernel.org); не задаёт единого дефолтного числа file-max, так как оно масштабируется от объёма RAM и настроек дистрибутива.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "94d67f39b3e2f6438cef4638ceca8eb052716eb5d59ba837cddb0d8a00242043",
+        "evidence": "174f9280573ce9b3a2ec61d1d9e52b9d61c2d9db9937c78a96213ba96f30c502",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На процесс верхний предел `nr_open` по умолчанию равен 1 048 576 (1024 на 1024), а фактический предел для процесса задаёт `RLIMIT_NOFILE`.",
+      "article_span": "На процесс верхний предел `nr_open` по умолчанию равен 1 048 576 (1024 на 1024), а фактический предел для процесса задаёт `RLIMIT_NOFILE`[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "This denotes the maximum number of file-handles a process can allocate. Default value is 1024*1024 (1048576) which should be enough for most machines. Actual limit depends on RLIMIT_NOFILE resource limit.",
+          "locator": "Section 1 (/proc/sys/fs) — nr_open",
+          "limits": "Официальная документация ядра Linux 7.4.0; nr_open — верхний потолок для процесса, тогда как фактический лимит ограничивается RLIMIT_NOFILE (часто ниже по умолчанию в systemd/Docker).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1 048 576",
+          "unit": "",
+          "context": "Q6: This denotes the maximum number of file-handles a process can allocate. Default value is 1024*1024 (1048576) which shoul"
+        },
+        {
+          "value": "1024",
+          "unit": "",
+          "context": "Q6: This denotes the maximum number of file-handles a process can allocate. Default value is 1024*1024 (1048576) which shoul"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "d89aa6017952cad7dc8d4f1b8f184a40737de481799b89193db0b08042199933",
+        "evidence": "21b3f26e1f0fa9ae4036f8151b4d853cb4922cbcf36a30ff170304cb3c6a2cd4",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "По документации ядра, одна подписка в пределах лимита `max_user_watches` съедает около 90 байт на 32-битном ядре и примерно 160 байт на 64-битном.",
+      "article_span": "По документации ядра, одна подписка в пределах лимита `max_user_watches` съедает около 90 байт на 32-битном ядре и примерно 160 байт на 64-битном[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value for max_user_watches is 4% of the available low memory, divided by the “watch” cost in bytes.",
+          "locator": "Section 4 (/proc/sys/fs/epoll) — max_user_watches",
+          "limits": "Официальная документация ядра Linux 7.4.0; оценки памяти (~90 и ~160 байт на watch) приблизительные и относятся к служебной памяти ядра на одного пользователя, а не на отдельный контейнер (при общем UID лимит делится между сервисами).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q7: Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value"
+        },
+        {
+          "value": "32",
+          "unit": "",
+          "context": "Q7: Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value"
+        },
+        {
+          "value": "160",
+          "unit": "",
+          "context": "Q7: Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q7: Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "0696411857b65447f389e8c015c8c035508db1ee005fad77859daec122cac9bc",
+        "evidence": "0e9e9bacddf7975891fe55026d72bcdf87684d3612a8583e2279a8b0ce15ba57",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Стандартный запас считают как 4% доступной нижней памяти, поделённые на цену одного наблюдателя.",
+      "article_span": "Стандартный запас считают как 4% доступной нижней памяти, поделённые на цену одного наблюдателя[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value for max_user_watches is 4% of the available low memory, divided by the “watch” cost in bytes.",
+          "locator": "Section 4 (/proc/sys/fs/epoll) — max_user_watches",
+          "limits": "Официальная документация ядра Linux 7.4.0; оценки памяти (~90 и ~160 байт на watch) приблизительные и относятся к служебной памяти ядра на одного пользователя, а не на отдельный контейнер (при общем UID лимит делится между сервисами).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: Each “watch” costs roughly 90 bytes on a 32-bit kernel, and roughly 160 bytes on a 64-bit one. The current default value"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "493d928917084d712182fcb52638fcb62ed78eb29caba6f9c01d21568f2a7f00",
+        "evidence": "0e9e9bacddf7975891fe55026d72bcdf87684d3612a8583e2279a8b0ce15ba57",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "При классическом обмене `x25519` и ответе 4 килобайта само TCP-рукопожатие занимало по медиане 0,36 миллисекунды, а в девяносто девятом перцентиле 0,96 миллисекунды.",
+      "article_span": "При классическом обмене `x25519` и ответе 4 килобайта само TCP-рукопожатие занимало по медиане 0,36 миллисекунды, а в девяносто девятом перцентиле 0,96 миллисекунды[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "TCP handshake (SYN → \\to SYN-ACK) x25519 (4 KB) 0.360 0.694 0.957 0.248",
+          "locator": "Section 4.1, Table 2 (columns: p50, p95, p99, SD in ms)",
+          "limits": "Препринт arXiv (июль 2026), лабораторный стенд из трёх ВМ в локальной сети (Nginx 1.27.3 + OpenSSL 3.4.0 + OQS, RSA-2048, Alpine 3.21), нагрузка 100 TPS, размер ответа 4 КБ; без задержек реального интернета и без указания числа vCPU/RAM на ВМ с Nginx.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25519",
+          "unit": "",
+          "context": "Q14: TCP handshake (SYN → \\to SYN-ACK) x25519 (4 KB) 0.360 0.694 0.957 0.248"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q14: TCP handshake (SYN → \\to SYN-ACK) x25519 (4 KB) 0.360 0.694 0.957 0.248"
+        },
+        {
+          "value": "0,36",
+          "source_value": "0.360",
+          "unit": "",
+          "context": "Q14: TCP handshake (SYN → \\to SYN-ACK) x25519 (4 KB) 0.360 0.694 0.957 0.248"
+        },
+        {
+          "value": "0,96",
+          "source_value": "0.957",
+          "unit": "",
+          "context": "Q14: TCP handshake (SYN → \\to SYN-ACK) x25519 (4 KB) 0.360 0.694 0.957 0.248"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "896d7e35a829a155c5d556d0b8b46cb565d180a4bc1a00e344dc6f90eb2aea1e",
+        "evidence": "45807c8fc5d5face49e9710ec04588de534cceae63b4df9d1dfb9824000d11b6",
+        "sources": {
+          "5": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Полное TLS-рукопожатие на том же обмене занимало по медиане 5,5 миллисекунды и доходило в девяносто девятом перцентиле до 12,7 миллисекунды.",
+      "article_span": "Полное TLS-рукопожатие на том же обмене занимало по медиане 5,5 миллисекунды и доходило в девяносто девятом перцентиле до 12,7 миллисекунды[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "TLS handshake (ClientHello → \\to Finished) x25519 (4 KB) 5.547 10.903 12.697 2.893",
+          "locator": "Section 4.1, Table 2 (columns: p50, p95, p99, SD in ms)",
+          "limits": "Препринт arXiv (июль 2026), локальный стенд из трёх ВМ при 100 TPS (полное новое рукопожатие TLS 1.3 с сертификатом RSA-2048 без оценки TLS session resumption / keep-alive); не включает внешнюю сетевую задержку и не указывает точное число vCPU/RAM сервера Nginx.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5,5",
+          "source_value": "5.547",
+          "unit": "",
+          "context": "Q15: TLS handshake (ClientHello → \\to Finished) x25519 (4 KB) 5.547 10.903 12.697 2.893"
+        },
+        {
+          "value": "12,7",
+          "source_value": "12.697",
+          "unit": "",
+          "context": "Q15: TLS handshake (ClientHello → \\to Finished) x25519 (4 KB) 5.547 10.903 12.697 2.893"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "3a6e15a489868ea99f91289aa31a0925821d99d6bda24ba27338cfe6897d5ee3",
+        "evidence": "58777f2fce521f95e984c97afaf8497e1773291d4ba293af69e45c73c22c3d1a",
+        "sources": {
+          "5": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Гибридный обмен ключами `x25519_MLKEM768` поднял загрузку CPU сервера с 14,6% до 15,5%, то есть на 5,8% в относительном выражении.",
+      "article_span": "Гибридный обмен ключами `x25519_MLKEM768` поднял загрузку CPU сервера с 14,6% до 15,5%, то есть на 5,8% в относительном выражении[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relative increase",
+          "locator": "Section 4.8 (CPU and Network Utilization)",
+          "limits": "Препринт arXiv (июль 2026); измерено при 100 TPS и ответе 4 КБ на ВМ с Nginx 1.27.3 + OpenSSL 3.4.0 (сборка с liboqs 0.12.0), при этом авторы не публикуют число vCPU и объём RAM этой ВМ — поэтому из 14.61% нельзя напрямую выводить потолок RPS на конкретном VPS.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25519",
+          "unit": "",
+          "context": "Q16: hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relativ"
+        },
+        {
+          "value": "768",
+          "unit": "",
+          "context": "Q16: hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relativ"
+        },
+        {
+          "value": "14,6",
+          "source_value": "14.61",
+          "unit": "",
+          "context": "Q16: hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relativ"
+        },
+        {
+          "value": "15,5",
+          "source_value": "15.46",
+          "unit": "",
+          "context": "Q16: hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relativ"
+        },
+        {
+          "value": "5,8",
+          "unit": "",
+          "context": "Q16: hybrid configurations increase server CPU from 14.61% (x25519) to 15.46% (x25519_MLKEM768), representing a +5.8% relativ"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "12bd66c4ad0b9dc5d85f825469a47e3b7be7b35513aa855c6a169b0ce0cc90e0",
+        "evidence": "66ce45bae4c72b70c7c2219f339445c8bffe9e009bb79e948190717831129b3d",
+        "sources": {
+          "5": "10d0cad3fd28cc205af84b5d9f86172f99410f816862dcf96e858a26fb97b1af"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "В файле `/proc/sys/fs/file-nr` три числа, и со времён Linux 2.6 среднее поле для свободных дескрипторов всегда равно 0: выделенные записи точно совпадают с занятыми.",
+      "article_span": "В файле `/proc/sys/fs/file-nr` три числа, и со времён Linux 2.6 среднее поле для свободных дескрипторов всегда равно 0: выделенные записи точно совпадают с занятыми[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The value in file-max denotes the maximum number of file- handles that the Linux kernel will allocate. When you get lots of error messages about running out of file handles, you might want to increase this limit. Historically,the kernel was able to allocate file handles dynamically, but not to free them again. The three values in file-nr denote the number of allocated file handles, the number of allocated but unused file handles, and the maximum number of file handles. Linux 2.6 and later always reports 0 as the number of free file handles -- this is not an error, it just means that the number of allocated file handles exactly matches the number of used file handles. Attempts to allocate more file descriptors than file-max are reported with printk , look for: VFS: file-max limit <number> reached in the kernel logs.",
+          "locator": "Section 1 (/proc/sys/fs) — file-max & file-nr",
+          "limits": "Официальная документация ядра Linux 7.4.0 (docs.kernel.org); не задаёт единого дефолтного числа file-max, так как оно масштабируется от объёма RAM и настроек дистрибутива.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2.6",
+          "unit": "",
+          "context": "Q5: The value in file-max denotes the maximum number of file- handles that the Linux kernel will allocate. When you get lots"
+        },
+        {
+          "value": "0",
+          "unit": "",
+          "context": "Q5: The value in file-max denotes the maximum number of file- handles that the Linux kernel will allocate. When you get lots"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "bd8a754dd67ec4dcb3a8fd1dfabe5051ee1719943ef18ff9c7e042a235a634d4",
+        "evidence": "174f9280573ce9b3a2ec61d1d9e52b9d61c2d9db9937c78a96213ba96f30c502",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Когда потолок всё-таки кончается, в журнале ядра появляется строка: `VFS: file-max limit <number> reached`.",
+      "article_span": "Когда потолок всё-таки кончается, в журнале ядра появляется строка: `VFS: file-max limit <number> reached`[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The value in file-max denotes the maximum number of file- handles that the Linux kernel will allocate. When you get lots of error messages about running out of file handles, you might want to increase this limit. Historically,the kernel was able to allocate file handles dynamically, but not to free them again. The three values in file-nr denote the number of allocated file handles, the number of allocated but unused file handles, and the maximum number of file handles. Linux 2.6 and later always reports 0 as the number of free file handles -- this is not an error, it just means that the number of allocated file handles exactly matches the number of used file handles. Attempts to allocate more file descriptors than file-max are reported with printk , look for: VFS: file-max limit <number> reached in the kernel logs.",
+          "locator": "Section 1 (/proc/sys/fs) — file-max & file-nr",
+          "limits": "Официальная документация ядра Linux 7.4.0 (docs.kernel.org); не задаёт единого дефолтного числа file-max, так как оно масштабируется от объёма RAM и настроек дистрибутива.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T14:23:28+00:00",
+      "hashes": {
+        "article": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+        "claim": "22342c773faf216a81bcdcc6e80ddd7458e78aa3eeb0b42342230fc6e4985ce7",
+        "evidence": "174f9280573ce9b3a2ec61d1d9e52b9d61c2d9db9937c78a96213ba96f30c502",
+        "sources": {
+          "4": "a0eef743c4dd2864b9202402ccb09e9a5b23288f7170d4d4e2f2e3fdd7884d08"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 5.67,
+      "share": 4.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:24:19+00:00",
+      "revision": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+      "content_revision": "19781bebd5ab173f41c8ec72b5fa7054b5ea18f16316a9cdf43ee972063b8a2d",
+      "approved_at": "2026-12-31T14:24:19+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "checked_at": "2026-12-31T14:22:04+00:00",
+      "revision": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+      "content_revision": "19781bebd5ab173f41c8ec72b5fa7054b5ea18f16316a9cdf43ee972063b8a2d"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T14:23:28+00:00",
+      "revision": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+      "content_revision": "19781bebd5ab173f41c8ec72b5fa7054b5ea18f16316a9cdf43ee972063b8a2d"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:23:28+00:00",
+      "revision": "0d71355b78e203bc438cf688fd44acb8e935032e45bcb2a7d48307597cb2197a",
+      "content_revision": "19781bebd5ab173f41c8ec72b5fa7054b5ea18f16316a9cdf43ee972063b8a2d"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

@@ -1,0 +1,1744 @@
+{
+  "article": "src/content/blog/ai/one-task-for-ten-llms-why-the-bill-varies-hundredfold.md",
+  "revision": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+  "content_revision": "3a60c4b01d06ce19b0230d93b696a592b29984bc1d438663b14aeba7c0d09c6d",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Одна задача для десяти нейросетей: почему счёт различается в десятки раз?",
+  "answer": "На одних и тех же опубликованных тестах счёт различается в десятки и почти в сто раз сразу по трём причинам: разное положение моделей на границе Парето «цена — качество», скрытый множитель токенов рассуждения (вместе с удлинением траектории агента) и правила кэширования повторяющихся префиксов. Поэтому низкий тариф за миллион токенов не гарантирует дешёвую задачу, а максимальный уровень рассуждения часто раздувает счёт без гарантии лучшего результата.",
+  "reader_stake": "Читатель перестанет выбирать нейросеть по одной строке прайса за миллион токенов и поймёт, как оценивать полную стоимость задачи по опубликованным таблицам, уровню рассуждения и кэшированию контекста — вместо того чтобы переплачивать в десятки раз за тот же балл.",
+  "second_turn": "Кажется, что сэкономить просто: взять более дешёвую по тарифу открытую модель или вообще выключить «мышление». Но оба приёма дают обратный эффект в самих данных: на OckBench более дешёвая по цене токена DeepSeek-v4-pro (max) обходится дороже GPT-5.4 (medium) ($12,6 против $9,5) из-за длинных ответов, а в агентной среде отключение рассуждения (None) у GPT-5.6-luna растит среднее число вызовов с 5,4 до 21,5 и поднимает счёт в 4,58 раза за счёт пересчёта растущего контекста.",
+  "why_link": "В живом рейтинге Artificial Analysis две модели с одинаковым баллом 37 различаются по цене одной задачи почти в сто раз ($0,0932 против $9,25) — и объясняют это не только тарифы, но и скрытые токены, длина траектории агента и кэширование.",
+  "dropped_sources": [
+    {
+      "title": "Artificial Analysis (2026). Benchmarking Methodology.",
+      "url": "https://artificialanalysis.ai/methodology",
+      "reason": "Методологическая справка (в том числе смешанная цена 7:2:1 по cache hit, input и output); исключена, чтобы уложиться в 5 основных источников и оставить прямую таблицу снимка лидерборда."
+    },
+    {
+      "title": "Prucs, Á., Csutora, N., Antal, M., & Marosi, M. (2025). Compute-Accuracy Pareto Frontiers for Open-Source Reasoning Large Language Models. arXiv:2512.24776v1.",
+      "url": "https://arxiv.org/html/2512.24776v1",
+      "reason": "Границы Парето для открытых рассуждающих моделей по числу вычислений; в пакет выбран OckBench v3 (июнь 2026), который напрямую сопоставляет и открытые, и проприетарные модели вместе с долларовой ценой OpenRouter."
+    },
+    {
+      "title": "Patodiya, A. (2026). The Price of Proof: A Pilot Study of API Cost and Verifier Acceptance in LLM Generation of Formally Verified Code. arXiv:2612.49132v1.",
+      "url": "https://arxiv.org/html/2612.49132v1",
+      "reason": "Сильный пилот о разнице между прайсовой ценой токена и ценой принятой функции со скрытыми токенами рассуждения, но узкая предметная область (формальная верификация на Dafny, Verus и Lean 4)."
+    },
+    {
+      "title": "The Price of Progress: Algorithmic Efficiency and the Falling Cost of AI Inference. arXiv:2511.23455v1.",
+      "url": "https://arxiv.org/html/2511.23455v1",
+      "reason": "Посвящена падению стоимости инференса за счёт алгоритмической эффективности; заменена более свежим отчётом Epoch AI (сентябрь 2026) с проверкой на benchmaxxing и распадом скорости удешевления после SOTA."
+    },
+    {
+      "title": "Beyond Benchmarks: The Economics of AI Inference. arXiv:2510.26136v1.",
+      "url": "https://arxiv.org/html/2510.26136v1",
+      "reason": "Общая экономическая рамка инференса с уклоном в инфраструктуру и железо; исключена для фокуса на стоимости одной задачи через API и без пересечения с соседней статьёй про GPU против API."
+    },
+    {
+      "title": "Du, Z., Han, W., Li, H. H., & Chen, Y. (2026). What Does a Token Cost? A Mixture-of-Agents Measurement of Sufficient Per-Token Compute. arXiv:2610.02491v2.",
+      "url": "https://arxiv.org/html/2610.02491v2",
+      "reason": "Оценивает теоретически достаточные вычисления на отдельный токен, а не фактические счета API и не поведение агентов на бенчмарках."
+    }
+  ],
+  "form": "two-ways-one-task",
+  "opening": "Парадокс",
+  "ending": "Прямой вывод",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Две тактики, которые пробуют на одной задаче",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему дешёвый тариф и режим «не думать» бьют по карману",
+      "claim_ids": [
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Как кэш и гонка моделей сдвигают счёт",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Какой подход выбирать для своей задачи",
+      "claim_ids": [
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Artificial Analysis (2026). LLM Leaderboard: Comparison of AI models across intelligence, price, performance and speed (snapshot 2026-12-31).",
+      "tip": "Artificial Analysis (2026) — живая таблица моделей: Intelligence Index и Cost per Task USD, снимок 2026-12-31",
+      "url": "https://artificialanalysis.ai/leaderboards/models",
+      "locator": "Main leaderboard table (Intelligence Index, Cost per Task USD, Time per Task Minutes, First Answer Token)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "6efd6cdeb8c5b6990b4a1c1e91125aabf6da08bdf9f797c977100ec47663333b",
+      "downloaded_at": "2026-12-31T14:11:46+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:19+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Du, Z., Kang, H., Han, S., Krishna, T., & Zhu, L. (2026). OckBench: Measuring the Efficiency of LLM Reasoning. arXiv:2511.05722v3.",
+      "tip": "Du et al. (2026), arXiv:2511.05722v3 — OckBench: сравнение точности и числа токенов рассуждения у разных моделей",
+      "url": "https://arxiv.org/html/2511.05722v3",
+      "locator": "Abstract, Introduction, Evaluation results",
+      "snapshot": "sources/source-04.html",
+      "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "0ab205b0f80a152705ce9e6b25bffc9127b30c46997c5942733f187c4c6ae74d",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:19+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Sun, K., Kwon, Y., Hasan, Z., Zhu, S., Zhou, K., & Bianchi, F. (2026). What Effort Level Should I Choose? On the Economics of Reasoning Effort in LLM Agents. arXiv:2610.34491v1.",
+      "tip": "Sun et al. (2026), arXiv:2610.34491 — экономика уровней reasoning effort в LLM-агентах и переплата на простых задачах",
+      "url": "https://arxiv.org/html/2610.34491v1",
+      "locator": "Abstract, Section 1, Results",
+      "snapshot": "sources/source-03.html",
+      "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "b015e6d1a9013650858d372d4d807d4271bef612ba1c99ae7959625e1a52fb90",
+      "downloaded_at": "2026-12-31T14:11:46+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:19+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Song, Y. (2026). Cache-Aware Prompt Compression: A Two-Tier Cost Model for LLM API Caching. arXiv:2607.15516v1.",
+      "tip": "Song (2026), arXiv:2607.15516 — двухступенчатая модель стоимости кэширования промптов в LLM API и поломка префиксного кэша",
+      "url": "https://arxiv.org/html/2607.15516v1",
+      "locator": "Abstract, Empirical characterization, Cost model, Experiments",
+      "snapshot": "sources/source-05.html",
+      "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "c9fabca829be055957688411a53772e30126bdab6cd77553645ebf34f0914b19",
+      "downloaded_at": "2026-12-31T14:11:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:19+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Emberson, L., & Roodman, D. (2026). The plunging price of thought. Epoch AI (Sep. 22, 2026).",
+      "tip": "Emberson, Roodman (2026), Epoch AI — динамика цены фиксированного уровня качества ИИ с 2023 года и граница Парето",
+      "url": "https://epoch.ai/publications/the-plunging-price-of-thought",
+      "locator": "Key takeaways, Results, Limitations",
+      "snapshot": "sources/source-02.html",
+      "sha256": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "56024c728d226a9185ec22fbccf581d3a5ef42e189f66f8318721d97b76e068d",
+      "downloaded_at": "2026-12-31T14:11:46+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:19+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Две нейросети решают один и тот же набор тестов и получают балл 37.",
+      "article_span": "Две нейросети решают один и тот же набор тестов и получают балл 37[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 Flash Max 37 $0.97 12.5 50.47 1M Model Providers Step 5 37 $1.90 6.3 29.25 1M Model Providers Amazon Ergo 35 $2.15 9.9 18.84 1M Model Providers Grok 4.7 Xhigh 34 $14.48 31.5 63.02 500k Model Providers Claude Haiku 5.5 Max 34 $2.28 18.5 192.07 1M Model Providers Mistral 5 Nano Max 34 $0.57 7.8 29.35 1M",
+          "locator": "Main leaderboard table, rows with Intelligence Index 34–37",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; сопоставляются модели с одинаковым агрегированным баллом Intelligence Index (37 и 34), при этом состав ошибок, скорость (Time per Task), задержка до первого токена и режим рассуждений у разных моделей отличаются, а в рейтинге указаны цены API на дату снимка.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "37",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "7e7c6f648396af467a167d6840b3a50996f9411126f346e23a4fc5cc637e9c3e",
+        "evidence": "52f7d7632e72481ddfecdb6785f5f1781a977fb5db83ac6e8773325b5097e99f",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Muse Ember 1.1 Max просит 0,0932 доллара за задачу, а GLM-5.4 Max выставляет счёт на 9,25 доллара.",
+      "article_span": "Muse Ember 1.1 Max просит 0,0932 доллара за задачу, а GLM-5.4 Max выставляет счёт на 9,25 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 Flash Max 37 $0.97 12.5 50.47 1M Model Providers Step 5 37 $1.90 6.3 29.25 1M Model Providers Amazon Ergo 35 $2.15 9.9 18.84 1M Model Providers Grok 4.7 Xhigh 34 $14.48 31.5 63.02 500k Model Providers Claude Haiku 5.5 Max 34 $2.28 18.5 192.07 1M Model Providers Mistral 5 Nano Max 34 $0.57 7.8 29.35 1M",
+          "locator": "Main leaderboard table, rows with Intelligence Index 34–37",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; сопоставляются модели с одинаковым агрегированным баллом Intelligence Index (37 и 34), при этом состав ошибок, скорость (Time per Task), задержка до первого токена и режим рассуждений у разных моделей отличаются, а в рейтинге указаны цены API на дату снимка.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1.1",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "0,0932",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "5.4",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "9,25",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "b8eea02a613db3ebeff1b15f4ed6d1d62d5b8a2b17231357def38a24626610f0",
+        "evidence": "52f7d7632e72481ddfecdb6785f5f1781a977fb5db83ac6e8773325b5097e99f",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Среди лидеров с баллами 54-65 чек тянется от 1,14 доллара у GPT-6.2 Sol Max до 32,67 доллара у Claude Fable 5.2 Max.",
+      "article_span": "Среди лидеров с баллами 54-65 чек тянется от 1,14 доллара у GPT-6.2 Sol Max до 32,67 доллара у Claude Fable 5.2 Max[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62 $32.67 52.1 269.48 1M Model Providers GPT-6.3 Astra Max 61 $9.33 17.7 197.41 1M Model Providers Gemini 4 Neon Xhigh 59 $10.79 25.6 55.31 1M Model Providers Claude Sonnet 5.6 Max, Default Fallback 59 $7.96 22.4 133.43 1M Model Providers Gemini 4 Carbon High 55 $8.74 31.8 68.79 1M Model Providers Gemini Helium Xhigh 55 $3.78 12.6 32.55 1M Model Providers GPT-6.2 Sol Max 54 $1.14 9.4 83.81 1M",
+          "locator": "Main leaderboard table, rows 1–8",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; усреднённая стоимость задачи (Cost per Task USD) считается по набору тестов Intelligence Index, а не на произвольной пользовательской задаче, и зависит от актуальных публичных тарифов и дефолтных режимов (max/xhigh/high).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "54",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        },
+        {
+          "value": "65",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        },
+        {
+          "value": "1,14",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        },
+        {
+          "value": "6.2",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        },
+        {
+          "value": "32,67",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        },
+        {
+          "value": "5.2",
+          "unit": "",
+          "context": "Q1: Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "b463adab490aea68189e1d32a8ba30dd82397e76f2b0ddfcbc8e9421160192c3",
+        "evidence": "5a5c2e13b277aafddd52efbe84e2d4ceb5f0bcd204b9cc94db10cc4c8d1c5d75",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "На OckBench модель GPT-5.5 (medium) набрала 86% точности при среднем расходе 4 692 токена и стоила 28,2 доллара за весь прогон из двухсот задач.",
+      "article_span": "На OckBench модель GPT-5.5 (medium) набрала 86% точности при среднем расходе 4 692 токена и стоила 28,2 доллара за весь прогон из двухсот задач[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82.2 ). Increasing test-time effort improves raw accuracy but not necessarily efficiency: GPT-5.5 (xhigh) reaches 90.0% accuracy, yet uses 13,271 tokens, about 2.8 × \\times more, costs $79.6 instead of $28.2 for the full run",
+          "locator": "Section 4.3 (Main Results, Accuracy and efficiency do not align)",
+          "limits": "Препринт arXiv:2511.05722v3 (июнь 2026); OckBench включает 200 отобранных по дисперсии длины задач (100 математика, 60 код, 40 наука) без многошаговых агентных инструментов; стоимость считается только по выходным токенам на OpenRouter на дату замера.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "86",
+          "source_value": "86.0",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "4 692",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "28,2",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "140e3a6d1be1b51fd3d0c0623149ec61bbfef1807934e3f3254815d950cbdce9",
+        "evidence": "20f8388992a720de796103f688ff4d504eed5de7364bc7ab90f3fbd06edb1c25",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Режим xhigh поднял точность до 90%, но сжёг в среднем 13 271 токен (около 2,8 раза больше) и поднял чек за прогон до 79,6 доллара.",
+      "article_span": "Режим xhigh поднял точность до 90%, но сжёг в среднем 13 271 токен (около 2,8 раза больше) и поднял чек за прогон до 79,6 доллара[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82.2 ). Increasing test-time effort improves raw accuracy but not necessarily efficiency: GPT-5.5 (xhigh) reaches 90.0% accuracy, yet uses 13,271 tokens, about 2.8 × \\times more, costs $79.6 instead of $28.2 for the full run",
+          "locator": "Section 4.3 (Main Results, Accuracy and efficiency do not align)",
+          "limits": "Препринт arXiv:2511.05722v3 (июнь 2026); OckBench включает 200 отобранных по дисперсии длины задач (100 математика, 60 код, 40 наука) без многошаговых агентных инструментов; стоимость считается только по выходным токенам на OpenRouter на дату замера.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "90",
+          "source_value": "90.0",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "13 271",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "2,8",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        },
+        {
+          "value": "79,6",
+          "unit": "",
+          "context": "Q11: GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "03c5f2f59ca44cbae836d28a67268eea7e8702240172a5002602a8e574de4e54",
+        "evidence": "20f8388992a720de796103f688ff4d504eed5de7364bc7ab90f3fbd06edb1c25",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Уровень рассуждений называют товаром доверия: покупатель видит лишь итог и не знает, оправданы ли лишние вычисления.",
+      "article_span": "Уровень рассуждений называют товаром доверия: покупатель видит лишь итог и не знает, оправданы ли лишние вычисления[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Reasoning effort is therefore a credence good : buyers observe the outcome but cannot assess the marginal value of the computation they paid for. In this work, we measure the counterfactual effect of effort levels on both proprietary and open-weight models on four benchmarks, spanning single-call reasoning and long-horizon agentic tasks. Effort , it turns out, does not consistently preserve tasks that lower effort solves, can overspend, and can change trajectory behavior. First, we find that although higher effort can raise accuracy in aggregate , it frequently fails on tasks that lower effort solved. Second, on the subset of easy tasks that every effort level solves, higher effort is generally more costly, with the highest effort level costing up to 42 × \\times as much as the lowest.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2610.34491v1 (октябрь 2026), не рецензированная статья; кратность до 42× относится к подмножеству задач, которые модель решает на всех уровнях усилия, в пределах 8 протестированных моделей и 4 бенчмарков (AIME 2026, GPQA Diamond, Terminal-Bench 2.1 и 44-задачный пилот SWE-Bench Pro).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "8f6c06e54efa5c63750c66dbffd166b416789213218c8659f581e57f64cb45b3",
+        "evidence": "7f3a9d871465a13a75e40ec464f483d53aef3a9c94dd40e681d964667e0acf86",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "На задачах, решённых на любом уровне усилия, максимум в среднем стоил до 42 раз дороже минимума.",
+      "article_span": "На задачах, решённых на любом уровне усилия, максимум в среднем стоил до 42 раз дороже минимума[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Reasoning effort is therefore a credence good : buyers observe the outcome but cannot assess the marginal value of the computation they paid for. In this work, we measure the counterfactual effect of effort levels on both proprietary and open-weight models on four benchmarks, spanning single-call reasoning and long-horizon agentic tasks. Effort , it turns out, does not consistently preserve tasks that lower effort solves, can overspend, and can change trajectory behavior. First, we find that although higher effort can raise accuracy in aggregate , it frequently fails on tasks that lower effort solved. Second, on the subset of easy tasks that every effort level solves, higher effort is generally more costly, with the highest effort level costing up to 42 × \\times as much as the lowest.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2610.34491v1 (октябрь 2026), не рецензированная статья; кратность до 42× относится к подмножеству задач, которые модель решает на всех уровнях усилия, в пределах 8 протестированных моделей и 4 бенчмарков (AIME 2026, GPQA Diamond, Terminal-Bench 2.1 и 44-задачный пилот SWE-Bench Pro).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q6: Reasoning effort is therefore a credence good : buyers observe the outcome but cannot assess the marginal value of the c"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "36e9b203c560d42bbf9212f356a80ccf08d7f90b70c39da9079a65207196e52d",
+        "evidence": "7f3a9d871465a13a75e40ec464f483d53aef3a9c94dd40e681d964667e0acf86",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "На тех же задачах SWE-Bench Pro средний счёт GPT-5.6-sol вырос с 0,27 до 1,24 доллара (в 4,5 раза), у GPT-5.6-luna скакнул в 5,3 раза.",
+      "article_span": "На тех же задачах SWE-Bench Pro средний счёт GPT-5.6-sol вырос с 0,27 до 1,24 доллара (в 4,5 раза), у GPT-5.6-luna скакнул в 5,3 раза[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), while GPT-5.6-luna’s rises by 5.34 × 5.34\\times . The increase is not confined to reasoning tokens: for GPT-5.6-sol on SWE-Bench Pro, mean input-token charges rise from $0.17 to $0.60 as mean trajectory length increases from 14.7 to 28.4 model calls. Additional effort therefore raises cost through two mechanisms: more computation within individual calls and longer trajectories that repeatedly process an expanding interaction history.",
+          "locator": "Section 3.2 (Higher effort overspends on tasks that lower effort already solves)",
+          "limits": "Пилотная выборка из 44 задач исходного окружения SWE-Bench Pro (mini-swe-agent), только подмножество задач, решённых на каждом уровне усилия; авторы отдельно отмечают наличие истории git в исходных контейнерах и перепроверяют часть выводов на очищенном окружении.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "0,27",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "1,24",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "4,5",
+          "source_value": "4.54",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "5,3",
+          "source_value": "5.34",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "7aef74c8f0fd320cf5d42da40fa76f6eaf288f849ac2229e9ee8371e9c6fda3c",
+        "evidence": "ddede99ebd96698b7d91d20511c56d033b0523ef93103cc5fd98636c5d0f13b2",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Чек растёт сразу двумя путями: модель дольше думает внутри шага и чаще обращается к себе.",
+      "article_span": "Чек растёт сразу двумя путями: модель дольше думает внутри шага и чаще обращается к себе[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), while GPT-5.6-luna’s rises by 5.34 × 5.34\\times . The increase is not confined to reasoning tokens: for GPT-5.6-sol on SWE-Bench Pro, mean input-token charges rise from $0.17 to $0.60 as mean trajectory length increases from 14.7 to 28.4 model calls. Additional effort therefore raises cost through two mechanisms: more computation within individual calls and longer trajectories that repeatedly process an expanding interaction history.",
+          "locator": "Section 3.2 (Higher effort overspends on tasks that lower effort already solves)",
+          "limits": "Пилотная выборка из 44 задач исходного окружения SWE-Bench Pro (mini-swe-agent), только подмножество задач, решённых на каждом уровне усилия; авторы отдельно отмечают наличие истории git в исходных контейнерах и перепроверяют часть выводов на очищенном окружении.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "c64f60cd6497a021ed7a24c878a108ae51adf4eb1d224408f6bbfc272f4a3928",
+        "evidence": "ddede99ebd96698b7d91d20511c56d033b0523ef93103cc5fd98636c5d0f13b2",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "У GPT-5.6-sol вызовы в среднем поднялись с 14,7 до 28,4, а плата за вход выросла с 0,17 до 0,60 доллара.",
+      "article_span": "У GPT-5.6-sol вызовы в среднем поднялись с 14,7 до 28,4, а плата за вход выросла с 0,17 до 0,60 доллара[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), while GPT-5.6-luna’s rises by 5.34 × 5.34\\times . The increase is not confined to reasoning tokens: for GPT-5.6-sol on SWE-Bench Pro, mean input-token charges rise from $0.17 to $0.60 as mean trajectory length increases from 14.7 to 28.4 model calls. Additional effort therefore raises cost through two mechanisms: more computation within individual calls and longer trajectories that repeatedly process an expanding interaction history.",
+          "locator": "Section 3.2 (Higher effort overspends on tasks that lower effort already solves)",
+          "limits": "Пилотная выборка из 44 задач исходного окружения SWE-Bench Pro (mini-swe-agent), только подмножество задач, решённых на каждом уровне усилия; авторы отдельно отмечают наличие истории git в исходных контейнерах и перепроверяют часть выводов на очищенном окружении.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "14,7",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "28,4",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "0,17",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        },
+        {
+          "value": "0,60",
+          "unit": "",
+          "context": "Q8: On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "bc17da10cb96b3b281cc4e83cdb2da29c2f1657cff64c5331a116f683a622364",
+        "evidence": "ddede99ebd96698b7d91d20511c56d033b0523ef93103cc5fd98636c5d0f13b2",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На Terminal-Bench переход GPT-5.6-sol с high на xhigh потерял восемь прежних решений, добавил пять новых и опустил счёт с 76 до 73 из 89 задач, хотя на одиночном прогоне часть поте",
+      "article_span": "На Terminal-Bench переход GPT-5.6-sol с high на xhigh потерял восемь прежних решений, добавил пять новых и опустил счёт с 76 до 73 из 89 задач, хотя на одиночном прогоне часть потерь может быть шумом[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "For GPT-5.6-sol, moving from high to xhigh loses eight tasks while newly solving only five, so the solved count falls from 76 to 73 of 89 tasks.",
+          "locator": "Section 3.1 (Aggregate performance hides instances lost at higher effort)",
+          "limits": "Одиночный прогон каждой агентной задачи на Terminal-Bench 2.1 (n=89) в среде Terminus-2; часть потерь при переходе с high на xhigh может отражать шум сэмплирования, как отмечают сами авторы в сноске.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q7: For GPT-5.6-sol, moving from high to xhigh loses eight tasks while newly solving only five, so the solved count falls fr"
+        },
+        {
+          "value": "76",
+          "unit": "",
+          "context": "Q7: For GPT-5.6-sol, moving from high to xhigh loses eight tasks while newly solving only five, so the solved count falls fr"
+        },
+        {
+          "value": "73",
+          "unit": "",
+          "context": "Q7: For GPT-5.6-sol, moving from high to xhigh loses eight tasks while newly solving only five, so the solved count falls fr"
+        },
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q7: For GPT-5.6-sol, moving from high to xhigh loses eight tasks while newly solving only five, so the solved count falls fr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "f72de6d13c0ff5bd0696784bd46cc44f03b8c10ec55d2ff008aa298a4695d5ac",
+        "evidence": "42c5bf55a233f79acd12b4f8c20d3378bd69d0619829229d336658a8614f8042",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "На OckBench открытая DeepSeek-v4-flash в режиме max взяла 82,5% точности, но потратила в среднем 83 585 токенов, около 26,3 раза больше GPT-5.4 (medium) при схожем итоге.",
+      "article_span": "На OckBench открытая DeepSeek-v4-flash в режиме max взяла 82,5% точности, но потратила в среднем 83 585 токенов, около 26,3 раза больше GPT-5.4 (medium) при схожем итоге[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. However, it uses 83,585 tokens, about 26.3 × \\times more than GPT-5.4 (medium) at nearly the same accuracy. The cost column shows why token efficiency still matters after pricing: despite a much lower per-token price, DeepSeek-v4-pro (max) is slightly less accurate than GPT-5.4 (medium) yet costs more for the full run ($12.6 vs. $9.5) because its outputs are much longer.",
+          "locator": "Section 4.3 (Open-weight models remain much more verbose)",
+          "limits": "Отбор задач через Differentiation Filter специально усиливает разброс длины ответов; учитывается только стоимость генерации выходных токенов по тарифам OpenRouter, без входных токенов, кэша и локального развёртывания.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "82,5",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "83 585",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "26,3",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "5.4",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "19427e7c3d6ab90413747d0fe95bc578c651c58836c2bb33c41cf50edf0f7e8d",
+        "evidence": "f7d990c280fce9a99d7c3f85f34ca10b31d071cee245213f3f5cc945e80deb42",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Низкая цена токена спасает не всегда: DeepSeek-v4-pro на максимуме чуть отстала от GPT-5.4 (medium) по точности, но обошлась дороже за весь прогон, 12,6 доллара против 9,5 из-за дл",
+      "article_span": "Низкая цена токена спасает не всегда: DeepSeek-v4-pro на максимуме чуть отстала от GPT-5.4 (medium) по точности, но обошлась дороже за весь прогон, 12,6 доллара против 9,5 из-за длинных ответов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. However, it uses 83,585 tokens, about 26.3 × \\times more than GPT-5.4 (medium) at nearly the same accuracy. The cost column shows why token efficiency still matters after pricing: despite a much lower per-token price, DeepSeek-v4-pro (max) is slightly less accurate than GPT-5.4 (medium) yet costs more for the full run ($12.6 vs. $9.5) because its outputs are much longer.",
+          "locator": "Section 4.3 (Open-weight models remain much more verbose)",
+          "limits": "Отбор задач через Differentiation Filter специально усиливает разброс длины ответов; учитывается только стоимость генерации выходных токенов по тарифам OpenRouter, без входных токенов, кэша и локального развёртывания.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "5.4",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "12,6",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        },
+        {
+          "value": "9,5",
+          "unit": "",
+          "context": "Q12: Among open-weight models, DeepSeek-v4-flash (max) is the strongest by OckScore ( 60.1 60.1 ), reaching 82.5% accuracy. H"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "53370d5a535f893bac4f57721cc968320fe42c0702366cecae5b76053349be54",
+        "evidence": "f7d990c280fce9a99d7c3f85f34ca10b31d071cee245213f3f5cc945e80deb42",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Авторы зовут это «налогом на передумывание».",
+      "article_span": "Авторы зовут это «налогом на передумывание»[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensive by generating long, low-yield reasoning traces. The Qwen3.5 family in Figure makes the effect concrete. Qwen3.5-9B reaches only 21.5% overall accuracy while averaging 116.2k tokens, whereas Qwen3.5-397B-A17B reaches 67.5% accuracy with 26.2k tokens.",
+          "locator": "Section 5.3 (The \"Overthinking Tax\": When Efficient Models Pay More)",
+          "limits": "Сравнение внутри одного семейства моделей (Qwen3.5-9B против Qwen3.5-397B-A17B) на 200 текстовых задачах OckBench; на задачах с другим типом сложности или строгими лимитами генерации эффект «налога на передумывание» может отличаться.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "68471a0af16235721155c6ded5e62a2f7ff322433a299dba068e9b4415d59437",
+        "evidence": "08e2646d5e6439f79c2be998fa838ba6cf0551bdd01812712682316397604754",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Внутри семейства Qwen3.5 модель 9B осилила 21,5% задач при среднем расходе 116,2 тысячи токенов, а крупная 397B-A17B взяла 67,5% при 26,2 тысячи токенов.",
+      "article_span": "Внутри семейства Qwen3.5 модель 9B осилила 21,5% задач при среднем расходе 116,2 тысячи токенов, а крупная 397B-A17B взяла 67,5% при 26,2 тысячи токенов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensive by generating long, low-yield reasoning traces. The Qwen3.5 family in Figure makes the effect concrete. Qwen3.5-9B reaches only 21.5% overall accuracy while averaging 116.2k tokens, whereas Qwen3.5-397B-A17B reaches 67.5% accuracy with 26.2k tokens.",
+          "locator": "Section 5.3 (The \"Overthinking Tax\": When Efficient Models Pay More)",
+          "limits": "Сравнение внутри одного семейства моделей (Qwen3.5-9B против Qwen3.5-397B-A17B) на 200 текстовых задачах OckBench; на задачах с другим типом сложности или строгими лимитами генерации эффект «налога на передумывание» может отличаться.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "21,5",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "116,2",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "397",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "17",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "67,5",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        },
+        {
+          "value": "26,2",
+          "unit": "",
+          "context": "Q13: We call this the Overthinking Tax : a model can look efficient by parameter count or cost-per-token, yet become expensiv"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "1ea8638482b5ea6b515ad7594fd36a93c07c80d2095bf72e08498fcb8f630031",
+        "evidence": "08e2646d5e6439f79c2be998fa838ba6cf0551bdd01812712682316397604754",
+        "sources": {
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "На задачах, решённых на всех уровнях, в режиме None у GPT-5.6-luna среднее число вызовов скакнуло с 5,4 (low) до 21,5, счёт вырос в 4,6 раза, а плата за входные токены подскочила с",
+      "article_span": "На задачах, решённых на всех уровнях, в режиме None у GPT-5.6-luna среднее число вызовов скакнуло с 5,4 (low) до 21,5, счёт вырос в 4,6 раза, а плата за входные токены подскочила с 0,0021 до 0,0258 доллара[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4.58\\times as much. At None , the input-token bill increases from $0.0021 to $0.0258, outweighing the removal of reasoning-token charges. Spending less on reasoning within each call can thus be offset by spending more on the trajectory as a whole.",
+          "locator": "Section 3.2 (\"None\" effort is not zero additional cost)",
+          "limits": "Данные по одной проприетарной модели (GPT-5.6-luna) на подмножестве задач, решаемых на всех уровнях усилия включая None; абсолютные цены зависят от тарифов на входные токены и конкретной обвязки агента.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        },
+        {
+          "value": "5,4",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        },
+        {
+          "value": "21,5",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        },
+        {
+          "value": "4,6",
+          "source_value": "4.58",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        },
+        {
+          "value": "0,0021",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        },
+        {
+          "value": "0,0258",
+          "unit": "",
+          "context": "Q9: On s a ​ l ​ l s_{all} , GPT-5.6-luna averages 21.5 model calls at none , compared with 5.4 at low , and costs 4.58 × 4."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "ad3ef85fa2f72e04491155dfc81370c08748a63dfe5d4d06b22bb504a7112a5f",
+        "evidence": "8bfbc4b9450cc4acf240e02d535f2429531e22b4f30b58491338e17f92aafd96",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Когда проверили тарифы Anthropic на пятиминутном окне, счёт сошёлся с прайсом в пределах 1%: вход стоит 3 доллара за миллион токенов, запись в кэш 3,75, чтение 0,3, выход 15 доллар",
+      "article_span": "Когда проверили тарифы Anthropic на пятиминутном окне, счёт сошёлся с прайсом в пределах 1%: вход стоит 3 доллара за миллион токенов, запись в кэш 3,75, чтение 0,3, выход 15 долларов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00/MTok input, $15.00/MTok output, $3.75/MTok cache write (5-min), $0.30/MTok cache read — within 1% in all three cases. The published pricing table is exact.",
+          "locator": "Section 3.3 (Billing reconciles with documented rates to < 1%)",
+          "limits": "Сверка счёта выполнена на трёх прогонах для claude-sonnet-4-6 с 5-минутным TTL (общий бюджет всех экспериментов статьи $98,96); при переходе на часовой TTL или другого провайдера множители записи и чтения кэша меняются.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q15: Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00"
+        },
+        {
+          "value": "3",
+          "source_value": "3.00",
+          "unit": "",
+          "context": "Q15: Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00"
+        },
+        {
+          "value": "3,75",
+          "unit": "",
+          "context": "Q15: Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00"
+        },
+        {
+          "value": "0,3",
+          "source_value": "0.30",
+          "unit": "",
+          "context": "Q15: Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00"
+        },
+        {
+          "value": "15",
+          "source_value": "15.00",
+          "unit": "",
+          "context": "Q15: Across three independent step 1 runs, the billing total reported by Anthropic matched our mechanical calculation — $3.00"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "f3e3d94538eed7adf7553291bb174517ccf755a34866e7c612b2fe4f863a327a",
+        "evidence": "3dac4bbe7c3f0ca21b72312b6f626a33ee8c08b6c2dfb159940a97d1eb450c39",
+        "sources": {
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Дешёвое чтение включается порогом: при 2 053 токенах доля попаданий росла с числом запросов от 0,53 до 0,83, а на 4 096, 6 139 и 8 182 токенах держалась на 1,00.",
+      "article_span": "Дешёвое чтение включается порогом: при 2 053 токенах доля попаданий росла с числом запросов от 0,53 до 0,83, а на 4 096, 6 139 и 8 182 токенах держалась на 1,00[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of prefix size and call count. Threshold lies between 2k and 4k tokens.",
+          "locator": "Section 3.1, Table 2 (prefix size vs hit rate)",
+          "limits": "Препринт arXiv:2607.15516v1 (июль 2026); все измерения кэширования выполнены только на одной модели (claude-sonnet-4-6) и одном времени жизни кэша (5-минутный TTL, n=3 прогона на размер префикса). Порог и доля попаданий у других провайдеров и TTL будут отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 053",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "0,53",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "0,83",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "4 096",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "6 139",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "8 182",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "1,00",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "212359fc0486b50164c663585a60c36b1fbd9b2847f6a9da6514984f0561e096",
+        "evidence": "de8a10edebdde80ac4ff086153b24cd4ef0d55701661fad401ff3fcaf20ec6bd",
+        "sources": {
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На 50 задачах τ-bench retail такой способ задрал счёт на 40,1% сверх обычного прогона.",
+      "article_span": "На 50 задачах τ-bench retail такой способ задрал счёт на 40,1% сверх обычного прогона[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the cheapest of four strategies with task-completion reward exactly equal to vanilla (both 36/50, z = 0.00 z=0.00 , p = 1.00 p=1.00 ) while query-aware compression is the most expensive at + 40.1 % +40.1\\% over vanilla — the first production confirmation of the crossover model’s negative-ROI prediction on a public benchmark. Total Anthropic API spend across all experiments was $98.96.",
+          "locator": "Abstract (τ-bench retail validation)",
+          "limits": "Небольшой масштаб публичной проверки (50 задач τ-bench retail) и одна модель claude-sonnet-4-6; качество в LongBench-v2 и производственных пилотах оценивалось через LLM-судью того же семейства (Haiku 4.5), а не людьми.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q16: and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the che"
+        },
+        {
+          "value": "40,1",
+          "unit": "",
+          "context": "Q16: and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the che"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "c00bf0eb71f78cfab5efef67e88cc08ce61e27f376f13d112d49fb08385a0b67",
+        "evidence": "8f20c4834fc36e4a0c2c35f145223b48ee61324da2bfcfc97481371ea23e3e48",
+        "sources": {
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Стратегия CAPC бережёт общий префикс, стоит дешевле остальных трёх вариантов и даёт те же 36 успехов из 50.",
+      "article_span": "Стратегия CAPC бережёт общий префикс, стоит дешевле остальных трёх вариантов и даёт те же 36 успехов из 50[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the cheapest of four strategies with task-completion reward exactly equal to vanilla (both 36/50, z = 0.00 z=0.00 , p = 1.00 p=1.00 ) while query-aware compression is the most expensive at + 40.1 % +40.1\\% over vanilla — the first production confirmation of the crossover model’s negative-ROI prediction on a public benchmark. Total Anthropic API spend across all experiments was $98.96.",
+          "locator": "Abstract (τ-bench retail validation)",
+          "limits": "Небольшой масштаб публичной проверки (50 задач τ-bench retail) и одна модель claude-sonnet-4-6; качество в LongBench-v2 и производственных пилотах оценивалось через LLM-судью того же семейства (Haiku 4.5), а не людьми.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q16: and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the che"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q16: and the public τ \\tau -bench retail benchmark (50 tasks with deterministic database-state reward), where CAPC is the che"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "9faf4cf9072f96c8756c4f19eec93007c701e892309cf7e9a10c5bc412401d99",
+        "evidence": "8f20c4834fc36e4a0c2c35f145223b48ee61324da2bfcfc97481371ea23e3e48",
+        "sources": {
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "По оценке Epoch AI, с 2023 года цена заданного уровня качества падала примерно на 47% в квартал (13 раз за год), в 18 раз быстрее литиевых батарей и в 54 раза быстрее электричества",
+      "article_span": "По оценке Epoch AI, с 2023 года цена заданного уровня качества падала примерно на 47% в квартал (13 раз за год), в 18 раз быстрее литиевых батарей и в 54 раза быстрее электричества за столетие до 1973 года[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That price drop is four times faster than DNA sequencing, six times faster than compute, 18 times faster than lithium batteries, and (in the century up to 1973) 54 times faster than electricity.",
+          "locator": "Key takeaways",
+          "limits": "Оценка Epoch AI (сентябрь 2026) по пяти основным бенчмаркам за три года (математика, естественные науки, логические игры); бенчмарки лишь приближённо отражают полезную работу, а данные за три года дают короткое окно для точных долгосрочных трендов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2023",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        },
+        {
+          "value": "47",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        },
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        },
+        {
+          "value": "54",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        },
+        {
+          "value": "1973",
+          "unit": "",
+          "context": "Q3: The cost of achieving a given level of AI performance has fallen about 47% per quarter since 2023, or 13× per year. That"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "bb9bbab41cc3722f96dc80fb0b8542346941503bd4599ac2e9c04cc89c33ab59",
+        "evidence": "3b5d174075435e7bacdc93b2b456d541b6d46e2374222503ea60eca9ccdff71d",
+        "sources": {
+          "5": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "На GPQA Diamond планка 75% за неполные 18 месяцев подешевела в 725 раз: примерно с 30 центов за вопрос до 0,0004 доллара у GPT-5.6 Luna.",
+      "article_span": "На GPQA Diamond планка 75% за неполные 18 месяцев подешевела в 725 раз: примерно с 30 центов за вопрос до 0,0004 доллара у GPT-5.6 Luna[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple-choice exam covering PhD-level physics, chemistry, and biology. 1 Just under 18 months later, OpenAI released GPT-5.6 Luna. It scored just as well — for four hundredths of a penny per question ($0.0004). That is a 725-fold drop in the price of thought in under 18 months.",
+          "locator": "Overview, GPQA Diamond example",
+          "limits": "Частный пример пары моделей (OpenAI o3 и GPT-5.6 Luna) на одном тесте с выбором ответа GPQA Diamond при фиксированном пороге 75%; оценка средней цены за вопрос модельно-расчётная, а перенос на открытые рабочие задачи не проверялся.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "75",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        },
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        },
+        {
+          "value": "725",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        },
+        {
+          "value": "0,0004",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        },
+        {
+          "value": "5.6",
+          "unit": "",
+          "context": "Q4: We estimate that for an average cost of 30 cents per question, it could achieve a 75% score on GPQA Diamond , a multiple"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "91a914aca2e32ade0fa698561b80b4d1ad041fd601676b4e1737d7ab814f819b",
+        "evidence": "1235b9c7933a17d6c519961adac0c760ec90bb1403b34a5034fc2aacd85c969b",
+        "sources": {
+          "5": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "На закрытых задачах Mystery Game Puzzles падение скромнее: 38,7% в квартал по модели границы против средних 47%.",
+      "article_span": "На закрытых задачах Mystery Game Puzzles падение скромнее: 38,7% в квартал по модели границы против средних 47%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "First, there could be “benchmaxxing”: the deliberate training of AI models to perform well on known benchmarks. One of our primary benchmarks, Mystery Game Puzzles, is designed to mitigate benchmaxxing by keeping the game in question secret. In Table 1, the quarterly decline rate for this benchmark lies somewhat below the average of the five, at 44.0% (model-free) or 38.7% (Box-Tidwell model for frontier) versus 47.0%.",
+          "locator": "Limitations",
+          "limits": "Авторы Epoch AI прямо указывают риск натаскивания моделей на известные тесты (benchmaxxing); на скрытом бенчмарке Mystery Game Puzzles падение цены медленнее (38,7% по модели Box-Tidwell для границы против среднего 47,0%), и почти никто из реальных пользователей не сидит постоянно на границе Парето.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "38,7",
+          "unit": "",
+          "context": "Q5: First, there could be “benchmaxxing”: the deliberate training of AI models to perform well on known benchmarks. One of o"
+        },
+        {
+          "value": "47",
+          "source_value": "47.0",
+          "unit": "",
+          "context": "Q5: First, there could be “benchmaxxing”: the deliberate training of AI models to perform well on known benchmarks. One of o"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "4e504068530551fd398584a9f677fdb39d159436fc877fca0d5f8e8122bae9a3",
+        "evidence": "87761185176938daa130eef1e6905aaa4850d5e00c04e6691590e63f862018db",
+        "sources": {
+          "5": "7e6b5b7f9ba006d9594561d94d0f8ad0e81bf31c2d640b31c175e358d67a181b"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Рейтинг Artificial Analysis усредняет один набор тестов, а работы про усилия, OckBench и кэш вышли как препринты.",
+      "article_span": "Рейтинг Artificial Analysis усредняет один набор тестов[1], а работы про усилия[3], OckBench[2] и кэш[4] вышли как препринты.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        3,
+        2,
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Claude Opus 5.6 Max, Default Fallback 65 $11.54 27.1 166.69 1M Model Providers Claude Fable 5.2 Max, Default Fallback 62 $32.67 52.1 269.48 1M Model Providers GPT-6.3 Astra Max 61 $9.33 17.7 197.41 1M Model Providers Gemini 4 Neon Xhigh 59 $10.79 25.6 55.31 1M Model Providers Claude Sonnet 5.6 Max, Default Fallback 59 $7.96 22.4 133.43 1M Model Providers Gemini 4 Carbon High 55 $8.74 31.8 68.79 1M Model Providers Gemini Helium Xhigh 55 $3.78 12.6 32.55 1M Model Providers GPT-6.2 Sol Max 54 $1.14 9.4 83.81 1M",
+          "locator": "Main leaderboard table, rows 1–8",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; усреднённая стоимость задачи (Cost per Task USD) считается по набору тестов Intelligence Index, а не на произвольной пользовательской задаче, и зависит от актуальных публичных тарифов и дефолтных режимов (max/xhigh/high).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        },
+        {
+          "source_id": 3,
+          "quote": "Reasoning effort is therefore a credence good : buyers observe the outcome but cannot assess the marginal value of the computation they paid for. In this work, we measure the counterfactual effect of effort levels on both proprietary and open-weight models on four benchmarks, spanning single-call reasoning and long-horizon agentic tasks. Effort , it turns out, does not consistently preserve tasks that lower effort solves, can overspend, and can change trajectory behavior. First, we find that although higher effort can raise accuracy in aggregate , it frequently fails on tasks that lower effort solved. Second, on the subset of easy tasks that every effort level solves, higher effort is generally more costly, with the highest effort level costing up to 42 × \\times as much as the lowest.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2610.34491v1 (октябрь 2026), не рецензированная статья; кратность до 42× относится к подмножеству задач, которые модель решает на всех уровнях усилия, в пределах 8 протестированных моделей и 4 бенчмарков (AIME 2026, GPQA Diamond, Terminal-Bench 2.1 и 44-задачный пилот SWE-Bench Pro).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        },
+        {
+          "source_id": 2,
+          "quote": "GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82.2 ). Increasing test-time effort improves raw accuracy but not necessarily efficiency: GPT-5.5 (xhigh) reaches 90.0% accuracy, yet uses 13,271 tokens, about 2.8 × \\times more, costs $79.6 instead of $28.2 for the full run",
+          "locator": "Section 4.3 (Main Results, Accuracy and efficiency do not align)",
+          "limits": "Препринт arXiv:2511.05722v3 (июнь 2026); OckBench включает 200 отобранных по дисперсии длины задач (100 математика, 60 код, 40 наука) без многошаговых агентных инструментов; стоимость считается только по выходным токенам на OpenRouter на дату замера.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        },
+        {
+          "source_id": 4,
+          "quote": "2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of prefix size and call count. Threshold lies between 2k and 4k tokens.",
+          "locator": "Section 3.1, Table 2 (prefix size vs hit rate)",
+          "limits": "Препринт arXiv:2607.15516v1 (июль 2026); все измерения кэширования выполнены только на одной модели (claude-sonnet-4-6) и одном времени жизни кэша (5-минутный TTL, n=3 прогона на размер префикса). Порог и доля попаданий у других провайдеров и TTL будут отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "94cd6ab7f0712d23973397ec857f2f9f6bed6c5e08c27817467df9589ec470b8",
+        "evidence": "e959d705cddd35e1a416e71e0f2657c1d02839fb116d0c8f8ca21f9c9d9495b2",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439",
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710",
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714",
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Кэш мерили на одной claude-sonnet-4-6, SWE-Bench Pro брали пилотом, а OckBench считает лишь выход, так что в твоей работе кратности сдвинутся.",
+      "article_span": "Кэш мерили на одной claude-sonnet-4-6[4], SWE-Bench Pro брали пилотом[3], а OckBench считает лишь выход[2], так что в твоей работе кратности сдвинутся.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4,
+        3,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of prefix size and call count. Threshold lies between 2k and 4k tokens.",
+          "locator": "Section 3.1, Table 2 (prefix size vs hit rate)",
+          "limits": "Препринт arXiv:2607.15516v1 (июль 2026); все измерения кэширования выполнены только на одной модели (claude-sonnet-4-6) и одном времени жизни кэша (5-минутный TTL, n=3 прогона на размер префикса). Порог и доля попаданий у других провайдеров и TTL будут отличаться.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc"
+        },
+        {
+          "source_id": 3,
+          "quote": "On SWE-Bench Pro, GPT-5.6-sol’s mean cost rises from $0.27 to $1.24 over the always-solved tasks ( 4.54 × 4.54\\times ), while GPT-5.6-luna’s rises by 5.34 × 5.34\\times . The increase is not confined to reasoning tokens: for GPT-5.6-sol on SWE-Bench Pro, mean input-token charges rise from $0.17 to $0.60 as mean trajectory length increases from 14.7 to 28.4 model calls. Additional effort therefore raises cost through two mechanisms: more computation within individual calls and longer trajectories that repeatedly process an expanding interaction history.",
+          "locator": "Section 3.2 (Higher effort overspends on tasks that lower effort already solves)",
+          "limits": "Пилотная выборка из 44 задач исходного окружения SWE-Bench Pro (mini-swe-agent), только подмножество задач, решённых на каждом уровне усилия; авторы отдельно отмечают наличие истории git в исходных контейнерах и перепроверяют часть выводов на очищенном окружении.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        },
+        {
+          "source_id": 2,
+          "quote": "GPT-5.5 (medium) ranks first by OckScore, with 86.0% accuracy and 4,692 average tokens ( S ock = 82.2 S_{\\text{ock}}=82.2 ). Increasing test-time effort improves raw accuracy but not necessarily efficiency: GPT-5.5 (xhigh) reaches 90.0% accuracy, yet uses 13,271 tokens, about 2.8 × \\times more, costs $79.6 instead of $28.2 for the full run",
+          "locator": "Section 4.3 (Main Results, Accuracy and efficiency do not align)",
+          "limits": "Препринт arXiv:2511.05722v3 (июнь 2026); OckBench включает 200 отобранных по дисперсии длины задач (100 математика, 60 код, 40 наука) без многошаговых агентных инструментов; стоимость считается только по выходным токенам на OpenRouter на дату замера.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        },
+        {
+          "value": "6",
+          "source_value": "6,139",
+          "unit": "",
+          "context": "Q14: 2,053 0.53 0.63 0.83 4,096 1.00 1.00 1.00 6,139 1.00 1.00 1.00 8,182 1.00 1.00 1.00 Table 2: ρ \\rho as a function of pre"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "1786e440352c089d0e9aa6020347cd5fc1246e7a082e820db106e8d61bb3a8a0",
+        "evidence": "533afcf916e659bfc2f9294c6a90ee92e55b38ea41bee9cc1f911440c78bf2a0",
+        "sources": {
+          "4": "21c6fffc44e8c4b557c27726345e13d55ccfda59e2de7995ac5d30f78dcfd2dc",
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710",
+          "2": "c2fd4c436e2ed99dc0ad812d2e77c99a7840a721bda4a2beb9b4d25b59f56714"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Даже на балле 34 в том же рейтинге разрыв повторяется.",
+      "article_span": "Даже на балле 34 в том же рейтинге разрыв повторяется[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 Flash Max 37 $0.97 12.5 50.47 1M Model Providers Step 5 37 $1.90 6.3 29.25 1M Model Providers Amazon Ergo 35 $2.15 9.9 18.84 1M Model Providers Grok 4.7 Xhigh 34 $14.48 31.5 63.02 500k Model Providers Claude Haiku 5.5 Max 34 $2.28 18.5 192.07 1M Model Providers Mistral 5 Nano Max 34 $0.57 7.8 29.35 1M",
+          "locator": "Main leaderboard table, rows with Intelligence Index 34–37",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; сопоставляются модели с одинаковым агрегированным баллом Intelligence Index (37 и 34), при этом состав ошибок, скорость (Time per Task), задержка до первого токена и режим рассуждений у разных моделей отличаются, а в рейтинге указаны цены API на дату снимка.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "b6e1d3015a102f12aaed594d81090ae204db35515077ce96118a80afdafa9628",
+        "evidence": "52f7d7632e72481ddfecdb6785f5f1781a977fb5db83ac6e8773325b5097e99f",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Mistral 5 Nano Max стоит 0,57 доллара, Claude Haiku 5.5 Max просит 2,28, а Grok 4.7 Xhigh тянет на 14,48 доллара.",
+      "article_span": "Mistral 5 Nano Max стоит 0,57 доллара, Claude Haiku 5.5 Max просит 2,28, а Grok 4.7 Xhigh тянет на 14,48 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 Flash Max 37 $0.97 12.5 50.47 1M Model Providers Step 5 37 $1.90 6.3 29.25 1M Model Providers Amazon Ergo 35 $2.15 9.9 18.84 1M Model Providers Grok 4.7 Xhigh 34 $14.48 31.5 63.02 500k Model Providers Claude Haiku 5.5 Max 34 $2.28 18.5 192.07 1M Model Providers Mistral 5 Nano Max 34 $0.57 7.8 29.35 1M",
+          "locator": "Main leaderboard table, rows with Intelligence Index 34–37",
+          "limits": "Живой снимок таблицы Artificial Analysis от 2026-12-31; сопоставляются модели с одинаковым агрегированным баллом Intelligence Index (37 и 34), при этом состав ошибок, скорость (Time per Task), задержка до первого токена и режим рассуждений у разных моделей отличаются, а в рейтинге указаны цены API на дату снимка.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "0,57",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "5.5",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "2,28",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "4.7",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        },
+        {
+          "value": "14,48",
+          "unit": "",
+          "context": "Q2: Muse Ember 1.1 Max 37 $0.0932 6.7 17.88 1M Model Providers GLM-5.4 Max 37 $9.25 13.1 32.59 1M Model Providers Mistral 5 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "f67df5d640b95a7c8ed1faef943c45f4005987bd67b8eeec5af8ff2a55355499",
+        "evidence": "52f7d7632e72481ddfecdb6785f5f1781a977fb5db83ac6e8773325b5097e99f",
+        "sources": {
+          "1": "20e7bb3627136523fa3ea29b796325f43961a7d5e405d2aaf072bc96624b9439"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Когда ответ проверяется автоматически, разумно идти лестницей попыток: сначала дешёвый режим, при сбое максимум.",
+      "article_span": "Когда ответ проверяется автоматически, разумно идти лестницей попыток: сначала дешёвый режим, при сбое максимум[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Relative to always using each model’s highest available effort setting, median inference-cost savings across models are 25.3% on AIME, 41.5% on GPQA, and 15.5% on corrected SWE-Bench Pro, including the cost of both attempts",
+          "locator": "Section 3.4 (Naïve laddering)",
+          "limits": "Экономия от наивной эскалации требует надёжной автоматической проверки правильности после первой попытки (в открытых задачах без автотестов она недоступна); для SWE-Bench Pro использовалось очищенное пилотное окружение (44 задачи), где экономия достигнута у 7 из 8 моделей.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "aa833ec0c80c87c4820ee741c7d8bfe21bf5f4510bda61f1f289a9f63e3d0d64",
+        "evidence": "92629d0ec79278481b8b4d1898c3ef8f7ca70a8efdf3051ba8b3aa8cf35dab45",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Против постоянного максимума это дало медианную экономию 25,3% на AIME, 41,5% на GPQA и 15,5% на очищенном SWE-Bench Pro (на семи моделях из восьми), включая обе попытки.",
+      "article_span": "Против постоянного максимума это дало медианную экономию 25,3% на AIME, 41,5% на GPQA и 15,5% на очищенном SWE-Bench Pro (на семи моделях из восьми), включая обе попытки[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Relative to always using each model’s highest available effort setting, median inference-cost savings across models are 25.3% on AIME, 41.5% on GPQA, and 15.5% on corrected SWE-Bench Pro, including the cost of both attempts",
+          "locator": "Section 3.4 (Naïve laddering)",
+          "limits": "Экономия от наивной эскалации требует надёжной автоматической проверки правильности после первой попытки (в открытых задачах без автотестов она недоступна); для SWE-Bench Pro использовалось очищенное пилотное окружение (44 задачи), где экономия достигнута у 7 из 8 моделей.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "25,3",
+          "unit": "",
+          "context": "Q10: Relative to always using each model’s highest available effort setting, median inference-cost savings across models are "
+        },
+        {
+          "value": "41,5",
+          "unit": "",
+          "context": "Q10: Relative to always using each model’s highest available effort setting, median inference-cost savings across models are "
+        },
+        {
+          "value": "15,5",
+          "unit": "",
+          "context": "Q10: Relative to always using each model’s highest available effort setting, median inference-cost savings across models are "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T14:18:19+00:00",
+      "hashes": {
+        "article": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+        "claim": "d9a3845d97452dc0fca0a7ee6bd38c56804c06bfdf447077a626a8d18be7888d",
+        "evidence": "92629d0ec79278481b8b4d1898c3ef8f7ca70a8efdf3051ba8b3aa8cf35dab45",
+        "sources": {
+          "3": "35c529450a6c399a2ca0c18c819225c64d7500f344161a8a6a5c6c1a0de7c710"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T14:20:06+00:00",
+      "revision": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+      "content_revision": "3a60c4b01d06ce19b0230d93b696a592b29984bc1d438663b14aeba7c0d09c6d",
+      "approved_at": "2026-12-31T14:20:06+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T14:18:05+00:00",
+      "revision": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+      "content_revision": "3a60c4b01d06ce19b0230d93b696a592b29984bc1d438663b14aeba7c0d09c6d"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T14:18:20+00:00",
+      "revision": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+      "content_revision": "3a60c4b01d06ce19b0230d93b696a592b29984bc1d438663b14aeba7c0d09c6d"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T14:18:20+00:00",
+      "revision": "712f5577b464595aa1d7471a375cc6ebb2dfd9f1f5655fa3e6fbea2bd767ba36",
+      "content_revision": "3a60c4b01d06ce19b0230d93b696a592b29984bc1d438663b14aeba7c0d09c6d"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
