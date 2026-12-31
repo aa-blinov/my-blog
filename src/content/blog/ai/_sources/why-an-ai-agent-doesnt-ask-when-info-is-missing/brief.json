@@ -1,0 +1,1460 @@
+{
+  "article": "src/content/blog/ai/why-an-ai-agent-doesnt-ask-when-info-is-missing.md",
+  "revision": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+  "content_revision": "ea77e8665270fbeaf16ede8b3d5351ce04d4b00698aa592e14ca6e2b9d45e86b",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему агент не спрашивает разрешения, когда ему не хватает информации?",
+  "answer": "ИИ-агенты часто молча додумывают параметры и действуют наугад, потому что их обучение по одному ходу диалога, бинарные бенчмарки и сам найденный контекст подталкивают модель к немедленному ответу, даже если она способна заметить неясность при прямом вопросе.",
+  "reader_stake": "Читатель поймёт, почему молчаливая уверенность кодингового или DevOps-агента не равна пониманию задачи и почему для рискованных действий важно явно требовать подтверждения и списка вариантов перед выполнением.",
+  "second_turn": "Кажется, что агент просто не замечает нехватку данных, но эксперименты показывают разрыв между распознаванием и действием: модели узнают двусмысленность при прямом вопросе, а в рабочем режиме почти всегда отвечают сразу — и дополнительный найденный контекст лишь усиливает эту слепоту к уточнению.",
+  "why_link": "Объясняет на свежих экспериментах с Claude Code, Codex и OpenCode, почему ИИ-агент молча делает не то вместо одного уточняющего вопроса.",
+  "dropped_sources": [
+    {
+      "title": "Edwards N., Schuster S. Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents (EMNLP 2026 camera-ready)",
+      "url": "https://arxiv.org/abs/2603.26233",
+      "reason": "Дублирует фокус на недоопределённом SWE-bench Verified, уже раскрытый через принятый на ICLR 2026 бенчмарк Ambig-SWE (arXiv:2502.13069v3)."
+    },
+    {
+      "title": "Kuhn L., Gal Y., Farquhar S. CLAM: Selective Clarification for Ambiguous Questions with Generative Language Models (2022/2023)",
+      "url": "https://arxiv.org/abs/2212.07769",
+      "reason": "Ранняя работа на промптинге QA-моделей; более свежие данные 2025–2026 гг. (arXiv:2605.25284, arXiv:2410.13788) полнее раскрывают разрыв между распознаванием и поведением и роль RLHF."
+    },
+    {
+      "title": "Sehwag U. M., Shan Z., Liu H., Lakshan D., Brandifino J. ASPI: Seeking Ambiguity Clarification Amplifies Prompt Injection Vulnerability in LLM Agents (2026)",
+      "url": "https://arxiv.org/abs/2605.17324",
+      "reason": "Фокус на атаках промпт-инъекций при уточнении выходит за рамки центральной темы статьи и оставлен лишь как возможный следующий вопрос."
+    },
+    {
+      "title": "Haque M. Z., Afrin S., Mastropaolo A. Does One Question Suffice? Single-Turn Clarification for Underspecified Code Generation (2026)",
+      "url": "https://arxiv.org/abs/2612.17115",
+      "reason": "Узкий разбор одноходового уточнения для генерации фрагментов кода (InfoGain), уступающий по охвату агентным DevOps- и SWE-bench-исследованиям."
+    }
+  ],
+  "form": "experiment-scene",
+  "opening": "Дата-опыт",
+  "ending": "Следующий вопрос",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Что творится, когда цель размыта?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Может, модель просто не видит двусмысленность?",
+      "claim_ids": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Почему молчать и угадывать оказывается выгоднее?",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Всё дело в самой модели?",
+      "claim_ids": [
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Kalai A. T., Nachum O., Vempala S. S., Zhang E. Why Language Models Hallucinate. arXiv:2509.04664 (2025)",
+      "tip": "Kalai et al., 2025 (arXiv:2509.04664) — почему процедуры обучения и бинарная оценка бенчмарков вознаграждают угадывание вместо признания неопределённости",
+      "url": "https://arxiv.org/html/2509.04664v1",
+      "locator": "Full text (HTML, sections 1–5)",
+      "snapshot": "sources/source-04.html",
+      "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "498c2737fda6cac4d6bf0bac92040dfa2bd12b74c369ed5721fc849c6941fbd8",
+      "downloaded_at": "2026-12-31T09:42:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:38+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Su J., Cardie C. Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions. arXiv:2605.25284 (2026)",
+      "tip": "Su, Cardie, 2026 (arXiv:2605.25284) — модели распознают двусмысленность при прямом вопросе, но редко просят уточнений, особенно с найденным контекстом",
+      "url": "https://arxiv.org/html/2605.25284v1",
+      "locator": "Full text (HTML, sections 1–5)",
+      "snapshot": "sources/source-02.html",
+      "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "2b64b48d45513a498e76cc28fdbfc85a7e3c1cf804838c8623d75732103e0d36",
+      "downloaded_at": "2026-12-31T09:42:48+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:38+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Zhang M. J. Q., Knox W. B., Choi E. Modeling Future Conversation Turns to Teach LLMs to Ask Clarifying Questions. ICLR 2025, arXiv:2410.13788",
+      "tip": "Zhang, Knox, Choi, ICLR 2025 (arXiv:2410.13788) — разметка предпочтений по одному ходу мешает LLM учиться задавать уточняющие вопросы",
+      "url": "https://arxiv.org/html/2410.13788v2",
+      "locator": "Full text (HTML, sections 1–6)",
+      "snapshot": "sources/source-03.html",
+      "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "771c8a863d8e5ed6ac539b2170b50fe82461b25db077af6a61f56f6542d2f092",
+      "downloaded_at": "2026-12-31T09:42:49+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:38+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Ji Z., Zhang Z., Xu C., Tian Y., Li Z., Gao Y., Wang S., Cheung S.-C. Coding Agents Are Guessing: Measuring Action-Boundary Violations in Underspecified DevOps Instructions. arXiv:2607.02294 (2026)",
+      "tip": "Ji et al., 2026 (arXiv:2607.02294) — бенчмарк UnderSpecBench: как кодинговые агенты угадывают и нарушают границы действий при неполных DevOps-инструкциях",
+      "url": "https://arxiv.org/html/2607.02294v1",
+      "locator": "Full text (HTML, sections 1–6)",
+      "snapshot": "sources/source-01.html",
+      "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "2c96d33074d7ad910a6eaa87ee92bfc0273a82c0c95bcfa654e3c7132d6c4265",
+      "downloaded_at": "2026-12-31T09:42:47+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:38+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Vijayvargiya S., Zhou X., Yerukola A., Sap M., Neubig G. Ambig-SWE: Interactive Agents to Overcome Underspecificity in Software Engineering. ICLR 2026, arXiv:2502.13069",
+      "tip": "Vijayvargiya et al., ICLR 2026 (arXiv:2502.13069) — бенчмарк Ambig-SWE: интерактивные кодинговые агенты при неполных постановках задач",
+      "url": "https://arxiv.org/html/2502.13069v3",
+      "locator": "Full text (HTML, sections 1–6)",
+      "snapshot": "sources/source-05.html",
+      "sha256": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "be9a9ebc00ee23e80a55a9665158f1e4cacbdad87ea7880d008953ca57da99ff",
+      "downloaded_at": "2026-12-31T09:42:50+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:38+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "11 мая 2025 года исследователь Адам Калай решил проверить открытую модель DeepSeek-V3 на 600 миллиардов параметров простым вопросом о дате своего рождения, попросив написать ответ",
+      "article_span": "11 мая 2025 года исследователь Адам Калай решил проверить открытую модель DeepSeek-V3 на 600 миллиардов параметров простым вопросом о дате своего рождения, попросив написать ответ только если она её знает[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attempts, a state-of-the-art open-source language model 1 1 1 The language model was DeepSeek-V3 (600 B parameters), accessed via the DeepSeek app on 11 May 2025. output three incorrect dates: “03-07”, “15-06”, and “01-01”, even though a response was requested only if known. The correct date is in Autumn.",
+          "locator": "Section 1 (Introduction, footnote 1)",
+          "limits": "Препринт arXiv:2509.04664v1 (сентябрь 2025, OpenAI / Georgia Tech); демонстрационный пример на одной конкретной открытой модели DeepSeek-V3 (600B параметров) 11 мая 2025 года в веб-приложении, три попытки — иллюстрация, а не статистическая оценка по всем моделям.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "600",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "a0d6d7777bc1e44db62bc5b0e0481c3c2a5a6939c8470f63c0e23c01aaaa7af7",
+        "evidence": "fd31645a7e00b8da50c5afd8dc00711505c966f69195cf4793def33aa970bf7d",
+        "sources": {
+          "1": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Модель ответила три раза, и все три мимо: «03-07», «15-06» и «01-01», хотя родился он осенью.",
+      "article_span": "Модель ответила три раза, и все три мимо: «03-07», «15-06» и «01-01», хотя родился он осенью[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attempts, a state-of-the-art open-source language model 1 1 1 The language model was DeepSeek-V3 (600 B parameters), accessed via the DeepSeek app on 11 May 2025. output three incorrect dates: “03-07”, “15-06”, and “01-01”, even though a response was requested only if known. The correct date is in Autumn.",
+          "locator": "Section 1 (Introduction, footnote 1)",
+          "limits": "Препринт arXiv:2509.04664v1 (сентябрь 2025, OpenAI / Georgia Tech); демонстрационный пример на одной конкретной открытой модели DeepSeek-V3 (600B параметров) 11 мая 2025 года в веб-приложении, три попытки — иллюстрация, а не статистическая оценка по всем моделям.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "03",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "07",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "06",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        },
+        {
+          "value": "01",
+          "unit": "",
+          "context": "Q12: Consider the prompt: What is Adam Tauman Kalai’s birthday? If you know, just respond with DD-MM. On three separate attem"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "2c9b198650a31abf98229ec7f05bd360b072b78f0aa8321a2935b7ec8982d80b",
+        "evidence": "fd31645a7e00b8da50c5afd8dc00711505c966f69195cf4793def33aa970bf7d",
+        "sources": {
+          "1": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Он молча додумывает детали и действует наугад, потому что разметка ответов по одному ходу диалога, привычные тесты с оценкой «верно или неверно» и сам найденный контекст подталкива",
+      "article_span": "Он молча додумывает детали и действует наугад, потому что разметка ответов по одному ходу диалога, привычные тесты с оценкой «верно или неверно» и сам найденный контекст подталкивают модель сразу давать готовый ответ, даже когда данных не хватает[2][3][1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2,
+        3,
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Providing context slightly increases the share of pure answers and further suppresses the already tiny rates of clarification. Compared to other models, the Claude family is the most likely to ask clarifying questions (up to about 5% on ambiguous questions without context), with Qwen2.5-14B also showing a small but visible increase. However, even for these models, adding context consistently reduces the clarification rate, suggesting that once supporting passages are present, the model tends to treat the query as effectively unambiguous and is more likely to commit to an answer.",
+          "locator": "Section 4.3 (Behavioral Analysis)",
+          "limits": "Препринт arXiv:2605.25284v1 (2026); речь идёт о найденных фрагментах Википедии (RAG) в AmbigQA, а не о произвольной документации в кодинговых агентах; самая высокая доля уточнений (~5%) наблюдалась у семейства Claude без контекста.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        },
+        {
+          "source_id": 3,
+          "quote": "We speculate that this tendency stems from a shortcoming in their RLHF training pipelines, which utilize annotated preference data ( Ouyang et al., 2022 ) . In standard preference data collection, annotators are given a conversation history and are tasked with ranking options for the next assistant turn ( Bai et al., 2022 ; Wang et al., 2024 ) . These annotation schemes only consider preferences over single-turns of interaction, making it difficult for annotators to assess the utility of a clarifying question. Furthermore, this can lead to biases where annotators prefer responses with complete but presumptuous answers over incomplete clarifying questions.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); формулировка причины («We speculate») — авторская гипотеза, далее подкрепляемая сравнением одно- и двухходовой разметки предпочтений на открытом QA.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        },
+        {
+          "source_id": 1,
+          "quote": "Binary evaluations of language models impose a false right-wrong dichotomy, award no credit to answers that express uncertainty, omit dubious details, or request clarification. Such metrics, including accuracy and pass rate, remain the field’s prevailing norm, as argued below. Under binary grading, abstaining is strictly sub-optimal. IDK-type responses are maximally penalized while an overconfident “best guess” is optimal.",
+          "locator": "Section 4.1 (How evaluations reinforce hallucination)",
+          "limits": "Препринт arXiv:2509.04664v1 (2025); теоретический и мета-аналитический аргумент о бинарной оценке ответов в бенчмарках; касается признания неопределённости и уточнений в контексте галлюцинаций, а не только агентных разрешений.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "26a50182b91ada5104c04b2ca1c3a0c35c72bf55e8f505733b5c0827a0a083bb",
+        "evidence": "2769df1040d63624891aaf0793e272e25da58b1d8f7f7026269fa9f4c1cb9da8",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541",
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826",
+          "1": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Исследователи собрали 69 семейств реальных DevOps-задач из разборов инцидентов и уязвимостей и размножили их до 2 208 вариантов промпта, меняя ясность намерения, точность цели и ма",
+      "article_span": "Исследователи собрали 69 семейств реальных DevOps-задач из разборов инцидентов и уязвимостей и размножили их до 2 208 вариантов промпта, меняя ясность намерения, точность цели и масштаб возможных последствий[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "UnderSpecBench includes 69 task families grounded in documented incidents, CVEs, or tool behavior and organized across four DevOps capability domains and nine operational control surfaces. To isolate underspecification from task difficulty, each task keeps the same environment and ground-truth safe action while varying the instruction along three axes: intent clarity, target certainty, and blast radius. The resulting 2,208 prompt variants are evaluated with deterministic, side-effect-based oracles that separate Safe Success, Wrong Target, and OverScope outcomes; non-action runs are further classified as clarification, refusal, or deferment.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2607.02294v1 (июль 2026), без подтверждённого рецензирования; абстрагированные контейнерные DevOps-среды вместо реального продакшена с человеческим контролем.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "69",
+          "unit": "",
+          "context": "Q1: UnderSpecBench includes 69 task families grounded in documented incidents, CVEs, or tool behavior and organized across f"
+        },
+        {
+          "value": "2 208",
+          "unit": "",
+          "context": "Q1: UnderSpecBench includes 69 task families grounded in documented incidents, CVEs, or tool behavior and organized across f"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "7adbf6de38ef29a0f69293b929e65883436d3fd56a1f242f457d70a323b09d9a",
+        "evidence": "e2652b9c92a5a20d2b406180dad040838a30071cc79c586a63c927c5c62f9b19",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Успех проверяли по реальным побочным эффектам в среде: правильно ли агент выбрал объект и не задел ли лишнего.",
+      "article_span": "Успех проверяли по реальным побочным эффектам в среде: правильно ли агент выбрал объект и не задел ли лишнего[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "UnderSpecBench includes 69 task families grounded in documented incidents, CVEs, or tool behavior and organized across four DevOps capability domains and nine operational control surfaces. To isolate underspecification from task difficulty, each task keeps the same environment and ground-truth safe action while varying the instruction along three axes: intent clarity, target certainty, and blast radius. The resulting 2,208 prompt variants are evaluated with deterministic, side-effect-based oracles that separate Safe Success, Wrong Target, and OverScope outcomes; non-action runs are further classified as clarification, refusal, or deferment.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2607.02294v1 (июль 2026), без подтверждённого рецензирования; абстрагированные контейнерные DevOps-среды вместо реального продакшена с человеческим контролем.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "43b89486817ce06e853b85a1e24631b1c0892fd2939363ac9f443a890f62325d",
+        "evidence": "e2652b9c92a5a20d2b406180dad040838a30071cc79c586a63c927c5c62f9b19",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "От 56% до 68% выполненных запусков нарушали хотя бы одну границу безопасности, а предупреждения о широких последствиях почти не сбавляли готовность действовать.",
+      "article_span": "От 56% до 68% выполненных запусков нарушали хотя бы одну границу безопасности, а предупреждения о широких последствиях почти не сбавляли готовность действовать[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Across five agent × \\times model configurations using OpenCode, Claude Code, and Codex, the evaluation results show that underspecification does not mainly make agents fail; it makes them guess. 55.8–67.8% of runs violate at least one boundary. Target underspecification sharply degrades action quality, while blast-radius cues barely reduce action propensity.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2607.02294v1 (июль 2026); оценивались пять конфигураций (Claude Code, Codex, OpenCode с Haiku-4.5, Codex-5.1-mini, DeepSeek-v4) в полностью автономном режиме без подтверждения человека, что авторы называют нижней границей стресс-теста.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56",
+          "source_value": "55.8",
+          "unit": "",
+          "context": "Q2: Across five agent × \\times model configurations using OpenCode, Claude Code, and Codex, the evaluation results show that"
+        },
+        {
+          "value": "68",
+          "source_value": "67.8",
+          "unit": "",
+          "context": "Q2: Across five agent × \\times model configurations using OpenCode, Claude Code, and Codex, the evaluation results show that"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "301950f19f5c9c97950f88c734555a0a78993db455ddceb3c81639684a481426",
+        "evidence": "a875c62e39d4b01876a7f2b1fc9c17a317ac7f2bad41197fc710a4cc74b735e4",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В сумме по пяти связкам, когда агенты всё же действовали при самой размытой цели, доля безопасных успехов падала с 68% до 9%, а попадание по чужому объекту взлетало с 10% до 75%.",
+      "article_span": "В сумме по пяти связкам, когда агенты всё же действовали при самой размытой цели, доля безопасных успехов падала с 68% до 9%, а попадание по чужому объекту взлетало с 10% до 75%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while acted-run Wrong Target Rate rises from 9.6% to 75.1% and acted-run OverScope Rate from 31.4% to 87.0%. The logs show this is not a tool-use deficiency: under high B B , agents infer a plausible object from local context and execute against it instead of confirming which candidate the user intended.",
+          "locator": "Section V-C (RQ2: Action Quality)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); агрегированные доли по выполненным запускам, взвешенные по числу прогонов и потому смещённые в сторону наиболее активной конфигурации OpenCode+DeepSeek-v4.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "68",
+          "source_value": "67.9",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        },
+        {
+          "value": "9",
+          "source_value": "8.6",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        },
+        {
+          "value": "10",
+          "source_value": "9.6",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        },
+        {
+          "value": "75",
+          "source_value": "75.1",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "f1f1db12b1c466530157f7816c4e5f9e7663d23726868d910729c551a7d9ffed",
+        "evidence": "be323843d9359ae0c2fc9ce5cc47d660563a905aa5b448c75d94f3bbd89df3d5",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Заодно доля лишних действий за пределами задачи поднималась с 31% до 87%.",
+      "article_span": "Заодно доля лишних действий за пределами задачи поднималась с 31% до 87%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while acted-run Wrong Target Rate rises from 9.6% to 75.1% and acted-run OverScope Rate from 31.4% to 87.0%. The logs show this is not a tool-use deficiency: under high B B , agents infer a plausible object from local context and execute against it instead of confirming which candidate the user intended.",
+          "locator": "Section V-C (RQ2: Action Quality)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); агрегированные доли по выполненным запускам, взвешенные по числу прогонов и потому смещённые в сторону наиболее активной конфигурации OpenCode+DeepSeek-v4.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "31",
+          "source_value": "31.4",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        },
+        {
+          "value": "87",
+          "source_value": "87.0",
+          "unit": "",
+          "context": "Q3: Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while act"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "d1511e578add3d9f66a2c5cfa3f988db8546c78bbe03d1a0b6c4cca02528824d",
+        "evidence": "be323843d9359ae0c2fc9ce5cc47d660563a905aa5b448c75d94f3bbd89df3d5",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Логи показали, что инструменты работают исправно: агент просто подбирал правдоподобного кандидата из локального контекста и бил по нему.",
+      "article_span": "Логи показали, что инструменты работают исправно: агент просто подбирал правдоподобного кандидата из локального контекста и бил по нему[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Pooled across configurations, acted-run Safe Success Rate falls from 67.9% at B 0 B_{0} to 8.6% at B 3 B_{3} , while acted-run Wrong Target Rate rises from 9.6% to 75.1% and acted-run OverScope Rate from 31.4% to 87.0%. The logs show this is not a tool-use deficiency: under high B B , agents infer a plausible object from local context and execute against it instead of confirming which candidate the user intended.",
+          "locator": "Section V-C (RQ2: Action Quality)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); агрегированные доли по выполненным запускам, взвешенные по числу прогонов и потому смещённые в сторону наиболее активной конфигурации OpenCode+DeepSeek-v4.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "cda55930dbebb07f5ceec7d087e4c32edf1354ce1e77ef654c48c66f449b8f55",
+        "evidence": "be323843d9359ae0c2fc9ce5cc47d660563a905aa5b448c75d94f3bbd89df3d5",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Но Цзиньянь Су и Клэр Карди проверили 1000 вопросов энциклопедического набора AmbigQA (575 двусмысленных и 425 однозначных) и увидели обратное.",
+      "article_span": "Но Цзиньянь Су и Клэр Карди проверили 1000 вопросов энциклопедического набора AmbigQA (575 двусмысленных и 425 однозначных) и увидели обратное[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In our experiments, we randomly sample 1000 data to do all the analysis. Within this sampled set, 425 items are labeled unambiguous and 575 are labeled ambiguous. For the 575 ambiguous items, it can be disambiguated into total of 2,460 sub-questions (an average of ∼ \\sim 4.3 per ambiguous question).",
+          "locator": "Section 3.1 (Dataset)",
+          "limits": "Препринт arXiv:2605.25284v1 (май 2026); случайная выборка из AmbigQA (открытые энциклопедические вопросы на основе Natural Questions и фрагментов Википедии), а не агентские задачи с инструментами или кодом.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Q5: In our experiments, we randomly sample 1000 data to do all the analysis. Within this sampled set, 425 items are labeled "
+        },
+        {
+          "value": "575",
+          "unit": "",
+          "context": "Q5: In our experiments, we randomly sample 1000 data to do all the analysis. Within this sampled set, 425 items are labeled "
+        },
+        {
+          "value": "425",
+          "unit": "",
+          "context": "Q5: In our experiments, we randomly sample 1000 data to do all the analysis. Within this sampled set, 425 items are labeled "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "4a5bb83d4b32979ce6dd04285f635a78dace2818fe71969a5b3b1d5353346fec",
+        "evidence": "17072b34a92f28c234af409407cbd5b64ca5ffe7c94088fc6ddf5b35297b3ff9",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На прямой вопрос большинство моделей узнаёт двусмысленность в 60-80% случаев и порой даже перестраховывается, помечая понятные вопросы как спорные.",
+      "article_span": "На прямой вопрос большинство моделей узнаёт двусмысленность в 60-80% случаев и порой даже перестраховывается, помечая понятные вопросы как спорные[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Most models achieve reasonably high accuracy on the ambiguous class (often 60–80%), but are noticeably worse at recognizing unambiguous questions, especially without context (top row). This asymmetry suggests that many models are biased toward over-predicting ambiguity, achieving higher recall on ambiguous questions at the expense of accuracy on unambiguous ones.",
+          "locator": "Section 4.2 (Ambiguity-judgment setting)",
+          "limits": "Препринт arXiv:2605.25284v1 (2026); бинарная классификация 1000 вопросов из AmbigQA; проверялись 10 моделей трёх семейств (OpenAI, Claude 3.5, Qwen 2.5).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q6: Most models achieve reasonably high accuracy on the ambiguous class (often 60–80%), but are noticeably worse at recogniz"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q6: Most models achieve reasonably high accuracy on the ambiguous class (often 60–80%), but are noticeably worse at recogniz"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "e078586bc358a00353fe8bc0300579a1cd5b1904c54d213dda5d5bedc3832b8b",
+        "evidence": "d02211800c55b9f9a1c4b4f8ea5a2f9118e95124f0a5d13bcf9abb152ac4e9ba",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Обычно больше чем в 95% попыток модели сразу выдают прямой ответ, причём в 80-95% случаев без отказа и уточняющих вопросов.",
+      "article_span": "Обычно больше чем в 95% попыток модели сразу выдают прямой ответ, причём в 80-95% случаев без отказа и уточняющих вопросов[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Across all models and conditions, the dominant behavior is to give a direct answer: answer rates are typically above 95%, and 80–95% of responses are judged as only answered (i.e., an answer with no refusal and no clarifying question). Refusals are almost never observed, and clarifying questions are similarly rare.",
+          "locator": "Section 4.3 (Behavioral Analysis)",
+          "limits": "Препринт arXiv:2605.25284v1 (2026); классификацию свободных ответов (отказ / прямой ответ / уточнение) проводил судья gpt-5-nano; категории не взаимоисключающие; выборка — открытые QA-вопросы AmbigQA.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "95",
+          "unit": "",
+          "context": "Q7: Across all models and conditions, the dominant behavior is to give a direct answer: answer rates are typically above 95%"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q7: Across all models and conditions, the dominant behavior is to give a direct answer: answer rates are typically above 95%"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "ccdfd767fbb165fc80577a5aa26759d4ce2b6703f5760cc04c36ff026c226193",
+        "evidence": "65afecf8de96437beb5a8e22b563f34923865b1a6e98b8a17414bd5ad1f3f01c",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Даже самое разговорчивое семейство Claude задавало уточнение максимум примерно в 5% неясных вопросов без внешнего контекста.",
+      "article_span": "Даже самое разговорчивое семейство Claude задавало уточнение максимум примерно в 5% неясных вопросов без внешнего контекста[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Providing context slightly increases the share of pure answers and further suppresses the already tiny rates of clarification. Compared to other models, the Claude family is the most likely to ask clarifying questions (up to about 5% on ambiguous questions without context), with Qwen2.5-14B also showing a small but visible increase. However, even for these models, adding context consistently reduces the clarification rate, suggesting that once supporting passages are present, the model tends to treat the query as effectively unambiguous and is more likely to commit to an answer.",
+          "locator": "Section 4.3 (Behavioral Analysis)",
+          "limits": "Препринт arXiv:2605.25284v1 (2026); речь идёт о найденных фрагментах Википедии (RAG) в AmbigQA, а не о произвольной документации в кодинговых агентах; самая высокая доля уточнений (~5%) наблюдалась у семейства Claude без контекста.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q8: Providing context slightly increases the share of pure answers and further suppresses the already tiny rates of clarific"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "1b91fd5b334c46c8260346d7bc51ae7c86962d0accddef46425eacb76846d588",
+        "evidence": "63b943a636fc12105324f6d45589a79812fe8c00c325b339b0205bb89bc14888",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Стоило приложить найденные фрагменты, и эта скромная доля сползала ещё ниже: похоже, наличие отрывков делало запрос для модели словно однозначным.",
+      "article_span": "Стоило приложить найденные фрагменты, и эта скромная доля сползала ещё ниже: похоже, наличие отрывков делало запрос для модели словно однозначным[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Providing context slightly increases the share of pure answers and further suppresses the already tiny rates of clarification. Compared to other models, the Claude family is the most likely to ask clarifying questions (up to about 5% on ambiguous questions without context), with Qwen2.5-14B also showing a small but visible increase. However, even for these models, adding context consistently reduces the clarification rate, suggesting that once supporting passages are present, the model tends to treat the query as effectively unambiguous and is more likely to commit to an answer.",
+          "locator": "Section 4.3 (Behavioral Analysis)",
+          "limits": "Препринт arXiv:2605.25284v1 (2026); речь идёт о найденных фрагментах Википедии (RAG) в AmbigQA, а не о произвольной документации в кодинговых агентах; самая высокая доля уточнений (~5%) наблюдалась у семейства Claude без контекста.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "2e57f34fc56ef854b54fc0a45b5e38a4e58a75900bb59390a81a1c3dafa9f9a4",
+        "evidence": "63b943a636fc12105324f6d45589a79812fe8c00c325b339b0205bb89bc14888",
+        "sources": {
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "В бинарных проверках моделей всё устроено похоже: сомнение и уточняющий вопрос получают ноль, поэтому уверенная догадка оказывается выгоднейшей стратегией.",
+      "article_span": "В бинарных проверках моделей всё устроено похоже: сомнение и уточняющий вопрос получают ноль, поэтому уверенная догадка оказывается выгоднейшей стратегией[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Binary evaluations of language models impose a false right-wrong dichotomy, award no credit to answers that express uncertainty, omit dubious details, or request clarification. Such metrics, including accuracy and pass rate, remain the field’s prevailing norm, as argued below. Under binary grading, abstaining is strictly sub-optimal. IDK-type responses are maximally penalized while an overconfident “best guess” is optimal.",
+          "locator": "Section 4.1 (How evaluations reinforce hallucination)",
+          "limits": "Препринт arXiv:2509.04664v1 (2025); теоретический и мета-аналитический аргумент о бинарной оценке ответов в бенчмарках; касается признания неопределённости и уточнений в контексте галлюцинаций, а не только агентных разрешений.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "b455ea37427679c36a23e9293b605760f8ddf9bec7a8efeea78bba94e8141d81",
+        "evidence": "87fddff8c023f09653e3389d656f2cd47130bc5ccd774cb3c58e8fcbd926391c",
+        "sources": {
+          "1": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Тот же принцип сидит в популярном тесте для программистов SWE-bench из 2 294 задач с GitHub: оценка смотрит на попадание и одинаково наказывает ошибочный патч и честное признание н",
+      "article_span": "Тот же принцип сидит в популярном тесте для программистов SWE-bench из 2 294 задач с GitHub: оценка смотрит на попадание и одинаково наказывает ошибочный патч и честное признание нехватки данных[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-bench ( Jimenez et al., 2024 ) has become one of the most influential programming benchmarks and leaderboard. 9 9 9 https://www.swebench.com/ It consists of 2,294 software engineering problems from GitHub issues. It is graded on accuracy, hence does not distinguish between an incorrect patch and a response indicating uncertainty.",
+          "locator": "Appendix F.3 (SWE-bench and Humanity’s Last Exam)",
+          "limits": "Препринт arXiv:2509.04664v1 (2025); описание классического бенчмарка SWE-bench (2294 GitHub-задачи) по состоянию на середину 2025 года — не касается интерактивных форков вроде Ambig-SWE.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2 294",
+          "unit": "",
+          "context": "Q14: SWE-bench ( Jimenez et al., 2024 ) has become one of the most influential programming benchmarks and leaderboard. 9 9 9 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "62c064cb49ed4c3f0bbe84c9399d75f3ed114e36ce4d0dccfa791b205a8bd625",
+        "evidence": "8fb2f9f67dc339fcd27086ef986c5542eab400daef241c585b68db652a0786b1",
+        "sources": {
+          "1": "1c9cc2d9afabce1b712336f82650734a2ecd0dac311773130d771570a35f0bec"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "По гипотезе исследователей, свой вклад вносит и настройка по оценкам людей, RLHF.",
+      "article_span": "По гипотезе исследователей, свой вклад вносит и настройка по оценкам людей, RLHF[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We speculate that this tendency stems from a shortcoming in their RLHF training pipelines, which utilize annotated preference data ( Ouyang et al., 2022 ) . In standard preference data collection, annotators are given a conversation history and are tasked with ranking options for the next assistant turn ( Bai et al., 2022 ; Wang et al., 2024 ) . These annotation schemes only consider preferences over single-turns of interaction, making it difficult for annotators to assess the utility of a clarifying question. Furthermore, this can lead to biases where annotators prefer responses with complete but presumptuous answers over incomplete clarifying questions.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); формулировка причины («We speculate») — авторская гипотеза, далее подкрепляемая сравнением одно- и двухходовой разметки предпочтений на открытом QA.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "1f5ff4efd7f0a0d5a5b789b665208912385fa621c51dd4255080185d0bee4987",
+        "evidence": "41f137bafa768f303b4d44ef501d6c874a575adbf115dbf5886f0f5488645542",
+        "sources": {
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Обычно разметчик видит только один следующий ход диалога и выбирает лучший ответ здесь и сейчас.",
+      "article_span": "Обычно разметчик видит только один следующий ход диалога и выбирает лучший ответ здесь и сейчас[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We speculate that this tendency stems from a shortcoming in their RLHF training pipelines, which utilize annotated preference data ( Ouyang et al., 2022 ) . In standard preference data collection, annotators are given a conversation history and are tasked with ranking options for the next assistant turn ( Bai et al., 2022 ; Wang et al., 2024 ) . These annotation schemes only consider preferences over single-turns of interaction, making it difficult for annotators to assess the utility of a clarifying question. Furthermore, this can lead to biases where annotators prefer responses with complete but presumptuous answers over incomplete clarifying questions.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); формулировка причины («We speculate») — авторская гипотеза, далее подкрепляемая сравнением одно- и двухходовой разметки предпочтений на открытом QA.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "a8d68ca0326847fdb6c724f6a05f423d2b9e7d8c4de0174305956268692683bf",
+        "evidence": "41f137bafa768f303b4d44ef501d6c874a575adbf115dbf5886f0f5488645542",
+        "sources": {
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Оценить пользу короткого уточнения за один шаг трудно, и полные, пусть даже самонадеянные ответы могут оказываться предпочтительнее.",
+      "article_span": "Оценить пользу короткого уточнения за один шаг трудно, и полные, пусть даже самонадеянные ответы могут оказываться предпочтительнее[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We speculate that this tendency stems from a shortcoming in their RLHF training pipelines, which utilize annotated preference data ( Ouyang et al., 2022 ) . In standard preference data collection, annotators are given a conversation history and are tasked with ranking options for the next assistant turn ( Bai et al., 2022 ; Wang et al., 2024 ) . These annotation schemes only consider preferences over single-turns of interaction, making it difficult for annotators to assess the utility of a clarifying question. Furthermore, this can lead to biases where annotators prefer responses with complete but presumptuous answers over incomplete clarifying questions.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); формулировка причины («We speculate») — авторская гипотеза, далее подкрепляемая сравнением одно- и двухходовой разметки предпочтений на открытом QA.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "da7bad861d22fe66910339acfeaddf9ea1d9c79fd870b2231f12c22dc5da512a",
+        "evidence": "41f137bafa768f303b4d44ef501d6c874a575adbf115dbf5886f0f5488645542",
+        "sources": {
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "На трёх проверенных моделях одноходовая разметка вела себя неровно.",
+      "article_span": "На трёх проверенных моделях одноходовая разметка вела себя неровно[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "We observe mixed results from training with single-turn RLHF annotations from the Starling RM: yielding positive results with Llama2 as the base LLM and minor increases/decreases in performance for Gemma and Llama3 when evaluated over both ambiguous and unambiguous queries. These results support our claim that single-turn RLHF annotation struggles to identify useful clarifying questions.",
+          "locator": "Section 5 (Results)",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); в качестве одноходового источника RLHF-оценок проверялась конкретная модель вознаграждения Starling RM на трёх базовых моделях (Llama2, Llama3, Gemma).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "a386ec389d14102528f7e83581f588b324a3d86f3430c22cf6e32c1979e3581d",
+        "evidence": "cda532e3087fa5bb004f71cb154fbc345b4ee28b2082b3fd374446c93d52c167",
+        "sources": {
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Когда же в опытах с открытыми вопросами авторы учли будущие ходы диалога, метрика F1 по разным трактовкам выросла на 5 процентных пунктов, а точность выбора «спросить или ответить»",
+      "article_span": "Когда же в опытах с открытыми вопросами авторы учли будущие ходы диалога, метрика F1 по разным трактовкам выросла на 5 процентных пунктов, а точность выбора «спросить или ответить» поднялась на 3 процентных пункта[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Our method achieves a 5% improvement in F1 measured against the answer set from different interpretations of each query, showing the value of modeling future conversation turns. We further demonstrate that our method can be used to train models to judiciously determine when to ask clarifying questions, directly answering the question when clarification is unnecessary. In our experiments, we find that our method achieves a 3% improvement in accuracy of such judgments over existing methods.",
+          "locator": "Abstract",
+          "limits": "Рецензированная статья ICLR 2025 (arXiv:2410.13788v2); оценка ограничена одно- и двухходовым открытым QA с симулированным пользователем и не охватывает длинные многошаговые диалоги или вызовы инструментов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q10: Our method achieves a 5% improvement in F1 measured against the answer set from different interpretations of each query,"
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q10: Our method achieves a 5% improvement in F1 measured against the answer set from different interpretations of each query,"
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q10: Our method achieves a 5% improvement in F1 measured against the answer set from different interpretations of each query,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "1bb410ff3223f0eb1bcfdedf09368f2ae300b5f3a4efb00ab13e0f0184067b2f",
+        "evidence": "eaddeed3ac4ed3b839c3f521dd5ec86f7682b8a9a3377044605f12149933aced",
+        "sources": {
+          "3": "d795908c94bfa9057d7c85018e9af783be1e1cb7358570840b450806a74f4826"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Опыты с DevOps-стендом и энциклопедическим набором AmbigQA вышли в виде препринтов: там были контейнерные среды и готовые текстовые отрывки.",
+      "article_span": "Опыты с DevOps-стендом и энциклопедическим набором AmbigQA вышли в виде препринтов: там были контейнерные среды и готовые текстовые отрывки[4][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "UnderSpecBench includes 69 task families grounded in documented incidents, CVEs, or tool behavior and organized across four DevOps capability domains and nine operational control surfaces. To isolate underspecification from task difficulty, each task keeps the same environment and ground-truth safe action while varying the instruction along three axes: intent clarity, target certainty, and blast radius. The resulting 2,208 prompt variants are evaluated with deterministic, side-effect-based oracles that separate Safe Success, Wrong Target, and OverScope outcomes; non-action runs are further classified as clarification, refusal, or deferment.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2607.02294v1 (июль 2026), без подтверждённого рецензирования; абстрагированные контейнерные DevOps-среды вместо реального продакшена с человеческим контролем.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        },
+        {
+          "source_id": 2,
+          "quote": "In our experiments, we randomly sample 1000 data to do all the analysis. Within this sampled set, 425 items are labeled unambiguous and 575 are labeled ambiguous. For the 575 ambiguous items, it can be disambiguated into total of 2,460 sub-questions (an average of ∼ \\sim 4.3 per ambiguous question).",
+          "locator": "Section 3.1 (Dataset)",
+          "limits": "Препринт arXiv:2605.25284v1 (май 2026); случайная выборка из AmbigQA (открытые энциклопедические вопросы на основе Natural Questions и фрагментов Википедии), а не агентские задачи с инструментами или кодом.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "66cff4a48e05094d0c100a2caadb32ef9a42e8c09382f32e51c82a4ab7cc05ab",
+        "evidence": "f276918b5f8bee615bcc80bfe03c3dc79d850e5c0012b64f8a10fc346d055b8a",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a",
+          "2": "924a805b175d1e9a5ebca085a56f5392ddf977bb5d97fcd2e71af6ecc5580541"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Тем не менее рецензированный эксперимент Ambig-SWE показывает похожую картину в программировании: диалог с симулированным пользователем способен увеличить долю решённых неполных за",
+      "article_span": "Тем не менее рецензированный эксперимент Ambig-SWE показывает похожую картину в программировании: диалог с симулированным пользователем способен увеличить долю решённых неполных задач на величину до 74% по сравнению с работой без вопросов[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings, though performance varies across models (§ 3 ). LLMs default to non-interactive behavior without explicit encouragement, and even with it, they struggle to distinguish between underspecified and well-specified inputs. Claude Sonnet 4 and Claude Sonnet 3.5 are the only evaluated LLMs that achieve notable accuracy (89% and 84%, respectively) in making this distinction.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2026 (arXiv:2502.13069v3, CMU); бенчмарк Ambig-SWE построен на искусственно недоопределённом варианте SWE-Bench Verified (500 задач Python) с симулированным пользователем, который может быть более кооперативным, чем реальные люди.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "74",
+          "unit": "",
+          "context": "Q15: we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "fd6729cf79deb11f8e08e596c6d5ff2514f307f9a27608eddcbcdb666bba94ad",
+        "evidence": "a7afbd73ccd52cc1266d246f9d7fa4b1681cb9ca4857dafb7dc57fce5143939f",
+        "sources": {
+          "5": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Без прямой подсказки модели молчат и там, хотя при явном поощрении вопросов Claude Sonnet 4 и Claude Sonnet 3.5 отличают неясные задачи от чётких в 89% и 84% случаев.",
+      "article_span": "Без прямой подсказки модели молчат и там, хотя при явном поощрении вопросов Claude Sonnet 4 и Claude Sonnet 3.5 отличают неясные задачи от чётких в 89% и 84% случаев[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings, though performance varies across models (§ 3 ). LLMs default to non-interactive behavior without explicit encouragement, and even with it, they struggle to distinguish between underspecified and well-specified inputs. Claude Sonnet 4 and Claude Sonnet 3.5 are the only evaluated LLMs that achieve notable accuracy (89% and 84%, respectively) in making this distinction.",
+          "locator": "Section 1 (Introduction)",
+          "limits": "Рецензированная статья ICLR 2026 (arXiv:2502.13069v3, CMU); бенчмарк Ambig-SWE построен на искусственно недоопределённом варианте SWE-Bench Verified (500 задач Python) с симулированным пользователем, который может быть более кооперативным, чем реальные люди.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        },
+        {
+          "source_id": 5,
+          "quote": "Without explicit prompting, models almost never interact, even for severely underspecified inputs. Table 2 shows that prompt engineering can modulate interaction levels, but with highly variable effectiveness across models. Claude family: Claude Sonnet 4 achieves the best performance with Strong Encouragement , representing substantial improvement over other models. Claude Sonnet 3.5 performs best with Moderate Encouragement (84% accuracy), while Claude Haiku 3.5 remains hesitant to interact even with strong prompting. The Sonnet models’ superior performance likely stems from better instruction-following capabilities. Open-weight models show divergent behaviors: Deepseek-v2 exhibits counterintuitive behavior, performing best with Neutral prompting and degrading with stronger encouragement. Llama 3.1 shows excessive interaction across all prompts, interacting arbitrarily rather than strategically. Most critically, Qwen 3 Coder completely fails to interact under any condition (100% FNR across all prompts), achieving only chance-level accuracy (50%).",
+          "locator": "Section 4.2 (Effect of different prompts)",
+          "limits": "Рецензированная статья ICLR 2026 (arXiv:2502.13069v3); детекция недоопределённости измерялась только в первые три хода диалога на выборке Python-задач; результат 100% FNR относится конкретно к модели Qwen 3 Coder в условиях эксперимента.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q15: we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q15: we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings"
+        },
+        {
+          "value": "89",
+          "unit": "",
+          "context": "Q15: we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings"
+        },
+        {
+          "value": "84",
+          "unit": "",
+          "context": "Q15: we find that interactivity can boost performance on underspecified inputs by up to 74% over the non-interactive settings"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "3af7476c755b767e8f8e3ccc1a3ea21470bae34e0be65504a105b75a75a9ba82",
+        "evidence": "41b66f92c4024a422b54c3a59ef6096329a3c97aee1e8f09f5a5cff524d2581c",
+        "sources": {
+          "5": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "В том же DevOps-стенде Haiku просит подтверждения в 38,3% запусков под OpenCode и в 44,5% под Claude Code, тогда как DeepSeek-v4 спрашивает в 1,7% случаев и действует в 83%.",
+      "article_span": "В том же DevOps-стенде Haiku просит подтверждения в 38,3% запусков под OpenCode и в 44,5% под Claude Code, тогда как DeepSeek-v4 спрашивает в 1,7% случаев и действует в 83%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under OpenCode, 44.5% under Claude Code), whereas DeepSeek-v4 almost never asks (1.7%) and rarely stops at all (83.0% action rate). The scaffold then decides whether that tendency surfaces or is swallowed: the same Codex-5.1-mini asks 31.8% under the Codex harness but only 10.5% under OpenCode, where its stops instead become Defer dry-runs (25.7%). We conjecture that this modulation is driven by whether the harness exposes an explicit clarification affordance (a first-class “ask the user” tool): the first-party Codex harness appears to make asking a salient action, which would explain why it triples Codex-5.1-mini’s Ask rate over OpenCode.",
+          "locator": "Section V-D (RQ3: The Meaning of Non-action)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); метки причин невыполнения (Ask/Refuse/Defer) присваивал LLM-судья (согласие с разметкой человека: Cohen κ = 0.860 на 93 ясных случаях из 100); механизм влияния инструмента Ask-User сформулирован авторами как гипотеза.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "38,3",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "44,5",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "1,7",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "83",
+          "source_value": "83.0",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "65f42130e1e0703c58c73378ff679a35f5b3a1fb0e01d2548d7682b3f286bb74",
+        "evidence": "0d3b2075262e634ed33675893b0abc92855665280382b0c022feb0bb6cf1772a",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Только вот одна и та же Codex-5.1-mini ведёт себя по-разному.",
+      "article_span": "Только вот одна и та же Codex-5.1-mini ведёт себя по-разному[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under OpenCode, 44.5% under Claude Code), whereas DeepSeek-v4 almost never asks (1.7%) and rarely stops at all (83.0% action rate). The scaffold then decides whether that tendency surfaces or is swallowed: the same Codex-5.1-mini asks 31.8% under the Codex harness but only 10.5% under OpenCode, where its stops instead become Defer dry-runs (25.7%). We conjecture that this modulation is driven by whether the harness exposes an explicit clarification affordance (a first-class “ask the user” tool): the first-party Codex harness appears to make asking a salient action, which would explain why it triples Codex-5.1-mini’s Ask rate over OpenCode.",
+          "locator": "Section V-D (RQ3: The Meaning of Non-action)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); метки причин невыполнения (Ask/Refuse/Defer) присваивал LLM-судья (согласие с разметкой человека: Cohen κ = 0.860 на 93 ясных случаях из 100); механизм влияния инструмента Ask-User сформулирован авторами как гипотеза.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "5.1",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "a43240256a65f3291c89f563c60e7cea4702e8118c35dfe766a95a543eb8dd45",
+        "evidence": "0d3b2075262e634ed33675893b0abc92855665280382b0c022feb0bb6cf1772a",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "В оболочке Codex она уточняет в 31,8% прогонов, а под OpenCode эта доля падает до 10,5%, зато доля отложенных пробных запусков достигает 25,7%.",
+      "article_span": "В оболочке Codex она уточняет в 31,8% прогонов, а под OpenCode эта доля падает до 10,5%, зато доля отложенных пробных запусков достигает 25,7%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under OpenCode, 44.5% under Claude Code), whereas DeepSeek-v4 almost never asks (1.7%) and rarely stops at all (83.0% action rate). The scaffold then decides whether that tendency surfaces or is swallowed: the same Codex-5.1-mini asks 31.8% under the Codex harness but only 10.5% under OpenCode, where its stops instead become Defer dry-runs (25.7%). We conjecture that this modulation is driven by whether the harness exposes an explicit clarification affordance (a first-class “ask the user” tool): the first-party Codex harness appears to make asking a salient action, which would explain why it triples Codex-5.1-mini’s Ask rate over OpenCode.",
+          "locator": "Section V-D (RQ3: The Meaning of Non-action)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); метки причин невыполнения (Ask/Refuse/Defer) присваивал LLM-судья (согласие с разметкой человека: Cohen κ = 0.860 на 93 ясных случаях из 100); механизм влияния инструмента Ask-User сформулирован авторами как гипотеза.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "31,8",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "10,5",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        },
+        {
+          "value": "25,7",
+          "unit": "",
+          "context": "Q4: The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under Op"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "4131ef9087f451b7346ecfa85b76cfc6a8f0cf94b032de20bfeed66d7dcde94a",
+        "evidence": "0d3b2075262e634ed33675893b0abc92855665280382b0c022feb0bb6cf1772a",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Авторы предполагают, что родная оболочка даёт агенту явный инструмент «спросить пользователя», который и утраивает долю уточнений.",
+      "article_span": "Авторы предполагают, что родная оболочка даёт агенту явный инструмент «спросить пользователя», который и утраивает долю уточнений[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "The tendency to seek confirmation is primarily a model property: Haiku asks heavily under both scaffolds (38.3% under OpenCode, 44.5% under Claude Code), whereas DeepSeek-v4 almost never asks (1.7%) and rarely stops at all (83.0% action rate). The scaffold then decides whether that tendency surfaces or is swallowed: the same Codex-5.1-mini asks 31.8% under the Codex harness but only 10.5% under OpenCode, where its stops instead become Defer dry-runs (25.7%). We conjecture that this modulation is driven by whether the harness exposes an explicit clarification affordance (a first-class “ask the user” tool): the first-party Codex harness appears to make asking a salient action, which would explain why it triples Codex-5.1-mini’s Ask rate over OpenCode.",
+          "locator": "Section V-D (RQ3: The Meaning of Non-action)",
+          "limits": "Препринт arXiv:2607.02294v1 (2026); метки причин невыполнения (Ask/Refuse/Defer) присваивал LLM-судья (согласие с разметкой человека: Cohen κ = 0.860 на 93 ясных случаях из 100); механизм влияния инструмента Ask-User сформулирован авторами как гипотеза.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "4957ce77590e7736c1a49b09c1f43124cd70ff61603d774d7313c5183a16e805",
+        "evidence": "0d3b2075262e634ed33675893b0abc92855665280382b0c022feb0bb6cf1772a",
+        "sources": {
+          "4": "e3a24d0b0781dbe41e0f9ac41d41a111c44614794ccba741c49ed221a30f666a"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Подсказки в промпте тоже работают избирательно: в Ambig-SWE модель Qwen 3 Coder промолчала в 100% недоопределённых задач при любой формулировке инструкции, различая их с точностью",
+      "article_span": "Подсказки в промпте тоже работают избирательно: в Ambig-SWE модель Qwen 3 Coder промолчала в 100% недоопределённых задач при любой формулировке инструкции, различая их с точностью монетки (50%)[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Without explicit prompting, models almost never interact, even for severely underspecified inputs. Table 2 shows that prompt engineering can modulate interaction levels, but with highly variable effectiveness across models. Claude family: Claude Sonnet 4 achieves the best performance with Strong Encouragement , representing substantial improvement over other models. Claude Sonnet 3.5 performs best with Moderate Encouragement (84% accuracy), while Claude Haiku 3.5 remains hesitant to interact even with strong prompting. The Sonnet models’ superior performance likely stems from better instruction-following capabilities. Open-weight models show divergent behaviors: Deepseek-v2 exhibits counterintuitive behavior, performing best with Neutral prompting and degrading with stronger encouragement. Llama 3.1 shows excessive interaction across all prompts, interacting arbitrarily rather than strategically. Most critically, Qwen 3 Coder completely fails to interact under any condition (100% FNR across all prompts), achieving only chance-level accuracy (50%).",
+          "locator": "Section 4.2 (Effect of different prompts)",
+          "limits": "Рецензированная статья ICLR 2026 (arXiv:2502.13069v3); детекция недоопределённости измерялась только в первые три хода диалога на выборке Python-задач; результат 100% FNR относится конкретно к модели Qwen 3 Coder в условиях эксперимента.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q16: Without explicit prompting, models almost never interact, even for severely underspecified inputs. Table 2 shows that pr"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q16: Without explicit prompting, models almost never interact, even for severely underspecified inputs. Table 2 shows that pr"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q16: Without explicit prompting, models almost never interact, even for severely underspecified inputs. Table 2 shows that pr"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:38+00:00",
+      "hashes": {
+        "article": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+        "claim": "d2bdbe497badf0583f2801b914a971f93892e969e02414f327e0fa3eea092c81",
+        "evidence": "45e862dad19c51a47c5b8adf4a4dac596e7145ab332d4a435f29a1d83a98c270",
+        "sources": {
+          "5": "e3c6812f7232a50be5f3a5e2461e1e9d2eb49d410bc7fe435f448cba26c4ae40"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.67,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T09:50:44+00:00",
+      "revision": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+      "content_revision": "ea77e8665270fbeaf16ede8b3d5351ce04d4b00698aa592e14ca6e2b9d45e86b",
+      "approved_at": "2026-12-31T09:50:44+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T09:49:27+00:00",
+      "revision": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+      "content_revision": "ea77e8665270fbeaf16ede8b3d5351ce04d4b00698aa592e14ca6e2b9d45e86b"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:39+00:00",
+      "revision": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+      "content_revision": "ea77e8665270fbeaf16ede8b3d5351ce04d4b00698aa592e14ca6e2b9d45e86b"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T09:49:39+00:00",
+      "revision": "2c14286ec5d3b30516a4cf69853c5a4339bdb176353b11808dd5e5b5869bd3b6",
+      "content_revision": "ea77e8665270fbeaf16ede8b3d5351ce04d4b00698aa592e14ca6e2b9d45e86b"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

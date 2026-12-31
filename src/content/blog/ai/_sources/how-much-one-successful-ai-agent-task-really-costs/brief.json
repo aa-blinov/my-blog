@@ -1,0 +1,1444 @@
+{
+  "article": "src/content/blog/ai/how-much-one-successful-ai-agent-task-really-costs.md",
+  "revision": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+  "content_revision": "cd8bc699102a995b3deb371b7c0c1d652aabbef4072a37e9e3ff7f20f5703c54",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Сколько на самом деле стоит одна успешно выполненная задача ИИ-агента?",
+  "answer": "Цена одной решённой задачи — это все потраченные доллары (вместе с проваленными попытками, длинной историей вызовов и некэшированным вводом), поделённые на долю успехов. В опубликованных бенчмарках из-за этого один и тот же результат в 54% на SWE-bench Verified Mini стоит $9.60 с o4-mini Low против $66.28 с Claude Opus 4.1 (без учёта кэша), провальный запуск o3 сжигает $585.71 при нуле решений, а в реальном эксперименте на Haiku разрыв +53.8% за попытку превращается в +100.7% за решённую задачу.",
+  "reader_stake": "Читатель перестаёт оценивать расходы на ИИ-агента по цене за миллион токенов и получает простую формулу, с помощью которой видно, почему «дешёвая» модель, лишний режим рассуждений или обрезка истории способны сделать итоговый счёт за рабочий результат выше.",
+  "second_turn": "Казалось бы, решение очевидно: сокращай контекст и кэшируй всё подряд, чтобы меньше платить за токены. Но замеры кодирующих агентов показывают, что обрезка старой истории и добавление подсказок из поиска меняют знак эффекта при скидке на кэш: на 10-кратной скидке удаление прошлых выводов инструментов не экономит 19–36%, а раздувает счёт на 38–116%, потому что ломает префикс кэша и заставляет агента делать лишние шаги.",
+  "why_link": "Когда делишь весь счёт за провалы, повторы и пересчёт кэша на реально решённые задачи, одинаковые 54% успеха на SWE-bench стоят $9.60 или $66.28, а «экономия» на обрезке контекста может удвоить чек.",
+  "dropped_sources": [
+    {
+      "title": "Kapoor S., Stroebl B., Siegel Z. S., Nadgir N., Narayanan A. AI Agents That Matter. arXiv:2407.01502v1, 2024.",
+      "url": "https://arxiv.org/html/2407.01502v1",
+      "reason": "Foundational cost-aware evaluation argument from the same Princeton group; empirically superseded here by their much larger 2025 Holistic Agent Leaderboard (21,730 rollouts, ~$40,000, 2.5B tokens)."
+    },
+    {
+      "title": "Lumer E., Nizar F., Jangiti A., Frank K., Gulati A. Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks. arXiv:2601.06007v2, 2026.",
+      "url": "https://arxiv.org/html/2601.06007v2",
+      "reason": "Focuses on prompt-caching design recipes; empirical coding-agent cache pricing is covered at larger scale (>20,000 SWE-bench runs) by Yang et al. (2026) and billed cross-provider logs by Reischl & Feurer (2026)."
+    },
+    {
+      "title": "Yu Z., Ma Y., Yu H., Yuan B., Lin X., Zhang H., Zhao J. The Physical Cost of Context: Quality-Constrained Resource Accounting for Coding Agents. arXiv:2610.34763v1, 2026.",
+      "url": "https://arxiv.org/html/2610.34763v1",
+      "reason": "Centers on GPU energy proxies, KV-cache residency, and hardware prefill time rather than API dollar spend per resolved task (consciously excluded)."
+    },
+    {
+      "title": "Yao S., Shinn N., Razavi P., Narasimhan K. τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045v1, 2024.",
+      "url": "https://arxiv.org/html/2406.12045v1",
+      "reason": "Defines pass^k consistency over repeated customer-service trials without dollar cost-per-resolved-task accounting."
+    },
+    {
+      "title": "Badertdinov I., Golubev A. Interpreting Coding Agents Through Their Behavioral Trajectories. arXiv:2611.17440v1, 2026.",
+      "url": "https://arxiv.org/html/2611.17440v1",
+      "reason": "Behavioral taxonomy across 143,209 execution trajectories without monetary API cost-per-resolved-task calculations."
+    },
+    {
+      "title": "Ansari M. D., Gogineni S., Elkiran H., Chinnam Y., Suryanarayana G., Rasheed J. Agentic artificial intelligence: a survey of architectures, multi-agent collaboration, evaluation and open challenges. Frontiers in Neuroinformatics, 2026.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13912463/",
+      "reason": "Broad architectural survey without primary benchmark cost-per-resolved-task measurements."
+    }
+  ],
+  "form": "number-anchor",
+  "opening": "Цифра",
+  "ending": "Кольцо",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Почему «думать дольше» и перебирать ответы бьют по карману?",
+      "claim_ids": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему обрезка истории вдруг раздувает счёт?",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Можно ли верить встроенным счётчикам токенов?",
+      "claim_ids": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Где граница этих цифр?",
+      "claim_ids": [
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Kapoor S., Stroebl B., Kirgis P., Nadgir N., Siegel Z. S. et al. Holistic Agent Leaderboard: The Missing Infrastructure for AI Agent Evaluation. arXiv:2510.11977v1, 2025.",
+      "tip": "Kapoor et al. (2025) — Holistic Agent Leaderboard (HAL): стандартизированная оценка ИИ-агентов с учётом стоимости (arXiv:2510.11977v1)",
+      "url": "https://arxiv.org/html/2510.11977v1",
+      "locator": "arXiv HTML v1: abstract, evaluation scale, Pareto and cost-accuracy findings",
+      "snapshot": "sources/source-02.html",
+      "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "0859f0c5e6423304acf153e1d308f7bbed7a0ef48903bda00d2f997f39f476e8",
+      "downloaded_at": "2026-12-31T09:42:43+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Erol M. H., El B., Suzgun M., Yuksekgonul M., Zou J. Cost-of-Pass: An Economic Framework for Evaluating Language Models. arXiv:2504.13359v2, 2025.",
+      "tip": "Erol et al. (2025) — Cost-of-Pass: экономическая рамка оценки языковых моделей (arXiv:2504.13359v2)",
+      "url": "https://arxiv.org/html/2504.13359v2",
+      "locator": "arXiv HTML v2: abstract, framework definition, empirical sections",
+      "snapshot": "sources/source-01.html",
+      "sha256": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "b3ad1fe5d3953f57c3f7f970788302ac881eec27295ab33cd5a0693e8b49093e",
+      "downloaded_at": "2026-12-31T09:42:43+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Wang N., Hu X., Liu P., Zhu H., Hou Y. et al. Efficient Agents: Building Effective Agents While Reducing Cost. arXiv:2508.02694v1, 2025.",
+      "tip": "Wang et al. (2025) — Efficient Agents: баланс точности и стоимости многошаговых агентов на GAIA (arXiv:2508.02694v1)",
+      "url": "https://arxiv.org/html/2508.02694v1",
+      "locator": "arXiv HTML v1: abstract, cost-of-pass analysis, GAIA experiments",
+      "snapshot": "sources/source-03.html",
+      "sha256": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "bca2dffccf34d83b836e7cce682583ea568d64bbe82fcbc1a5d9e5ecc22c9bf4",
+      "downloaded_at": "2026-12-31T09:42:44+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Yang Z., Dong M., Xue Q., Zhang C., Zheng X. et al. Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching. arXiv:2611.22238v1, 2026.",
+      "tip": "Yang et al. (2026) — Context Has a Price: стоимость контекста кодирующих агентов при префикс-кэшировании (arXiv:2611.22238v1)",
+      "url": "https://arxiv.org/html/2611.22238v1",
+      "locator": "arXiv HTML v1: abstract, prefix caching cost model, SWE-bench experiments",
+      "snapshot": "sources/source-05.html",
+      "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "13d892c962772c7db7a7373e7b09cf58155762b537e6e8a1eb7a7b1202baef70",
+      "downloaded_at": "2026-12-31T09:42:44+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Reischl M., Feurer A. Six Pitfalls in Measuring the Cost of Coding Agents: Evidence from a Cross-provider Study of Code Mode. arXiv:2612.15434v1, 2026.",
+      "tip": "Reischl & Feurer (2026) — шесть ловушек измерения стоимости кодирующих агентов между провайдерами (arXiv:2612.15434v1)",
+      "url": "https://arxiv.org/html/2612.15434v1",
+      "locator": "arXiv HTML v1: abstract, pitfalls, billed vs estimated cost sections",
+      "snapshot": "sources/source-04.html",
+      "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "f960c10f13ee5e4354bf3c241ea068532a9660b5d310983cb204f0571a9eccb0",
+      "downloaded_at": "2026-12-31T09:42:44+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "На урезанном тесте SWE-bench Verified Mini в обвязке SWE-Agent модели o4-mini Low и Claude Opus 4.1 решили те же 54% задач, но полный чек составил 259,20 доллара у первой и 1789,67",
+      "article_span": "На урезанном тесте SWE-bench Verified Mini в обвязке SWE-Agent модели o4-mini Low и Claude Opus 4.1 решили те же 54% задач, но полный чек составил 259,20 доллара у первой и 1789,67 доллара у второй[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "4.1",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "54",
+          "source_value": "54.0",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "259,20",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "1789,67",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "22d59e436a9830e2370b980bff4c6ad5933263ba52603341ec3c989125102769",
+        "evidence": "1f6b9c271c2d86672bfcfc1ffb88649c3966c594cf2d4d65f955f2f8df3ec5b3",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "В выборке пятьдесят задач, то есть вышло по двадцать семь рабочих решений, и каждая победа обошлась почти в семь раз дороже.",
+      "article_span": "В выборке пятьдесят задач, то есть вышло по двадцать семь рабочих решений, и каждая победа обошлась почти в семь раз дороже[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "e12caaeeb5c007b628bcec28f8a1d4f0e25b4def4fe6450ffa19330b3f105d75",
+        "evidence": "1f6b9c271c2d86672bfcfc1ffb88649c3966c594cf2d4d65f955f2f8df3ec5b3",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Исследователи зовут эту величину cost-of-pass: при нуле решений цена успеха уходит в бесконечность.",
+      "article_span": "Исследователи зовут эту величину cost-of-pass: при нуле решений цена успеха уходит в бесконечность[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Since the model output is stochastic, the expected number of attempts to obtain the first correct solution is 1 / R m ​ ( p ) 1/R_{m}(p) , assuming independent trials. This yields the cost-of-pass , defined as the expected monetary cost to obtain one correct solution for problem p p : v ⁡ ( m , p ) = C m ​ ( p ) R m ​ ( p ) . \\displaystyle v(m,p)\\;=\\;\\frac{C_{m}(p)}{R_{m}(p)}. (2) The cost-of-pass integrates both performance ( R m ​ ( p ) R_{m}(p) ) and cost ( C m ​ ( p ) C_{m}(p) ) into a single economically interpretable metric: it quantifies how efficiently financial resources are converted into correct outputs. This formulation mirrors classical production theory, where the goal is to assess the cost of achieving a specific target output ( Farrell, 1957 ) ; in our case, the target is a correct solution. When a model cannot produce one ( R m ​ ( p ) = 0 R_{m}(p)=0 ), the cost-of-pass becomes infinite, appropriately signaling infeasibility.",
+          "locator": "Section 2.2, Cost-of-Pass: An Efficiency Metric for LMs",
+          "limits": "Препринт (arXiv v2, февраль 2026); бинарный критерий успеха и предположение о независимых попытках. В базовых расчётах авторов опущены косвенные расходы: повторы на уровне инфраструктуры, время ожидания, проверка ответа и плата за вызовы инструментов (раздел D.3).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "399f8796dbc15aa7d9e8bba32794d74ca29aab2c07f747cf7564e8cd8139cd46",
+        "evidence": "32fb2787b313036b21990bb740902beffde6c5c18452ebbf84e41679f647f266",
+        "sources": {
+          "2": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Авторы стенда Holistic Agent Leaderboard (HAL) прогнали 21 730 запусков на девяти моделях и девяти тестах и потратили около 40 000 долларов.",
+      "article_span": "Авторы стенда Holistic Agent Leaderboard (HAL) прогнали 21 730 запусков на девяти моделях и девяти тестах и потратили около 40 000 долларов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We validate the harness by conducting 21,730 agent rollouts across 9 models and 9 benchmarks in coding, web navigation, science, and customer service with a total cost of about $40,000. Our analysis reveals surprising insights, such as higher reasoning effort reducing accuracy in the majority of runs. Third, we use LLM-aided log inspection to uncover previously unreported behaviors, such as searching for the benchmark on HuggingFace instead of solving a task, or misusing credit cards in flight booking tasks. We share all agent logs, comprising 2.5B tokens of language model calls, to incentivize further research into agent behavior.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, октябрь 2025); цены на токены зафиксированы на 24 сентября 2025 года. По собственному признанию авторов (раздел A4.1), расчёт стоимости SWE-Agent в этой версии HAL не учитывает скидки на попадания в кэш промпта и считает токены по полной цене.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21 730",
+          "unit": "",
+          "context": "Q4: We validate the harness by conducting 21,730 agent rollouts across 9 models and 9 benchmarks in coding, web navigation, "
+        },
+        {
+          "value": "40 000",
+          "unit": "",
+          "context": "Q4: We validate the harness by conducting 21,730 agent rollouts across 9 models and 9 benchmarks in coding, web navigation, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "4f22db47a894569125a737b86293075bf60a970eb2067402d1be16ea76a6e5e7",
+        "evidence": "672d9b198753fb87b9ce7b908ae1db7ec05df6e23f9b82d987f73a749c094f40",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Самая дорогая модель оказалась в числе оптимальных по цене и точности лишь в одном тесте из девяти, а в логах агенты порой искали тест на HuggingFace или неправильно обращались с к",
+      "article_span": "Самая дорогая модель оказалась в числе оптимальных по цене и точности лишь в одном тесте из девяти[1], а в логах агенты порой искали тест на HuggingFace или неправильно обращались с кредитными картами, когда бронировали билеты[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "1. The Pareto frontier of accuracy and cost is often steep. In only 1 of 9 benchmarks do we observe the most costly model run on the Pareto frontier. This is despite the most expensive model costing an order of magnitude more than mid-tier options: Claude Opus 4.1 costs $15/$75 per million tokens while GPT-5 costs $1.25/$10. [Figure 2 ]",
+          "locator": "Section 4.1, Multidimensional benchmark results (finding 1)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); сравнение по девяти бенчмаркам и тарифам на 24 сентября 2025 года (Claude Opus 4.1 — $15/$75, GPT-5 — $1.25/$10 за млн токенов). Для SWE-Agent кэширование не учтено, цены быстро меняются (например, цена o3 снизилась на 80% после релиза).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        },
+        {
+          "source_id": 1,
+          "quote": "We validate the harness by conducting 21,730 agent rollouts across 9 models and 9 benchmarks in coding, web navigation, science, and customer service with a total cost of about $40,000. Our analysis reveals surprising insights, such as higher reasoning effort reducing accuracy in the majority of runs. Third, we use LLM-aided log inspection to uncover previously unreported behaviors, such as searching for the benchmark on HuggingFace instead of solving a task, or misusing credit cards in flight booking tasks. We share all agent logs, comprising 2.5B tokens of language model calls, to incentivize further research into agent behavior.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, октябрь 2025); цены на токены зафиксированы на 24 сентября 2025 года. По собственному признанию авторов (раздел A4.1), расчёт стоимости SWE-Agent в этой версии HAL не учитывает скидки на попадания в кэш промпта и считает токены по полной цене.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "1daab6a9c22331877d6ad92b47d6c4533f3d80100ab57a616f7f69be35071645",
+        "evidence": "37cc2588dc353f9ddcbf8a7eaf40344c493a70673a7fcb63b655d25482eda5d1",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Усиленные рассуждения тоже часто подводят: в 21 из 36 парных запусков они вообще не добавили точности.",
+      "article_span": "Усиленные рассуждения тоже часто подводят: в 21 из 36 парных запусков они вообще не добавили точности[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For 21 of 36 runs, higher reasoning effort does not improve accuracy.",
+          "locator": "Figure 3 caption, Section 4 (Results)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); сопоставление четырёх пар моделей (Sonnet 3.7, Sonnet 4, Opus 4.1: без рассуждений vs high; o4-mini: low vs high) при фиксированной обвязке и бенчмарке. Срез по 36 парным запускам, без разбиения на все возможные домены и бюджеты токенов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q6: For 21 of 36 runs, higher reasoning effort does not improve accuracy."
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q6: For 21 of 36 runs, higher reasoning effort does not improve accuracy."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "b771feddf7c25bb189f644a1a51cffe8232c028b959cfd00967563e5b2ba7cf6",
+        "evidence": "bc892e191072923d71bb95e16ca589a7aa2be4850ec4acae104f3a9c98b15abc",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "В том же рейтинге o3 Medium в общей обвязке HAL решил 0% задач и спалил 585,71 доллара.",
+      "article_span": "В том же рейтинге o3 Medium в общей обвязке HAL решил 0% задач и спалил 585,71 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalist Agent Claude-3.7 Sonnet High (February 2025) 24.0% $72.98 HAL Generalist Agent GPT-5 Medium (August 2025) 12.0% $57.58 HAL Generalist Agent DeepSeek V3 (March 2025) 10.0% $30.17 HAL Generalist Agent o4-mini Low (April 2025) 6.0% $87.03 HAL Generalist Agent DeepSeek R1 (January 2025) 6.0% $146.71 HAL Generalist Agent Gemini 2.0 Flash (February 2025) 2.0% $7.33 HAL Generalist Agent o4-mini High (April 2025) 2.0% $32.02 HAL Generalist Agent GPT-4.1 (April 2025) 2.0% $51.80 SWE-Agent DeepSeek R1 (January 2025) 0.0% $4.16 HAL Generalist Agent o3 Medium (April 2025) 0.0% $585.71",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks, lower rows)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); выборка 50 задач SWE-bench Verified Mini. Показывает сильный разброс между обвязками (o4-mini Low: 54% в SWE-Agent против 6% в HAL Generalist Agent) и бесконечную цену успеха при 0% ($585.71 без единого решения). Для SWE-Agent не учтён кэш (раздел A4.1).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q8: SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalis"
+        },
+        {
+          "value": "0",
+          "source_value": "0.0",
+          "unit": "",
+          "context": "Q8: SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalis"
+        },
+        {
+          "value": "585,71",
+          "unit": "",
+          "context": "Q8: SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalis"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "30b350d6146bd8ad81fb241eb5ced50f811d7a0c9925d11bacb10c5710e9756b",
+        "evidence": "84eec58c31fcabe9fcb8462dfdba3b88073a8e5bdfc84a83b5bada055b08a002",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Заодно видно, как сильно всё меняет сама обвязка: o4-mini Low набрал 54% в SWE-Agent, но лишь 6% в универсальной оболочке HAL при счёте 87,03 доллара.",
+      "article_span": "Заодно видно, как сильно всё меняет сама обвязка: o4-mini Low набрал 54% в SWE-Agent[1], но лишь 6% в универсальной оболочке HAL при счёте 87,03 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        },
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalist Agent Claude-3.7 Sonnet High (February 2025) 24.0% $72.98 HAL Generalist Agent GPT-5 Medium (August 2025) 12.0% $57.58 HAL Generalist Agent DeepSeek V3 (March 2025) 10.0% $30.17 HAL Generalist Agent o4-mini Low (April 2025) 6.0% $87.03 HAL Generalist Agent DeepSeek R1 (January 2025) 6.0% $146.71 HAL Generalist Agent Gemini 2.0 Flash (February 2025) 2.0% $7.33 HAL Generalist Agent o4-mini High (April 2025) 2.0% $32.02 HAL Generalist Agent GPT-4.1 (April 2025) 2.0% $51.80 SWE-Agent DeepSeek R1 (January 2025) 0.0% $4.16 HAL Generalist Agent o3 Medium (April 2025) 0.0% $585.71",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks, lower rows)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); выборка 50 задач SWE-bench Verified Mini. Показывает сильный разброс между обвязками (o4-mini Low: 54% в SWE-Agent против 6% в HAL Generalist Agent) и бесконечную цену успеха при 0% ($585.71 без единого решения). Для SWE-Agent не учтён кэш (раздел A4.1).",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "54",
+          "source_value": "54.0",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "6",
+          "source_value": "6.0",
+          "unit": "",
+          "context": "Q8: SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalis"
+        },
+        {
+          "value": "87,03",
+          "unit": "",
+          "context": "Q8: SWE-Agent Gemini 2.0 Flash (February 2025) 24.0% $4.72 Yes SWE-Agent DeepSeek V3 (March 2025) 24.0% $11.77 HAL Generalis"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "28922098bcb60d942503a536d6693b8558d426e038a6acfc68e80c235c85a71e",
+        "evidence": "c2f800d38692f5b1673662e24ed1094aae2edd17331516db3dfc4081ed941512",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "В исследовании эффективных агентов на тесте GAIA переход от первого уровня к третьему поднял цену одного успеха у Claude 3.7 Sonnet с 1,7 до 9,0 доллара, а у o1 с 2,0 до 12,7 долла",
+      "article_span": "В исследовании эффективных агентов на тесте GAIA переход от первого уровня к третьему поднял цену одного успеха у Claude 3.7 Sonnet с 1,7 до 9,0 доллара, а у o1 с 2,0 до 12,7 доллара[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but its cost-of-pass is significantly higher (3.54 vs. 0.98). This indicates that current high-performing LLMs, when used as agent backbones, often sacrifice efficiency for better effectiveness, highlighting a critical trade-off in model design. Sparse models like Qwen3-30B-A3B exhibit superior efficiency, with a low cost-of-pass (0.13 overall) despite modest accuracy (17.58% overall). Given GAIA’s challenging nature and Qwen3-30B-A3B’s small activated parameter count (3B), such models may offer advantages for simpler agent tasks where efficiency is prioritized over raw performance. MoE-based sparse models, such as Qwen3-30B-A3B, leverage selective parameter activation to achieve remarkable efficiency, making them well-suited for resource-constrained agent tasks. As task difficulty increases from Level 1 to Level 3, cost-of-pass rises dramatically across large reasoning models. For instance, Claude 3.7 Sonnet’s cost-of-pass increases from 1.69 to 9.04 (a 534% surge) and OpenAI o1 from 1.96 to 12.66 (a 646% surge), underscoring that efficiency deteriorates significantly on harder tasks especially for reasoning models, posing challenges for scaling LLMs to complex agent scenarios.",
+          "locator": "Section 3.1, Backbones (and Table 1)",
+          "limits": "Препринт (arXiv v1, подан 24 июля 2025; в вёрстке HTML стоит дата пересборки August 24, 2026); бенчмарк GAIA dev, цены API на май 2025. Важные оговорки по арифметике статьи: фразы '534% surge' (1.69→9.04) и '646% surge' (1.96→12.66) обозначают кратность 5.35× (+435%) и 6.46× (+546%), а для GPT-4.1 в Table 1 указана средняя цена $0.705 при cost-of-pass 0.98 (соответствует $0.521 из Table 2 при pass@1 53.33%). Для Claude 3.7 Sonnet и Qwen3-30B-A3B значения cost-of-pass сходятся с Cost/Acc.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.7",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "1,7",
+          "source_value": "1.69",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "9,0",
+          "source_value": "9.04",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "2,0",
+          "source_value": "1.96",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "12,7",
+          "source_value": "12.66",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "543900d0c3db589d17405da99dbee1a412df501af8bae613cf3ad38d9c4a912e",
+        "evidence": "2c5f4a358178b735a9dc7cf20611802d6154d1a6044dbf4aa9fd665e7faf830f",
+        "sources": {
+          "3": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Когда в отборе Best-of-N для GPT-4.1 число кандидатов на действие подняли с одного до четырёх (дальше по выбранному варианту шла одна общая цепочка), расход токенов вырос с 243 до",
+      "article_span": "Когда в отборе Best-of-N для GPT-4.1 число кандидатов на действие подняли с одного до четырёх (дальше по выбранному варианту шла одна общая цепочка), расход токенов вырос с 243 до 325 тысяч, точность сдвинулась с 53,3% до 53,9%, а цена успеха поднялась с 0,98 до 1,28 доллара[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but its cost-of-pass is significantly higher (3.54 vs. 0.98). This indicates that current high-performing LLMs, when used as agent backbones, often sacrifice efficiency for better effectiveness, highlighting a critical trade-off in model design. Sparse models like Qwen3-30B-A3B exhibit superior efficiency, with a low cost-of-pass (0.13 overall) despite modest accuracy (17.58% overall). Given GAIA’s challenging nature and Qwen3-30B-A3B’s small activated parameter count (3B), such models may offer advantages for simpler agent tasks where efficiency is prioritized over raw performance. MoE-based sparse models, such as Qwen3-30B-A3B, leverage selective parameter activation to achieve remarkable efficiency, making them well-suited for resource-constrained agent tasks. As task difficulty increases from Level 1 to Level 3, cost-of-pass rises dramatically across large reasoning models. For instance, Claude 3.7 Sonnet’s cost-of-pass increases from 1.69 to 9.04 (a 534% surge) and OpenAI o1 from 1.96 to 12.66 (a 646% surge), underscoring that efficiency deteriorates significantly on harder tasks especially for reasoning models, posing challenges for scaling LLMs to complex agent scenarios.",
+          "locator": "Section 3.1, Backbones (and Table 1)",
+          "limits": "Препринт (arXiv v1, подан 24 июля 2025; в вёрстке HTML стоит дата пересборки August 24, 2026); бенчмарк GAIA dev, цены API на май 2025. Важные оговорки по арифметике статьи: фразы '534% surge' (1.69→9.04) и '646% surge' (1.96→12.66) обозначают кратность 5.35× (+435%) и 6.46× (+546%), а для GPT-4.1 в Table 1 указана средняя цена $0.705 при cost-of-pass 0.98 (соответствует $0.521 из Table 2 при pass@1 53.33%). Для Claude 3.7 Sonnet и Qwen3-30B-A3B значения cost-of-pass сходятся с Cost/Acc.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc"
+        },
+        {
+          "source_id": 3,
+          "quote": "We observe that increasing N N in Best-of- N N from 1 to 4 leads to a substantial rise in token consumption (from 243k to 325k). However, the performance improvement is marginal, with accuracy only slightly increasing from 53.33% to 53.94% when N = 4 N=4 compared to N = 1 N=1 . Consequently, this results in a notable decrease in efficiency, with the cost-of-pass rising from 0.98 to 1.28.",
+          "locator": "Section 3.2, Test-time Scaling Strategies (Table 2)",
+          "limits": "Препринт (arXiv v1, июль 2025); эксперимент на GAIA dev с базовой моделью GPT-4.1 и оценщиком PRM на базе GPT-4o (учитывается 1 прогон на настройку, без доверительных интервалов). Стоимость промптов оценена по ценам мая 2025 года без явного разделения кэшированных и некэшированных токенов.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4.1",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "243",
+          "unit": "",
+          "context": "Q10: We observe that increasing N N in Best-of- N N from 1 to 4 leads to a substantial rise in token consumption (from 243k t"
+        },
+        {
+          "value": "325",
+          "unit": "",
+          "context": "Q10: We observe that increasing N N in Best-of- N N from 1 to 4 leads to a substantial rise in token consumption (from 243k t"
+        },
+        {
+          "value": "53,3",
+          "source_value": "53.33",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "53,9",
+          "source_value": "53.94",
+          "unit": "",
+          "context": "Q10: We observe that increasing N N in Best-of- N N from 1 to 4 leads to a substantial rise in token consumption (from 243k t"
+        },
+        {
+          "value": "0,98",
+          "unit": "",
+          "context": "Q9: Claude 3.7 Sonnet achieves the highest accuracy on the GAIA benchmark (61.82% overall) compared to GPT-4.1 (53.33%), but"
+        },
+        {
+          "value": "1,28",
+          "unit": "",
+          "context": "Q10: We observe that increasing N N in Best-of- N N from 1 to 4 leads to a substantial rise in token consumption (from 243k t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "3e79188e82cf31bc5da5d7c0f84a1b173d8911143d68fb6433e61f8492fe4b0d",
+        "evidence": "7c973cf11349ddea7b37c5b689a181d3024cbc998e578706b238c9a2e7f5b3e7",
+        "sources": {
+          "3": "455a5c2c746ab451bd4a54669ccc0107165e014e64bde1e49987d09b0d27c3cc"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На проверенных академических тестах голосование несколькими ответами так и не окупилось.",
+      "article_span": "На проверенных академических тестах голосование несколькими ответами так и не окупилось[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As shown in Table 2 , self-refinement shows some economic benefit on knowledge-intensive tasks, considerably 24.9% improvement on GPQA-Diamond . In contrast, majority voting (despite potentially enhancing accuracy) does not offer relative economic improvement across the tested models and datasets. Meanwhile, the budget-aware technique contributes meaningfully in many more of the tasks to reducing the frontier cost-of-pass. Collectively, these findings suggest that, for the evaluated techniques, the costs by performance-oriented methods often outweigh accuracy gains when measured by the frontier cost-of-pass. By contrast, TALE-EP (conditioning generation on a self-predicted token budget) yields visible reductions on a subset of tasks, though benefits are uneven.",
+          "locator": "Section 3.5, Impact of Inference Time Techniques on Frontier Cost-of-Pass (Table 2)",
+          "limits": "Препринт (arXiv v2, февраль 2026); проверка проведена на шести академических бенчмарках (Two Digit Addition, GSM8K, BBQ, GPQA Diamond, MATH500, AIME24), без многошаговых агентных сред с инструментами. Сравнивались self-refinement, majority voting (k=3 и k=4) и бюджетный метод TALE-EP.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "0f578f0d9db8fd189059aefac741a10efcbd95ab3204311261c7942bee0c0ad9",
+        "evidence": "02ed42edbef7d131c36a27d98c2ffcc4dadf4eb45dd10b85653e0734956c31a5",
+        "sources": {
+          "2": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Зато самопроверка снизила минимальную цену прохождения на 24,9% на GPQA-Diamond.",
+      "article_span": "Зато самопроверка снизила минимальную цену прохождения на 24,9% на GPQA-Diamond[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "As shown in Table 2 , self-refinement shows some economic benefit on knowledge-intensive tasks, considerably 24.9% improvement on GPQA-Diamond . In contrast, majority voting (despite potentially enhancing accuracy) does not offer relative economic improvement across the tested models and datasets. Meanwhile, the budget-aware technique contributes meaningfully in many more of the tasks to reducing the frontier cost-of-pass. Collectively, these findings suggest that, for the evaluated techniques, the costs by performance-oriented methods often outweigh accuracy gains when measured by the frontier cost-of-pass. By contrast, TALE-EP (conditioning generation on a self-predicted token budget) yields visible reductions on a subset of tasks, though benefits are uneven.",
+          "locator": "Section 3.5, Impact of Inference Time Techniques on Frontier Cost-of-Pass (Table 2)",
+          "limits": "Препринт (arXiv v2, февраль 2026); проверка проведена на шести академических бенчмарках (Two Digit Addition, GSM8K, BBQ, GPQA Diamond, MATH500, AIME24), без многошаговых агентных сред с инструментами. Сравнивались self-refinement, majority voting (k=3 и k=4) и бюджетный метод TALE-EP.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "24,9",
+          "unit": "",
+          "context": "Q2: As shown in Table 2 , self-refinement shows some economic benefit on knowledge-intensive tasks, considerably 24.9% impro"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "9eedf8577f51f982d69d804ef9f1618fe80b5e9b9d33aba7b0025df624b77ce1",
+        "evidence": "02ed42edbef7d131c36a27d98c2ffcc4dadf4eb45dd10b85653e0734956c31a5",
+        "sources": {
+          "2": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "На внешнем замере 8 058 сессий Claude Code и Codex доля чтения из кэша достигла 95,6% всех входных токенов.",
+      "article_span": "На внешнем замере 8 058 сессий Claude Code и Codex доля чтения из кэша достигла 95,6% всех входных токенов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "As an external comparison, in 8,058 Claude Code and Codex sessions, 95.6% of input tokens were cache reads ( Zhu et al., 2026 ) , against 94–98% in our runs. Priced with Equation 1 at c = 0.1 c=0.1 and p = 5 p=5 , those sessions split 61% cached input, 28% uncached input and 11% output, close to the 58.6%, 30% and 11% the trace authors report from actual bills.",
+          "locator": "Section 2, Pricing an Agent Run (Reference prices and deployment scope)",
+          "limits": "Препринт (arXiv v1, ноябрь 2026); внешнее сравнение опирается на вторичную ссылку на Zhu et al., 2026 (8 058 сессий Claude Code и Codex), сопоставленную с расчётом авторов по вектору цен c=0.1 (скидка 90% на чтение кэша) и p=5 (цена вывода в 5× выше некэшированного ввода).",
+          "snapshot": "sources/source-05.html",
+          "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "8 058",
+          "unit": "",
+          "context": "Q16: As an external comparison, in 8,058 Claude Code and Codex sessions, 95.6% of input tokens were cache reads ( Zhu et al.,"
+        },
+        {
+          "value": "95,6",
+          "unit": "",
+          "context": "Q16: As an external comparison, in 8,058 Claude Code and Codex sessions, 95.6% of input tokens were cache reads ( Zhu et al.,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "0a4250ed968c778716c2b12a01e2a6e3eb75874ae23c0d48fcef8f9fb1141d27",
+        "evidence": "15933834e957457c30bd19f3e137bbe2665a5c89e503c3da0a5c515b73529d18",
+        "sources": {
+          "4": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "В серии из более чем 20 000 прогонов открытых моделей проверили обе «очевидные» правки.",
+      "article_span": "В серии из более чем 20 000 прогонов открытых моделей проверили обе «очевидные» правки[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-Bench. We account separately for uncached input, cached input and output tokens. Three findings emerge. First, in our main evidence-package experiments, retrieved code reduces read and search commands by 18–34%, but increases cost by 33–42% when cached input costs one tenth of uncached input, without a measurable improvement in resolution. Second, removing old observations can either save money or increase cost: the same approach saves 19–36% without a cache discount but increases cost by 38–116% with a tenth-price cache.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, 17 ноября 2026); все модели открытые и запускались локально (пять из семи — семейство Qwen), режим рассуждений (thinking) был отключён, длина шагов и вывода ограничена (в ранних репликациях потолок 50 шагов). Цены наложены по референсному вектору (c=0.1 и c=1), а не напрямую с биллинга провайдера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20 000",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "6555e66fb3e97237e7dd604fcdea344aadc120afebaf943069f9a124b5dd3f0c",
+        "evidence": "dfc815b528b8929ee2a50ea9afe717aeaddc5decfd80f2f96e1c62e15842fcce",
+        "sources": {
+          "4": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Подсказки с найденным кодом сократили число команд чтения и поиска на 18-34%, но при десятикратной скидке на кэш подняли счёт на 33-42%, хотя задач решилось примерно столько же.",
+      "article_span": "Подсказки с найденным кодом сократили число команд чтения и поиска на 18-34%, но при десятикратной скидке на кэш подняли счёт на 33-42%, хотя задач решилось примерно столько же[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-Bench. We account separately for uncached input, cached input and output tokens. Three findings emerge. First, in our main evidence-package experiments, retrieved code reduces read and search commands by 18–34%, but increases cost by 33–42% when cached input costs one tenth of uncached input, without a measurable improvement in resolution. Second, removing old observations can either save money or increase cost: the same approach saves 19–36% without a cache discount but increases cost by 38–116% with a tenth-price cache.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, 17 ноября 2026); все модели открытые и запускались локально (пять из семи — семейство Qwen), режим рассуждений (thinking) был отключён, длина шагов и вывода ограничена (в ранних репликациях потолок 50 шагов). Цены наложены по референсному вектору (c=0.1 и c=1), а не напрямую с биллинга провайдера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "18",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "34",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "33",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "60c43b30912c74df7954c688590b1b958f83191331054434394a21fcff703aac",
+        "evidence": "dfc815b528b8929ee2a50ea9afe717aeaddc5decfd80f2f96e1c62e15842fcce",
+        "sources": {
+          "4": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "А удаление старых наблюдений и вовсе перевернуло знак: без скидки на кэш оно экономило 19-36%, зато со скидкой раздувало чек на 38-116%, потому что ломало префикс и иногда вело к л",
+      "article_span": "А удаление старых наблюдений и вовсе перевернуло знак: без скидки на кэш оно экономило 19-36%, зато со скидкой раздувало чек на 38-116%, потому что ломало префикс и иногда вело к лишним шагам[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-Bench. We account separately for uncached input, cached input and output tokens. Three findings emerge. First, in our main evidence-package experiments, retrieved code reduces read and search commands by 18–34%, but increases cost by 33–42% when cached input costs one tenth of uncached input, without a measurable improvement in resolution. Second, removing old observations can either save money or increase cost: the same approach saves 19–36% without a cache discount but increases cost by 38–116% with a tenth-price cache.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, 17 ноября 2026); все модели открытые и запускались локально (пять из семи — семейство Qwen), режим рассуждений (thinking) был отключён, длина шагов и вывода ограничена (в ранних репликациях потолок 50 шагов). Цены наложены по референсному вектору (c=0.1 и c=1), а не напрямую с биллинга провайдера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "19",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        },
+        {
+          "value": "116",
+          "unit": "",
+          "context": "Q15: We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "211353faeaddae324850f4ca1a70b6e6aafa8cbd9210c683e8d71abc875d07eb",
+        "evidence": "dfc815b528b8929ee2a50ea9afe717aeaddc5decfd80f2f96e1c62e15842fcce",
+        "sources": {
+          "4": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Без скидки на кэш подсчёт токенов дал обратный знак на трёх моделях: показал 10-21% экономии там, где разница по реальному счёту была неотличима от нуля.",
+      "article_span": "Без скидки на кэш подсчёт токенов дал обратный знак на трёх моделях: показал 10-21% экономии там, где разница по реальному счёту была неотличима от нуля[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis would report code mode as 10–21% cheaper on these models; their billed estimates are null (intervals include zero). After Holm correction of the billed family, only Haiku survives on batch 1. On Haiku both readings agree on the sign but differ by a factor of nearly three (+18.7% against +53.8%).",
+          "locator": "Section 5.1, Pitfall 1: token volume is not cost (Table 3)",
+          "limits": "Препринт (arXiv v1, 9 декабря 2026); предзарегистрированное исследование с 23 задокументированными поправками (раздел 12), сравнение программного (code mode / PTC) и нативного вызова инструментов внутри одной обвязки DSH на наборе batch 1. Модели, провайдеры и режимы кэширования переплетены (одна модель на провайдера, кроме Anthropic).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q11: For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis "
+        },
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q11: For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "81da8550c1932a4b94ec90fad54f4b0373d6d785e1813b0b6836015c4238895c",
+        "evidence": "b5d626033d01d473b663dce1ec8df9c2a278cb7824fef885a0e2120caf7255fd",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "На Haiku знак совпал, но в деньгах разрыв оказался почти втрое больше (плюс 53,8% против плюс 18,7% без скидки на кэш).",
+      "article_span": "На Haiku знак совпал, но в деньгах разрыв оказался почти втрое больше (плюс 53,8% против плюс 18,7% без скидки на кэш)[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis would report code mode as 10–21% cheaper on these models; their billed estimates are null (intervals include zero). After Holm correction of the billed family, only Haiku survives on batch 1. On Haiku both readings agree on the sign but differ by a factor of nearly three (+18.7% against +53.8%).",
+          "locator": "Section 5.1, Pitfall 1: token volume is not cost (Table 3)",
+          "limits": "Препринт (arXiv v1, 9 декабря 2026); предзарегистрированное исследование с 23 задокументированными поправками (раздел 12), сравнение программного (code mode / PTC) и нативного вызова инструментов внутри одной обвязки DSH на наборе batch 1. Модели, провайдеры и режимы кэширования переплетены (одна модель на провайдера, кроме Anthropic).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "53,8",
+          "unit": "",
+          "context": "Q11: For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis "
+        },
+        {
+          "value": "18,7",
+          "unit": "",
+          "context": "Q11: For three of six models (DeepSeek, gpt-6-luna, Sonnet) the point estimates have opposite signs. A token-volume analysis "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "f6d17806cd3cf2b7107106f0da0f1fa35e8d56b66845676ae5eb1a6004bfc605",
+        "evidence": "b5d626033d01d473b663dce1ec8df9c2a278cb7824fef885a0e2120caf7255fd",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Обычный режим решил 60 запусков из 62, программный лишь 46, поэтому переплата за решённую задачу подскочила до 100,7%.",
+      "article_span": "Обычный режим решил 60 запусков из 62, программный лишь 46, поэтому переплата за решённую задачу подскочила до 100,7%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013 p=0.0013 ). The first reading’s +53.8% per task becomes +100.7% per solved task. On the 44 cells both modes solved, PTC still costs +67.8% [+36.7, +99.7]. So the cost penalty is not an artefact of failed runs, and the per-task figure hides a reliability loss altogether.",
+          "locator": "Section 7.1, Pitfall 5: cost without quality misleads (Table 8)",
+          "limits": "Препринт (arXiv v1, декабрь 2026); эффект зафиксирован именно на Claude Haiku 4.5 в обвязке DSH на batch 1 (на пяти других моделях режимы решали почти одинаковое число задач). В контрольном перезапуске разрыв повторился (62 из 62 против 48 из 62, +130.5% на решённую задачу).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q14: Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013"
+        },
+        {
+          "value": "62",
+          "unit": "",
+          "context": "Q14: Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013"
+        },
+        {
+          "value": "46",
+          "unit": "",
+          "context": "Q14: Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013"
+        },
+        {
+          "value": "100,7",
+          "unit": "",
+          "context": "Q14: Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "7963166b7db065061c6cf4c76ce1f726c6d8cd4189e739ee65aa537cc3a84c74",
+        "evidence": "076f84d882e6b3e24d6b51637ac9f256f444dc535c15364bff84007d9b8aa348",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Даже на тех запусках, где справились оба варианта, программный режим стоил на 67,8% дороже.",
+      "article_span": "Даже на тех запусках, где справились оба варианта, программный режим стоил на 67,8% дороже[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013 p=0.0013 ). The first reading’s +53.8% per task becomes +100.7% per solved task. On the 44 cells both modes solved, PTC still costs +67.8% [+36.7, +99.7]. So the cost penalty is not an artefact of failed runs, and the per-task figure hides a reliability loss altogether.",
+          "locator": "Section 7.1, Pitfall 5: cost without quality misleads (Table 8)",
+          "limits": "Препринт (arXiv v1, декабрь 2026); эффект зафиксирован именно на Claude Haiku 4.5 в обвязке DSH на batch 1 (на пяти других моделях режимы решали почти одинаковое число задач). В контрольном перезапуске разрыв повторился (62 из 62 против 48 из 62, +130.5% на решённую задачу).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "67,8",
+          "unit": "",
+          "context": "Q14: Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "c5b649226a22467592837fb9c06dd0c8641805d243b98337727e4c71d35b3463",
+        "evidence": "076f84d882e6b3e24d6b51637ac9f256f444dc535c15364bff84007d9b8aa348",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В пилоте на Haiku достаточно было перенести настройку, указывающую провайдеру границы кэша, на верхний уровень запроса, чтобы прогоны подешевели в 3,4 раза.",
+      "article_span": "В пилоте на Haiku достаточно было перенести настройку, указывающую провайдеру границы кэша, на верхний уровень запроса, чтобы прогоны подешевели в 3,4 раза[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "With static breakpoints PTC’s hit rate was 0.0% against native’s 27.6%, and PTC cost 92% more. With the top-level cache field both arms cached 99.9%, PTC cost 80% more, and the 62 runs became 3.4 times cheaper. Under static breakpoints PTC cost $23.00 against native’s $11.96. Moving the breakpoint cut the 62-run total from $34.96 to $10.42 (3.4 × \\times ) and left PTC +79.5% dearer; PTC alone fell from $23.00 to $6.69.",
+          "locator": "Section 5.2, Pitfall 2: cache configuration is part of the treatment (Table 4)",
+          "limits": "Препринт (arXiv v1, декабрь 2026); пилотный A/B-эксперимент на Claude Haiku 4.5 (31 задача, 62 прогона, 1 сид) из серии пилотов разработки — авторы явно отмечают в заголовке Table 4, что его сырые логи не входят в итоговый архив с контрольной суммой.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3,4",
+          "unit": "",
+          "context": "Q12: With static breakpoints PTC’s hit rate was 0.0% against native’s 27.6%, and PTC cost 92% more. With the top-level cache "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "bb0124561d78c8336ded6703ea11a13f541f5dcabe24551ada1b4155fce06089",
+        "evidence": "b14a0fd3357e1fc7613beb5410488cf02847c41b28b5f5fc3fcd4473418379ce",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "А в двух сериях замеров на Anthropic часть запросов пришла без отметки о кэше: встроенная панель записала их в промахи и насчитала 266,87 доллара, хотя фактический счёт провайдера",
+      "article_span": "А в двух сериях замеров на Anthropic часть запросов пришла без отметки о кэше: встроенная панель записала их в промахи и насчитала 266,87 доллара, хотя фактический счёт провайдера даже вместе с отдельным пилотом составил 144,33 доллара[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In the two batch-1 Anthropic matrices, 6,669 requests carrying 128.1M input tokens have no recorded cache state: a third of Haiku’s input and half of Sonnet’s. Two of the study’s own tools filled the gap in opposite directions. One priced the tokens at zero. The shipped cost panel priced them at the miss rate and reported $266.87 for the pair, more than the $144.33 the account was actually charged for both matrices plus a pilot ($143.35 for Haiku alone). Only the outside ledger exposed this.",
+          "locator": "Section 5.3, Pitfall 3: accounting can be missing, and meters fail silently",
+          "limits": "Препринт (arXiv v1, декабрь 2026); данные OpenAI-совместимого эндпоинта Anthropic для четырёх внешних обвязок в матрицах batch 1. Сумма $144.33 относится ко всему внешнему счёту за две матрицы плюс пилот (а $143.35 — за одну Haiku), поэтому конкретно для пары матриц авторы оценивают диапазон $114.80–$144.33.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "266,87",
+          "unit": "",
+          "context": "Q13: In the two batch-1 Anthropic matrices, 6,669 requests carrying 128.1M input tokens have no recorded cache state: a third"
+        },
+        {
+          "value": "144,33",
+          "unit": "",
+          "context": "Q13: In the two batch-1 Anthropic matrices, 6,669 requests carrying 128.1M input tokens have no recorded cache state: a third"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "a7c6361b520a156865b3fd22e0645ade810d2bc79053bf1ca1121611ac832455",
+        "evidence": "b7be1d43cd1804e2c4ce77d0ca9d09cf05c7f43dc0009469c404f6c1da98ae1c",
+        "sources": {
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Базовая формула цены прохождения не включает повторы инфраструктуры, ожидание, проверку ответа и плату за внешние инструменты.",
+      "article_span": "Базовая формула цены прохождения не включает повторы инфраструктуры, ожидание, проверку ответа и плату за внешние инструменты[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Since the model output is stochastic, the expected number of attempts to obtain the first correct solution is 1 / R m ​ ( p ) 1/R_{m}(p) , assuming independent trials. This yields the cost-of-pass , defined as the expected monetary cost to obtain one correct solution for problem p p : v ⁡ ( m , p ) = C m ​ ( p ) R m ​ ( p ) . \\displaystyle v(m,p)\\;=\\;\\frac{C_{m}(p)}{R_{m}(p)}. (2) The cost-of-pass integrates both performance ( R m ​ ( p ) R_{m}(p) ) and cost ( C m ​ ( p ) C_{m}(p) ) into a single economically interpretable metric: it quantifies how efficiently financial resources are converted into correct outputs. This formulation mirrors classical production theory, where the goal is to assess the cost of achieving a specific target output ( Farrell, 1957 ) ; in our case, the target is a correct solution. When a model cannot produce one ( R m ​ ( p ) = 0 R_{m}(p)=0 ), the cost-of-pass becomes infinite, appropriately signaling infeasibility.",
+          "locator": "Section 2.2, Cost-of-Pass: An Efficiency Metric for LMs",
+          "limits": "Препринт (arXiv v2, февраль 2026); бинарный критерий успеха и предположение о независимых попытках. В базовых расчётах авторов опущены косвенные расходы: повторы на уровне инфраструктуры, время ожидания, проверка ответа и плата за вызовы инструментов (раздел D.3).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "97825df2b32fb657027d338c1482e665ac2b191f912daf722956baa782533596",
+        "evidence": "32fb2787b313036b21990bb740902beffde6c5c18452ebbf84e41679f647f266",
+        "sources": {
+          "2": "18c863326154d12f0a4c2514e64ef3b213cf445c0cda9e7d78986be1c5bfef03"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "А внутри HAL прогон SWE-Agent считался без скидок на кэш, поэтому в живой работе чек с кэшированием окажется ниже.",
+      "article_span": "А внутри HAL прогон SWE-Agent считался без скидок на кэш, поэтому в живой работе чек с кэшированием окажется ниже[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "7273bba47fd375d8c64258b439e9d7005f7d920ce11fae9bf93a31c8d986779d",
+        "evidence": "1f6b9c271c2d86672bfcfc1ffb88649c3966c594cf2d4d65f955f2f8df3ec5b3",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Замеры с обрезкой контекста велись на локальных открытых моделях с выключенным режимом рассуждений и модельными ценами, а крупный разрыв Haiku проявился в одной конкретной обвязке.",
+      "article_span": "Замеры с обрезкой контекста велись на локальных открытых моделях с выключенным режимом рассуждений и модельными ценами, а крупный разрыв Haiku проявился в одной конкретной обвязке[4][5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4,
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "We study this as a measurement problem in more than 20,000 runs of open models on SWE-bench Verified, SWE-bench and Loc-Bench. We account separately for uncached input, cached input and output tokens. Three findings emerge. First, in our main evidence-package experiments, retrieved code reduces read and search commands by 18–34%, but increases cost by 33–42% when cached input costs one tenth of uncached input, without a measurable improvement in resolution. Second, removing old observations can either save money or increase cost: the same approach saves 19–36% without a cache discount but increases cost by 38–116% with a tenth-price cache.",
+          "locator": "Abstract",
+          "limits": "Препринт (arXiv v1, 17 ноября 2026); все модели открытые и запускались локально (пять из семи — семейство Qwen), режим рассуждений (thinking) был отключён, длина шагов и вывода ограничена (в ранних репликациях потолок 50 шагов). Цены наложены по референсному вектору (c=0.1 и c=1), а не напрямую с биллинга провайдера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e"
+        },
+        {
+          "source_id": 5,
+          "quote": "Native solved 60 of 62 cells and PTC 46, with 16 cells solved by native only and 2 by PTC only (exact McNemar p = 0.0013 p=0.0013 ). The first reading’s +53.8% per task becomes +100.7% per solved task. On the 44 cells both modes solved, PTC still costs +67.8% [+36.7, +99.7]. So the cost penalty is not an artefact of failed runs, and the per-task figure hides a reliability loss altogether.",
+          "locator": "Section 7.1, Pitfall 5: cost without quality misleads (Table 8)",
+          "limits": "Препринт (arXiv v1, декабрь 2026); эффект зафиксирован именно на Claude Haiku 4.5 в обвязке DSH на batch 1 (на пяти других моделях режимы решали почти одинаковое число задач). В контрольном перезапуске разрыв повторился (62 из 62 против 48 из 62, +130.5% на решённую задачу).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "92df64d576a6de165efda2fe3bc9e9c4d7664a60521d167e9987f76c6a7dbd17",
+        "evidence": "0c0c92c083d214efc2b0b69a0ca85b260a99f10eef3e7283382104896a9e50ca",
+        "sources": {
+          "4": "401879fa8ae9d073fa86b4b240df50ffee8f9a340598caacaa71cc759c97d35e",
+          "5": "acb6b458cfb17eef6957bfa5dfbb3233b6f26d5c15b66e342957fa66ab6563bf"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Вернёмся к двум полным счетам за пятьдесят попыток, давших по двадцать семь решённых задач: 259,20 и 1789,67 доллара.",
+      "article_span": "Вернёмся к двум полным счетам за пятьдесят попыток, давших по двадцать семь решённых задач: 259,20 и 1789,67 доллара[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "259,20",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        },
+        {
+          "value": "1789,67",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "51abce7973f32de9a09db2cca950f9ac99d66e7d6f118aa6f25aa7f1fc979c63",
+        "evidence": "1f6b9c271c2d86672bfcfc1ffb88649c3966c594cf2d4d65f955f2f8df3ec5b3",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "По доле успехов (54%) модели выглядят одинаково, а тариф за миллион токенов и число вызовов в логе по отдельности прячут почти семикратный разрыв.",
+      "article_span": "По доле успехов (54%) модели выглядят одинаково[1], а тариф за миллион токенов и число вызовов в логе по отдельности прячут почти семикратный разрыв.",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-Agent Claude Opus 4.1 High (August 2025) 54.0% $1599.90 SWE-Agent Claude Opus 4.1 (August 2025) 54.0% $1789.67",
+          "locator": "Appendix A10.8, Table A19: SWE-bench Verified Mini Leaderboard (50 tasks)",
+          "limits": "Препринт (arXiv v1, октябрь 2025); урезанная выборка SWE-bench Verified Mini из 50 задач (а не полные 500). При 54% решены 27 задач из 50, то есть $259.20/27 = $9.60 против $1789.67/27 = $66.28 на решённую задачу; однако HAL считал SWE-Agent без учёта скидок кэша (раздел A4.1), поэтому реальный счёт с кэшем ниже.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "54",
+          "source_value": "54.0",
+          "unit": "",
+          "context": "Q7: SWE-Agent o4-mini Low (April 2025) 54.0% $259.20 Yes SWE-Agent Claude-3.7 Sonnet High (February 2025) 54.0% $388.88 SWE-"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer-r2",
+      "reviewed_at": "2026-12-31T09:55:51+00:00",
+      "hashes": {
+        "article": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+        "claim": "ab8b64893287676102b60006c3f8f4f421aac5c1475b598b8b43eb7de84ef785",
+        "evidence": "1f6b9c271c2d86672bfcfc1ffb88649c3966c594cf2d4d65f955f2f8df3ec5b3",
+        "sources": {
+          "1": "15a065557596fb903a85126443afce695c10bf86c0a4dee0c287255afd436f7f"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.0,
+      "share": 6.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T09:57:08+00:00",
+      "revision": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+      "content_revision": "cd8bc699102a995b3deb371b7c0c1d652aabbef4072a37e9e3ff7f20f5703c54",
+      "approved_at": "2026-12-31T09:57:08+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T09:55:38+00:00",
+      "revision": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+      "content_revision": "cd8bc699102a995b3deb371b7c0c1d652aabbef4072a37e9e3ff7f20f5703c54"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer-r2",
+      "checked_at": "2026-12-31T09:55:51+00:00",
+      "revision": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+      "content_revision": "cd8bc699102a995b3deb371b7c0c1d652aabbef4072a37e9e3ff7f20f5703c54"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T09:55:51+00:00",
+      "revision": "c073e5e00d3924f0a6f2ee643401cae86b8d1ca385fd83e20577009aacf7e705",
+      "content_revision": "cd8bc699102a995b3deb371b7c0c1d652aabbef4072a37e9e3ff7f20f5703c54"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

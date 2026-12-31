@@ -1,0 +1,1413 @@
+{
+  "article": "src/content/blog/ai/can-a-weak-model-with-good-harness-beat-a-strong-one.md",
+  "revision": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+  "content_revision": "0326e47cfe99d51e0bca2e3c2dd4335356f9000fbd6b28b961b5ebf36b4785f6",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Может ли слабая модель с хорошей обвязкой победить сильную?",
+  "answer": "Да, на отдельных задачах с автоматической проверкой и запасом вычислений на этапе вывода: удачный интерфейс, трёхэтапный конвейер или несколько попыток с тестами позволяют меньшей или дешёвой модели обойти однократный запуск более сильной. Но эта замена не универсальна: без надёжного проверяющего и на задачах, выходящих за пределы возможностей базовой модели, обвязка упирается в потолок, а на пересекающихся данных публичных рейтингов кода основная доля различий всё же приходится на саму модель.",
+  "reader_stake": "Читатель перестанет приписывать результат ИИ-агента одним только весам модели и научится отличать честный прирост от интерфейса, проверок и числа попыток от маркетинговых цифр, где сильная обвязка или скрытый перебор тестов маскируют слабую базу.",
+  "second_turn": "Первые сравнения выглядят как победа обвязки: замена голой оболочки на специальный интерфейс поднимает GPT-4 Turbo на SWE-bench Lite с 11,00% до 18,00%, простой трёхэтапный конвейер Agentless с тем же GPT-4o обходит SWE-agent с Claude 3.5 Sonnet на Verified (38,80% против 33,60%), а 5 попыток дешёвой DeepSeek-Coder-V2-Instruct обгоняют одну попытку GPT-4o и Claude 3.5 Sonnet. Но за кулисами срабатывают две жёсткие стены: в Snell et al. (2024) вычисления на этапе вывода почти не помогают на самых трудных задачах, а в Brown et al. (2024) без автоматического проверяющего голосование большинства и модели вознаграждения встают на плато уже около 100 попыток.",
+  "why_link": "Когда сравнивают два ИИ-агента, вы часто смотрите не на битву моделей, а на битву обвязок и числа попыток — и на публичных рейтингах SWE-bench до сих пор почти невозможно честно разделить эти два вклада.",
+  "dropped_sources": [
+    {
+      "title": "Tan, Y., Jia, Y., Zhu, Y., Han, W., Wang, S., & He, J. (2026). Can Coding-Agent Leaderboards Tell Whether a Harness Advantage Is Model-Specific? An Audit of Terminal-Bench and SWE-bench.",
+      "url": "https://arxiv.org/html/2612.00693v1",
+      "reason": "Сильный аудит полных матриц 2×2 на Terminal-Bench 2.0 и SWE-bench Verified, но отложен в пользу Bulut (2026), который дополнительно оценивает доли дисперсии модели, обвязки и их взаимодействия."
+    },
+    {
+      "title": "Kapoor, S., Stroebl, B., Siegel, Z. S., Nadgir, N., & Narayanan, A. (2024). AI Agents That Matter.",
+      "url": "https://arxiv.org/html/2407.01502v1",
+      "reason": "Широкая методологическая работа об учёте стоимости при оценке ИИ-агентов, но выходит за пределы прямого сравнения обвязок и масштабирования вывода на задачах программирования и рассуждений."
+    },
+    {
+      "title": "Liu, R., Gao, J., Zhao, J., Zhang, K., & Li, X. (2025). Can 1B LLM Surpass 405B LLM? Rethinking Compute-Optimal Test-Time Scaling.",
+      "url": "https://arxiv.org/html/2502.06703v1",
+      "reason": "Развитие линии Snell et al. (2024) преимущественно на математических задачах с PRM; в пакет включён базовый первоисточник Snell et al. (2024) для соблюдения лимита в 5 основных источников."
+    },
+    {
+      "title": "Zhu, K., Li, H., Wu, S., Xing, T., & Ma, D. (2025). Scaling Test-time Compute for LLM Agents.",
+      "url": "https://arxiv.org/html/2506.12928v1",
+      "reason": "Обзорный препринт о методах вычислений во время вывода для агентов; исключён, чтобы сохранить фокус на пяти первичных и наиболее цитируемых эмпирических работах."
+    },
+    {
+      "title": "Yu, B., Cao, Y., Zhang, Y., Lin, L., & Xu, J. (2026). SWE-ABS: Adversarial Benchmark Strengthening Exposes Inflated Success Rates on Test-based Benchmark.",
+      "url": "https://arxiv.org/html/2603.00520v1",
+      "reason": "Посвящена слабости самих тестовых наборов SWE-bench Verified, а не сравнению модели и обвязки; ненадёжность тестов уже зафиксирована в Brown et al. (2024) и Xia et al. (2024)."
+    },
+    {
+      "title": "Zheng, M., Han, K., Li, B., Xu, H., & Tian, Y. (2026). Claw-SWE-Bench: A Benchmark for Evaluating OpenClaw-style Agent Harnesses on Coding Tasks.",
+      "url": "https://arxiv.org/html/2606.12344v2",
+      "reason": "Фокус на универсальных обвязках семейства OpenClaw; исключена ради более прямых сравнений на SWE-bench и Terminal-Bench."
+    }
+  ],
+  "form": "two-ways-one-task",
+  "opening": "Вопрос в лоб",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Подход A: автономный агент с инструментами",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Подход B: простой конвейер и пачка попыток",
+      "claim_ids": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Где обвязка упирается в потолок",
+      "claim_ids": [
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Что видно в публичных рейтингах",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Yang, J., Jimenez, C. E., Wettig, A., Lieret, K., Yao, S., Narasimhan, K., & Press, O. (2024). SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering. arXiv:2405.15793v3.",
+      "tip": "Yang et al., 2024 — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793v3)",
+      "url": "https://arxiv.org/html/2405.15793v3",
+      "locator": "Abstract, Section 1, Section 4, Section 5",
+      "snapshot": "sources/source-01.html",
+      "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "5bc9ed09b72bfec243d819010b6e97e9c2100778ed2ef66bee81bf093a30e59e",
+      "downloaded_at": "2026-12-31T09:42:53+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Xia, C. S., Deng, Y., Dunn, S., & Zhang, L. (2024). Agentless: Demystifying LLM-based Software Engineering Agents. arXiv:2407.01489v2.",
+      "tip": "Xia et al., 2024 — Agentless: Demystifying LLM-based Software Engineering Agents (arXiv:2407.01489v2)",
+      "url": "https://arxiv.org/html/2407.01489v2",
+      "locator": "Abstract, Section 1, Section 4",
+      "snapshot": "sources/source-02.html",
+      "sha256": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "520a9bcf71055610713de41ceedc3291878394f134cbb80ab1db4583e694074f",
+      "downloaded_at": "2026-12-31T09:42:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Snell, C., Lee, J., Xu, K., & Kumar, A. (2024). Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters. arXiv:2408.03314v1.",
+      "tip": "Snell et al., 2024 — Scaling LLM Test-Time Compute Optimally (arXiv:2408.03314v1)",
+      "url": "https://arxiv.org/html/2408.03314v1",
+      "locator": "Abstract, Section 1, Section 5, Section 6",
+      "snapshot": "sources/source-03.html",
+      "sha256": "a9b93ce1d687a53f5e4348f81434234d17b0bf44541ecbb3a5e5551984e9cd02",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "5f78ca6920e53772ba9eb48a6aab26d710ba442894d11d466b7700247dfdf1c5",
+      "downloaded_at": "2026-12-31T09:42:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Brown, B., Juravsky, J., Ehrlich, R., Clark, R., Le, Q. V., Ré, C., & Mirhoseini, A. (2024). Large Language Monkeys: Scaling Inference Compute with Repeated Sampling. arXiv:2407.21787v3.",
+      "tip": "Brown et al., 2024 — Large Language Monkeys: Scaling Inference Compute with Repeated Sampling (arXiv:2407.21787v3)",
+      "url": "https://arxiv.org/html/2407.21787v3",
+      "locator": "Abstract, Section 1, Section 3, Section 4",
+      "snapshot": "sources/source-04.html",
+      "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "2b8fdb36ab15721c3024ee73de4bfe6b2f89d77774892b85d6b73c96b87196a2",
+      "downloaded_at": "2026-12-31T09:42:54+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Bulut, O. (2026). Model or Scaffold? Decomposing the Ability of AI Coding Agents with Explanatory Item Response Theory. arXiv:2611.41619v1.",
+      "tip": "Bulut, 2026 — Model or Scaffold? Decomposing the Ability of AI Coding Agents with Explanatory IRT (arXiv:2611.41619v1)",
+      "url": "https://arxiv.org/html/2611.41619v1",
+      "locator": "Abstract, Results, Discussion, Limitations",
+      "snapshot": "sources/source-05.html",
+      "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "7bb14643832cbbef7976daacb2827eaf9859838a71d54b3725620a6efe4c66e8",
+      "downloaded_at": "2026-12-31T09:42:55+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Замена голой оболочки на удобный интерфейс подняла GPT-4 Turbo на SWE-bench Lite с 11% до 18%, обойдя Claude 3 Opus с 13%.",
+      "article_span": "Замена голой оболочки на удобный интерфейс подняла GPT-4 Turbo на SWE-bench Lite с 11% до 18%, обойдя Claude 3 Opus с 13%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1.46 w/o Demonstration - - 7.33 0.79 SWE-agent w/ GPT-4 Turbo 12.47 1.59 18.00 1.67 w/ Claude 3 Opus 10.46 2.59 13.00 2.18",
+          "locator": "Section 5, Table 1 (SWE-bench / SWE-bench Lite)",
+          "limits": "Препринт arXiv:2405.15793v3 (2024), оценки на SWE-bench (2294 задачи, первые две колонки: % Resolved и $ Avg. Cost) и SWE-bench Lite (300 задач, последние две колонки). Важная оговорка по разности: во введении авторы пишут о +10,7 п.п. — это сравнение SWE-agent (18,00%) с Shell-only без демонстрации (7,33%), тогда как к Shell-only с демонстрацией (11,00%) прирост составляет 7,00 п.п. (относительно ~64%). Кроме того, лимит бюджета на задачу составлял $4, а модели GPT-4 Turbo и Claude 3 Opus относятся к поколению 2024 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "11",
+          "source_value": "11.00",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "18",
+          "source_value": "18.00",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "13",
+          "source_value": "13.00",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "0340079d230de88595d0348bb7feea927d09619825a4ec2db7b0019286445f3c",
+        "evidence": "1e552508f71d7a96bf3998983e37d5dc199a1cfe7cab8d5e064a4f2201fd7668",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На полном наборе отрыв устоял: 12,5% против 10,5%.",
+      "article_span": "На полном наборе отрыв устоял: 12,5% против 10,5%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1.46 w/o Demonstration - - 7.33 0.79 SWE-agent w/ GPT-4 Turbo 12.47 1.59 18.00 1.67 w/ Claude 3 Opus 10.46 2.59 13.00 2.18",
+          "locator": "Section 5, Table 1 (SWE-bench / SWE-bench Lite)",
+          "limits": "Препринт arXiv:2405.15793v3 (2024), оценки на SWE-bench (2294 задачи, первые две колонки: % Resolved и $ Avg. Cost) и SWE-bench Lite (300 задач, последние две колонки). Важная оговорка по разности: во введении авторы пишут о +10,7 п.п. — это сравнение SWE-agent (18,00%) с Shell-only без демонстрации (7,33%), тогда как к Shell-only с демонстрацией (11,00%) прирост составляет 7,00 п.п. (относительно ~64%). Кроме того, лимит бюджета на задачу составлял $4, а модели GPT-4 Turbo и Claude 3 Opus относятся к поколению 2024 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12,5",
+          "source_value": "12.47",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "10,5",
+          "source_value": "10.46",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "2642960a7e21486b289bdcfd90d0849715900db03ed5c46d19b1782f929093ac",
+        "evidence": "1e552508f71d7a96bf3998983e37d5dc199a1cfe7cab8d5e064a4f2201fd7668",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "На Lite решённая задача обходилась в среднем в 1,67 доллара для GPT-4 Turbo и 2,18 для Claude 3 Opus при лимите 4 доллара на запуск.",
+      "article_span": "На Lite решённая задача обходилась в среднем в 1,67 доллара для GPT-4 Turbo и 2,18 для Claude 3 Opus при лимите 4 доллара на запуск[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1.46 w/o Demonstration - - 7.33 0.79 SWE-agent w/ GPT-4 Turbo 12.47 1.59 18.00 1.67 w/ Claude 3 Opus 10.46 2.59 13.00 2.18",
+          "locator": "Section 5, Table 1 (SWE-bench / SWE-bench Lite)",
+          "limits": "Препринт arXiv:2405.15793v3 (2024), оценки на SWE-bench (2294 задачи, первые две колонки: % Resolved и $ Avg. Cost) и SWE-bench Lite (300 задач, последние две колонки). Важная оговорка по разности: во введении авторы пишут о +10,7 п.п. — это сравнение SWE-agent (18,00%) с Shell-only без демонстрации (7,33%), тогда как к Shell-only с демонстрацией (11,00%) прирост составляет 7,00 п.п. (относительно ~64%). Кроме того, лимит бюджета на задачу составлял $4, а модели GPT-4 Turbo и Claude 3 Opus относятся к поколению 2024 года.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1,67",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "2,18",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        },
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q1: RAG w/ GPT-4 Turbo 1.31 0.13 2.67 0.13 w/ Claude 3 Opus 3.79 0.25 4.33 0.25 Shell-only agent w/ GPT-4 Turbo - - 11.00 1."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "a5a024d15929242bf04b3e228be39a568c3c2a77b4b1940a21efee3fb98f7bd3",
+        "evidence": "1e552508f71d7a96bf3998983e37d5dc199a1cfe7cab8d5e064a4f2201fd7668",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Пошаговый поиск заставлял его листать каждое совпадение и съедал бюджет или контекст: точность падала до 12% против 15,7% без поиска.",
+      "article_span": "Пошаговый поиск заставлял его листать каждое совпадение и съедал бюджет или контекст: точность падала до 12% против 15,7% без поиска[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "However, when given a large number of search results, agents tend to look through every match exhaustively, calling next until each result has been inspected. This inefficient behavior can exhaust an agent’s cost budget or context window, leading to even worse performance than the not having additional search tools at all ( 15.7 15.7 % ↓ \\downarrow 2.3 for No search vs. 12.0 12.0 % ↓ \\downarrow 6.0 with Iterative search).",
+          "locator": "Section 5.1, Analysis of ACI Design",
+          "limits": "Абляция на подвыборке SWE-bench Lite (300 задач) с одной моделью (GPT-4 Turbo, базовый результат SWE-agent — 18,00%); дублирование чисел 15.7 15.7 и 12.0 12.0 связано с извлечением MathML из HTML arXiv. Относится к конкретному поведению моделей 2024 года и ручному дизайну интерфейса поиска.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "12",
+          "source_value": "12.0",
+          "unit": "",
+          "context": "Q2: However, when given a large number of search results, agents tend to look through every match exhaustively, calling next"
+        },
+        {
+          "value": "15,7",
+          "unit": "",
+          "context": "Q2: However, when given a large number of search results, agents tend to look through every match exhaustively, calling next"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "9bf4448856ce53f44eaa6f8779c4f5a1d0b6aeef7a58387663d924989c0a72cc",
+        "evidence": "15d782f340c3a606b5ded2c5058fa77b4e015a78931d9808d42786019f645243",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Без редактора файлов результат рушился до 10,3%.",
+      "article_span": "Без редактора файлов результат рушился до 10,3%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agents are sensitive to the number of lines the file viewer displays. Either too little content (30 lines, 14.3 14.3 % ↓ \\downarrow 3.7 ) or too much (entire file, 12.7 12.7 % ↓ \\downarrow 5.3 ) lowers performance.",
+          "locator": "Section 5.1, Analysis of ACI Design",
+          "limits": "Абляция интерфейсов просмотра и правки файлов на SWE-bench Lite (300 задач) с GPT-4 Turbo относительно 18,00% с окном в 100 строк и встроенным редактором; не проверяет автоматическую переносимость тех же порогов на модели с существенно большим окном контекста.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10,3",
+          "unit": "",
+          "context": "Q3: Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agen"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "6ab65e29659543fd1e7ffbc300d78f3932042ff65b6a476a6e0675070d742b01",
+        "evidence": "3f694d3702df93e07e2bb86afbae70b2010f66cd8b386ef4b43fe6ff92a5517e",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Мешали и 30 строк на экране (14,3%), и целый файл (12,7%).",
+      "article_span": "Мешали и 30 строк на экране (14,3%), и целый файл (12,7%)[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agents are sensitive to the number of lines the file viewer displays. Either too little content (30 lines, 14.3 14.3 % ↓ \\downarrow 3.7 ) or too much (entire file, 12.7 12.7 % ↓ \\downarrow 5.3 ) lowers performance.",
+          "locator": "Section 5.1, Analysis of ACI Design",
+          "limits": "Абляция интерфейсов просмотра и правки файлов на SWE-bench Lite (300 задач) с GPT-4 Turbo относительно 18,00% с окном в 100 строк и встроенным редактором; не проверяет автоматическую переносимость тех же порогов на модели с существенно большим окном контекста.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q3: Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agen"
+        },
+        {
+          "value": "14,3",
+          "unit": "",
+          "context": "Q3: Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agen"
+        },
+        {
+          "value": "12,7",
+          "unit": "",
+          "context": "Q3: Without SWE-agent’s file editor interface, performance drops to ( 10.3 10.3 % ↓ \\downarrow 7.7 ). We also find that agen"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "2894868613761db0598572113021e7e1aa0d4e31cbbf0a31963f4cbaead90c26",
+        "evidence": "3f694d3702df93e07e2bb86afbae70b2010f66cd8b386ef4b43fe6ff92a5517e",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Когда редактор не пропускал правку с грубыми синтаксическими ошибками, агент реже зацикливался на одном куске кода: без проверки точность проседала до 15%.",
+      "article_span": "Когда редактор не пропускал правку с грубыми синтаксическими ошибками, агент реже зацикливался на одном куске кода: без проверки точность проседала до 15%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "A prominent failure mode occurs when models repeatedly edit the same code snippet. The usual suspect for this behavior is an agent introducing a syntax error (e.g., incorrect indentation, extra parenthesis) via an errant edit . As discussed in Section 3 , we add an intervention to the edit logic that lets a modification apply only if it does not produce major errors. We compare this interface with the No edit and edit w/o linting alternatives in Figure 6 . This intervention improves performance considerably (without linting, 15.0 15.0 % ↓ \\downarrow 3.0 ).",
+          "locator": "Section 5.1, Analysis of ACI Design",
+          "limits": "Однократное сравнение на SWE-bench Lite (300 задач) с GPT-4 Turbo (база 18,00% с линтером flake8 против 15,00% без него). В приложении указано, что это локальная синтаксическая проверка, которая не ловит логические ошибки, а сами авторы отмечают ручную доводку интерфейса под траектории.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "source_value": "15.0",
+          "unit": "",
+          "context": "Q4: A prominent failure mode occurs when models repeatedly edit the same code snippet. The usual suspect for this behavior i"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "02417af569ba964369ad0c57f407d5a4901f9ae4ff65b369a2c65260a3c6e949",
+        "evidence": "cffe4e28ab6fc38fb9e603beda21bd0e16c80e6ffcdbd2ce052de342c8de7fff",
+        "sources": {
+          "1": "666a0cf41b9a2a386e04569bb9010489e4afb1c0240b5066a7af40c72fcb857c"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "На SWE-bench Lite конвейер закрыл 32% задач (96 правок) по 0,70 доллара за задачу, обойдя открытых агентов того времени.",
+      "article_span": "На SWE-bench Lite конвейер закрыл 32% задач (96 правок) по 0,70 доллара за задачу, обойдя открытых агентов того времени[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process of localization, repair, and patch validation, without letting the LLM decide future actions or operate with complex tools. Our results on the popular SWE-bench Lite benchmark show that surprisingly the simplistic Agentless is able to achieve both the highest performance (32.00%, 96 correct fixes) and low cost ($0.70) compared with all existing open-source software agents!",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2407.01489v2 (2024). Утверждение о «лучшем результате» ограничено открытыми (open-source) решениями на момент публикации и относится к SWE-bench Lite (300 задач) с моделью GPT-4o; закрытые коммерческие системы в таблице 1 показывали до 43,00%. Кроме того, данные собраны на Python-репозиториях и не проверяют задачи, требующие произвольной работы в терминале.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "32",
+          "source_value": "32.00",
+          "unit": "",
+          "context": "Q5: Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process "
+        },
+        {
+          "value": "96",
+          "unit": "",
+          "context": "Q5: Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process "
+        },
+        {
+          "value": "0,70",
+          "unit": "",
+          "context": "Q5: Compared to the verbose and complex setup of agent-based approaches, Agentless employs a simplistic three-phase process "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "6782e20285630ba244a01718fe4e9bc83e22f8195c0f90fa6c804183b2d59054",
+        "evidence": "4610344e1757b4a2875a15438444908caae247188ddec606b519d8a19ee85b24",
+        "sources": {
+          "2": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Простой Agentless с GPT-4o решил 194 задачи (38,8%) против 168 (33,6%) у сложного SWE-agent с Claude 3.5 Sonnet.",
+      "article_span": "Простой Agentless с GPT-4o решил 194 задачи (38,8%) против 168 (33,6%) у сложного SWE-agent с Claude 3.5 Sonnet[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent lin [2024] Lingma SWE-GPT 72b 144 (28.80%) AppMap Navie app [2024] GPT-4o 131 (26.20%) Agentless GPT-4o 194 (38.80%)",
+          "locator": "Section 6.3, Table 6 (SWE-bench Verified)",
+          "limits": "Сравнение по таблице 6 на 500 вручную отобранных задачах SWE-bench Verified (2024). Неконтролируемое сравнение по опубликованным прогонам: версии промптов, лимиты попыток и бюджеты инструментов у разных систем не унифицированы; кроме того, GPT-4o является закрытой моделью с неизвестной датой и составом обучающей выборки. Примечание по парсеру: число 112 из строки «GPT-4 112 (22.40%)» склеивается токенизатором с «4» и не внесено в список numbers.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "194",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "38,8",
+          "source_value": "38.80",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "168",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "33,6",
+          "source_value": "33.60",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "5fb0be9769df542f55976be311c8aa43f028f04271e5eb59f8ae8adcf1312b25",
+        "evidence": "9f07b5b4ef7a1f2af0295cca03f30e7e990fd7dd650275436105fce018290151",
+        "sources": {
+          "2": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Даже Lingma SWE-GPT на 72 миллиарда параметров в своей обвязке набрала 28,8%, выше 23,2% у GPT-4o в SWE-agent.",
+      "article_span": "Даже Lingma SWE-GPT на 72 миллиарда параметров в своей обвязке набрала 28,8%, выше 23,2% у GPT-4o в SWE-agent[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent lin [2024] Lingma SWE-GPT 72b 144 (28.80%) AppMap Navie app [2024] GPT-4o 131 (26.20%) Agentless GPT-4o 194 (38.80%)",
+          "locator": "Section 6.3, Table 6 (SWE-bench Verified)",
+          "limits": "Сравнение по таблице 6 на 500 вручную отобранных задачах SWE-bench Verified (2024). Неконтролируемое сравнение по опубликованным прогонам: версии промптов, лимиты попыток и бюджеты инструментов у разных систем не унифицированы; кроме того, GPT-4o является закрытой моделью с неизвестной датой и составом обучающей выборки. Примечание по парсеру: число 112 из строки «GPT-4 112 (22.40%)» склеивается токенизатором с «4» и не внесено в список numbers.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "72",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "28,8",
+          "source_value": "28.80",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "23,2",
+          "source_value": "23.20",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        },
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q6: SWE-agent Yang et al. [2024a] Claude 3.5 Sonnet 168 (33.60%) GPT-4o 116 (23.20%) GPT-4 112 (22.40%) Alibaba Lingma Agent"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "85b07f3f8efd0b9f5c44161d69b1697630059d460fd1e52e40411ff8e2d4b15e",
+        "evidence": "9f07b5b4ef7a1f2af0295cca03f30e7e990fd7dd650275436105fce018290151",
+        "sources": {
+          "2": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "На математике Снелл и соавторы показали, что умная стратегия повышает эффективность больше чем в 4 раза против простого отбора и при равных затратах помогает малой модели обойти мо",
+      "article_span": "На математике Снелл и соавторы показали, что умная стратегия повышает эффективность больше чем в 4 раза против простого отбора и при равных затратах помогает малой модели обойти модель в 14 раз крупнее[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Using this compute-optimal strategy, we can improve the efficiency of test-time compute scaling by more than 4 × \\times compared to a best-of-N baseline. Additionally, in a FLOPs-matched evaluation, we find that on problems where a smaller base model attains somewhat non-trivial success rates, test-time compute can be used to outperform a 14 × \\times larger model.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2408.03314v1 (2024), эксперименты проводились на математических задачах (MATH / PRM800k) с дообученными моделями семейства PaLM 2-S*, а не на реальных репозиториях кода. Сравнение с моделью, большей примерно в 14 раз, выполнено при равном бюджете FLOPs и только при условии, что меньшая модель уже имеет ненулевую базовую долю успехов; требует отдельного обученного верификатора (PRM) или модели доработки (revision).",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9b93ce1d687a53f5e4348f81434234d17b0bf44541ecbb3a5e5551984e9cd02"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q8: Using this compute-optimal strategy, we can improve the efficiency of test-time compute scaling by more than 4 × \\times "
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q8: Using this compute-optimal strategy, we can improve the efficiency of test-time compute scaling by more than 4 × \\times "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "ae413e32e64c8005a30228fe4a23a187935359393c3116d1d66c7aaf56fb3f41",
+        "evidence": "41f2dc1419ad7f212b681ce02652b580c674b63b1705004d956a08d35f986c85",
+        "sources": {
+          "3": "a9b93ce1d687a53f5e4348f81434234d17b0bf44541ecbb3a5e5551984e9cd02"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Пять попыток DeepSeek-Coder-V2-Instruct по 0,0072 доллара обошлись в 10,8 доллара за весь набор и решили 29,6% задач Lite.",
+      "article_span": "Пять попыток DeepSeek-Coder-V2-Instruct по 0,0072 доллара обошлись в 10,8 доллара за весь набор и решили 29,6% задач Lite[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Table 1: Comparing API cost (in US dollars) and performance for various models on the SWE-bench Lite dataset using the Moatless Tools agent framework.",
+          "locator": "Section 2.3, Table 1",
+          "limits": "Оценка по API-ценам 2024 года (USD) на SWE-bench Lite при фиксированной обвязке Moatless Tools: 5 попыток DeepSeek ($0,0072 за попытку, $10,8 суммарно, 29,62%) против 1 попытки GPT-4o ($0,13, $39, 24,00%) и 1 попытки Claude 3.5 Sonnet ($0,17, $51, 26,70%). Критическое ограничение: 29,62% достигается при выборе успешного патча автоматическим проверяющим (тестами бенчмарка), а цены API быстро меняются со временем.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "0,0072",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "10,8",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "29,6",
+          "source_value": "29.62",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "e4855956340d62e9230f45fd905939fb1626116ccbf8e074504795f7fd7a2b31",
+        "evidence": "2a3343e77227b86d45f5a9b5997f16f2af484f086caf0e005082c84346833e3e",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Один запуск GPT-4o стоил 39 долларов и дал 24%, а Claude 3.5 Sonnet за 51 доллар принёс 26,7%.",
+      "article_span": "Один запуск GPT-4o стоил 39 долларов и дал 24%, а Claude 3.5 Sonnet за 51 доллар принёс 26,7%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Table 1: Comparing API cost (in US dollars) and performance for various models on the SWE-bench Lite dataset using the Moatless Tools agent framework.",
+          "locator": "Section 2.3, Table 1",
+          "limits": "Оценка по API-ценам 2024 года (USD) на SWE-bench Lite при фиксированной обвязке Moatless Tools: 5 попыток DeepSeek ($0,0072 за попытку, $10,8 суммарно, 29,62%) против 1 попытки GPT-4o ($0,13, $39, 24,00%) и 1 попытки Claude 3.5 Sonnet ($0,17, $51, 26,70%). Критическое ограничение: 29,62% достигается при выборе успешного патча автоматическим проверяющим (тестами бенчмарка), а цены API быстро меняются со временем.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "24",
+          "source_value": "24.00",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "51",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        },
+        {
+          "value": "26,7",
+          "source_value": "26.70",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "74a68011bea2a97dcf4cc4155bf4d609764c12ee52dfa4241ac15de22acc23d2",
+        "evidence": "2a3343e77227b86d45f5a9b5997f16f2af484f086caf0e005082c84346833e3e",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "При 250 попытках покрытие модели взлетело с 15,9% до 56%, выше одиночного рекорда в 43%.",
+      "article_span": "При 250 попытках покрытие модели взлетело с 15,9% до 56%, выше одиночного рекорда в 43%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increases from 15.9% with one sample to 56% with 250 samples, outperforming the single-sample state-of-the-art of 43%. In domains without automatic verifiers, we find that common methods for picking from a sample collection (majority voting and reward models) plateau beyond several hundred samples and fail to fully scale with the sample budget.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2407.21787v3 (2024). Показатель 56% на SWE-bench Lite — это покрытие (coverage, pass@250) при наличии оракульного автоматического верификатора (скрытых юнит-тестов бенчмарка), а не точность выбора единственного патча вслепую; в реальной разработке без готовых тестов выбор правильной попытки остаётся узким местом.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "250",
+          "unit": "",
+          "context": "Q10: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "15,9",
+          "unit": "",
+          "context": "Q10: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "56",
+          "unit": "",
+          "context": "Q10: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        },
+        {
+          "value": "43",
+          "unit": "",
+          "context": "Q10: When we apply repeated sampling to SWE-bench Lite, the fraction of issues solved with DeepSeek-Coder-V2-Instruct increas"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "0f88515bd67ec413ddc69572836312a0e5e2ed98d78f3890019a76cc0d55be85",
+        "evidence": "ff6e35a9fb32a5d7051b0291a00d97448cd601c2e772646a9872f3a8752a23de",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "На самых трудных вопросах дополнительные рассуждения почти бесполезны, и там выгоднее вкладываться в предобучение: при нынешних методах один бюджет к другому не приравнивается 1 к",
+      "article_span": "На самых трудных вопросах дополнительные рассуждения почти бесполезны, и там выгоднее вкладываться в предобучение: при нынешних методах один бюджет к другому не приравнивается 1 к 1[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "That said, with the most challenging questions, we observe very little benefits from scaling up test-time compute. Instead, we find that on these questions, it is more effective to make progress by applying additional pretraining compute, demonstrating that current approaches to scaling test-time compute may not be 1-to-1 exchangeable with scaling pretraining.",
+          "locator": "Section 1, Introduction",
+          "limits": "Качественный вывод авторов по результатам FLOPs-сопоставления PaLM 2-S* и примерно в 14 раз более крупной модели на математике (MATH, 2024). Не исключает, что более совершенные будущие алгоритмы поиска, обучения с подкреплением или верификации сдвинут границу.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "a9b93ce1d687a53f5e4348f81434234d17b0bf44541ecbb3a5e5551984e9cd02"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1",
+          "unit": "",
+          "context": "Q9: That said, with the most challenging questions, we observe very little benefits from scaling up test-time compute. Inste"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "3fcdfa494899a688239bf62902079633c178aa19bcb4d799bb49c3d96f5defe8",
+        "evidence": "e47f334d9d9530e271663447efca9dbbab97576f52c4849cd6b3a708adfe305f",
+        "sources": {
+          "3": "a9b93ce1d687a53f5e4348f81434234d17b0bf44541ecbb3a5e5551984e9cd02"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "У Брауна на задачах MATH модель Llama-3-8B-Instruct включала правильный вариант в 82,9% случаев при 100 попытках и в 98,4% при 10 000.",
+      "article_span": "У Брауна на задачах MATH модель Llama-3-8B-Instruct включала правильный вариант в 82,9% случаев при 100 попытках и в 98,4% при 10 000[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% with 10,000 samples. However, when using majority voting or reward models to select final answers, the biggest performance increase is only from 40.50% to 41.41% over the same sample range.",
+          "locator": "Section 1, Introduction",
+          "limits": "Задача MATH (текстовые математические задачи без автоматического верификатора) с одной моделью Llama-3-8B-Instruct (2024); не проверяет более новые обучаемые верификаторы или модели с длинной цепочкой рассуждений, но ярко показывает разрыв между генерацией верного ответа и умением его выбрать.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "82,9",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "98,4",
+          "source_value": "98.44",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "10 000",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "e7b639187e208de651e9ffa46a858ca3f35ad4a8d844d825da34caeb30283d33",
+        "evidence": "65446c5fe5bae6cad77309658a8a531ca870695865736e6715566e6b27b87711",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "А выбор голосованием большинства или моделью вознаграждения дал сдвиг максимум с 40,5% до 41,4%.",
+      "article_span": "А выбор голосованием большинства или моделью вознаграждения дал сдвиг максимум с 40,5% до 41,4%[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% with 10,000 samples. However, when using majority voting or reward models to select final answers, the biggest performance increase is only from 40.50% to 41.41% over the same sample range.",
+          "locator": "Section 1, Introduction",
+          "limits": "Задача MATH (текстовые математические задачи без автоматического верификатора) с одной моделью Llama-3-8B-Instruct (2024); не проверяет более новые обучаемые верификаторы или модели с длинной цепочкой рассуждений, но ярко показывает разрыв между генерацией верного ответа и умением его выбрать.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40,5",
+          "source_value": "40.50",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        },
+        {
+          "value": "41,4",
+          "source_value": "41.41",
+          "unit": "",
+          "context": "Q12: When solving MATH [ 26 ] problems with Llama-3-8B-Instruct, coverage increases from 82.9% with 100 samples to 98.44% wit"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "cecb5bbfe8249ac7734e84b9746743664933ba9e004d24c41f88a6bd1447ad3d",
+        "evidence": "65446c5fe5bae6cad77309658a8a531ca870695865736e6715566e6b27b87711",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Те же 29,6% у дешёвой модели на пяти попытках опирались на скрытые автотесты бенчмарка, которые отбирали прошедший патч вне счёта за API.",
+      "article_span": "Те же 29,6% у дешёвой модели на пяти попытках опирались на скрытые автотесты бенчмарка, которые отбирали прошедший патч вне счёта за API[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Table 1: Comparing API cost (in US dollars) and performance for various models on the SWE-bench Lite dataset using the Moatless Tools agent framework.",
+          "locator": "Section 2.3, Table 1",
+          "limits": "Оценка по API-ценам 2024 года (USD) на SWE-bench Lite при фиксированной обвязке Moatless Tools: 5 попыток DeepSeek ($0,0072 за попытку, $10,8 суммарно, 29,62%) против 1 попытки GPT-4o ($0,13, $39, 24,00%) и 1 попытки Claude 3.5 Sonnet ($0,17, $51, 26,70%). Критическое ограничение: 29,62% достигается при выборе успешного патча автоматическим проверяющим (тестами бенчмарка), а цены API быстро меняются со временем.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "29,6",
+          "source_value": "29.62",
+          "unit": "",
+          "context": "Q11: DeepSeek-Coder-V2-Instruct 0.0072 5 29.62 10.8 1x GPT-4o 0.13 1 24.00 39 3.6x Claude 3.5 Sonnet 0.17 1 26.70 51 4.7x Tab"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "ac432f0f9d99e10216419c793e3c74c067fed4ab1acc0caab424adeffa6f6e46",
+        "evidence": "2a3343e77227b86d45f5a9b5997f16f2af484f086caf0e005082c84346833e3e",
+        "sources": {
+          "4": "516fcb7ba6b94c0f16139d421fa62a8d2d004ae3410116113d50cc870773db06"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "На всех 166 прогонах SWE-bench Verified модели досталось 53% разброса, обвязке 38%, паре 9%.",
+      "article_span": "На всех 166 прогонах SWE-bench Verified модели досталось 53% разброса, обвязке 38%, паре 9%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 ), scaffold differences for 38% ( σ ^ γ 2 = 1.19 \\hat{\\sigma}^{2}_{\\gamma}=1.19 ) and the pair for 9% ( σ ^ δ 2 = 0.29 \\hat{\\sigma}^{2}_{\\delta}=0.29 ). The scaffold share is hard to trust. With 93 models in one scaffold and 39 scaffolds with one model, most runs are the only evidence for both their model and their scaffold",
+          "locator": "Section 6.2, How Is Ability Variance Shared? (SWE-bench Verified)",
+          "limits": "Препринт одного автора (Bulut, 2026, arXiv:2611.41619v1) без рецензирования на момент снимка; наблюдательный анализ 166 публичных прогонов SWE-bench Verified (83 000 результатов задач). Сам автор прямо предупреждает, что оценке в 38% для обвязки доверять нельзя из-за сильного смешивания (confounding) модели и обвязки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "166",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        },
+        {
+          "value": "53",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        },
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        },
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "3577dbe292f3689867471abbc7c0f5b5aa2edd8a0d4ed29859c48d5c52e334ef",
+        "evidence": "1c41b4213ed352f3b2c2599ed6a7b95ed26f5ef9007296abc68ee233f61c0d22",
+        "sources": {
+          "5": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Доверять этим 38% трудно: 93 модели запускали лишь в одной обвязке, а 39 обвязок тестировали только с одной моделью.",
+      "article_span": "Доверять этим 38% трудно: 93 модели запускали лишь в одной обвязке, а 39 обвязок тестировали только с одной моделью[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 ), scaffold differences for 38% ( σ ^ γ 2 = 1.19 \\hat{\\sigma}^{2}_{\\gamma}=1.19 ) and the pair for 9% ( σ ^ δ 2 = 0.29 \\hat{\\sigma}^{2}_{\\delta}=0.29 ). The scaffold share is hard to trust. With 93 models in one scaffold and 39 scaffolds with one model, most runs are the only evidence for both their model and their scaffold",
+          "locator": "Section 6.2, How Is Ability Variance Shared? (SWE-bench Verified)",
+          "limits": "Препринт одного автора (Bulut, 2026, arXiv:2611.41619v1) без рецензирования на момент снимка; наблюдательный анализ 166 публичных прогонов SWE-bench Verified (83 000 результатов задач). Сам автор прямо предупреждает, что оценке в 38% для обвязки доверять нельзя из-за сильного смешивания (confounding) модели и обвязки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "38",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        },
+        {
+          "value": "93",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        },
+        {
+          "value": "39",
+          "unit": "",
+          "context": "Q13: On all 166 runs, model differences account for 53% of the ability variance ( σ ^ μ 2 = 1.66 \\hat{\\sigma}^{2}_{\\mu}=1.66 "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "bb10b39e2615852bb17b916130523fb8085373717047109bd491e00476f88278",
+        "evidence": "1c41b4213ed352f3b2c2599ed6a7b95ed26f5ef9007296abc68ee233f61c0d22",
+        "sources": {
+          "5": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "В связанном ядре из 10 моделей и 10 обвязок доля модели выросла до 81%, обвязки упала до 14%, пары до 5%, пусть из-за малой выборки доверительные интервалы остаются очень широкими.",
+      "article_span": "В связанном ядре из 10 моделей и 10 обвязок доля модели выросла до 81%, обвязки упала до 14%, пары до 5%, пусть из-за малой выборки доверительные интервалы остаются очень широкими[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "In the connected core, where every model was run in at least two scaffolds and every scaffold with at least two models, the model carries 81% of the variance ( σ ^ μ 2 = 5.11 \\hat{\\sigma}^{2}_{\\mu}=5.11 ), the scaffold 14% ( σ ^ γ 2 = 0.85 \\hat{\\sigma}^{2}_{\\gamma}=0.85 ) and the pair 5% ( σ ^ δ 2 = 0.31 \\hat{\\sigma}^{2}_{\\delta}=0.31 ). With only 10 models and 10 scaffolds these shares are imprecise: Parametric bootstrap intervals (100 replications) run from .54 to .93 for the model, .02 to .39 for the scaffold and .02 to .14 for the pair",
+          "locator": "Section 6.2, How Is Ability Variance Shared? (connected core)",
+          "limits": "Связанное ядро SWE-bench Verified включает всего 10 моделей и 10 обвязок, поэтому доверительные интервалы очень широки (0,02–0,39 для обвязки и 0,54–0,93 для модели). Разложение дисперсии показывает разброс среди уже представленных в рейтинге систем, а не универсальный потолок для любого произвольного перебора обвязок; препринт 2026 года.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q14: In the connected core, where every model was run in at least two scaffolds and every scaffold with at least two models, "
+        },
+        {
+          "value": "81",
+          "unit": "",
+          "context": "Q14: In the connected core, where every model was run in at least two scaffolds and every scaffold with at least two models, "
+        },
+        {
+          "value": "14",
+          "unit": "",
+          "context": "Q14: In the connected core, where every model was run in at least two scaffolds and every scaffold with at least two models, "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q14: In the connected core, where every model was run in at least two scaffolds and every scaffold with at least two models, "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "ded6a0f334b31bdb27cb05af6cb7b3d5d0764aee45ee667085a7579be67c466d",
+        "evidence": "e7b0a1a8d69921e43b15ce76061a9826fa89855449221550e83217db21e962f3",
+        "sources": {
+          "5": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "На всех запусках модель объясняет 88% разброса против 8% у обвязки, а в ядре 91% против 5%.",
+      "article_span": "На всех запусках модель объясняет 88% разброса против 8% у обвязки, а в ядре 91% против 5%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "On all runs, the model carries 88% of the ability variance ( σ ^ μ 2 = 2.40 \\hat{\\sigma}^{2}_{\\mu}=2.40 ), the scaffold 8% ( σ ^ γ 2 = 0.22 \\hat{\\sigma}^{2}_{\\gamma}=0.22 ) and the pair 4% ( σ ^ δ 2 = 0.10 \\hat{\\sigma}^{2}_{\\delta}=0.10 ); in the connected core the shares are 91%, 5% and 4% (Figure 2 ).",
+          "locator": "Section 7, Study 3: Terminal-Bench 2.0 (Variance Partition)",
+          "limits": "Наблюдательные данные 143 прогонов Terminal-Bench 2.0 (89 терминальных задач, 62 682 попытки, октябрь 2025 — май 2026; препринт Bulut, 2026). Таблица лидеров прогоняет отправки через единый harness с пятью попытками на задачу и эталонной обвязкой Terminus 2 для многих моделей; не является контролируемым экспериментом.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "88",
+          "unit": "",
+          "context": "Q15: On all runs, the model carries 88% of the ability variance ( σ ^ μ 2 = 2.40 \\hat{\\sigma}^{2}_{\\mu}=2.40 ), the scaffold "
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q15: On all runs, the model carries 88% of the ability variance ( σ ^ μ 2 = 2.40 \\hat{\\sigma}^{2}_{\\mu}=2.40 ), the scaffold "
+        },
+        {
+          "value": "91",
+          "unit": "",
+          "context": "Q15: On all runs, the model carries 88% of the ability variance ( σ ^ μ 2 = 2.40 \\hat{\\sigma}^{2}_{\\mu}=2.40 ), the scaffold "
+        },
+        {
+          "value": "5",
+          "unit": "",
+          "context": "Q15: On all runs, the model carries 88% of the ability variance ( σ ^ μ 2 = 2.40 \\hat{\\sigma}^{2}_{\\mu}=2.40 ), the scaffold "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "3a3e9abd8c624b25fce5c563dc804f35060847ff35dade68c9ce3e95b404424f",
+        "evidence": "2dc5845e9e9c619f34544eebd5e51320105819693965dabcd0799cca13f975b1",
+        "sources": {
+          "5": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Команды подбирают модель и обвязку парой, что мешает отделить причинный вклад; к тому же публичные задачи могли попасть в обучение.",
+      "article_span": "Команды подбирают модель и обвязку парой, что мешает отделить причинный вклад; к тому же публичные задачи могли попасть в обучение[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The data are observational and self-submitted: Teams choose models and scaffolds together, so none of the effects is causal. The Rasch form fits worse than the 2PL, although the rankings barely change; a cross-classified 2PL would let discrimination vary but is harder to fit. Tasks are scored by the benchmark’s tests, and public tasks may have leaked into training data ( Liang et al.,, 2026 ) .",
+          "locator": "Section 8, Discussion — Limitations",
+          "limits": "Ограничения наблюдательного исследования публичных таблиц лидеров (SWE-bench Verified и Terminal-Bench 2.0, Bulut, 2026, препринт). Кроме того, в разделе Data Quality той же статьи отмечено, что у 2 из 41 прогона SWE-bench с указанным в метаданных счётом файлы по задачам ему противоречат (что завышало дисперсию пары более чем в 5 раз, с 0,29 до 1,67 logits²), а ещё 127 прогонов вовсе не содержали итогового счёта для сверки.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "960c6928c4eeede02715421d5483afac547b5ad2db9ab0833d757fe004566d56",
+        "evidence": "efd4be371c0a02867c47641c7afc719390e784e4162ea9f432a0c6c6938897bc",
+        "sources": {
+          "5": "cc7b407c0995ca283a3d74ed9ec4a1c5a336eac596e66d5ef2cf1993236db5fc"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Плюс при ручном разборе SWE-bench Lite команда Agentless нашла готовый патч прямо в условии у 4,3% задач, нехватку нужных данных у 10% и сбивающие варианты решения у 5%.",
+      "article_span": "Плюс при ручном разборе SWE-bench Lite команда Agentless нашла готовый патч прямо в условии у 4,3% задач, нехватку нужных данных у 10% и сбивающие варианты решения у 5%[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "exact ground truth patch in the description (4.3%), problems with missing critical information needed to solve the issue (10.0%), and problems that include misleading solutions in the issue description (5.0%).",
+          "locator": "Section 1, Introduction (summary of Section 6.1)",
+          "limits": "Ручная классификация авторами 300 задач SWE-bench Lite (2024), зависящая от экспертной разметки авторов статьи. Подчёркивает, что часть разницы на SWE-bench Lite вызвана качеством самих условий задач (утечкой готового патча или нехваткой данных), а не только силой модели или обвязки.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4,3",
+          "unit": "",
+          "context": "Q7: exact ground truth patch in the description (4.3%), problems with missing critical information needed to solve the issue"
+        },
+        {
+          "value": "10",
+          "source_value": "10.0",
+          "unit": "",
+          "context": "Q7: exact ground truth patch in the description (4.3%), problems with missing critical information needed to solve the issue"
+        },
+        {
+          "value": "5",
+          "source_value": "5.0",
+          "unit": "",
+          "context": "Q7: exact ground truth patch in the description (4.3%), problems with missing critical information needed to solve the issue"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:51:09+00:00",
+      "hashes": {
+        "article": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+        "claim": "30b9192b248c8f0e254a8e5a9a17b1c5cb7685181e5ef6d380fc91681e522aed",
+        "evidence": "b38a54c4fa1f450a95037f3c16c296a5742741d7ea1370d90207f3474a291a6f",
+        "sources": {
+          "2": "42d45722d81f021c19aa63c4d5e08e1a8279d8b483f09247267d7b7bdb1373b4"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 6.67,
+      "share": 5.67,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T09:52:13+00:00",
+      "revision": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+      "content_revision": "0326e47cfe99d51e0bca2e3c2dd4335356f9000fbd6b28b961b5ebf36b4785f6",
+      "approved_at": "2026-12-31T09:52:13+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 95,
+      "checked_at": "2026-12-31T09:50:53+00:00",
+      "revision": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+      "content_revision": "0326e47cfe99d51e0bca2e3c2dd4335356f9000fbd6b28b961b5ebf36b4785f6"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T09:51:09+00:00",
+      "revision": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+      "content_revision": "0326e47cfe99d51e0bca2e3c2dd4335356f9000fbd6b28b961b5ebf36b4785f6"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T09:51:09+00:00",
+      "revision": "35b3cc3bf1526734c42203586a1a9e503a2d24c1100e9c964c7f9ebcc055dc2a",
+      "content_revision": "0326e47cfe99d51e0bca2e3c2dd4335356f9000fbd6b28b961b5ebf36b4785f6"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}

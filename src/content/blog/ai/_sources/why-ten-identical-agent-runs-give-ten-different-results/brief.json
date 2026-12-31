@@ -1,0 +1,1622 @@
+{
+  "article": "src/content/blog/ai/why-ten-identical-agent-runs-give-ten-different-results.md",
+  "revision": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+  "content_revision": "32823ac02afb4ebc2ca7747b26864514343989c4d8fb3e0c5a2b10dfe020d4b4",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Почему десять одинаковых запусков агента дают десять разных результатов?",
+  "answer": "Даже при temperature=0 выдача LLM зависит от порядка суммирования чисел с плавающей точкой в GPU-ядрах: динамический батчинг и переключение экспертов в MoE-моделях сдвигают логиты ровно настолько, чтобы перевернуть выбор токена. В многошаговом агенте одно такое расхождение ветвит всю цепочку вызовов инструментов, поэтому вероятность того, что все k попыток подряд окажутся успешными (pass^k), падает куда быстрее, чем кажется по одиночному прогону (pass@1).",
+  "reader_stake": "Читатель, который запускает ИИ-агентов или проверяет модели в продакшене, перестанет считать temperature=0 гарантией воспроизводимости и поймёт, почему оценивать агентов надо через серию повторных прогонов (pass^k), а не по одному удачному ответу.",
+  "second_turn": "Обычно разброс списывают либо на намеренную случайность сэмплирования, либо на гонки потоков (atomic adds) на GPU. На деле ядра внутри одного прохода обычно детерминированы от запуска к запуску; настоящий источник расхождений в живых сервисах заключается в отсутствии batch invariance (результат запроса зависит от размера батча и соседних запросов), а в MoE-моделях дискретный Top-K роутер превращает крошечный шум в выбор другого эксперта.",
+  "why_link": "Даже при temperature=0 модель на одном и том же промпте про Фейнмана из 1000 запусков выдала 80 разных ответов, разойдясь ровно на 103-м токене.",
+  "dropped_sources": [
+    {
+      "title": "Xin P., Feng R., Guo J., Wu K., Yin M. Detent: Batch-Invariant LLM Serving and RL Rollouts at Near-Stock Speed (arXiv:2611.10611v1, 2026)",
+      "url": "https://arxiv.org/html/2611.10611v1",
+      "reason": "Сильный свежий препринт о выборе batch-invariant ядер для dense- и MoE-моделей; исключён, чтобы уложиться в 5 источников (рецензируемая SOSP '26 работа Gond et al. закрывает цену детерминизма, а Ma et al. подробнее разбирает роутер MoE)."
+    },
+    {
+      "title": "Yuan J., Li H., Ding X. et al. Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference (arXiv:2506.09501v2, 2025)",
+      "url": "https://arxiv.org/html/2506.09501v2",
+      "reason": "Препринт про BF16/FP32 и LayerCast; дублирует базовый разбор неассоциативности float-арифметики, который уже закрыт у He (2025) и Gond et al. (SOSP '26)."
+    },
+    {
+      "title": "Zhang Z., Ding X., Yuan J. et al. Deterministic Inference across Tensor Parallel Sizes That Eliminates Training-Inference Mismatch (arXiv:2511.17826v2, 2026)",
+      "url": "https://arxiv.org/html/2511.17826v2",
+      "reason": "Узкий фокус на инвариантности между разными размерами tensor parallelism и расхождении training-inference в RL."
+    },
+    {
+      "title": "Chen M., Tworek J., Jun H. et al. Evaluating Large Language Models Trained on Code (arXiv:2107.03374, 2021)",
+      "url": "https://arxiv.org/abs/2107.03374",
+      "reason": "Первоисточник метрики pass@k; оставлен за пределами пятёрки, поскольку Yao et al. (2024) прямо сопоставляет pass@k и pass^k в многошаговых агентных задачах."
+    },
+    {
+      "title": "Holtzman A., Buys J., Du L. et al. The Curious Case of Neural Text Degeneration (arXiv:1904.09751, 2019)",
+      "url": "https://arxiv.org/html/1904.09751",
+      "reason": "Классическая работа про nucleus (top-p) сэмплирование; опущена, так как статья сосредоточена на расхождениях, которые сохраняются даже при нулевой температуре."
+    }
+  ],
+  "form": "under-the-hood",
+  "opening": "Предмет",
+  "ending": "Факт-довесок",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Куда пропадает повторяемость на нуле?",
+      "claim_ids": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "При чём тут соседи по видеокарте?",
+      "claim_ids": [
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Почему агент рассыпается быстрее чата?",
+      "claim_ids": [
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Сколько стоит настоящий детерминизм?",
+      "claim_ids": [
+        "C27",
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32",
+        "C33",
+        "C34"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Atil B., Aykent S., Chittams A. et al. Non-Determinism of \"Deterministic\" LLM Settings (arXiv:2408.04667v5, 2025)",
+      "tip": "Atil et al. (2025), Non-Determinism of Deterministic LLM Settings, arXiv:2408.04667v5",
+      "url": "https://arxiv.org/html/2408.04667v5",
+      "locator": "Abstract, Introduction, Experiments, Results",
+      "snapshot": "sources/source-01.html",
+      "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "b740a2bb4833f5d3f1407a924d69c4ed886903fd508a5b3a028130cd4c78f83d",
+      "downloaded_at": "2026-12-31T09:43:07+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00"
+    },
+    {
+      "id": 2,
+      "title": "He H. Defeating Nondeterminism in LLM Inference. Thinking Machines Lab, 2025",
+      "tip": "Horace He, Thinking Machines Lab (2025), Defeating Nondeterminism in LLM Inference",
+      "url": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/",
+      "locator": "Introduction, Batch invariance, RMSNorm/Matmul/Attention, Experiments",
+      "snapshot": "sources/source-02.html",
+      "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "d6227d1cfe69498caa46abd6bc8d6365430270f507d96e608975036901df22f2",
+      "downloaded_at": "2026-12-31T09:43:07+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Gond R., Kamath A. K., Ramjee R., Panwar A. LLM-42: Enabling Determinism in LLM Inference with Verified Speculation. SOSP '26, pp. 916-931 (arXiv:2601.17768v2)",
+      "tip": "Gond et al. (SOSP 2026), LLM-42: Enabling Determinism in LLM Inference, arXiv:2601.17768v2",
+      "url": "https://arxiv.org/html/2601.17768v2",
+      "locator": "Abstract, Section 1-3, Evaluation",
+      "snapshot": "sources/source-03.html",
+      "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d",
+      "text_snapshot": "sources/source-03.html.txt",
+      "text_sha256": "3b5756fbfeefc5292f2eb53eb2de4f7f899cf975e72202248f8aa0ec905594ca",
+      "downloaded_at": "2026-12-31T09:43:07+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Ma W., Zhang H., Zhao L. et al. Stabilizing MoE Reinforcement Learning by Aligning Training and Inference Routers (arXiv:2510.11370v3, 2026)",
+      "tip": "Ma et al. (2026), Stabilizing MoE Reinforcement Learning by Aligning Routers, arXiv:2510.11370v3",
+      "url": "https://arxiv.org/html/2510.11370v3",
+      "locator": "Abstract, Section 2.1, Section 3",
+      "snapshot": "sources/source-04.html",
+      "sha256": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7",
+      "text_snapshot": "sources/source-04.html.txt",
+      "text_sha256": "f979f732a877e63c1d9f1e60f763a6bfd832d98e208256d6c8f19c3f2b96ed4c",
+      "downloaded_at": "2026-12-31T09:43:08+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Yao S., Shinn N., Razavi P., Narasimhan K. tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (arXiv:2406.12045v1, 2024)",
+      "tip": "Yao et al. (2024), tau-bench: Tool-Agent-User Interaction Benchmark, arXiv:2406.12045v1",
+      "url": "https://arxiv.org/html/2406.12045v1",
+      "locator": "Abstract, Section 3 (pass^k), Section 4-5",
+      "snapshot": "sources/source-05.html",
+      "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534",
+      "text_snapshot": "sources/source-05.html.txt",
+      "text_sha256": "faf2154b659faed8e4102e98ad21c61a90a7c956574ac39fbfeefb5df373dfb1",
+      "downloaded_at": "2026-12-31T09:43:08+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "В препринте про недетерминизм авторы прогнали пять моделей через API по восьми типовым задачам по 10 раз при нулевой температуре.",
+      "article_span": "В препринте про недетерминизм авторы прогнали пять моделей через API по восьми типовым задачам по 10 раз при нулевой температуре[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across 10 runs, in both zero-shot and few-shot settings. We see accuracy variations up to 15% across naturally occurring runs with a gap of best possible performance to worst possible performance up to 70%. In fact, none of the LLMs consistently delivers repeatable accuracy across all tasks, much less identical output strings.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2408.04667v5 (апрель 2025, 5 моделей через закрытые и облачные API, 8 multiple-choice задач из BBH и MMLU, по 10 запусков). Разброс до 15% касается естественных прогонов, тогда как разрыв до 70% относится к оракульному диапазону BestAcc минус WorstAcc (хотя бы один верный vs хотя бы один неверный ответ на вопрос за 10 запусков).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q1: We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "49a618180cf26c1bd352d93061922ab05409e6757f3a864bcb82237ed1711966",
+        "evidence": "fcfe4a793911852e7da0ffcf30e557ba44c188df41c5bf64eb6fe64592275025",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "На обычных запусках точность гуляла до 15%, а разрыв между лучшим и худшим возможным исходом достигал 70%.",
+      "article_span": "На обычных запусках точность гуляла до 15%, а разрыв между лучшим и худшим возможным исходом достигал 70%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across 10 runs, in both zero-shot and few-shot settings. We see accuracy variations up to 15% across naturally occurring runs with a gap of best possible performance to worst possible performance up to 70%. In fact, none of the LLMs consistently delivers repeatable accuracy across all tasks, much less identical output strings.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2408.04667v5 (апрель 2025, 5 моделей через закрытые и облачные API, 8 multiple-choice задач из BBH и MMLU, по 10 запусков). Разброс до 15% касается естественных прогонов, тогда как разрыв до 70% относится к оракульному диапазону BestAcc минус WorstAcc (хотя бы один верный vs хотя бы один неверный ответ на вопрос за 10 запусков).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "15",
+          "unit": "",
+          "context": "Q1: We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across "
+        },
+        {
+          "value": "70",
+          "unit": "",
+          "context": "Q1: We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "d4fce6b91a3b75d7c7e5cac38cfab0f2ec22ad44a23bbbc9443b0dfa1d584e49",
+        "evidence": "fcfe4a793911852e7da0ffcf30e557ba44c188df41c5bf64eb6fe64592275025",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "Ни одна модель так и не удержала стабильную точность на всех тестах.",
+      "article_span": "Ни одна модель так и не удержала стабильную точность на всех тестах[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We investigate non-determinism in five LLMs configured to be deterministic when applied to eight common tasks in across 10 runs, in both zero-shot and few-shot settings. We see accuracy variations up to 15% across naturally occurring runs with a gap of best possible performance to worst possible performance up to 70%. In fact, none of the LLMs consistently delivers repeatable accuracy across all tasks, much less identical output strings.",
+          "locator": "Abstract",
+          "limits": "Препринт arXiv:2408.04667v5 (апрель 2025, 5 моделей через закрытые и облачные API, 8 multiple-choice задач из BBH и MMLU, по 10 запусков). Разброс до 15% касается естественных прогонов, тогда как разрыв до 70% относится к оракульному диапазону BestAcc минус WorstAcc (хотя бы один верный vs хотя бы один неверный ответ на вопрос за 10 запусков).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "6215223819bcc42ad0df75b8d703f0df28cb6194021da50f159fe1e6259b5c2f",
+        "evidence": "fcfe4a793911852e7da0ffcf30e557ba44c188df41c5bf64eb6fe64592275025",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Большая цифра считает крайний теоретический диапазон: за серию прогонов на один и тот же вопрос попадались и верный, и ошибочный ответ.",
+      "article_span": "Большая цифра считает крайний теоретический диапазон: за серию прогонов на один и тот же вопрос попадались и верный, и ошибочный ответ[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The best possible accuracy over N N runs (BestAcc), which is the maximum possible accuracy that could be extracted from N N runs. For each question, if there is a run in which the answer is correct, that question is marked as correctly answered. • The worst possible accuracy over N N runs (WorstAcc), which is the minimum possible accuracy that could be extracted from N N runs. For each question, if there is a run in which the answer is incorrect, that question is marked as incorrectly answered.",
+          "locator": "Section 5.2: Metrics",
+          "limits": "Определение оракульных метрик BestAcc и WorstAcc: их разрыв учитывает каждый вопрос, на который за N прогонов хотя бы раз дали верный и хотя бы раз неверный ответ.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "cadeedd2f1d36cb883c2f5d4ed8a0404f93b0c6a325406c36b3fe54af77a631b",
+        "evidence": "d95d375ada28a132aa7da7959c0a1c44e930cc258522dc730d27a102654dd091",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "Попытки крутить `top-p` в тех же испытаниях почти не сдвигали разброс.",
+      "article_span": "Попытки крутить `top-p` в тех же испытаниях почти не сдвигали разброс[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "We confirmed that other potentially relevant hyper-parameters, such as top-p (the smallest set of tokens with probabilities summing to p p ) have little effect on determinism.",
+          "locator": "Section 3: Controlling LLM Determinism",
+          "limits": "Наблюдение авторов в рамках их набора тестов (BBH/MMLU, zero-shot и few-shot при temperature=0); при ненулевой температуре top-p влияет на стохастическое сэмплирование.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "6ac33e5f07c02fc69e654e320e491d2940ecc011854bfb4cd597ba4358c6c80f",
+        "evidence": "ac8425055a7d03a0a0912437a3d2c417a05f42256ceaaa362c33e342bad04144",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "Закрытые облачные API остаются чёрным ящиком, поэтому авторы предположили, что виноваты приёмы ускорения: непрерывный батчинг, предзаполнение входа кусками и кеширование префиксов.",
+      "article_span": "Закрытые облачные API остаются чёрным ящиком, поэтому авторы предположили, что виноваты приёмы ускорения: непрерывный батчинг, предзаполнение входа кусками и кеширование префиксов[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "However, engineering optimizations to run LLMs faster, such as continuous batching, chunk prefilling, or prefix caching, might lead to non-deterministic behavior. Since many of the the models are close-sourced (GPT-3-5, GPT-4o), and all are hosted behind APIs we don’t control, we can only speculate about the reason for this behavior. In order to support this line of reasoning, we ran Llama3-8b on our local GPUs without any optimizations, yielding deterministic results.",
+          "locator": "Section 8.1: Implications for Practical Engineering",
+          "limits": "Для закрытых API причины названы предположительно; контрольный локальный тест выполнен на одной открытой модели (Llama-3-8B) без оптимизаций батчинга.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "ef2186afc7ebccdb5c2aaa882cb1e48741447980776dd8d960d0edd3aa2f48b5",
+        "evidence": "194fafbea3c0c99b6edc9cfa9c2eb9c9ec633802728890ce95d8c6827651df3d",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Локальная `Llama3-8B` без оптимизаций отвечала одинаково.",
+      "article_span": "Локальная `Llama3-8B` без оптимизаций отвечала одинаково[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "However, engineering optimizations to run LLMs faster, such as continuous batching, chunk prefilling, or prefix caching, might lead to non-deterministic behavior. Since many of the the models are close-sourced (GPT-3-5, GPT-4o), and all are hosted behind APIs we don’t control, we can only speculate about the reason for this behavior. In order to support this line of reasoning, we ran Llama3-8b on our local GPUs without any optimizations, yielding deterministic results.",
+          "locator": "Section 8.1: Implications for Practical Engineering",
+          "limits": "Для закрытых API причины названы предположительно; контрольный локальный тест выполнен на одной открытой модели (Llama-3-8B) без оптимизаций батчинга.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q3: However, engineering optimizations to run LLMs faster, such as continuous batching, chunk prefilling, or prefix caching,"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q3: However, engineering optimizations to run LLMs faster, such as continuous batching, chunk prefilling, or prefix caching,"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "2411b4fa2de70e0255ee8801b03e5d3cd9d0ab2cac0a3e4cb3efc2362a640e26",
+        "evidence": "194fafbea3c0c99b6edc9cfa9c2eb9c9ec633802728890ce95d8c6827651df3d",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Там модель `Qwen3-235B-A22B`, смесь экспертов с подключением лишь части подсетей на каждый шаг, попросили рассказать о Ричарде Фейнмане.",
+      "article_span": "Там модель `Qwen3-235B-A22B`, смесь экспертов с подключением лишь части подсетей на каждый шаг, попросили рассказать о Ричарде Фейнмане[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Richard Feynman” (non-thinking mode), generating 1000 tokens each. Surprisingly, we generate 80 unique completions, with the most common of these occuring 78 times. Looking at where the completions differ, we see that the completions are actually identical for the first 102 tokens! The first instance of diverging completions occurs at the 103rd token. All completions generate the sequence “Feynman was born on May 11, 1918, in” However, 992 of the completions go on to generate “Queens, New York” whereas 8 of the completions generate “New York City”.",
+          "locator": "Experiments: How nondeterministic are completions?",
+          "limits": "Инженерный технический отчёт Thinking Machines Lab (сентябрь 2025, без формального рецензирования). Эксперимент проведён на одной MoE-модели (Qwen3-235B-A22B-Instruct-2507) и одном промпте при 1000 генерациях по 1000 токенов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "235",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "22",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "d1d1af6fe11aa44ec5bc534842a3936cd05616a0ec8544b90d190bdc1ec3dc42",
+        "evidence": "e6d9a5c4db647000d23f4b3cd8f1a14e59f0793bcf281ac4beea3be0179a794d",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "На одном запросе сняли 1000 генераций при температуре 0 и получили 80 разных текстов, причём самый частый выпал всего 78 раз.",
+      "article_span": "На одном запросе сняли 1000 генераций при температуре 0 и получили 80 разных текстов, причём самый частый выпал всего 78 раз[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Richard Feynman” (non-thinking mode), generating 1000 tokens each. Surprisingly, we generate 80 unique completions, with the most common of these occuring 78 times. Looking at where the completions differ, we see that the completions are actually identical for the first 102 tokens! The first instance of diverging completions occurs at the 103rd token. All completions generate the sequence “Feynman was born on May 11, 1918, in” However, 992 of the completions go on to generate “Queens, New York” whereas 8 of the completions generate “New York City”.",
+          "locator": "Experiments: How nondeterministic are completions?",
+          "limits": "Инженерный технический отчёт Thinking Machines Lab (сентябрь 2025, без формального рецензирования). Эксперимент проведён на одной MoE-модели (Qwen3-235B-A22B-Instruct-2507) и одном промпте при 1000 генерациях по 1000 токенов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "0",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "78",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "9b379e8bfbd958c54aac7ba353f24a5644d474591be45574062573998c188e48",
+        "evidence": "e6d9a5c4db647000d23f4b3cd8f1a14e59f0793bcf281ac4beea3be0179a794d",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Все 1000 ответов совпадали первые 102 токена и разошлись на 103-м: 992 версии продолжили про Квинс в Нью-Йорке, а 8 выбрали просто Нью-Йорк-Сити.",
+      "article_span": "Все 1000 ответов совпадали первые 102 токена и разошлись на 103-м: 992 версии продолжили про Квинс в Нью-Йорке, а 8 выбрали просто Нью-Йорк-Сити[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Richard Feynman” (non-thinking mode), generating 1000 tokens each. Surprisingly, we generate 80 unique completions, with the most common of these occuring 78 times. Looking at where the completions differ, we see that the completions are actually identical for the first 102 tokens! The first instance of diverging completions occurs at the 103rd token. All completions generate the sequence “Feynman was born on May 11, 1918, in” However, 992 of the completions go on to generate “Queens, New York” whereas 8 of the completions generate “New York City”.",
+          "locator": "Experiments: How nondeterministic are completions?",
+          "limits": "Инженерный технический отчёт Thinking Machines Lab (сентябрь 2025, без формального рецензирования). Эксперимент проведён на одной MoE-модели (Qwen3-235B-A22B-Instruct-2507) и одном промпте при 1000 генерациях по 1000 токенов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "102",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "103",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "992",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q4: We use Qwen/Qwen3-235B-A22B-Instruct-2507 and sample 1000 completions at temperature 0 with the prompt “Tell me about Ri"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "cb6f5eba3905d0e22ab0451979120a95cede89e564399c39afa159398b33a300",
+        "evidence": "e6d9a5c4db647000d23f4b3cd8f1a14e59f0793bcf281ac4beea3be0179a794d",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "В обычном прямом проходе современных LLM ядра обходятся без атомарного сложения, так что конкуренция потоков здесь вообще не участвует.",
+      "article_span": "В обычном прямом проходе современных LLM ядра обходятся без атомарного сложения, так что конкуренция потоков здесь вообще не участвует[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "Confusingly, although this can lead to nondeterministic kernels, concurrency (and atomic adds) end up being completely uninvolved in LLM inference nondeterminism!",
+          "locator": "Introduction / When are atomic adds needed?",
+          "limits": "Тезис относится к типовому прямому проходу (forward pass) современных LLM на GPU, где ядра избегают atomic adds; экзотические или пользовательские ядра с атомарными операциями остаются исключением.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "bcc5fd00d17536dd06bde3d5f5803b9143d5821f77f63026b3caaee69f621fb2",
+        "evidence": "6da099c370e01d977a1e7c15009e56db3b987d4a0ee4b321d982b746dd49ca19",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Матричное умножение при той же пачке почти всегда повторяет результат от запуска к запуску.",
+      "article_span": "Матричное умножение при той же пачке почти всегда повторяет результат от запуска к запуску[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "You can assume that all matmul implementations are “run-to-run deterministic.” This is not totally true, but most common matmul implementations do have this property. However, they are not “batch-invariant.” In other words, when the batch size changes, each element in the batch can get different results.",
+          "locator": "Batch invariance and “determinism”",
+          "limits": "Сам автор оговаривается, что утверждение «все matmul run-to-run deterministic» верно для большинства распространённых реализаций, однако не гарантирует идентичность между разными версиями GPU/PyTorch.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "eb8aa70a02c7badbbbbb405751c4082f589e9784e7e418359dda1bf2f2122a89",
+        "evidence": "b5dbe94d48b5bb9e3bb7a46b59d12136415a30e29b73fd1a6367534ed4928eea",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Стоит измениться размеру батча, и результат отдельного запроса внутри него может сдвинуться.",
+      "article_span": "Стоит измениться размеру батча, и результат отдельного запроса внутри него может сдвинуться[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "You can assume that all matmul implementations are “run-to-run deterministic.” This is not totally true, but most common matmul implementations do have this property. However, they are not “batch-invariant.” In other words, when the batch size changes, each element in the batch can get different results.",
+          "locator": "Batch invariance and “determinism”",
+          "limits": "Сам автор оговаривается, что утверждение «все matmul run-to-run deterministic» верно для большинства распространённых реализаций, однако не гарантирует идентичность между разными версиями GPU/PyTorch.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "630527cca98d7fa440be6d65585da905a5963d9f39aa8e7f46fdc09fc83c5ac4",
+        "evidence": "b5dbe94d48b5bb9e3bb7a46b59d12136415a30e29b73fd1a6367534ed4928eea",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "Чтобы выжать максимум пропускной способности, сервер включает динамический батчинг и склеивает твой запрос с разными соседями.",
+      "article_span": "Чтобы выжать максимум пропускной способности, сервер включает динамический батчинг и склеивает твой запрос с разными соседями[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Non-determinism in LLM inference stems from this non-associativity when combined with dynamic batching , a standard technique to achieve high throughput inference. With dynamic batching, the same request may be co-located with different sets of requests across different runs, resulting in varying batch sizes. Further, GPU kernels adapt their parallelization—and consequently their reduction—strategies based on the input sizes. As a result, the same logical operation can be evaluated with different floating-point accumulation orders depending on the batch it appears in, leading to inconsistent numerical results.",
+          "locator": "Section 2.2: Non-determinism in LLM Inference",
+          "limits": "Рецензируемая системная работа (SOSP '26, arXiv:2601.17768v2); описание механизма относится к инференсу с конечной точностью чисел и динамическим батчингом на GPU.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "02be9295e3fb8e9f7c83641065e7b847289e5fbd6855665d27ca8cd16527ed60",
+        "evidence": "a91f53b0cf10f21ff6f1fa9bd584e290ed162b2acd1fb08a3f1e1a3e344596a5",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Ядра GPU каждый раз решают заново, как распараллелить работу и в каком порядке сложить числа под текущий размер пачки.",
+      "article_span": "Ядра GPU каждый раз решают заново, как распараллелить работу и в каком порядке сложить числа под текущий размер пачки[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Non-determinism in LLM inference stems from this non-associativity when combined with dynamic batching , a standard technique to achieve high throughput inference. With dynamic batching, the same request may be co-located with different sets of requests across different runs, resulting in varying batch sizes. Further, GPU kernels adapt their parallelization—and consequently their reduction—strategies based on the input sizes. As a result, the same logical operation can be evaluated with different floating-point accumulation orders depending on the batch it appears in, leading to inconsistent numerical results.",
+          "locator": "Section 2.2: Non-determinism in LLM Inference",
+          "limits": "Рецензируемая системная работа (SOSP '26, arXiv:2601.17768v2); описание механизма относится к инференсу с конечной точностью чисел и динамическим батчингом на GPU.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "492da2bf29cf5405c5d3dde7f906901b61e62387956b9f88ecef8e0e9934df74",
+        "evidence": "a91f53b0cf10f21ff6f1fa9bd584e290ed162b2acd1fb08a3f1e1a3e344596a5",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Дробные числа складываются неассоциативно, поэтому логически та же операция выдаёт слегка другой итог.",
+      "article_span": "Дробные числа складываются неассоциативно, поэтому логически та же операция выдаёт слегка другой итог[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Non-determinism in LLM inference stems from this non-associativity when combined with dynamic batching , a standard technique to achieve high throughput inference. With dynamic batching, the same request may be co-located with different sets of requests across different runs, resulting in varying batch sizes. Further, GPU kernels adapt their parallelization—and consequently their reduction—strategies based on the input sizes. As a result, the same logical operation can be evaluated with different floating-point accumulation orders depending on the batch it appears in, leading to inconsistent numerical results.",
+          "locator": "Section 2.2: Non-determinism in LLM Inference",
+          "limits": "Рецензируемая системная работа (SOSP '26, arXiv:2601.17768v2); описание механизма относится к инференсу с конечной точностью чисел и динамическим батчингом на GPU.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "1c6be514ae4a0a6b7b0a22166d60faabba82b444744df9f310f5001482850dcc",
+        "evidence": "a91f53b0cf10f21ff6f1fa9bd584e290ed162b2acd1fb08a3f1e1a3e344596a5",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Случайность от сэмплирования через температуру, `top-k` или `top-p` тут стоит отдельно: она задумана специально, а речь идёт о разбросе при полностью замороженных настройках.",
+      "article_span": "Случайность от сэмплирования через температуру, `top-k` или `top-p` тут стоит отдельно: она задумана специально, а речь идёт о разбросе при полностью замороженных настройках[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "LLM outputs can also vary due to differences in sampling strategies (e.g., top-k, top-p, or temperature). Our goal is to ensure that output is deterministic for fixed sampling hyper-parameters; different hyper-parameters can result in different output and this behavior is intentional.",
+          "locator": "Section 2.2: Non-determinism in LLM Inference (footnote 2)",
+          "limits": "Примечание фиксирует границу проблемы: преднамеренная стохастика гиперпараметров сэмплирования отделена от системного недетерминизма при фиксированных параметрах.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "713b559cc04906644db7157c777f73c9056e61aa6cd86ac84d9ac8f08a3235f6",
+        "evidence": "22365be701dcae0625a5d794c134ee4c2e1e0326202ef475eed9c8e6f1d89000",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Крошечный числовой шум способен переключить экспертов и увести вычисление по другому маршруту.",
+      "article_span": "Крошечный числовой шум способен переключить экспертов и увести вычисление по другому маршруту[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "MoE Router Amplifies Nondeterminism: MoE models use a router with a Top-K operation, where tiny numerical differences can change the selected Top-K experts and thus alter the model’s computation path. This discrete switch can amplify floating-point perturbations into significant output changes, undermining the stability of reinforcement learning.",
+          "locator": "Section 2.1: Nondeterminism in Modern LLM framework",
+          "limits": "Препринт arXiv:2510.11370v3 (ноябрь 2026); основная цель статьи — стабилизация RL-обучения MoE-моделей, но описанный механизм дискретного переключения Top-K роутера действует при любом численном шуме на прямом проходе.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "96598bb8e8cb0160d06e3a48accb2613a56a989f092ba5dae09f38169d846485",
+        "evidence": "7b9b2b6a00ce6a297e1c3dc5a08be9081dc795b99f045304dbc127acf9a4b27c",
+        "sources": {
+          "4": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "Чувствительность замерили на `Qwen3-30B-A3B`, сравнивая два разных движка: обучение в Megatron и инференс в SGLang, поэтому цифры показывают именно, как легко роутер сбивается от ч",
+      "article_span": "Чувствительность замерили на `Qwen3-30B-A3B`, сравнивая два разных движка: обучение в Megatron и инференс в SGLang, поэтому цифры показывают именно, как легко роутер сбивается от численного сдвига между движками[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Here we employ an MoE model, Qwen3-30B-A3B ( Yang et al., 2025 ) , for our experiments to analyze the policy discrepancy between the training and inference engines.",
+          "locator": "Section 3.1: Policy Discrepancies Analysis",
+          "limits": "Эксперимент выполнен на одной MoE-модели Qwen3-30B-A3B при сравнении движков инференса (SGLang) и обучения (Megatron).",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q20: Here we employ an MoE model, Qwen3-30B-A3B ( Yang et al., 2025 ) , for our experiments to analyze the policy discrepancy"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q20: Here we employ an MoE model, Qwen3-30B-A3B ( Yang et al., 2025 ) , for our experiments to analyze the policy discrepancy"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "5e782fa522f722c43d1d018eddfe27f9bfa617b7063a6f28ad71be1a113b44fe",
+        "evidence": "db4ebe7e891a093d5e9197f0d99a456c4a7355771b96ac8870926a0edec20f1e",
+        "sources": {
+          "4": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "Там примерно 10% роутеров выбрали других экспертов, 94% токенов хотя бы в одном слое ушли к чужой подсети, а в среднем расходились примерно 6 роутеров на токен.",
+      "article_span": "Там примерно 10% роутеров выбрали других экспертов, 94% токенов хотя бы в одном слое ушли к чужой подсети, а в среднем расходились примерно 6 роутеров на токен[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "It is observed that approximately 10% of the routers select different experts during training compared to inference. Token-level Comparison : For each token, we count the number of differing expert choices made by the MoE Router across all layers. We also determine the frequency of these occurrences. Figure 4(b) presents these findings. It shows that 94% of tokens select a different expert in at least one layer during the forward pass. Sequence-level Comparison : For a sequence, we compute the router distribution difference of each token, then average over tokens to obtain the mean difference per sequence and plot a histogram (Figure 4(c) ). Results show that the mean difference per token is approximately 6 routers.",
+          "locator": "Section 3.2: Routing Discrepancies Analysis",
+          "limits": "Важное ограничение: измерение выполнено между двумя разными движками — инференсом (SGLang) и обучением (Megatron) — на Qwen3-30B-A3B и 2048 математических задачах, поэтому цифры нельзя приравнивать к разбросу между двумя одинаковыми запусками внутри одного инференс-движка. Они иллюстрируют именно чувствительность роутера к шуму с плавающей точкой.",
+          "snapshot": "sources/source-04.html",
+          "sha256": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q12: It is observed that approximately 10% of the routers select different experts during training compared to inference. Tok"
+        },
+        {
+          "value": "94",
+          "unit": "",
+          "context": "Q12: It is observed that approximately 10% of the routers select different experts during training compared to inference. Tok"
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q12: It is observed that approximately 10% of the routers select different experts during training compared to inference. Tok"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "5516ef7ea67e45906b946f48af93692073666dec97be03359e836cea5ed999bc",
+        "evidence": "636a963fffc8d810baea3f3c084e81c59475f83ed6c5ab9cd041c4deefee539c",
+        "sources": {
+          "4": "1845f28bec33c8efe6fb4b99d52b30930d6b1ba8ff0e67090c527c85045853a7"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Поэтому авторы бенчмарка `τ-bench` развели две оценки.",
+      "article_span": "Поэтому авторы бенчмарка `τ-bench` развели две оценки[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "pass@k (pass at k) metric as the chance that at least one out of k k i.i.d. task trials is successful, which captures the trend of agents enabling discovery of solutions with scaling of inference-time compute [ 5 ] . For real-world agent tasks requiring reliability and consistency like customer service, we propose a new metric – pass^k (pass hat k), defined as the chance that all k k i.i.d. task trials are successful, averaged across tasks.",
+          "locator": "Section 3: tau-bench",
+          "limits": "Препринт arXiv:2406.12045v1 (июнь 2024). Метрики предполагают независимые одинаково распределённые (i.i.d.) попытки на задаче; в живых системах запросы могут коррелировать из-за общего кеша или нагрузки сервера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "c2c32d27598625aa9b294e848e0da03e2c8e573168925a802c060ec48bb1444b",
+        "evidence": "f412da060386c5d344e30c800af20da614555e9c7f117ad9283ad08a2d7b876f",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "Знакомый по кодовым тестам `pass@k` считает шанс, что из `k` независимых попыток сработает хотя бы одна.",
+      "article_span": "Знакомый по кодовым тестам `pass@k` считает шанс, что из `k` независимых попыток сработает хотя бы одна[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "pass@k (pass at k) metric as the chance that at least one out of k k i.i.d. task trials is successful, which captures the trend of agents enabling discovery of solutions with scaling of inference-time compute [ 5 ] . For real-world agent tasks requiring reliability and consistency like customer service, we propose a new metric – pass^k (pass hat k), defined as the chance that all k k i.i.d. task trials are successful, averaged across tasks.",
+          "locator": "Section 3: tau-bench",
+          "limits": "Препринт arXiv:2406.12045v1 (июнь 2024). Метрики предполагают независимые одинаково распределённые (i.i.d.) попытки на задаче; в живых системах запросы могут коррелировать из-за общего кеша или нагрузки сервера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "313b7a2061c72070547f6540ca1c66ceed6f90112cead6ae516ca78a7005352e",
+        "evidence": "f412da060386c5d344e30c800af20da614555e9c7f117ad9283ad08a2d7b876f",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Метрика `pass^k` требует, чтобы успешно прошли все `k` попыток подряд.",
+      "article_span": "Метрика `pass^k` требует, чтобы успешно прошли все `k` попыток подряд[5].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "pass@k (pass at k) metric as the chance that at least one out of k k i.i.d. task trials is successful, which captures the trend of agents enabling discovery of solutions with scaling of inference-time compute [ 5 ] . For real-world agent tasks requiring reliability and consistency like customer service, we propose a new metric – pass^k (pass hat k), defined as the chance that all k k i.i.d. task trials are successful, averaged across tasks.",
+          "locator": "Section 3: tau-bench",
+          "limits": "Препринт arXiv:2406.12045v1 (июнь 2024). Метрики предполагают независимые одинаково распределённые (i.i.d.) попытки на задаче; в живых системах запросы могут коррелировать из-за общего кеша или нагрузки сервера.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "480d36c413dcabc346c9c24d4967f609e44728604d26789a0bb34ad670acd5cd",
+        "evidence": "f412da060386c5d344e30c800af20da614555e9c7f117ad9283ad08a2d7b876f",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "В опытах ставили минимум 3 прогона на задачу, задавали агенту температуру 0,0, а симулятору пользователя давали 1,0.",
+      "article_span": "В опытах ставили минимум 3 прогона на задачу, задавали агенту температуру 0,0, а симулятору пользователя давали 1,0[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "For main results (Table 2 ), we run at least 3 trials per task. The LM temperature is 0.0 for agent and 1.0 for user.",
+          "locator": "Section 5: Experiments",
+          "limits": "Критическое методическое ограничение: в τ-bench при temperature=0.0 работает только агент, а симулятор пользователя запускается при temperature=1.0. Поэтому падение pass^k отражает стохастичность многошагового диалога и частичной наблюдаемости в сумме с нестабильностью API, а не один лишь аппаратный недетерминизм.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q14: For main results (Table 2 ), we run at least 3 trials per task. The LM temperature is 0.0 for agent and 1.0 for user."
+        },
+        {
+          "value": "0,0",
+          "unit": "",
+          "context": "Q14: For main results (Table 2 ), we run at least 3 trials per task. The LM temperature is 0.0 for agent and 1.0 for user."
+        },
+        {
+          "value": "1,0",
+          "unit": "",
+          "context": "Q14: For main results (Table 2 ), we run at least 3 trials per task. The LM temperature is 0.0 for agent and 1.0 for user."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "4214bcc4815c37172c542bb2c4f3c46e76932993f641e6d2ffa04a2a65ad30a6",
+        "evidence": "c210b3992f3cc0bc9b72f1d0963fb36b3665017952648d503ca0b1db74a81fc9",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "В задачах розницы `τ-retail` лидировал агент на `GPT-4o`.",
+      "article_span": "В задачах розницы `τ-retail` лидировал агент на `GPT-4o`[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops to < 25 % <25\\% . In real-world scenarios, it is important and challenging not just to build agents with high average success (pass^1), but with more robustness and consistency (pass^k trend).",
+          "locator": "Section 5.1: Main results (Agent consistency via pass^k)",
+          "limits": "Данные относятся к домену τ-retail (115 задач, 7 изменяющих и 8 читающих API) и модели gpt-4o версии середины 2024 года с симулятором пользователя при temperature=1.0.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "4",
+          "unit": "",
+          "context": "Q15: Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "d8db8beb5937e816b54ee8500a55324df582fa279af07ceaa1f5396408338656",
+        "evidence": "2a5ff10d3fe1984bf7be5b6f5926861253223f34684b8f844a2a38aa85a2888d",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Даже у него средний успех превышал 60%, зато шанс пройти 8 раз подряд падал ниже 25%.",
+      "article_span": "Даже у него средний успех превышал 60%, зато шанс пройти 8 раз подряд падал ниже 25%[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops to < 25 % <25\\% . In real-world scenarios, it is important and challenging not just to build agents with high average success (pass^1), but with more robustness and consistency (pass^k trend).",
+          "locator": "Section 5.1: Main results (Agent consistency via pass^k)",
+          "limits": "Данные относятся к домену τ-retail (115 задач, 7 изменяющих и 8 читающих API) и модели gpt-4o версии середины 2024 года с симулятором пользователя при temperature=1.0.",
+          "snapshot": "sources/source-05.html",
+          "sha256": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "60",
+          "unit": "",
+          "context": "Q15: Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops t"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q15: Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops t"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q15: Even for the best-performing gpt-4o function calling agent which has a > 60 % >60\\% average task success, pass^8 drops t"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "18db8c8f915005d13969fe758761e7e1de7824668ecc467d53e71ab9d876746d",
+        "evidence": "2a5ff10d3fe1984bf7be5b6f5926861253223f34684b8f844a2a38aa85a2888d",
+        "sources": {
+          "5": "ff6267f0519407656a247f62954deb979053ab495d2c4dc461e536a3f4788534"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Когда команда Thinking Machines Lab включила батч-инвариантные ядра, все 1000 ответов про Фейнмана совпали знак в знак.",
+      "article_span": "Когда команда Thinking Machines Lab включила батч-инвариантные ядра, все 1000 ответов про Фейнмана совпали знак в знак[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what we would mathematically expect from our sampler, but we aren’t able to achieve deterministic results without our batch-invariant kernels. Performance We have not put a significant effort into optimizing the performance of the batch-invariant kernels here. However, let’s run some experiments to verify that our performance remains usable. We will set up an API server with one GPU running Qwen-3-8B, and request 1000 sequences with an output length of between 90 and 110. Configuration Time (seconds) vLLM default 26 Unoptimized Deterministic vLLM 55 + Improved Attention Kernel 42",
+          "locator": "Experiments: How nondeterministic are completions? / Performance",
+          "limits": "Замер производительности выполнен на одной GPU и одной компактной dense-модели Qwen-3-8B (1000 последовательностей по 90–110 токенов), с оговоркой автора о неоптимизированной интеграции FlexAttention; цифры нельзя напрямую переносить на кластеры с большими MoE-моделями.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "089e2a7f9425aa87e413217f6784fd65b0bf8bbce4badb486ae4cb927139fd58",
+        "evidence": "040ef4b1161577c0f37929e23d093aafb58966cac7e36cb3369b66d9b27032c5",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "На одной видеокарте с компактной `Qwen-3-8B` прогнали 1000 текстов по 90-110 токенов: обычный vLLM управился за 26 секунд, черновые детерминированные ядра тянули 55 секунд, а дораб",
+      "article_span": "На одной видеокарте с компактной `Qwen-3-8B` прогнали 1000 текстов по 90-110 токенов: обычный vLLM управился за 26 секунд, черновые детерминированные ядра тянули 55 секунд, а доработанное внимание сжало время до 42 секунд[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what we would mathematically expect from our sampler, but we aren’t able to achieve deterministic results without our batch-invariant kernels. Performance We have not put a significant effort into optimizing the performance of the batch-invariant kernels here. However, let’s run some experiments to verify that our performance remains usable. We will set up an API server with one GPU running Qwen-3-8B, and request 1000 sequences with an output length of between 90 and 110. Configuration Time (seconds) vLLM default 26 Unoptimized Deterministic vLLM 55 + Improved Attention Kernel 42",
+          "locator": "Experiments: How nondeterministic are completions? / Performance",
+          "limits": "Замер производительности выполнен на одной GPU и одной компактной dense-модели Qwen-3-8B (1000 последовательностей по 90–110 токенов), с оговоркой автора о неоптимизированной интеграции FlexAttention; цифры нельзя напрямую переносить на кластеры с большими MoE-моделями.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "1000",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "90",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "110",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "26",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "55",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        },
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q7: On the other hand, when we enable our batch-invariant kernels, all of our 1000 completions are identical. This is what w"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "d06ee7617edf1ad229edcd20d15a0b777b70e738c1f41215414c1541c30adca0",
+        "evidence": "040ef4b1161577c0f37929e23d093aafb58966cac7e36cb3369b66d9b27032c5",
+        "sources": {
+          "2": "30f04ee6dbe2cdbd053013bd614ff2c69d78c4db57c4dcdf0711e54b2e396dc2"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "На системной конференции SOSP показали `LLM-42`: она чаще оставляет в работе обычные быстрые ядра.",
+      "article_span": "На системной конференции SOSP показали `LLM-42`: она чаще оставляет в работе обычные быстрые ядра[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) to 36% (ShareGPT). This slowdown stems from the use of batch-invariant kernels, which are consistently slower than the standard optimized kernels, as shown in Figure 4 . In contrast, LLM-42 mostly uses regular optimized kernels and therefore achieves significantly higher throughput. Even in its worst case—when 100% of requests require deterministic output— LLM-42 outperforms SGLang-Deterministic in all but one setting (ShareGPT), where it is only 6% slower.",
+          "locator": "Section 5.1: Offline Inference",
+          "limits": "Бенчмарк выполнен на Llama-3.1-8B-Instruct на стенде с четырьмя NVIDIA H100 PCIe (4096 офлайн-запросов на конфигурацию; оценку многокарточной производительности авторы оставили на будущее); для более крупных или MoE-моделей накладные расходы и частота откатов LLM-42 могут отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "42",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "e700bd51217cbba9f7642c433a4061438480e45bbc8ca8306bc2b8d209530d69",
+        "evidence": "f47e258e0a5a8da46ee0905c90c2bd73f4d38b5fdd9dce3c447132b207faa698",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "В офлайн-замерах на `Llama-3.1-8B-Instruct` (стенд с четырьмя H100 PCIe) строго детерминированный SGLang терял от 24% пропускной способности на входе 2048 и выходе 512 токенов до 3",
+      "article_span": "В офлайн-замерах на `Llama-3.1-8B-Instruct` (стенд с четырьмя H100 PCIe) строго детерминированный SGLang терял от 24% пропускной способности на входе 2048 и выходе 512 токенов до 36% на ShareGPT[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) to 36% (ShareGPT). This slowdown stems from the use of batch-invariant kernels, which are consistently slower than the standard optimized kernels, as shown in Figure 4 . In contrast, LLM-42 mostly uses regular optimized kernels and therefore achieves significantly higher throughput. Even in its worst case—when 100% of requests require deterministic output— LLM-42 outperforms SGLang-Deterministic in all but one setting (ShareGPT), where it is only 6% slower.",
+          "locator": "Section 5.1: Offline Inference",
+          "limits": "Бенчмарк выполнен на Llama-3.1-8B-Instruct на стенде с четырьмя NVIDIA H100 PCIe (4096 офлайн-запросов на конфигурацию; оценку многокарточной производительности авторы оставили на будущее); для более крупных или MoE-моделей накладные расходы и частота откатов LLM-42 могут отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        },
+        {
+          "source_id": 3,
+          "quote": "We evaluate LLM-42 with the Llama-3.1-8B-Instruct model. It has 32 query heads, 8 KV heads, and 32 layers. Experiments were conducted on a system equipped with four NVIDIA H100 PCIe GPUs with 80 GB HBM3 memory and 114 streaming multiprocessors per GPU.",
+          "locator": "Section 5: Evaluation (Models and environment)",
+          "limits": "Офлайн-замеры выполнены на одной модели Llama-3.1-8B-Instruct на стенде с четырьмя H100 PCIe; оценку многокарточной производительности авторы оставили на будущее.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.1",
+          "unit": "",
+          "context": "Q18: We evaluate LLM-42 with the Llama-3.1-8B-Instruct model. It has 32 query heads, 8 KV heads, and 32 layers. Experiments w"
+        },
+        {
+          "value": "8",
+          "unit": "",
+          "context": "Q18: We evaluate LLM-42 with the Llama-3.1-8B-Instruct model. It has 32 query heads, 8 KV heads, and 32 layers. Experiments w"
+        },
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        },
+        {
+          "value": "24",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        },
+        {
+          "value": "2048",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        },
+        {
+          "value": "512",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        },
+        {
+          "value": "36",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "dc4ac0d9c5ec922634cd55b1895569e469c2b20ebfe2335237d58623124a722d",
+        "evidence": "32cc56d0ce4bb0cc7dbaf7342631b20b99f96d9e06d63eae47b12c825d177602",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "Новая схема при 100% детерминированных запросов обходила его везде, кроме ShareGPT, где уступала на 6%.",
+      "article_span": "Новая схема при 100% детерминированных запросов обходила его везде, кроме ShareGPT, где уступала на 6%[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) to 36% (ShareGPT). This slowdown stems from the use of batch-invariant kernels, which are consistently slower than the standard optimized kernels, as shown in Figure 4 . In contrast, LLM-42 mostly uses regular optimized kernels and therefore achieves significantly higher throughput. Even in its worst case—when 100% of requests require deterministic output— LLM-42 outperforms SGLang-Deterministic in all but one setting (ShareGPT), where it is only 6% slower.",
+          "locator": "Section 5.1: Offline Inference",
+          "limits": "Бенчмарк выполнен на Llama-3.1-8B-Instruct на стенде с четырьмя NVIDIA H100 PCIe (4096 офлайн-запросов на конфигурацию; оценку многокарточной производительности авторы оставили на будущее); для более крупных или MoE-моделей накладные расходы и частота откатов LLM-42 могут отличаться.",
+          "snapshot": "sources/source-03.html",
+          "sha256": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "100",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        },
+        {
+          "value": "6",
+          "unit": "",
+          "context": "Q10: Enabling deterministic inference in SGLang incurs a substantial throughput penalty, ranging from 24% (in=2048, out=512) "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "1528973e4dcaba9752f522b7d9da517f2b4b5b564cb50340493df9a031c5c68b",
+        "evidence": "f47e258e0a5a8da46ee0905c90c2bd73f4d38b5fdd9dce3c447132b207faa698",
+        "sources": {
+          "3": "941b85e7a5ba0e81c68d00d10ba094f0a7f8f3703af0e0966d0c222c6e50b51d"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "И ещё одна деталь из тех же тестов по университетской математике с несколькими примерами в промпте.",
+      "article_span": "И ещё одна деталь из тех же тестов по университетской математике с несколькими примерами в промпте[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0",
+          "locator": "Table 2 (TAR Results, few-shot, MMLU college math)",
+          "limits": "Строка TARa@10, TARr@10 (в процентах) из Table 2 в порядке столбцов: gpt3.5, gpt4o, llama8b, llama70b, mixtral8-7b. Значение 00.0% для сырых строк у четырёх из пяти моделей измерено на 100 задачах MMLU college math (5-shot) при temperature=0; для коротких простых задач доля совпадений заметно выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "bb95413a99ff633e8be7e86a880153fedefabc85e04d626ad5fba85163f85dab",
+        "evidence": "3072e60c00db79f6626d77acf6933bd6be70f6c4172a3abd33451ebb1bbb4fcf",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "text": "Совпадение извлечённого ответа за десять прогонов держалось от 7% до 89%, а вот сырой текст совпал ровно в 0% случаев у четырёх моделей из пяти.",
+      "article_span": "Совпадение извлечённого ответа за десять прогонов держалось от 7% до 89%, а вот сырой текст совпал ровно в 0% случаев у четырёх моделей из пяти[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0",
+          "locator": "Table 2 (TAR Results, few-shot, MMLU college math)",
+          "limits": "Строка TARa@10, TARr@10 (в процентах) из Table 2 в порядке столбцов: gpt3.5, gpt4o, llama8b, llama70b, mixtral8-7b. Значение 00.0% для сырых строк у четырёх из пяти моделей измерено на 100 задачах MMLU college math (5-shot) при temperature=0; для коротких простых задач доля совпадений заметно выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "7",
+          "source_value": "07.0",
+          "unit": "",
+          "context": "Q16: college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0"
+        },
+        {
+          "value": "89",
+          "source_value": "89.0",
+          "unit": "",
+          "context": "Q16: college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0"
+        },
+        {
+          "value": "0",
+          "source_value": "00.0",
+          "unit": "",
+          "context": "Q16: college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "562476b09029c6f9c0acdd91d5572c81bc8fcac1f757f06f3cb246f726fba18a",
+        "evidence": "3072e60c00db79f6626d77acf6933bd6be70f6c4172a3abd33451ebb1bbb4fcf",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    },
+    {
+      "id": "C34",
+      "text": "Устояла лишь `GPT-3.5 Turbo` с результатом 76%.",
+      "article_span": "Устояла лишь `GPT-3.5 Turbo` с результатом 76%[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0",
+          "locator": "Table 2 (TAR Results, few-shot, MMLU college math)",
+          "limits": "Строка TARa@10, TARr@10 (в процентах) из Table 2 в порядке столбцов: gpt3.5, gpt4o, llama8b, llama70b, mixtral8-7b. Значение 00.0% для сырых строк у четырёх из пяти моделей измерено на 100 задачах MMLU college math (5-shot) при temperature=0; для коротких простых задач доля совпадений заметно выше.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        },
+        {
+          "source_id": 1,
+          "quote": "We chose five top performing models from different families and with varying sizes: GPT-3.5 Turbo ( Brown et al., 2020 ) , GPT-4o ( OpenAI et al., 2024 ) , Llama-3-70B-Instruct ( Meta, 2024 ) , Llama-3-8B-Instruct ( Meta, 2024 ) , and Mixtral-8x7B-Instruct ( Jiang et al., 2024a ) .",
+          "locator": "Section 5.1: Models",
+          "limits": "Список пяти моделей, протестированных авторами; в Table 2 первая колонка обозначена как gpt3.5 (GPT-3.5 Turbo).",
+          "snapshot": "sources/source-01.html",
+          "sha256": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "3.5",
+          "unit": "",
+          "context": "Q19: We chose five top performing models from different families and with varying sizes: GPT-3.5 Turbo ( Brown et al., 2020 )"
+        },
+        {
+          "value": "76",
+          "source_value": "76.0",
+          "unit": "",
+          "context": "Q16: college math 89.0, 76.0 50.0, 00.0 22.0, 00.0 25.0, 00.0 07.0, 00.0"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T09:49:53+00:00",
+      "hashes": {
+        "article": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+        "claim": "4aed43a2bb5b6ccb1225ec16622f40691b2ca9a6958b89983cf06c612d44961e",
+        "evidence": "3e51e4ee28b854b4b4c745ed08014d308b78fc871306c97c897e23631c46b434",
+        "sources": {
+          "1": "2487270a36b0627b5727ed009f00c718f268e7dbb591b0a524d0cb78ee187896"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 7.33,
+      "share": 7.0,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T09:50:47+00:00",
+      "revision": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+      "content_revision": "32823ac02afb4ebc2ca7747b26864514343989c4d8fb3e0c5a2b10dfe020d4b4",
+      "approved_at": "2026-12-31T09:50:47+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 100,
+      "checked_at": "2026-12-31T09:49:42+00:00",
+      "revision": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+      "content_revision": "32823ac02afb4ebc2ca7747b26864514343989c4d8fb3e0c5a2b10dfe020d4b4"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T09:49:53+00:00",
+      "revision": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+      "content_revision": "32823ac02afb4ebc2ca7747b26864514343989c4d8fb3e0c5a2b10dfe020d4b4"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T09:49:53+00:00",
+      "revision": "ab5a01fc75b5451c1b616bc7e47427ac07227bbd3cd4f0dd9030f3d583fcdf79",
+      "content_revision": "32823ac02afb4ebc2ca7747b26864514343989c4d8fb3e0c5a2b10dfe020d4b4"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
