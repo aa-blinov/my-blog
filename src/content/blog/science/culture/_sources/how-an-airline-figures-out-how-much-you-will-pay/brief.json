@@ -1,0 +1,1632 @@
+{
+  "article": "src/content/blog/science/culture/how-an-airline-figures-out-how-much-you-will-pay.md",
+  "revision": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+  "content_revision": "e4e20b80510c16b48d26fd179bb87421c0ceccb51cea0442c6ecf02a22d8dccb",
+  "audience": "Любопытный читатель без подготовки",
+  "question": "Как авиакомпания определяет, сколько ты готов заплатить?",
+  "answer": "Цена авиабилета формируется системой управления доходом (revenue management): перевозчик делит кресла на вложенные тарифные корзины, защищает дорогие места для поздних неэластичных покупателей (эвристика EMSRb), прогнозирует спрос по горизонту бронирования и подстраивается под заполняемость рейса и конкурентов. Независимые аудиты и регуляторы (2014–2026) не находят систематической слежки по кукам и типу устройства в базовом тарифе, но алгоритмы остаются «чёрным ящиком», а отдельные перевозчики уже проводят A/B-тесты и пилоты ИИ.",
+  "reader_stake": "Читатель перестаёт тратить время на миф про режим инкогнито и чистку куков, понимает, почему один и тот же рейс меняет цену десятки раз за период продаж, и видит реальный рычаг экономии — время покупки и сравнение перевозчиков вместе с допуслугами.",
+  "second_turn": "Казалось бы, миф о слежке полностью разоблачён: и эксперимент 2014 года, и проверки европейских регуляторов 2025–2026 годов не нашли профилирования базового тарифа по кукам и устройствам. Но те же самые регуляторы фиксируют переход от жёстких корзин GDS к новому стандарту NDC, случайные A/B-тесты цен на одном и том же рейсе и ограниченные пилоты машинного обучения — техническая почва для более точной и индивидуальной дискриминации уже строится.",
+  "why_link": "Режим инкогнито почти наверняка не спасёт твой билет: цену задирает математика 1972–1992 годов про защиту кресел в самолёте, а не твои куки — хотя A/B-тесты авиакомпании уже крутят.",
+  "dropped_sources": [
+    {
+      "title": "Belobaba P. P. Air Travel Demand and Airline Seat Inventory Management (MIT Ph.D. thesis, 1987)",
+      "url": "https://dspace.mit.edu/handle/1721.1/68077",
+      "reason": "Прямая загрузка PDF bitstream из DSpace@MIT вернула HTTP 405 автоматизированному загрузчику; ключевые факты о правиле Литтлвуда (1972) и EMSRa/EMSRb (1987, 1992) взяты из рецензируемой статьи Ertuğrul & Şahin (2023, PMC9734305)."
+    },
+    {
+      "title": "Hannák A., Soeller G., Lazer D., Mislove A., Wilson C. Measuring Price Discrimination and Steering on E-commerce Web Sites (ACM IMC 2014)",
+      "url": "https://www.ccs.neu.edu/home/cbw/pdf/ecommerce-imc14.pdf",
+      "reason": "Публикация в ACM Digital Library закрыта пейволлом, а авторское зеркало Northeastern University вернуло HTTP 404."
+    },
+    {
+      "title": "Williams K. R. The Welfare Effects of Dynamic Pricing: Evidence from Airline Markets (Econometrica, 2022; Cowles CFP 1778)",
+      "url": "https://doi.org/10.3982/ECTA16180",
+      "reason": "Журнальная версия за пейволлом; тема межвременной дискриминации и готовности платить закрыта открытым препринтом того же автора в соавторстве Aryal, Murry & Williams (arXiv:2102.05751v6)."
+    },
+    {
+      "title": "McAfee R. P., te Velde V. L. Dynamic Pricing in the Airline Industry (Handbook on Economics and Information Systems, Elsevier, 2007)",
+      "url": "https://espace.library.uq.edu.au/view/UQ:124806",
+      "reason": "Глава книги Elsevier закрыта пейволлом."
+    },
+    {
+      "title": "Gatti Pinheiro G., Fiig T., Wittman M., Defoin-Platel M., Jadanza R. Demand change detection in airline revenue management (2022, PMC9362495)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9362495/",
+      "reason": "Более узкий технический фокус на обнаружении скачков спроса; для статьи выбрана работа Ertuğrul & Şahin (2023, PMC9734305) с более полным обзором EMSRb и истоков метода."
+    },
+    {
+      "title": "Yeoman I. The continuing evolution of revenue management science (2022, PMC8762442)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8762442/",
+      "reason": "Короткая редакционная заметка без первичных расчётов и эмпирических выборок."
+    },
+    {
+      "title": "Vissers et al. (2014) — зеркало HAL Inria (hal-01081034)",
+      "url": "https://inria.hal.science/hal-01081034v1/file/Airline_Paper.pdf",
+      "reason": "При скачивании через urllib возвращает HTML-проверку бота вместо PDF; заменено на официальный прямой PDF конференции HotPETs (https://petsymposium.org/2014/papers/Vissers.pdf)."
+    }
+  ],
+  "form": "origin-hunt",
+  "opening": "Чужая фраза",
+  "ending": "Граница знания",
+  "beats": [
+    {
+      "id": "B1",
+      "purpose": "Начало",
+      "claim_ids": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "B2",
+      "purpose": "Кто и как проверял байку про куки?",
+      "claim_ids": [
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    {
+      "id": "B3",
+      "purpose": "Если слежки нет, где здесь подвох?",
+      "claim_ids": [
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18"
+      ]
+    },
+    {
+      "id": "B4",
+      "purpose": "Откуда взялась формула защиты кресел?",
+      "claim_ids": [
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27"
+      ]
+    },
+    {
+      "id": "B5",
+      "purpose": "Почему люди готовы платить по-разному?",
+      "claim_ids": [
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32",
+        "C33"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Netherlands Authority for Consumers and Markets (ACM). Summary of the Market investigation into computer-controlled consumer prices in the aviation sector (29 September 2026)",
+      "tip": "ACM (Нидерланды, 29 сентября 2026) — сводный отчёт расследования компьютерно-управляемых цен в авиации",
+      "url": "https://www.acm.nl/system/files/documents/summary-of-market-investigation-into-computer-controlled-consumer-prices-in-the-aviation-sector.pdf",
+      "locator": "Full summary PDF",
+      "snapshot": "sources/source-04.pdf",
+      "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11",
+      "text_snapshot": "sources/source-04.pdf.txt",
+      "text_sha256": "49a525defd59a0f8b8736da88ee0d2a743dbbee1dc05091cdd4a708f952e3b01",
+      "downloaded_at": "2026-12-31T12:33:17+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00"
+    },
+    {
+      "id": 2,
+      "title": "Italian Competition Authority (AGCM). IC56 Market Investigation — Pricing Algorithms in Passenger Air Transport (Executive Summary, Final Report, 16 December 2025)",
+      "tip": "AGCM (Италия, 16 декабря 2025), IC56 — резюме итогового отчёта по алгоритмам ценообразования в авиаперевозках",
+      "url": "https://www.agcm.it/dotcmsCustom/getDominoAttach?urlStr=81.126.91.44:8080/C12564CE0049D161/0/01190B3110902F01C1258D760054432E/%24File/p31789_IC56_executive%20summary_ENG.pdf",
+      "locator": "Executive Summary PDF",
+      "snapshot": "sources/source-05.pdf",
+      "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e",
+      "text_snapshot": "sources/source-05.pdf.txt",
+      "text_sha256": "93b804c0ef800a1687a40dc19b7304b2e336d93f8995b2a47e680343014c170f",
+      "downloaded_at": "2026-12-31T12:33:17+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00"
+    },
+    {
+      "id": 3,
+      "title": "Ertuğrul A. E., Şahin R. EMSRtrc: relaxation of booking limits by total revenue control for expected marginal seat revenue (J Ambient Intell Humaniz Comput, 2023; PMC9734305)",
+      "tip": "Ertugrul, Sahin (2023), Journal of Ambient Intelligence and Humanized Computing, PMC9734305 — Littlewood, Belobaba, EMSRa и EMSRb",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9734305/",
+      "locator": "Introduction, Literature review, EMSRb formulation",
+      "snapshot": "sources/source-01.html",
+      "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d",
+      "text_snapshot": "sources/source-01.html.txt",
+      "text_sha256": "a8015756183eacd9ff131ed6a6fc9b406f95858efb8af51a3a70c5b241efc74a",
+      "downloaded_at": "2026-12-31T12:33:15+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00"
+    },
+    {
+      "id": 4,
+      "title": "Vissers T., Nikiforakis N., Bielova N., Joosen W. Crying Wolf? On the Price Discrimination of Online Airline Tickets (HotPETs 2014)",
+      "tip": "Vissers et al. (2014), HotPETs 2014 — эксперимент с 25 авиакомпаниями и 66 профилями браузера по поиску дискриминации по кукам",
+      "url": "https://petsymposium.org/2014/papers/Vissers.pdf",
+      "locator": "Abstract, Methodology, Results, Conclusion",
+      "snapshot": "sources/source-03.pdf",
+      "sha256": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b",
+      "text_snapshot": "sources/source-03.pdf.txt",
+      "text_sha256": "782aa803c3857f1c3c78716d882aa4a4aee7d04e7c7ea3486dc380655be5829d",
+      "downloaded_at": "2026-12-31T12:33:16+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00"
+    },
+    {
+      "id": 5,
+      "title": "Aryal G., Murry C., Williams J. W. Price Discrimination in International Airline Markets (arXiv:2102.05751v6, 5 Dec 2022)",
+      "tip": "Aryal, Murry, Williams (2022), arXiv:2102.05751v6 — межвременная и внутривременная ценовая дискриминация на международных авиамаршрутах",
+      "url": "https://arxiv.org/html/2102.05751v6",
+      "locator": "Abstract, Introduction, Data and Descriptive Evidence, Conclusion",
+      "snapshot": "sources/source-02.html",
+      "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009",
+      "text_snapshot": "sources/source-02.html.txt",
+      "text_sha256": "37617861c7d6b44345ea587ad5bc952f588c619e8c9ce5c0762d8577099ff50a",
+      "downloaded_at": "2026-12-31T12:33:15+00:00",
+      "http_status": 200,
+      "content_type": "text/html",
+      "status": "verified",
+      "checked_by": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Проверки не нашли в базовом тарифе слежки за историей поиска или типом устройства.",
+      "article_span": "Проверки не нашли в базовом тарифе слежки за историей поиска или типом устройства[1][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, consumers expect that their previous searches and the device with which they search and book tickets will affect the price of a ticket. ACM does not find this to be the case in its price analysis of airline tickets.",
+          "locator": "Summary — Effect 2B (Price changes create uncertainty and distrust)",
+          "limits": "Вывод ACM по анализу базовых цен 2022–2025 годов; отчёт прямо оговаривает, что не измерял степень конкуренции на отдельных рынках и отмечает «чёрный ящик» алгоритмов и нехватку прозрачности.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        },
+        {
+          "source_id": 2,
+          "quote": "The sock-puppet audit did not find clear evidence of customer “profiling” aimed at personalising prices based on the type of device, the operating system or browsing history. Air carriers were, however, found to use A/B testing techniques in some cases. With this approach, aimed at estimating demand elasticity, airlines offer two or more prices for the same flight (or ancillary service) at the same time and assign them randomly to users. Whether this practice raises concerns for competition or consumer protection depends on several factors. These include the specific features of the practice, how widely it is used, and, under certain circumstances, what information is given to consumers.",
+          "locator": "Executive Summary — Algorithms and prices",
+          "limits": "Английское резюме (информационный перевод; официальную силу имеет итальянский Final Report IC56 от 16 декабря 2025); выборка охватывает маршруты на Сицилию и Сардинию и эталонные рынки, датасет >20 млн цен на маршрут.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "aac4a508b6aef6cfabe0641b732886175bf4705a2586cdfc32d9294e88118201",
+        "evidence": "3042fdd69ed8cbdb7fbc08a3e58662051bba8cffa616e3f3a0b01b26055023b3",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11",
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "text": "Билет во многом дорожает и дешевеет по логике защиты кресел из прошлого века, хотя отдельные перевозчики уже тестируют на пользователях случайные цены.",
+      "article_span": "Билет во многом дорожает и дешевеет по логике защиты кресел из прошлого века, хотя отдельные перевозчики уже тестируют на пользователях случайные цены[3][2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3,
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the United States. Since then, many studies have been conducted and optimization models have been developed. The first study was conducted by Littlewood ( 1972 ), and after that, Belobaba ( 1987 ) developed the EMSR method with the help of Littlewood’s rule. Belobaba ( 1992 ) developed a new version of the EMSR method with some new additions and after this work, the new version was named EMSRb, while the old version was renamed as EMSRa.",
+          "locator": "Literature review",
+          "limits": "Обзорная часть рецензируемой статьи 2023 года; история от закона о дерегуляции в США (1970-е) и правила Литтлвуда (1972) к EMSRa/EMSRb Белобабы (1987, 1992) передаётся вторично.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        },
+        {
+          "source_id": 2,
+          "quote": "The sock-puppet audit did not find clear evidence of customer “profiling” aimed at personalising prices based on the type of device, the operating system or browsing history. Air carriers were, however, found to use A/B testing techniques in some cases. With this approach, aimed at estimating demand elasticity, airlines offer two or more prices for the same flight (or ancillary service) at the same time and assign them randomly to users. Whether this practice raises concerns for competition or consumer protection depends on several factors. These include the specific features of the practice, how widely it is used, and, under certain circumstances, what information is given to consumers.",
+          "locator": "Executive Summary — Algorithms and prices",
+          "limits": "Английское резюме (информационный перевод; официальную силу имеет итальянский Final Report IC56 от 16 декабря 2025); выборка охватывает маршруты на Сицилию и Сардинию и эталонные рынки, датасет >20 млн цен на маршрут.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "3ed6ded4cb4e3c5203c6a953dcee8e47f80e6c2894a72436a44fa5aa691360d0",
+        "evidence": "b4ed1428cc9931bbac2d44e89d7486a88db2699292bfd54819461535adef29a6",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d",
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "text": "В сентябре 2026 года нидерландский регулятор ACM выпустил сводный отчёт по авиарынку.",
+      "article_span": "В сентябре 2026 года нидерландский регулятор ACM выпустил сводный отчёт по авиарынку[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "Summary of the Market investigation into computer-controlled consumer prices in the aviation sector The Netherlands Authority for Consumers and Markets – 29 September 2026",
+          "locator": "Cover / Header",
+          "limits": "Титульная строка сводного отчёта регулятора Нидерландов ACM от 29 сентября 2026 года.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2026",
+          "unit": "",
+          "context": "Q17: Summary of the Market investigation into computer-controlled consumer prices in the aviation sector The Netherlands Auth"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "e3bb53215633b8f2e1b39a937767d7ed0e488f2f331ff28661eb059f08c84957",
+        "evidence": "7fdc8ece44fce0980e6de0a1227acd7ebc35a23d1bc45ca56ee0869ef51911cf",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "text": "Ведомство собрало 56 выбранных маршрутов с июля 2022 по июль 2025 года: 155 417 рейсов и больше четырнадцати миллионов покупок.",
+      "article_span": "Ведомство собрало 56 выбранных маршрутов с июля 2022 по июль 2025 года: 155 417 рейсов и больше четырнадцати миллионов покупок[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July 2025. This data was requested from market participants for 56 routes selected by ACM. In total, the data set contains information on 155,417 flights and over fourteen million transactions.",
+          "locator": "Summary — Footnote 3",
+          "limits": "Сводный отчёт регулятора Нидерландов ACM от 29 сентября 2026 года; охвачены 56 отобранных маршрутов за июль 2022 — июль 2025, не весь мировой рынок.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "56",
+          "unit": "",
+          "context": "Q11: The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July "
+        },
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "Q11: The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July "
+        },
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q11: The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July "
+        },
+        {
+          "value": "155 417",
+          "unit": "",
+          "context": "Q11: The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "fb05643c5dc96c23d4812556a0108033f93227a465f4e42f5efb5eda334ca37f",
+        "evidence": "95738044ffa7a677b007da535e411c04e749e7e55ff2ccf7e87b7d86aee64f59",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "text": "На одном рейсе за период продаж пассажиры в среднем платили от 30 до 35 разных цен за один базовый билет.",
+      "article_span": "На одном рейсе за период продаж пассажиры в среднем платили от 30 до 35 разных цен за один базовый билет[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "ACM’s price analysis shows that, on average, between 30 and 35 unique prices are paid for the same base ticket during a flight’s selling period. The height of the prices, too, varies significantly: for one-third of the tickets, the price deviates more than 40 percent from the average during the selling period. For two-thirds of the tickets7, the price deviates up to 40 percent from the average. This spread over time underlines the fact that prices for airline tickets on the same flight under the same conditions can vary considerably.",
+          "locator": "Summary — Key findings (aviation case study)",
+          "limits": "Анализ базового тарифа без допуслуг; в заголовке раздела написано «40% и выше среднего», а в самом абзаце — «отклоняется более чем на 40% от среднего» (цифра 7 перед запятой — номер сноски).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q12: ACM’s price analysis shows that, on average, between 30 and 35 unique prices are paid for the same base ticket during a "
+        },
+        {
+          "value": "35",
+          "unit": "",
+          "context": "Q12: ACM’s price analysis shows that, on average, between 30 and 35 unique prices are paid for the same base ticket during a "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "c2ce055d8c6a0b1c71d60766a28002aeaeb201537b0dfdc55b7c9db686637151",
+        "evidence": "f5cd5af9f9cb6efbaa77d0861e7bd850dc4fb9e79964a09f7baa38137352c86d",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "text": "У трети билетов сумма уходила от средней больше чем на 40 процентов, у двух третей держалась в пределах 40 процентов.",
+      "article_span": "У трети билетов сумма уходила от средней больше чем на 40 процентов, у двух третей держалась в пределах 40 процентов[1].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "ACM’s price analysis shows that, on average, between 30 and 35 unique prices are paid for the same base ticket during a flight’s selling period. The height of the prices, too, varies significantly: for one-third of the tickets, the price deviates more than 40 percent from the average during the selling period. For two-thirds of the tickets7, the price deviates up to 40 percent from the average. This spread over time underlines the fact that prices for airline tickets on the same flight under the same conditions can vary considerably.",
+          "locator": "Summary — Key findings (aviation case study)",
+          "limits": "Анализ базового тарифа без допуслуг; в заголовке раздела написано «40% и выше среднего», а в самом абзаце — «отклоняется более чем на 40% от среднего» (цифра 7 перед запятой — номер сноски).",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "40",
+          "unit": "",
+          "context": "Q12: ACM’s price analysis shows that, on average, between 30 and 35 unique prices are paid for the same base ticket during a "
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "c284dc2ae19700537b6ce4a3bd420a61cd6066650fe19cca3524934a8238a07c",
+        "evidence": "f5cd5af9f9cb6efbaa77d0861e7bd850dc4fb9e79964a09f7baa38137352c86d",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "text": "Люди ждут, что прошлые поиски или устройство сдвинут цену, но ACM этого не нашла.",
+      "article_span": "Люди ждут, что прошлые поиски или устройство сдвинут цену, но ACM этого не нашла[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "For example, consumers expect that their previous searches and the device with which they search and book tickets will affect the price of a ticket. ACM does not find this to be the case in its price analysis of airline tickets.",
+          "locator": "Summary — Effect 2B (Price changes create uncertainty and distrust)",
+          "limits": "Вывод ACM по анализу базовых цен 2022–2025 годов; отчёт прямо оговаривает, что не измерял степень конкуренции на отдельных рынках и отмечает «чёрный ящик» алгоритмов и нехватку прозрачности.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "99e3fa1a3e5f1c828941b0b19c00f9f986167d7a190be6acd9189d38d8928d28",
+        "evidence": "87edf7fd9c93636ed605fc6f87e1c401a66dd237d43dea453aee08d49d36246a",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "text": "Похожий вывод дал итальянский антимонопольный орган AGCM в резюме за декабрь 2025 года.",
+      "article_span": "Похожий вывод дал итальянский антимонопольный орган AGCM в резюме за декабрь 2025 года[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "On 16 December 2025 the Authority closed the market investigation. The overall findings of the investigation are set out in the Final Report.",
+          "locator": "Executive Summary — intro",
+          "limits": "Дата закрытия расследования IC56; сам документ является английским информационным резюме.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2025",
+          "unit": "",
+          "context": "Q18: On 16 December 2025 the Authority closed the market investigation. The overall findings of the investigation are set out"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "731fa91f25454d4f826516aa1103992dc37ce14be2afa8582bab4f69d6b35bb6",
+        "evidence": "12f591c214b11570417220d2574320413f295e0e8aeb70407de5ef7e99f7e288",
+        "sources": {
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "text": "Его подставные профили не поймали явного профилирования по устройству, системе или истории браузера.",
+      "article_span": "Его подставные профили не поймали явного профилирования по устройству, системе или истории браузера[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The sock-puppet audit did not find clear evidence of customer “profiling” aimed at personalising prices based on the type of device, the operating system or browsing history. Air carriers were, however, found to use A/B testing techniques in some cases. With this approach, aimed at estimating demand elasticity, airlines offer two or more prices for the same flight (or ancillary service) at the same time and assign them randomly to users. Whether this practice raises concerns for competition or consumer protection depends on several factors. These include the specific features of the practice, how widely it is used, and, under certain circumstances, what information is given to consumers.",
+          "locator": "Executive Summary — Algorithms and prices",
+          "limits": "Английское резюме (информационный перевод; официальную силу имеет итальянский Final Report IC56 от 16 декабря 2025); выборка охватывает маршруты на Сицилию и Сардинию и эталонные рынки, датасет >20 млн цен на маршрут.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "9cf04564c137ce27012e2a671212d7f11003b898aaef8b0925bd5ad50c711db8",
+        "evidence": "77d2bfee40d9267dab5b0cea6b890093c15ec0d4c8e5580968d033e95b3ff1b4",
+        "sources": {
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "text": "Ещё раньше, в 2014 году, легенду проверяли исследователи из Бельгии и Франции.",
+      "article_span": "Ещё раньше, в 2014 году, легенду проверяли исследователи из Бельгии и Франции[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Thomas Vissers1 , Nick Nikiforakis1 , Nataliia Bielova2 , and Wouter Joosen1 1 iMinds-DistriNet, KU Leuven, 3001 Leuven, Belgium {firstname.lastname}@cs.kuleuven.be, 2 Inria, France",
+          "locator": "Title / Author affiliations",
+          "limits": "Аффилиации авторов на момент публикации HotPETs 2014 (Бельгия и Франция); серверы опроса запускались из Нью-Йорка и Лёвена.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        },
+        {
+          "source_id": 4,
+          "quote": "The scraper ran from January 15, 2014 until February 5, 2014, querying for flights departing on March 22, 2014 and returning on March 30, 2014.",
+          "locator": "Section 3.1 — Automated search querying",
+          "limits": "Период сбора данных (три недели в январе–феврале 2014 года).",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2014",
+          "unit": "",
+          "context": "Q20: The scraper ran from January 15, 2014 until February 5, 2014, querying for flights departing on March 22, 2014 and retur"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "64e34fa44d5513b1afb2e0db9e883fc775303fe2f2a116baf145863b43c04e19",
+        "evidence": "b285002fc22411efd90a325ba3f46f5c34f79d2aa669441fd83b865ccad3a58a",
+        "sources": {
+          "4": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "text": "За 21 день они опросили 25 авиакомпаний дважды в сутки через 66 профилей из двух точек и набрали свыше 130 000 запросов.",
+      "article_span": "За 21 день они опросили 25 авиакомпаний дважды в сутки через 66 профилей из двух точек и набрали свыше 130 000 запросов[4].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "During 21 days, we queried 25 airlines twice a day, with 66 user profiles, from two different geographical locations simultaneously resulting to a total of over 130,000 queries.",
+          "locator": "Section 3.1 — Automated search querying",
+          "limits": "Данные собраны в январе–феврале 2014 года только на сайтах 25 авиакомпаний (без OTA и метапоисковиков), из двух точек (Нью-Йорк и Лёвен), последовательно дважды в день.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "21",
+          "unit": "",
+          "context": "Q9: During 21 days, we queried 25 airlines twice a day, with 66 user profiles, from two different geographical locations sim"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q9: During 21 days, we queried 25 airlines twice a day, with 66 user profiles, from two different geographical locations sim"
+        },
+        {
+          "value": "66",
+          "unit": "",
+          "context": "Q9: During 21 days, we queried 25 airlines twice a day, with 66 user profiles, from two different geographical locations sim"
+        },
+        {
+          "value": "130 000",
+          "unit": "",
+          "context": "Q9: During 21 days, we queried 25 airlines twice a day, with 66 user profiles, from two different geographical locations sim"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "67fe51bb4c8a5af5ff7a67d93c9153e31a1975dcdde7c38e8074fecfdd7ed84f",
+        "evidence": "dde4e9d2c884da5daf2d9f90d31fa10f43bfb182ca53bb86e2053f9e7c3e5fa7",
+        "sources": {
+          "4": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "text": "Систематической дискриминации не нашлось, зато цены у части перевозчиков так прыгали, что причину от следствия отделить было трудно.",
+      "article_span": "Систематической дискриминации не нашлось, зато цены у части перевозчиков так прыгали, что причину от следствия отделить было трудно[4].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        4
+      ],
+      "evidence": [
+        {
+          "source_id": 4,
+          "quote": "Despite presenting the companies with multiple opportunities for discriminating us, and contrary to our expectations, we do not find any evidence for systematic price discrimi- nation. At the same time, we witness the highly volatile prices of certain airlines which make it hard to establish cause and effect. Finally, we provide alternative explanations for the observed price differences.",
+          "locator": "Abstract",
+          "limits": "Ограничено периодом 2014 года; отсутствие систематической дискриминации в эксперименте не доказывает её отсутствия в другие годы или у агрегаторов.",
+          "snapshot": "sources/source-03.pdf",
+          "sha256": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "a30e07fe3fb70011d8765175583642c50b5e78fb381e7d56cf2c138b913bc339",
+        "evidence": "c8e07327d7d713ee62a856383062b981efee005bf6e10f6b8f8c4d34f4f6eac9",
+        "sources": {
+          "4": "8f669354e53a8e89c811fb6ac7f07ebdf3235057b3356e6ac6093c4d00c9dc5b"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "text": "Итальянцы в отдельных случаях поймали живые A/B-тесты: на одном рейсе или в допуслуге людям одновременно и случайно показывали две цены или больше, чтобы измерить отклик спроса.",
+      "article_span": "Итальянцы в отдельных случаях поймали живые A/B-тесты: на одном рейсе или в допуслуге людям одновременно и случайно показывали две цены или больше, чтобы измерить отклик спроса[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "The sock-puppet audit did not find clear evidence of customer “profiling” aimed at personalising prices based on the type of device, the operating system or browsing history. Air carriers were, however, found to use A/B testing techniques in some cases. With this approach, aimed at estimating demand elasticity, airlines offer two or more prices for the same flight (or ancillary service) at the same time and assign them randomly to users. Whether this practice raises concerns for competition or consumer protection depends on several factors. These include the specific features of the practice, how widely it is used, and, under certain circumstances, what information is given to consumers.",
+          "locator": "Executive Summary — Algorithms and prices",
+          "limits": "Английское резюме (информационный перевод; официальную силу имеет итальянский Final Report IC56 от 16 декабря 2025); выборка охватывает маршруты на Сицилию и Сардинию и эталонные рынки, датасет >20 млн цен на маршрут.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "55923b1983aab02eb10318d1d8fe64e7b0b26e1fa7b205689f808430191e6bf5",
+        "evidence": "77d2bfee40d9267dab5b0cea6b890093c15ec0d4c8e5580968d033e95b3ff1b4",
+        "sources": {
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "text": "На одном маршруте самая высокая средняя цена доходила примерно до уровня на 80 процентов выше самой низкой.",
+      "article_span": "На одном маршруте самая высокая средняя цена доходила примерно до уровня на 80 процентов выше самой низкой[2].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In particular, average prices vary significantly across carriers, with the highest average price up to around 80% higher than the lowest in the same market. Moreover, carriers employing low-cost strategies charge lower average prices, use more intensive intertemporal price discrimination, and record higher and less dispersed load factors.",
+          "locator": "Executive Summary — Algorithms and prices (carrier pricing strategies)",
+          "limits": "Данные внутренних маршрутов Италии (Сицилия и Сардиния) за 2023 год из информационного английского резюме Final Report IC56 (16 декабря 2025); часть маршрутов Сардинии регулируется обязательствами PSO.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "80",
+          "unit": "",
+          "context": "Q16: In particular, average prices vary significantly across carriers, with the highest average price up to around 80% higher"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "4aeb9f4c5904ae77bdd770e6304d0ad32502677a83c0b9d4ca81378112026780",
+        "evidence": "26384c2dd1a74a86e734129a1a0d33738419158a22dbb49e693a3f3c3b4f20ad",
+        "sources": {
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "text": "Лоукостеры брали в среднем меньше, жёстче двигали цены к вылету и плотнее заполняли салон.",
+      "article_span": "Лоукостеры брали в среднем меньше, жёстче двигали цены к вылету и плотнее заполняли салон[2].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        2
+      ],
+      "evidence": [
+        {
+          "source_id": 2,
+          "quote": "In particular, average prices vary significantly across carriers, with the highest average price up to around 80% higher than the lowest in the same market. Moreover, carriers employing low-cost strategies charge lower average prices, use more intensive intertemporal price discrimination, and record higher and less dispersed load factors.",
+          "locator": "Executive Summary — Algorithms and prices (carrier pricing strategies)",
+          "limits": "Данные внутренних маршрутов Италии (Сицилия и Сардиния) за 2023 год из информационного английского резюме Final Report IC56 (16 декабря 2025); часть маршрутов Сардинии регулируется обязательствами PSO.",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "d55592a785b4b64bb383fe2d192235e4b550d3d457133eec039fac0dd60052d1",
+        "evidence": "26384c2dd1a74a86e734129a1a0d33738419158a22dbb49e693a3f3c3b4f20ad",
+        "sources": {
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "text": "Значительная часть продаж идёт через систему GDS с жёстким числом ценовых корзин на рейс.",
+      "article_span": "Значительная часть продаж идёт через систему GDS с жёстким числом ценовых корзин на рейс[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At the moment, the Global Distribution System (GDS) is a widely used system for distributing airline tickets among sales channels in the aviation sector. This system serves as the foundation upon which information exchange in the aviation sector is built. It facilitates the exchange of ticket price information and ticket sales among different airlines and other airline ticket sellers (such as online travel agencies). The system works with a set number of price buckets per flight: a set number of tickets per flight that can be sold at a certain price before it increases. This technical limitation means that it is not possible to charge a separate price for each seat on a flight: airlines cannot price their flights entirely dynamically. A new standard system does exist that makes this possible, and the adoption of this system has increased in the past few years. This development suggests that the use of dynamic pricing will continue to increase, and it offers the opportunity to personalize ticket prices.",
+          "locator": "Summary — Key findings (aviation case study)",
+          "limits": "Описание инфраструктуры продаж из сводного отчёта ACM (2026); новый стандарт (в глоссарии назван NDC) открывает техническую возможность динамической и персональной цены, но массовая персонализация базового тарифа пока не зафиксирована.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "9ec0f61b2f729ea534d33fa852c8d5cebf86fc06cd6212bb1fcad049754afe5d",
+        "evidence": "ae8c7bec16002ed66c0b48f1fab8019f1a893baf25e23a133d925d7b5155c911",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "text": "Но в последние годы растёт новый стандарт обмена данными, в глоссарии отчёта названный NDC.",
+      "article_span": "Но в последние годы растёт новый стандарт обмена данными, в глоссарии отчёта названный NDC[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At the moment, the Global Distribution System (GDS) is a widely used system for distributing airline tickets among sales channels in the aviation sector. This system serves as the foundation upon which information exchange in the aviation sector is built. It facilitates the exchange of ticket price information and ticket sales among different airlines and other airline ticket sellers (such as online travel agencies). The system works with a set number of price buckets per flight: a set number of tickets per flight that can be sold at a certain price before it increases. This technical limitation means that it is not possible to charge a separate price for each seat on a flight: airlines cannot price their flights entirely dynamically. A new standard system does exist that makes this possible, and the adoption of this system has increased in the past few years. This development suggests that the use of dynamic pricing will continue to increase, and it offers the opportunity to personalize ticket prices.",
+          "locator": "Summary — Key findings (aviation case study)",
+          "limits": "Описание инфраструктуры продаж из сводного отчёта ACM (2026); новый стандарт (в глоссарии назван NDC) открывает техническую возможность динамической и персональной цены, но массовая персонализация базового тарифа пока не зафиксирована.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        },
+        {
+          "source_id": 1,
+          "quote": "New Distribution Capability (NDC) – a standard that makes it possible to track prices in real time and to bundle services.",
+          "locator": "Glossary",
+          "limits": "Определение в глоссарии ACM; в основном тексте отчёт говорит о «новом стандарте», прямо не дублируя аббревиатуру NDC в том же абзаце.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "3a4198c8fe5dfe21fdb3d2f2276baf67b1a1279ebfd9003607c7e48b0a15f089",
+        "evidence": "904ff96f423aa6142e7bceac902585b9287aa858cc7a360386cb109f0cd88f5e",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "text": "Он позволяет ставить динамическую цену каждому креслу и открывает возможность её персонализировать.",
+      "article_span": "Он позволяет ставить динамическую цену каждому креслу и открывает возможность её персонализировать[1].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        1
+      ],
+      "evidence": [
+        {
+          "source_id": 1,
+          "quote": "At the moment, the Global Distribution System (GDS) is a widely used system for distributing airline tickets among sales channels in the aviation sector. This system serves as the foundation upon which information exchange in the aviation sector is built. It facilitates the exchange of ticket price information and ticket sales among different airlines and other airline ticket sellers (such as online travel agencies). The system works with a set number of price buckets per flight: a set number of tickets per flight that can be sold at a certain price before it increases. This technical limitation means that it is not possible to charge a separate price for each seat on a flight: airlines cannot price their flights entirely dynamically. A new standard system does exist that makes this possible, and the adoption of this system has increased in the past few years. This development suggests that the use of dynamic pricing will continue to increase, and it offers the opportunity to personalize ticket prices.",
+          "locator": "Summary — Key findings (aviation case study)",
+          "limits": "Описание инфраструктуры продаж из сводного отчёта ACM (2026); новый стандарт (в глоссарии назван NDC) открывает техническую возможность динамической и персональной цены, но массовая персонализация базового тарифа пока не зафиксирована.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "52084c07a9e6f37fa58a23cfeff0434e2b6f2e5c8aef59f63269c617b15eccbe",
+        "evidence": "ae8c7bec16002ed66c0b48f1fab8019f1a893baf25e23a133d925d7b5155c911",
+        "sources": {
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "text": "В обзоре литературы старт работ по управлению доходом в авиации связывают с законом о дерегуляции в США 1970-х годов, а первой моделью называют правило Литтлвуда 1972 года.",
+      "article_span": "В обзоре литературы старт работ по управлению доходом в авиации связывают с законом о дерегуляции в США 1970-х годов, а первой моделью называют правило Литтлвуда 1972 года[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the United States. Since then, many studies have been conducted and optimization models have been developed. The first study was conducted by Littlewood ( 1972 ), and after that, Belobaba ( 1987 ) developed the EMSR method with the help of Littlewood’s rule. Belobaba ( 1992 ) developed a new version of the EMSR method with some new additions and after this work, the new version was named EMSRb, while the old version was renamed as EMSRa.",
+          "locator": "Literature review",
+          "limits": "Обзорная часть рецензируемой статьи 2023 года; история от закона о дерегуляции в США (1970-е) и правила Литтлвуда (1972) к EMSRa/EMSRb Белобабы (1987, 1992) передаётся вторично.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1970",
+          "unit": "",
+          "context": "Q1: In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the Uni"
+        },
+        {
+          "value": "1972",
+          "unit": "",
+          "context": "Q1: In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the Uni"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "439ef8b33b06185fdacad02e03dfa31392a1dbca9a08d2ea5322ffc841a2d3d8",
+        "evidence": "8ba060c3596b9e532f35680d0145c8f96ec6698012dccca6ae0cbd4f7cf410c8",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "text": "В 1987 году Белобаба развил его в метод EMSR, а в 1992 году выпустил обновлённую версию, получившую имя EMSRb, тогда как старая стала EMSRa.",
+      "article_span": "В 1987 году Белобаба развил его в метод EMSR, а в 1992 году выпустил обновлённую версию, получившую имя EMSRb, тогда как старая стала EMSRa[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the United States. Since then, many studies have been conducted and optimization models have been developed. The first study was conducted by Littlewood ( 1972 ), and after that, Belobaba ( 1987 ) developed the EMSR method with the help of Littlewood’s rule. Belobaba ( 1992 ) developed a new version of the EMSR method with some new additions and after this work, the new version was named EMSRb, while the old version was renamed as EMSRa.",
+          "locator": "Literature review",
+          "limits": "Обзорная часть рецензируемой статьи 2023 года; история от закона о дерегуляции в США (1970-е) и правила Литтлвуда (1972) к EMSRa/EMSRb Белобабы (1987, 1992) передаётся вторично.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "1987",
+          "unit": "",
+          "context": "Q1: In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the Uni"
+        },
+        {
+          "value": "1992",
+          "unit": "",
+          "context": "Q1: In the airline industry, the studies on ARM were first started in the 1970s with the Airline Deregulation Act in the Uni"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "dd27f47c4583fe681c8198078685768a8deba3d06285bed18d602c93bfe82c89",
+        "evidence": "8ba060c3596b9e532f35680d0145c8f96ec6698012dccca6ae0cbd4f7cf410c8",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "text": "Причина проста: кресло сгорает на взлёте, его нельзя спрятать на склад, как и [номер в отеле](/blog/science/culture/why-a-hotel-profits-from-selling-rooms-cheaper-through-brokers/)",
+      "article_span": "Причина проста: кресло сгорает на взлёте, его нельзя спрятать на склад[3], как и [номер в отеле](/blog/science/culture/why-a-hotel-profits-from-selling-rooms-cheaper-through-brokers/), пустующий после полуночи.",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Airlines are the companies whose products are perishable, meaning they cannot be stocked and sold at a later date. It is challenging for companies to sell their products as efficiently as possible in a limited period. Therefore, revenue management (RM) methodologies are required to achieve a satisfactory income level. According to the International Air Transport Association (IATA) Annual Review 2018, the average profit per passenger in the airline industry was only 9.27 USD in 2017. Considering the prices of flight tickets, the profit rates are significantly low in comparison with other sectors, making RM much more critical for the airline industry.",
+          "locator": "Introduction",
+          "limits": "Данные IATA Annual Review 2018 за 2017 год (до пандемии COVID-19); средняя прибыль на пассажира относится к мировой отрасли в целом, не к отдельным перевозчикам или маршрутам.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "027abb22771bbbc2d473fec34ea70a5a562c7a77c7b50aef18993595744d5fdb",
+        "evidence": "9d01ffa75c3841c983f38d11693a9d2bea54031d491da6c265a572159f8dbc77",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "text": "По отчёту ассоциации IATA за 2018 год, средняя прибыль отрасли с пассажира в 2017 году тянула лишь на 9,3 доллара.",
+      "article_span": "По отчёту ассоциации IATA за 2018 год, средняя прибыль отрасли с пассажира в 2017 году тянула лишь на 9,3 доллара[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Airlines are the companies whose products are perishable, meaning they cannot be stocked and sold at a later date. It is challenging for companies to sell their products as efficiently as possible in a limited period. Therefore, revenue management (RM) methodologies are required to achieve a satisfactory income level. According to the International Air Transport Association (IATA) Annual Review 2018, the average profit per passenger in the airline industry was only 9.27 USD in 2017. Considering the prices of flight tickets, the profit rates are significantly low in comparison with other sectors, making RM much more critical for the airline industry.",
+          "locator": "Introduction",
+          "limits": "Данные IATA Annual Review 2018 за 2017 год (до пандемии COVID-19); средняя прибыль на пассажира относится к мировой отрасли в целом, не к отдельным перевозчикам или маршрутам.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2018",
+          "unit": "",
+          "context": "Q2: Airlines are the companies whose products are perishable, meaning they cannot be stocked and sold at a later date. It is"
+        },
+        {
+          "value": "2017",
+          "unit": "",
+          "context": "Q2: Airlines are the companies whose products are perishable, meaning they cannot be stocked and sold at a later date. It is"
+        },
+        {
+          "value": "9,3",
+          "source_value": "9.27",
+          "unit": "",
+          "context": "Q2: Airlines are the companies whose products are perishable, meaning they cannot be stocked and sold at a later date. It is"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "371581648e6e5ca6c028261eb9adfa24033412da39f0c16d31f0dacc7999883e",
+        "evidence": "9d01ffa75c3841c983f38d11693a9d2bea54031d491da6c265a572159f8dbc77",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "text": "Учебный пример устроен так же: 20 кресел, дорогой тариф по 50 долларов и дешёвый по 30 долларов.",
+      "article_span": "Учебный пример устроен так же: 20 кресел, дорогой тариф по 50 долларов и дешёвый по 30 долларов[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare level 1 is 0.5, then the expected marginal revenue from selling the 10th seat is $25. At this point, the expected marginal revenue is less than F 2 . Therefore, it does not make sense to protect the 10th seat from the fare level F 2 . However, assume that the probability that the 9th passenger is at the F 1 fare level is 0.6. As a result, the expected marginal revenue of selling the 9th seat from the F 1 fare level is $30. Since it is equal to the F 2 fare level, it is logical to protect the 9th seat for the F 1 fare level from the F 2 fare level. In this way, EMSR defines the booking limits of each fare level. These booking limits are nested, meaning that the highest fare level has no limit, while lower fare levels have limitations according to the protected number of seats. Nine seats are covered from the F 2 fare level for the same example. If there are 20 seats in the aircraft, just 11 seats can be sold from the F 2 fare level. Therefore, the booking limit of the F 2 fare level is 11, while the booking limit of the F 1 fare level is 20 (which means no limit for the F 1 fare level).",
+          "locator": "Methodology — Expected marginal seat revenue (EMSR)",
+          "limits": "Учебный пример для одного плеча и двух тарифных классов (20 кресел, независимый спрос), не реальный рейс; индексы тарифов F 1 и F 2 разделены пробелом при парсинге HTML.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "20",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "464c70d6284171bc76e759bc2ba330af41b6338b0ceea15ca2fa05e374df098f",
+        "evidence": "77f246abb91c3c4aa28319acac383656bf3dc913e26efee92437bd7d898db1ad",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "text": "Если шанс продать 10-е место за 50 долларов равен 0,5, ожидаемая выручка выходит 25 долларов, ниже дешёвого билета, и беречь его незачем.",
+      "article_span": "Если шанс продать 10-е место за 50 долларов равен 0,5, ожидаемая выручка выходит 25 долларов, ниже дешёвого билета, и беречь его незачем[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare level 1 is 0.5, then the expected marginal revenue from selling the 10th seat is $25. At this point, the expected marginal revenue is less than F 2 . Therefore, it does not make sense to protect the 10th seat from the fare level F 2 . However, assume that the probability that the 9th passenger is at the F 1 fare level is 0.6. As a result, the expected marginal revenue of selling the 9th seat from the F 1 fare level is $30. Since it is equal to the F 2 fare level, it is logical to protect the 9th seat for the F 1 fare level from the F 2 fare level. In this way, EMSR defines the booking limits of each fare level. These booking limits are nested, meaning that the highest fare level has no limit, while lower fare levels have limitations according to the protected number of seats. Nine seats are covered from the F 2 fare level for the same example. If there are 20 seats in the aircraft, just 11 seats can be sold from the F 2 fare level. Therefore, the booking limit of the F 2 fare level is 11, while the booking limit of the F 1 fare level is 20 (which means no limit for the F 1 fare level).",
+          "locator": "Methodology — Expected marginal seat revenue (EMSR)",
+          "limits": "Учебный пример для одного плеча и двух тарифных классов (20 кресел, независимый спрос), не реальный рейс; индексы тарифов F 1 и F 2 разделены пробелом при парсинге HTML.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "10",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "50",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "0,5",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "25",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "e605cfb9d996965c86d26f5b4fedc6a769d6eca19709458a174541916fa0ec0e",
+        "evidence": "77f246abb91c3c4aa28319acac383656bf3dc913e26efee92437bd7d898db1ad",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "text": "Для 9-го кресла вероятность 0,6 даёт ровно 30 долларов ожидаемой выручки.",
+      "article_span": "Для 9-го кресла вероятность 0,6 даёт ровно 30 долларов ожидаемой выручки[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare level 1 is 0.5, then the expected marginal revenue from selling the 10th seat is $25. At this point, the expected marginal revenue is less than F 2 . Therefore, it does not make sense to protect the 10th seat from the fare level F 2 . However, assume that the probability that the 9th passenger is at the F 1 fare level is 0.6. As a result, the expected marginal revenue of selling the 9th seat from the F 1 fare level is $30. Since it is equal to the F 2 fare level, it is logical to protect the 9th seat for the F 1 fare level from the F 2 fare level. In this way, EMSR defines the booking limits of each fare level. These booking limits are nested, meaning that the highest fare level has no limit, while lower fare levels have limitations according to the protected number of seats. Nine seats are covered from the F 2 fare level for the same example. If there are 20 seats in the aircraft, just 11 seats can be sold from the F 2 fare level. Therefore, the booking limit of the F 2 fare level is 11, while the booking limit of the F 1 fare level is 20 (which means no limit for the F 1 fare level).",
+          "locator": "Methodology — Expected marginal seat revenue (EMSR)",
+          "limits": "Учебный пример для одного плеча и двух тарифных классов (20 кресел, независимый спрос), не реальный рейс; индексы тарифов F 1 и F 2 разделены пробелом при парсинге HTML.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "0,6",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "d4f8b8e36a2bafd536743df047812d2984554c9be5f1b8b531c40a5c71077747",
+        "evidence": "77f246abb91c3c4aa28319acac383656bf3dc913e26efee92437bd7d898db1ad",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "text": "Тогда 9 кресел защищают под дорогой тариф, для дешёвого оставляют потолок в 11 мест, а у дорогого лимита нет.",
+      "article_span": "Тогда 9 кресел защищают под дорогой тариф, для дешёвого оставляют потолок в 11 мест, а у дорогого лимита нет[3].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare level 1 is 0.5, then the expected marginal revenue from selling the 10th seat is $25. At this point, the expected marginal revenue is less than F 2 . Therefore, it does not make sense to protect the 10th seat from the fare level F 2 . However, assume that the probability that the 9th passenger is at the F 1 fare level is 0.6. As a result, the expected marginal revenue of selling the 9th seat from the F 1 fare level is $30. Since it is equal to the F 2 fare level, it is logical to protect the 9th seat for the F 1 fare level from the F 2 fare level. In this way, EMSR defines the booking limits of each fare level. These booking limits are nested, meaning that the highest fare level has no limit, while lower fare levels have limitations according to the protected number of seats. Nine seats are covered from the F 2 fare level for the same example. If there are 20 seats in the aircraft, just 11 seats can be sold from the F 2 fare level. Therefore, the booking limit of the F 2 fare level is 11, while the booking limit of the F 1 fare level is 20 (which means no limit for the F 1 fare level).",
+          "locator": "Methodology — Expected marginal seat revenue (EMSR)",
+          "limits": "Учебный пример для одного плеча и двух тарифных классов (20 кресел, независимый спрос), не реальный рейс; индексы тарифов F 1 и F 2 разделены пробелом при парсинге HTML.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "9",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        },
+        {
+          "value": "11",
+          "unit": "",
+          "context": "Q3: Assume that there are two fare levels: F 1 = $50 and F 2 = $30. If the probability of having the 10 th passenger at fare"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "7c159f04f86d88cfc3b8201ae8bfafa86eb14bff678a244123e4a9d8c3e8f5fa",
+        "evidence": "77f246abb91c3c4aa28319acac383656bf3dc913e26efee92437bd7d898db1ad",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "text": "Версия EMSRb сводит нижние классы в приближённую цену, хотя в обзоре честно пишут, что споры о её преимуществе над EMSRa не утихли.",
+      "article_span": "Версия EMSRb сводит нижние классы в приближённую цену, хотя в обзоре честно пишут, что споры о её преимуществе над EMSRa не утихли[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 3,
+          "quote": "EMSR has two popular types called EMSRa and EMSRb. The EMSRa calculates the protection fare levels by comparing each class with the fare levels lower than itself. However, the EMSRb develops an artificial fare level by taking approximate values of lower fare levels. Therefore, the total protection level for one fare level can be calculated. For the application of EMSR, the booking limits determined employing protection levels are used to accept or reject any incoming passenger. In the literature, it is assumed that the EMSRb yields better results than the EMSRa. However, some researchers argue that better results with EMSRb are controversial However, the EMSRb is more commonly used than the EMSRa compared with EMSR.",
+          "locator": "Methodology — Expected marginal seat revenue (EMSR)",
+          "limits": "Описание эвристик в рамках одноплечевого управления креслами; сами авторы указывают, что превосходство EMSRb над EMSRa остаётся предметом споров.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "9bbb71039d17e00c78ffdabd0846b801c6ff090a621d53ce0a2fbd2e1c8fb4a5",
+        "evidence": "94dd9fa3378b6f0e4c38b5a7ffde7d7d3908ce684cf27eb14226ec62a43038ec",
+        "sources": {
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "text": "Экономисты в препринте конца 2022 года разобрали архивные опросы США о международных рейсах за 2009-2011 годы.",
+      "article_span": "Экономисты в препринте конца 2022 года разобрали архивные опросы США о международных рейсах за 2009-2011 годы[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "arXiv:2102.05751v6 [econ.GN] 05 Dec 2022 Price Discrimination in International Airline Markets",
+          "locator": "Header / arXiv stamp",
+          "limits": "Препринт v6 от 5 декабря 2022 года о международных авиарынках.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        },
+        {
+          "source_id": 5,
+          "quote": "Our sample from the DOC includes 413,309 passenger responses for 2009-2011.",
+          "locator": "Section 2.1 — Sample Selection",
+          "limits": "Исходная выгрузка опросов Министерства торговли США за 2009–2011 годы до отбора прямых монопольных маршрутов.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "2022",
+          "unit": "",
+          "context": "Q21: arXiv:2102.05751v6 [econ.GN] 05 Dec 2022 Price Discrimination in International Airline Markets"
+        },
+        {
+          "value": "2009",
+          "unit": "",
+          "context": "Q22: Our sample from the DOC includes 413,309 passenger responses for 2009-2011."
+        },
+        {
+          "value": "2011",
+          "unit": "",
+          "context": "Q22: Our sample from the DOC includes 413,309 passenger responses for 2009-2011."
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "b90e6fdfcca94f5b1bea4234d5ab0035f0d0c16ea17012fba62641bf451a9477",
+        "evidence": "97a5d5f4344f3c8304ef13e722b787268e838db0968b6d566074e70148eaed8c",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "text": "Выборка охватила 14 930 наблюдений, 224 прямых монопольных маршрута и 64 перевозчика.",
+      "article_span": "Выборка охватила 14 930 наблюдений, 224 прямых монопольных маршрута и 64 перевозчика[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "After our initial selection and restriction on nonstop monopoly markets, we have 14,930 observations representing 224 markets and 64 carriers.",
+          "locator": "Section 2.1 — Description of Markets and Carriers",
+          "limits": "Препринт arXiv:2102.05751v6 (5 декабря 2022); выборка собрана из опросов SIAT Министерства торговли США за 2009–2011 годы и ограничена только прямыми международными монопольными маршрутами.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "14 930",
+          "unit": "",
+          "context": "Q6: After our initial selection and restriction on nonstop monopoly markets, we have 14,930 observations representing 224 ma"
+        },
+        {
+          "value": "224",
+          "unit": "",
+          "context": "Q6: After our initial selection and restriction on nonstop monopoly markets, we have 14,930 observations representing 224 ma"
+        },
+        {
+          "value": "64",
+          "unit": "",
+          "context": "Q6: After our initial selection and restriction on nonstop monopoly markets, we have 14,930 observations representing 224 ma"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "4b9c6a2acadbf5d7ad78ee790fa651551fb2ed6d4c6ba8617af7da4052f9e899",
+        "evidence": "58fa9b8cd387a294234b3f0fd0136dae52c8bb208ce065a723f85fff39761f1f",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "text": "По оценке модели, туристы в среднем готовы отдать за эконом в одну сторону 392 доллара, деловые пассажиры 537 долларов, а первый класс оценивают на 58 процентов выше эконома.",
+      "article_span": "По оценке модели, туристы в среднем готовы отдать за эконом в одну сторону 392 доллара, деловые пассажиры 537 долларов, а первый класс оценивают на 58 процентов выше эконома[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are consistent with the observed fares distribution, with the average willingness-to-pay for an economy seat by leisure and business travelers being $392 and $537, respectively. Furthermore, on average, passengers value a first-class seat 58% more than an economy seat, implying meaningful cross-cabin substitution. The arrival rate of nonstop and connecting passengers declines as we approach the flight date. However, among the nonstop passengers, the share of business travelers increases from zero to almost 30% for the average flight.",
+          "locator": "Section 1 — Introduction",
+          "limits": "Структурные оценки модели (не прямые опросы о потолке цены), посчитанные по монопольным международным рейсам США 2009–2011 годов и усреднённые по выборке.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "392",
+          "unit": "",
+          "context": "Q7: The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are"
+        },
+        {
+          "value": "537",
+          "unit": "",
+          "context": "Q7: The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are"
+        },
+        {
+          "value": "58",
+          "unit": "",
+          "context": "Q7: The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "88ac5ab46cb7470b45e3352d6d330dc746af5d77f5dbf67c4124eadb7c212721",
+        "evidence": "e2086bb97cbce1b20c718d5c86ded7486db0a8ced2829cc63e10908e3f3b320b",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "text": "К вылету общий поток покупателей падает, но среди прямых пассажиров на среднем рейсе доля деловых растёт с нуля почти до 30 процентов.",
+      "article_span": "К вылету общий поток покупателей падает, но среди прямых пассажиров на среднем рейсе доля деловых растёт с нуля почти до 30 процентов[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are consistent with the observed fares distribution, with the average willingness-to-pay for an economy seat by leisure and business travelers being $392 and $537, respectively. Furthermore, on average, passengers value a first-class seat 58% more than an economy seat, implying meaningful cross-cabin substitution. The arrival rate of nonstop and connecting passengers declines as we approach the flight date. However, among the nonstop passengers, the share of business travelers increases from zero to almost 30% for the average flight.",
+          "locator": "Section 1 — Introduction",
+          "limits": "Структурные оценки модели (не прямые опросы о потолке цены), посчитанные по монопольным международным рейсам США 2009–2011 годов и усреднённые по выборке.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "30",
+          "unit": "",
+          "context": "Q7: The estimated marginal distributions of the willingness-to-pay for one-way travel for business and leisure travelers are"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "fd2fd884895a75ed322070863daf9e66c065f7caf5abd9a15ba7b5746b3c3af1",
+        "evidence": "e2086bb97cbce1b20c718d5c86ded7486db0a8ced2829cc63e10908e3f3b320b",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "text": "В расчёте авторов действующая на тех данных схема тарифов собирает около 77 процентов возможного благосостояния: 87 процентов потерь идут от скрытой готовности платить, ещё 13 проц",
+      "article_span": "В расчёте авторов действующая на тех данных схема тарифов собирает около 77 процентов возможного благосостояния: 87 процентов потерь идут от скрытой готовности платить, ещё 13 процентов от неопределённости спроса[5].",
+      "kind": "number",
+      "risk": "medium",
+      "source_ids": [
+        5
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "We find that the current pricing practice yields approximately 77% of the first-best welfare; most (87%) of this inefficiency is due to private information about travelers’ valuations, and the rest (13%) is due to uncertainty about demand. These results suggest that airlines’ attempts to collect passenger information for discriminatory pricing could improve efficiency. We also find that relative to the current pricing, the ability to screen passengers based on their reason to travel improves the total welfare at the expense of business passengers and in favor of airline and leisure passengers. However, reducing the scope of second-degree price discrimination by requiring airlines to choose the same price for the economy and first-class seats has a negligible effect on total welfare, suggesting a strong cross-cabin substitution.",
+          "locator": "Section 1 — Introduction",
+          "limits": "Контрфактический расчёт в рамках монопольной модели на данных 2009–2011 годов; конкуренция на маршруте и стратегическое ожидание скидок пассажирами не моделировались.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      ],
+      "numbers": [
+        {
+          "value": "77",
+          "unit": "",
+          "context": "Q8: We find that the current pricing practice yields approximately 77% of the first-best welfare; most (87%) of this ineffic"
+        },
+        {
+          "value": "87",
+          "unit": "",
+          "context": "Q8: We find that the current pricing practice yields approximately 77% of the first-best welfare; most (87%) of this ineffic"
+        },
+        {
+          "value": "13",
+          "unit": "",
+          "context": "Q8: We find that the current pricing practice yields approximately 77% of the first-best welfare; most (87%) of this ineffic"
+        }
+      ],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "967198d4075d10ca37b091a69dc6acd8812c8f0f977226716aaf4a642ff7dc7b",
+        "evidence": "ec369b9e55e1a7c5695901b20e512e507faa969bb74df5bebb672f70fc3aa768",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "text": "Ограничения у всех этих работ видны сразу: экономическая модель брала монопольные маршруты, европейские аудиты смотрели лишь выбранные направления, а авторы работы о моделях EMSR р",
+      "article_span": "Ограничения у всех этих работ видны сразу: экономическая модель брала монопольные маршруты[5], европейские аудиты смотрели лишь выбранные направления[1][2], а авторы работы о моделях EMSR разбирали только одноплечевые рейсы без стыковочных пассажиров[3].",
+      "kind": "fact",
+      "risk": "medium",
+      "source_ids": [
+        5,
+        1,
+        2,
+        3
+      ],
+      "evidence": [
+        {
+          "source_id": 5,
+          "quote": "After our initial selection and restriction on nonstop monopoly markets, we have 14,930 observations representing 224 markets and 64 carriers.",
+          "locator": "Section 2.1 — Description of Markets and Carriers",
+          "limits": "Препринт arXiv:2102.05751v6 (5 декабря 2022); выборка собрана из опросов SIAT Министерства торговли США за 2009–2011 годы и ограничена только прямыми международными монопольными маршрутами.",
+          "snapshot": "sources/source-02.html",
+          "sha256": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009"
+        },
+        {
+          "source_id": 1,
+          "quote": "The data set concerns transactions for flights carried out over a time period of three years, from July 2022 until July 2025. This data was requested from market participants for 56 routes selected by ACM. In total, the data set contains information on 155,417 flights and over fourteen million transactions.",
+          "locator": "Summary — Footnote 3",
+          "limits": "Сводный отчёт регулятора Нидерландов ACM от 29 сентября 2026 года; охвачены 56 отобранных маршрутов за июль 2022 — июль 2025, не весь мировой рынок.",
+          "snapshot": "sources/source-04.pdf",
+          "sha256": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11"
+        },
+        {
+          "source_id": 2,
+          "quote": "PRICING ALGORITHMS IN PASSENGER AIR TRANSPORT ON DOMESTIC ROUTES TO AND FROM SICILY AND SARDINIA",
+          "locator": "Cover / Title",
+          "limits": "Предмет расследования AGCM IC56 — внутренние маршруты на Сицилию и Сардинию (плюс сопоставимые эталонные маршруты).",
+          "snapshot": "sources/source-05.pdf",
+          "sha256": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e"
+        },
+        {
+          "source_id": 3,
+          "quote": "Only single-leg flights were considered in this study. However, in reality there just are no single-leg flights. A flight can have both single-leg passengers and continuing passengers. In this case, more complex analyses are required. In this sense, the proposed method may be insufficient.",
+          "locator": "Conclusion",
+          "limits": "Ограничение самой модели 2023 года: численные примеры рассматривались только для одноплечевых рейсов, без стыковочных пассажиров и сетевого контроля origin-destination.",
+          "snapshot": "sources/source-01.html",
+          "sha256": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      ],
+      "numbers": [],
+      "status": "supported",
+      "reviewer": "blog-reviewer",
+      "reviewed_at": "2026-12-31T12:38:43+00:00",
+      "hashes": {
+        "article": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+        "claim": "2b2b1a1a0cd05a763f45e3f99cf7194c3e2e755ebbca375cdb81e4cbc7baf68e",
+        "evidence": "b4e900b9bbda37316bc94dc743c728f663e48ef3923bfac690f3539794d23438",
+        "sources": {
+          "5": "1775952a15456d32c3f5a6bd0ec46e3fda72cd95b2bac1b8610f5bd0196e7009",
+          "1": "64b3a04b67a499a313f4d2ae692681a7fd0af66cd7d0784b8f1b5d13f81b4b11",
+          "2": "b089a5c7562e422dfbc6a74fbcf2176f8a7061df22c345e6eb9eede1264c743e",
+          "3": "3e27ca059486357ab3899f9a2ac60aa20c77c470c40e7139f4027268111f214d"
+        }
+      }
+    }
+  ],
+  "checks": {
+    "quality": {
+      "status": "diagnostic",
+      "read": 8.0,
+      "share": 7.33,
+      "calibrated": false,
+      "approved_by": "author",
+      "checked_at": "2026-12-31T12:40:23+00:00",
+      "revision": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+      "content_revision": "e4e20b80510c16b48d26fd179bb87421c0ceccb51cea0442c6ecf02a22d8dccb",
+      "approved_at": "2026-12-31T12:40:23+00:00"
+    },
+    "humanizer": {
+      "status": "pass",
+      "score": 98,
+      "checked_at": "2026-12-31T12:38:35+00:00",
+      "revision": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+      "content_revision": "e4e20b80510c16b48d26fd179bb87421c0ceccb51cea0442c6ecf02a22d8dccb"
+    },
+    "review": {
+      "status": "pass",
+      "reviewer": "blog-reviewer",
+      "checked_at": "2026-12-31T12:38:43+00:00",
+      "revision": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+      "content_revision": "e4e20b80510c16b48d26fd179bb87421c0ceccb51cea0442c6ecf02a22d8dccb"
+    },
+    "links": {
+      "status": "pass",
+      "checked_at": "2026-12-31T12:38:43+00:00",
+      "revision": "d11939d566ebe387e23946e1443b0fcedf5bc4e3df2210b520403e169652c565",
+      "content_revision": "e4e20b80510c16b48d26fd179bb87421c0ceccb51cea0442c6ecf02a22d8dccb"
+    },
+    "build": {
+      "status": "pending",
+      "revision": null
+    },
+    "internal_links": {
+      "status": "pending",
+      "revision": null
+    }
+  }
+}
