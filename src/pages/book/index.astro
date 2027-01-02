@@ -3,10 +3,23 @@ import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import { BASE } from '../../config';
 import { humanDate, plural, readingMinutes } from '../../utils/date';
-import { getAllSeries, isAbout } from '../../utils/series';
+import { getAllSeries, isAbout, seriesBookSlug } from '../../utils/series';
 
 const allEntries = await getCollection('blog', (e) => !e.data.draft && !isAbout(e.id));
-const allSeries = await getAllSeries();
+const allSeries = (await getAllSeries()).sort(
+  (a, b) => b.parts.length - a.parts.length || a.title.localeCompare(b.title, 'ru'),
+);
+const seriesBooks = allSeries.map((s) => {
+  const minutes = s.parts.reduce((acc, e) => acc + readingMinutes(e.body ?? ''), 0);
+  return {
+    slug: seriesBookSlug(s.folder),
+    folder: s.folder,
+    title: s.title,
+    kind: s.kind,
+    count: s.parts.length,
+    minutes,
+  };
+});
 
 const totalCount = allEntries.length;
 const seriesCount = allSeries.length;
@@ -87,6 +100,39 @@ const desc = `Офлайн-книга блога Александра Блино
         </a>
       </div>
     </section>
+
+    <section class="book-section book-series-section" aria-labelledby="series-books-h">
+      <h2 id="series-books-h">Отдельные серии</h2>
+      <p class="book-series-lead">Каждая серия и курс собраны отдельно в EPUB и PDF, если целиком весь блог сейчас не нужен.</p>
+      <ul class="book-series-list" role="list">
+        {seriesBooks.map((s) => (
+          <li class="book-series-row" data-series-item={s.slug}>
+            <div class="book-series-info">
+              <a class="book-series-title" href={`${BASE}blog/${s.folder}/`}>{s.title}</a>
+              <span class="book-series-meta" data-series-info>
+                {s.kind === 'course' ? 'Курс' : 'Серия'} - {s.count} {plural(s.count, 'часть', 'части', 'частей')} - {s.minutes} мин
+              </span>
+            </div>
+            <div class="book-series-actions">
+              <a
+                class="book-series-btn"
+                href={`${BASE}book/series/${s.slug}.epub`}
+                download={`${s.slug}.epub`}
+              >
+                EPUB<span class="book-series-size" data-series-size="epub"></span>
+              </a>
+              <a
+                class="book-series-btn"
+                href={`${BASE}book/series/${s.slug}.pdf`}
+                download={`${s.slug}.pdf`}
+              >
+                PDF<span class="book-series-size" data-series-size="pdf"></span>
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   </article>
 </Layout>
 
@@ -106,6 +152,18 @@ const desc = `Офлайн-книга блога Александра Блино
       const statsEl = document.querySelector<HTMLElement>('[data-book-stats]');
       if (statsEl && m.editionDateRu && statsEl.dataset.statsBase) {
         statsEl.textContent = `${statsEl.dataset.statsBase} - собрано ${m.editionDateRu}`;
+      }
+      if (Array.isArray(m.series)) {
+        for (const s of m.series) {
+          const row = document.querySelector(`[data-series-item="${CSS.escape(s.slug)}"]`);
+          if (!row) continue;
+          const epubEl = row.querySelector('[data-series-size="epub"]');
+          const pdfEl = row.querySelector('[data-series-size="pdf"]');
+          if (epubEl && s.epub?.sizeLabel) epubEl.textContent = s.epub.sizeLabel;
+          if (pdfEl && s.pdf?.sizeLabel) {
+            pdfEl.textContent = s.pdfPages ? `${s.pdf.sizeLabel} - ${s.pdfPages} стр.` : s.pdf.sizeLabel;
+          }
+        }
       }
     })
     .catch(() => {});
@@ -248,7 +306,100 @@ const desc = `Офлайн-книга блога Александра Блино
   gap: 0 0.85rem;
   margin-left: 0.3rem;
 }
+.book-series-section {
+  margin-top: var(--app-spacing-2xl);
+}
+.book-series-lead {
+  color: var(--app-teaser-color);
+  font-size: 0.9rem;
+  line-height: 1.48;
+  margin: -0.25rem 0 0.75rem;
+}
+.book-series-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+.book-series-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  margin: 0;
+  padding: 0.78rem 0;
+  list-style: none;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+.book-series-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.book-series-title {
+  color: var(--app-contrast);
+  font-family: var(--app-ui-font);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.book-series-title:hover {
+  color: var(--app-primary);
+}
+.book-series-meta {
+  color: var(--pico-muted-color);
+  font-family: var(--app-ui-font);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.book-series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.book-series-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 36px;
+  padding: 0 0.72rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 8px;
+  background: var(--app-surface-raised);
+  color: var(--app-contrast);
+  font-family: var(--app-ui-font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--app-transition), color var(--app-transition);
+}
+.book-series-btn:hover {
+  border-color: var(--app-primary);
+  color: var(--app-primary);
+}
+.book-series-size {
+  color: var(--pico-muted-color);
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.book-series-size:empty {
+  display: none;
+}
 @media (max-width: 991px), (pointer: coarse) {
+  .book-series-title {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--app-touch-target);
+  }
+  .book-series-btn {
+    min-height: var(--app-touch-target);
+  }
   .book-sources-links {
     display: flex;
     gap: 0 1rem;

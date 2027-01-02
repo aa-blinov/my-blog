@@ -136,6 +136,18 @@ INTERACTIVE_NOTES: dict[str, str] = {
     "courseQuiz": "Интерактивный тест по урокам с проверкой ответов доступен на сайте",
 }
 
+DIAGRAM_ARTICLE_IDS: set[str] = {
+    "science/physics/why-darkness-falls-so-fast-in-the-tropics",
+    "science/human-body/why-your-back-locks-bending-for-a-sock",
+    "science/tech/why-optical-heart-rate-sensors-fail-during-workouts",
+    "science/physics/why-airplanes-fly-at-ten-kilometers-where-people-cant-breathe",
+}
+
+
+def series_book_slug(folder: str) -> str:
+    """Matches src/utils/series.ts seriesBookSlug()."""
+    return folder.rsplit("/", 1)[-1]
+
 BOOK_COVER_BG = "#f7f4ec"
 BOOK_COVER_INK = "#2b3542"
 BOOK_COVER_MUTED = "#6b6860"
@@ -486,6 +498,8 @@ def load_corpus() -> tuple[list[BookPart], dict[str, Article], list[Article], li
         for key, label in INTERACTIVE_NOTES.items():
             if fm.get(key):
                 notes.append(label)
+        if entry_id in DIAGRAM_ARTICLE_IDS:
+            notes.append("Интерактивная схема к этой статье доступна на сайте")
         interactive_note = " - ".join(notes) if notes else None
         cov_path, cov_web = find_cover(entry_id)
 
@@ -892,6 +906,539 @@ def build_book_cover_jpg(articles_count: int, series_count: int, cache_dir: Path
     img.save(str(dst), format="JPEG", quality=88, optimize=True)
     doc.close()
     return dst
+
+
+def build_series_cover_jpg(ch: Chapter, cover_jpg_map: dict[str, str], cache_dir: Path) -> Path:
+    import weasyprint
+
+    slug = series_book_slug(ch.key)
+    cov_src = cover_jpg_map.get(ch.cover_path) if ch.cover_path else None
+    cov_hash = hashlib.sha256((ch.title + ch.kind + str(len(ch.articles)) + (cov_src or "")).encode("utf-8")).hexdigest()[:10]
+    dst = cache_dir / f"series-cover-v1-{slug}-{cov_hash}.jpg"
+    if dst.exists() and dst.stat().st_size > 0:
+        return dst
+    year = datetime.now(timezone.utc).year
+    kind_lbl = "Курс" if ch.kind == "course" else "Серия"
+    count = len(ch.articles)
+    total_min = sum(a.minutes for a in ch.articles)
+    art_html = (
+        f'<div class="art"><img src="{Path(cov_src).resolve().as_uri()}" alt="" /></div>'
+        if cov_src
+        else ""
+    )
+    cover_html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
+    {font_css_block()}
+    @page {{ size: 225mm 320mm; margin: 0; }}
+    * {{ box-sizing: border-box; }}
+    html, body {{ margin: 0; padding: 0; width: 225mm; height: 320mm; background: {BOOK_COVER_BG}; color: {BOOK_COVER_INK}; }}
+    .wrap {{ position: relative; width: 225mm; height: 320mm; padding: 20mm 20mm 22mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }}
+    .top {{ width: 100%; display: flex; justify-content: space-between; align-items: center; }}
+    .badge {{ font: 700 10pt {FONT_MONO}; color: {BOOK_COVER_ACCENT}; letter-spacing: 0.08em; text-transform: uppercase; }}
+    .center {{ width: 100%; margin: auto 0; }}
+    .art {{ width: 172mm; margin: 0 auto 12mm; border-radius: 6pt; overflow: hidden; border: 0.8pt solid {BOOK_COVER_BORDER}; background: #ffffff; }}
+    .art img {{ width: 100%; height: auto; display: block; }}
+    h1 {{ font: 700 32pt/1.14 {FONT_SERIF}; letter-spacing: -0.015em; margin: 0 0 6mm; color: {BOOK_COVER_INK}; }}
+    .sub {{ font: 400 13pt/1.45 {FONT_SANS}; color: {BOOK_COVER_MUTED}; margin: 0; }}
+    .meta {{ font: 400 9.5pt {FONT_MONO}; color: {BOOK_COVER_MUTED}; letter-spacing: 0.06em; }}
+    .bar {{ position: absolute; left: 0; right: 0; bottom: 0; height: 6mm; background: {BOOK_COVER_ACCENT}; }}
+    </style></head><body>
+    <div class="wrap">
+      <div class="top">{book_monogram_svg(52)}<span class="badge">{kind_lbl}</span></div>
+      <div class="center">
+        {art_html}
+        <h1>{html.escape(apply_ru_typography(ch.title, is_html=False))}</h1>
+        <p class="sub">{count} {plural_ru(count, "материал", "материала", "материалов")} - {format_total_time_ru(total_min)} чтения</p>
+      </div>
+      <div class="meta">{html.escape(BOOK_AUTHOR)} - blinov.monster - {year}</div>
+      <div class="bar"></div>
+    </div>
+    </body></html>"""
+    pdf_bytes = weasyprint.HTML(string=cover_html).write_pdf()
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(900 / doc[0].rect.width, 1280 / doc[0].rect.height), alpha=False)
+    img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+    img.save(str(dst), format="JPEG", quality=88, optimize=True)
+    doc.close()
+    return dst
+
+
+def build_series_epub(
+    ch: Chapter,
+    cover_jpg_map: dict[str, str],
+    series_cover_jpg: Path,
+    out_path: Path,
+    edition_date: str,
+) -> int:
+    slug = series_book_slug(ch.key)
+    book_uuid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{SITE_URL}/book/series/{slug}/{edition_date}"))
+    series_by_id = {a.id: a for a in ch.articles}
+    total_arts = len(ch.articles)
+    total_min = sum(a.minutes for a in ch.articles)
+    kind_lbl = "Курс" if ch.kind == "course" else "Серия"
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
+
+    epub_hrefs: dict[str, str] = {}
+    art_files: dict[str, str] = {}
+    for idx, art in enumerate(ch.articles, 1):
+        fname = f"ch-{idx:03d}.xhtml"
+        art_files[art.id] = fname
+        epub_hrefs[art.id] = fname
+
+    manifest_items: list[tuple[str, str, str, str]] = []
+    spine_ids: list[str] = []
+    files_to_write: list[tuple[str, bytes]] = []
+    added_images: dict[str, str] = {}
+
+    def add_image(local_path: str, media_type: str) -> str:
+        if local_path in added_images:
+            return added_images[local_path]
+        ext = "png" if media_type == "image/png" else "jpg"
+        digest = hashlib.sha256(local_path.encode("utf-8")).hexdigest()[:12]
+        href = f"images/{digest}.{ext}"
+        item_id = f"img-{digest}"
+        added_images[local_path] = href
+        manifest_items.append((item_id, href, media_type, ""))
+        files_to_write.append((f"OEBPS/{href}", Path(local_path).read_bytes()))
+        return href
+
+    manifest_items.append(("css", "styles.css", "text/css", ""))
+    files_to_write.append(("OEBPS/styles.css", EPUB_CSS.encode("utf-8")))
+
+    cov_href = add_image(str(series_cover_jpg), "image/jpeg")
+    cov_item_id = f"img-{Path(cov_href).stem}"
+    manifest_items = [
+        (i, h, mt, "cover-image" if h == cov_href else pr)
+        for i, h, mt, pr in manifest_items
+    ]
+    manifest_items.append(("cover", "cover.xhtml", "application/xhtml+xml", ""))
+    spine_ids.append("cover")
+    files_to_write.append((
+        "OEBPS/cover.xhtml",
+        xhtml_wrap(ch.title, f'<div class="cover-page"><img src="{cov_href}" alt="{html.escape(ch.title)}" /></div>').encode("utf-8"),
+    ))
+
+    col_html = (
+        f'<p class="eyebrow">{kind_lbl}</p>'
+        f'<h1>{html.escape(ch.title)}</h1>'
+        f'<p class="meta">Автор: {html.escape(BOOK_AUTHOR)}</p>'
+        f'<p class="meta">Редакция от {html.escape(edition_date_ru)} - '
+        f'{total_arts} {plural_ru(total_arts, "статья", "статьи", "статей")} - '
+        f'{format_total_time_ru(total_min)} чтения</p>'
+        f'<p>{apply_ru_typography("В книжной версии убраны сноски и внешние ссылки, чтобы ничто не отвлекало от чтения. Полный список первоисточников и интерактивные блоки доступны на blinov.monster.", is_html=False)}</p>'
+    )
+    manifest_items.append(("colophon", "colophon.xhtml", "application/xhtml+xml", ""))
+    spine_ids.append("colophon")
+    files_to_write.append(("OEBPS/colophon.xhtml", xhtml_wrap("Об издании", col_html).encode("utf-8")))
+
+    nav_ol: list[str] = []
+    ncx_points: list[str] = []
+    play_order = 1
+
+    def next_po() -> int:
+        nonlocal play_order
+        play_order += 1
+        return play_order
+
+    if ch.intro_md:
+        intro_html = (
+            f'<p class="eyebrow">{kind_lbl}</p>'
+            f'<h1>О содержании</h1>'
+            f'{md_to_html(rewrite_links_in_md(ch.intro_md, series_by_id, 1, "epub", epub_hrefs, strip_external_links=True), [], "intro", for_epub=True)}'
+        )
+        manifest_items.append(("intro", "intro.xhtml", "application/xhtml+xml", ""))
+        spine_ids.append("intro")
+        files_to_write.append(("OEBPS/intro.xhtml", xhtml_wrap("О содержании", intro_html).encode("utf-8")))
+        po_i = next_po()
+        nav_ol.append('<li><a href="intro.xhtml">О содержании</a></li>')
+        ncx_points.append(
+            f'<navPoint id="np-{po_i}" playOrder="{po_i}"><navLabel><text>О содержании</text></navLabel><content src="intro.xhtml"/></navPoint>'
+        )
+
+    def epub_img_resolver(src: str) -> str:
+        if src.startswith("/"):
+            local = PUBLIC_DIR / src.lstrip("/")
+            if local.exists():
+                mt = "image/png" if local.suffix.lower() == ".png" else "image/jpeg"
+                return add_image(str(local), mt)
+        return src
+
+    for art in ch.articles:
+        af = art_files[art.id]
+        aid_safe = art.anchor_id
+        prefix = f"{art.series_part}. " if art.series_part is not None else ""
+        meta_bits = [art.date_str, f"{art.minutes} {plural_ru(art.minutes, 'минута', 'минуты', 'минут')}"]
+        if art.series_part is not None and art.series_total is not None:
+            meta_bits.insert(0, f"Часть {art.series_part} из {art.series_total}")
+        cov_html = ""
+        if art.cover_path and art.cover_path in cover_jpg_map:
+            ih = add_image(cover_jpg_map[art.cover_path], "image/jpeg")
+            cov_html = f'<figure class="cover-fig"><img src="{ih}" alt="Обложка: {html.escape(art.title)}" /></figure>'
+        clean_md = clean_book_prose(art.body_md, art.sources)
+        body_md_rw = rewrite_links_in_md(clean_md, series_by_id, 1, "epub", epub_hrefs, strip_external_links=True)
+        content_html = md_to_html(body_md_rw, [], aid_safe, for_epub=True, img_resolver=epub_img_resolver)
+        note_html = (
+            f'<p class="note-box">{html.escape(art.interactive_note)} (blinov.monster).</p>'
+            if art.interactive_note
+            else ""
+        )
+        art_xhtml = (
+            f'<p class="eyebrow">{html.escape(ch.title)}</p>'
+            f'<h1>{html.escape(prefix + art.title)}</h1>'
+            f'<p class="meta">{" - ".join(html.escape(b) for b in meta_bits)}</p>'
+            f'{cov_html}{note_html}{content_html}'
+        )
+        manifest_items.append((aid_safe, af, "application/xhtml+xml", ""))
+        spine_ids.append(aid_safe)
+        files_to_write.append((f"OEBPS/{af}", xhtml_wrap(art.title, art_xhtml).encode("utf-8")))
+        po_a = next_po()
+        nav_ol.append(f'<li><a href="{af}">{html.escape(prefix + art.title)}</a></li>')
+        ncx_points.append(
+            f'<navPoint id="np-{po_a}" playOrder="{po_a}">'
+            f'<navLabel><text>{html.escape(prefix + art.title)}</text></navLabel>'
+            f'<content src="{af}"/></navPoint>'
+        )
+
+    nav_xhtml = xhtml_wrap(
+        "Оглавление",
+        f'<nav epub:type="toc" id="toc"><h1>Оглавление</h1><ol class="toc-list">{"".join(nav_ol)}</ol></nav>',
+    )
+    manifest_items.append(("nav", "nav.xhtml", "application/xhtml+xml", "nav"))
+    spine_ids.insert(2, "nav")
+    files_to_write.append(("OEBPS/nav.xhtml", nav_xhtml.encode("utf-8")))
+
+    ncx_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n'
+        f'<head><meta name="dtb:uid" content="urn:uuid:{book_uuid}" /><meta name="dtb:depth" content="2" /></head>\n'
+        f'<docTitle><text>{html.escape(ch.title)}</text></docTitle>\n'
+        f'<navMap>{"".join(ncx_points)}</navMap>\n'
+        '</ncx>\n'
+    )
+    manifest_items.append(("ncx", "toc.ncx", "application/x-dtbncx+xml", ""))
+    files_to_write.append(("OEBPS/toc.ncx", ncx_xml.encode("utf-8")))
+
+    manifest_xml = "\n".join(
+        f'  <item id="{i}" href="{h}" media-type="{mt}"' + (f' properties="{pr}"' if pr else "") + " />"
+        for i, h, mt, pr in manifest_items
+    )
+    spine_xml = "\n".join(f'  <itemref idref="{sid}" />' for sid in spine_ids)
+    modified = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    opf_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="ru">\n'
+        '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
+        f'  <dc:identifier id="uid">urn:uuid:{book_uuid}</dc:identifier>\n'
+        f'  <dc:title>{html.escape(ch.title)}</dc:title>\n'
+        f'  <dc:creator>{html.escape(BOOK_AUTHOR)}</dc:creator>\n'
+        '  <dc:language>ru</dc:language>\n'
+        f'  <dc:description>{html.escape(f"{kind_lbl} из блога blinov.monster: {ch.title}")}</dc:description>\n'
+        f'  <meta property="dcterms:modified">{modified}</meta>\n'
+        f'  <meta name="cover" content="{cov_item_id}" />\n'
+        '</metadata>\n'
+        f'<manifest>\n{manifest_xml}\n</manifest>\n'
+        f'<spine toc="ncx">\n{spine_xml}\n</spine>\n'
+        '</package>\n'
+    )
+    files_to_write.append(("OEBPS/content.opf", opf_xml.encode("utf-8")))
+
+    container_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n'
+        '  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml" /></rootfiles>\n'
+        '</container>\n'
+    )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".tmp.epub")
+    with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("mimetype", b"application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        zf.writestr("META-INF/container.xml", container_xml.encode("utf-8"))
+        for name, data in files_to_write:
+            zf.writestr(name, data)
+    tmp.replace(out_path)
+    return out_path.stat().st_size
+
+
+def render_series_pdf(
+    ch: Chapter,
+    cover_jpg_map: dict[str, str],
+    series_cover_jpg: Path,
+    cache_dir: Path,
+    out_path: Path,
+    edition_date: str,
+    workers: int,
+) -> tuple[int, int]:
+    import weasyprint
+
+    slug = series_book_slug(ch.key)
+    series_by_id = {a.id: a for a in ch.articles}
+    edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
+    kind_lbl = "Курс" if ch.kind == "course" else "Серия"
+    total_arts = len(ch.articles)
+    total_min = sum(a.minutes for a in ch.articles)
+    css = pdf_base_css()
+    css_hash = hashlib.sha256(css.encode("utf-8")).hexdigest()[:12]
+    chunks_dir = cache_dir / "series_pdf_chunks" / slug
+    chunks_dir.mkdir(parents=True, exist_ok=True)
+
+    def pdf_img_resolver(src: str) -> str:
+        if src.startswith("/"):
+            local = PUBLIC_DIR / src.lstrip("/")
+            if local.exists():
+                return local.resolve().as_uri()
+        return src
+
+    batches = [ch.articles[i:i + 12] for i in range(0, len(ch.articles), 12)]
+    art_payloads: list[dict[str, Any]] = []
+    for b_idx, batch in enumerate(batches):
+        arts_html: list[str] = []
+        for art in batch:
+            tone = topic_tone(art.top_section, art.myth)
+            pbg, pink = CHIP_STYLES[tone]
+            pill_txt = "Мифы" if art.myth else section_label(art.top_section)
+            num_pref = f"{art.series_part}. " if art.series_part is not None else ""
+            meta_bits = [art.date_str, f"{art.minutes} {plural_ru(art.minutes, 'минута', 'минуты', 'минут')}"]
+            if art.series_part is not None and art.series_total is not None:
+                meta_bits.insert(0, f"Часть {art.series_part} из {art.series_total}")
+            cov_tag = ""
+            if art.cover_path:
+                cov_file = art.cover_path if art.cover_path.endswith(".svg") else cover_jpg_map[art.cover_path]
+                cov_tag = f'<figure class="entry-cover"><img src="{Path(cov_file).resolve().as_uri()}" alt="" /></figure>'
+            note_tag = (
+                f'<div class="note-box">{html.escape(apply_ru_typography(art.interactive_note, is_html=False))} (blinov.monster).</div>'
+                if art.interactive_note
+                else ""
+            )
+            clean_md = clean_book_prose(art.body_md, art.sources)
+            md_rw = rewrite_links_in_md(clean_md, series_by_id, 1, "pdf", strip_external_links=True)
+            body_html = md_to_html(md_rw, [], art.anchor_id, img_resolver=pdf_img_resolver)
+            title_typo = apply_ru_typography(num_pref + art.title, is_html=False)
+            arts_html.append(
+                f'<article class="entry" id="{art.anchor_id}">'
+                f'<div class="entry-eyebrow">'
+                f'<span class="pill" style="background:{pbg};color:{pink};">{html.escape(pill_txt)}</span>'
+                f'<span class="eyebrow-path">{html.escape(ch.title)}</span>'
+                f'</div>'
+                f'<h1 class="entry-title">{html.escape(title_typo)}</h1>'
+                f'<p class="entry-meta">{" - ".join(html.escape(b) for b in meta_bits)}</p>'
+                f'{cov_tag}{note_tag}'
+                f'<div class="prose">{body_html}</div>'
+                f'</article>'
+            )
+        ch_html = f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>{"".join(arts_html)}</body></html>'
+        ch_hash = hashlib.sha256((css_hash + ch_html).encode("utf-8")).hexdigest()[:16]
+        art_payloads.append({
+            "cache_file": str(chunks_dir / f"s-{slug}-{b_idx}-{ch_hash}.pdf"),
+            "html": ch_html,
+            "opener_anchors": [],
+            "chapter_title": ch.title,
+            "part_title": ch.title,
+        })
+
+    if len(art_payloads) > 1:
+        with ProcessPoolExecutor(max_workers=max(1, min(workers, len(art_payloads)))) as pool:
+            art_results = list(pool.map(_render_pdf_chunk_worker, art_payloads))
+    else:
+        art_results = [_render_pdf_chunk_worker(art_payloads[0])]
+
+    def render_series_fm(page_map: dict[str, int]) -> bytes:
+        toc_rows: list[str] = []
+        prev_pg: str | None = None
+        for a in ch.articles:
+            if ch.use_part_groups and a.part_group and a.part_group != prev_pg:
+                prev_pg = a.part_group
+                toc_rows.append(f'<div class="toc-ch"><span>{html.escape(apply_ru_typography(a.part_group, is_html=False))}</span></div>')
+            an = page_map.get(a.anchor_id, 0) + 1
+            num_pref = f"{a.series_part}. " if a.series_part is not None else ""
+            toc_rows.append(
+                f'<div class="toc-art"><a href="http://toc.local/p/{an}">'
+                f'<span class="t-lbl">{html.escape(apply_ru_typography(num_pref + a.title, is_html=False))}</span>'
+                f'<span class="t-dots"></span><span class="t-num">{an}</span></a></div>'
+            )
+        intro_html = ""
+        if ch.intro_md:
+            intro_html = f'<div class="colophon-intro">{md_to_html(rewrite_links_in_md(ch.intro_md, series_by_id, 2, "pdf", strip_external_links=True), [], "intro", img_resolver=pdf_img_resolver)}</div>'
+        verso_note = apply_ru_typography(
+            "В книжной версии убраны сноски и внешние ссылки, чтобы не рвать поток чтения. Все первоисточники и интерактивные блоки остаются на blinov.monster.",
+            is_html=False,
+        )
+        fm_html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
+        {font_css_block()}
+        @page {{ size: {PDF_TRIM_W_MM}mm {PDF_TRIM_H_MM}mm; margin: 18mm 15mm 20mm; background: #fcfbfa; }}
+        @page cover {{ size: {PDF_TRIM_W_MM}mm {PDF_TRIM_H_MM}mm; margin: 0; background: {BOOK_COVER_BG}; }}
+        * {{ box-sizing: border-box; }}
+        body {{ margin: 0; font-family: {FONT_SANS}; color: #242320; }}
+        .cover-wrap {{ page: cover; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; overflow: hidden; }}
+        .cover-wrap img {{ display: block; width: {PDF_TRIM_W_MM}mm; height: {PDF_TRIM_H_MM}mm; object-fit: cover; }}
+        .colophon {{ break-before: page; min-height: 198mm; display: flex; flex-direction: column; justify-content: space-between; padding-top: 8mm; }}
+        .colophon h1 {{ font: 700 18pt/1.2 {FONT_SERIF}; color: #141413; margin: 0 0 5mm; }}
+        .colophon p {{ font: 400 9.1pt/1.56 {FONT_SANS}; color: #4d4942; margin: 0 0 3.2mm; }}
+        .colophon-intro {{ margin-top: 4mm; padding-top: 4mm; border-top: 0.6pt solid #e7e3da; font: 400 8.8pt/1.5 {FONT_SANS}; color: #4d4942; }}
+        .colophon-intro a {{ color: inherit; text-decoration: none; }}
+        .stats {{ padding-top: 5mm; border-top: 0.7pt solid #d6cebc; font: 400 8.2pt/1.68 {FONT_MONO}; color: #6b6860; }}
+        .toc-wrap {{ break-before: page; }}
+        .toc-h {{ font: 700 18pt {FONT_SERIF}; color: #141413; margin: 0 0 5mm; padding-bottom: 3mm; border-bottom: 0.8pt solid #d6cebc; }}
+        .toc-ch {{ margin: 3.4mm 0 1mm; font: 600 8.6pt/1.3 {FONT_SANS}; color: #2d6a4f; break-after: avoid; }}
+        .toc-art {{ margin: 0.8mm 0; }}
+        .toc-art a {{ display: flex; align-items: baseline; gap: 3pt; color: #242320; text-decoration: none; font: 400 8.1pt/1.34 {FONT_SANS}; }}
+        .t-lbl {{ flex: 0 1 auto; }}
+        .t-dots {{ flex: 1 1 8mm; border-bottom: 0.5pt dotted #cbc3b2; margin: 0 1.5pt; transform: translateY(-1.5pt); }}
+        .t-num {{ flex: 0 0 auto; min-width: 8mm; text-align: right; font: 400 7.1pt {FONT_MONO}; color: #6b6860; }}
+        </style></head><body>
+        <div class="cover-wrap"><img src="{series_cover_jpg.resolve().as_uri()}" alt="{html.escape(ch.title)}" /></div>
+        <section class="colophon">
+          <div>
+            <h1>{html.escape(apply_ru_typography(ch.title, is_html=False))}</h1>
+            <p>{html.escape(verso_note)}</p>
+            {intro_html}
+          </div>
+          <div class="stats">
+            {kind_lbl} - Автор: {html.escape(BOOK_AUTHOR)}<br/>
+            Объём: {total_arts} {plural_ru(total_arts, 'статья', 'статьи', 'статей')}, {format_total_time_ru(total_min)} чтения<br/>
+            Редакция от {html.escape(edition_date_ru)} - blinov.monster
+          </div>
+        </section>
+        <section class="toc-wrap">
+          <h1 class="toc-h">Оглавление</h1>
+          {"".join(toc_rows)}
+        </section>
+        </body></html>"""
+        return weasyprint.HTML(string=fm_html).write_pdf(optimize_images=True)
+
+    fm_pass1 = render_series_fm({})
+    d1 = pymupdf.open(stream=fm_pass1, filetype="pdf")
+    fm_pages = len(d1)
+    d1.close()
+
+    def map_pages(offset: int) -> dict[str, int]:
+        gmap: dict[str, int] = {}
+        cur_p = offset
+        for res in art_results:
+            for anch, lp in res["anchors"].items():
+                gmap[anch] = cur_p + lp
+            cur_p += res["pages"]
+        return gmap
+
+    for _attempt in range(2):
+        gmap = map_pages(fm_pages)
+        fm_bytes = render_series_fm(gmap)
+        d_fm = pymupdf.open(stream=fm_bytes, filetype="pdf")
+        new_fm = len(d_fm)
+        d_fm.close()
+        if new_fm == fm_pages:
+            break
+        fm_pages = new_fm
+
+    bio_ps = "".join(f"<p>{html.escape(apply_ru_typography(para, is_html=False))}</p>" for para in BOOK_AUTHOR_BIO)
+    back_html = (
+        f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>{css}</style></head><body>'
+        f'<section class="back-colophon" id="back-colophon"><div class="back-frame">'
+        f'<div class="back-top">{book_monogram_svg(44)}<span class="back-brand">blinov.monster</span></div>'
+        f'<div class="back-body"><p class="back-kicker">Об авторе и издании</p>'
+        f'<h1 class="back-title">{html.escape(BOOK_AUTHOR)}</h1>{bio_ps}</div>'
+        f'<div class="back-meta"><strong>{html.escape(ch.title)}</strong> - {kind_lbl}<br/>'
+        f'Редакция: {html.escape(edition_date_ru)} - {total_arts} {plural_ru(total_arts, "статья", "статьи", "статей")}<br/>'
+        f'Лицензия MIT - {html.escape(BOOK_AUTHOR)}, {edition_date[:4]} - blinov.monster</div>'
+        f'</div><div class="part-bar"></div></section></body></html>'
+    )
+    back_bytes = weasyprint.HTML(string=back_html).write_pdf(optimize_images=True)
+
+    merged = pymupdf.open()
+    d_fm = pymupdf.open(stream=fm_bytes, filetype="pdf")
+    merged.insert_pdf(d_fm)
+    d_fm.close()
+
+    final_pages: dict[str, int] = {}
+    cur = fm_pages
+    for res in art_results:
+        sub = pymupdf.open(res["pdf_path"])
+        merged.insert_pdf(sub)
+        sub.close()
+        for anch, lp in res["anchors"].items():
+            final_pages[anch] = cur + lp
+        cur += res["pages"]
+
+    back_start = cur
+    d_back = pymupdf.open(stream=back_bytes, filetype="pdf")
+    merged.insert_pdf(d_back)
+    d_back.close()
+
+    art_start_pages = {final_pages[a.anchor_id] for a in ch.articles if a.anchor_id in final_pages}
+    total_pages = len(merged)
+
+    for pno in range(fm_pages):
+        page = merged[pno]
+        for lk in list(page.get_links()):
+            uri = lk.get("uri", "")
+            if uri.startswith("http://toc.local/p/"):
+                target = int(uri.rsplit("/", 1)[-1]) - 1
+                if 0 <= target < total_pages:
+                    rect = lk["from"]
+                    page.delete_link(lk)
+                    page.insert_link({"kind": pymupdf.LINK_GOTO, "from": rect, "page": target})
+
+    mono_ttf = ROOT / "node_modules/@expo-google-fonts/jetbrains-mono/400Regular/JetBrainsMono_400Regular.ttf"
+    if mono_ttf.exists():
+        hdr_font = pymupdf.Font(fontfile=str(mono_ttf))
+        side_pt = PDF_MARGIN_SIDE_MM * 72 / 25.4
+        for pno in range(total_pages):
+            if pno < 2 or pno >= back_start:
+                continue
+            page = merged[pno]
+            w = page.rect.width
+            h = page.rect.height
+            num_str = str(pno + 1)
+            tw = hdr_font.text_length(num_str, fontsize=7.5)
+            page.insert_text(
+                pymupdf.Point((w - tw) / 2, h - 26),
+                num_str,
+                fontname="jbmono",
+                fontfile=str(mono_ttf),
+                fontsize=7.5,
+                color=(0.42, 0.41, 0.38),
+            )
+            if pno >= fm_pages and pno not in art_start_pages:
+                label = ch.title if ((pno + 1) % 2 == 0) else "blinov.monster"
+                if len(label) > 48:
+                    label = label[:47] + "…"
+                lw = hdr_font.text_length(label, fontsize=6.5)
+                x = side_pt if ((pno + 1) % 2 == 0) else (w - side_pt - lw)
+                page.insert_text(
+                    pymupdf.Point(x, 28),
+                    label,
+                    fontname="jbmono",
+                    fontfile=str(mono_ttf),
+                    fontsize=6.5,
+                    color=(0.56, 0.54, 0.50),
+                )
+                page.draw_line(
+                    pymupdf.Point(side_pt, 33.5),
+                    pymupdf.Point(w - side_pt, 33.5),
+                    color=(0.906, 0.890, 0.855),
+                    width=0.4,
+                )
+
+    outline: list[list[Any]] = [
+        [1, "Обложка", 1],
+        [1, "Оглавление", 3],
+    ]
+    for a in ch.articles:
+        num_pref = f"{a.series_part}. " if a.series_part is not None else ""
+        outline.append([2, f"{num_pref}{a.title}", final_pages.get(a.anchor_id, 0) + 1])
+    outline.append([1, "Об авторе и издании", back_start + 1])
+    merged.set_toc(outline)
+    merged.set_metadata({
+        "title": ch.title,
+        "author": BOOK_AUTHOR,
+        "subject": f"{kind_lbl} из блога blinov.monster",
+        "creator": "blinov.monster build-books.py",
+    })
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".tmp.pdf")
+    merged.save(str(tmp), garbage=4, deflate=True)
+    merged.close()
+    tmp.replace(out_path)
+    return out_path.stat().st_size, total_pages
 
 
 def rewrite_links_in_md(
@@ -2615,11 +3162,24 @@ def main() -> int:
         "book-manifest.json",
     )
 
+    series_chapters = [ch for p in parts for ch in p.chapters if ch.kind in ("series", "course")]
+    series_slugs = [series_book_slug(ch.key) for ch in series_chapters]
+    assert len(series_slugs) == len(set(series_slugs)), f"duplicate series book slugs: {series_slugs}"
+    out_series_dir = out_cache / "series"
+    dist_series_dir = dist_book / "series"
+    out_series_dir.mkdir(parents=True, exist_ok=True)
+    dist_series_dir.mkdir(parents=True, exist_ok=True)
+    expected_series_files = [
+        f"series/{slug}.{ext}" for slug in series_slugs for ext in ("epub", "pdf")
+    ]
+
     if not args.force and stamp_file.exists() and stamp_file.read_text(encoding="utf-8").strip() == digest:
-        if all((out_cache / fn).exists() for fn in expected_files):
-            for fn in expected_files:
-                shutil.copy2(out_cache / fn, dist_book / fn)
-            print(f"build-books: cache hit ({len(by_id)} articles), copied in {time.time() - t0:.2f}s")
+        if all((out_cache / fn).exists() for fn in (*expected_files, *expected_series_files)):
+            for fn in (*expected_files, *expected_series_files):
+                dst_f = dist_book / fn
+                dst_f.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(out_cache / fn, dst_f)
+            print(f"build-books: cache hit ({len(by_id)} articles, {len(series_chapters)} series), copied in {time.time() - t0:.2f}s")
             return 0
 
     edition_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -2638,6 +3198,36 @@ def main() -> int:
     )
     print(f"  PDF:      {format_bytes_ru(pdf_bytes)}, {pdf_pages} pages")
 
+    series_manifest: list[dict[str, Any]] = []
+    for ch in series_chapters:
+        slug = series_book_slug(ch.key)
+        s_cov = build_series_cover_jpg(ch, cover_jpg_map, cache_dir)
+        s_epub_bytes = build_series_epub(ch, cover_jpg_map, s_cov, out_series_dir / f"{slug}.epub", edition_date)
+        s_pdf_bytes, s_pdf_pages = render_series_pdf(
+            ch, cover_jpg_map, s_cov, cache_dir, out_series_dir / f"{slug}.pdf", edition_date, args.workers,
+        )
+        print(f"  Series {slug}: EPUB {format_bytes_ru(s_epub_bytes)}, PDF {format_bytes_ru(s_pdf_bytes)} ({s_pdf_pages} p.)")
+        series_manifest.append({
+            "slug": slug,
+            "folder": ch.key,
+            "title": ch.title,
+            "kind": ch.kind,
+            "articlesCount": len(ch.articles),
+            "minutes": sum(a.minutes for a in ch.articles),
+            "pdfPages": s_pdf_pages,
+            "epub": {
+                "url": f"/book/series/{slug}.epub",
+                "bytes": s_epub_bytes,
+                "sizeLabel": format_bytes_ru(s_epub_bytes),
+            },
+            "pdf": {
+                "url": f"/book/series/{slug}.pdf",
+                "bytes": s_pdf_bytes,
+                "sizeLabel": format_bytes_ru(s_pdf_bytes),
+                "pages": s_pdf_pages,
+            },
+        })
+
     edition_date_ru = format_ru_date(datetime.strptime(edition_date, "%Y-%m-%d"))
     manifest = {
         "generatedAt": edition_date,
@@ -2653,11 +3243,14 @@ def main() -> int:
             "epub": {"url": "/book/blinov-blog.epub", "bytes": epub_bytes, "sizeLabel": format_bytes_ru(epub_bytes)},
             "fb2": {"url": "/book/blinov-blog.fb2.zip", "bytes": fb2_bytes, "sizeLabel": format_bytes_ru(fb2_bytes)},
         },
+        "series": series_manifest,
     }
     (out_cache / "book-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     stamp_file.write_text(digest + "\n", encoding="utf-8")
-    for fn in expected_files:
-        shutil.copy2(out_cache / fn, dist_book / fn)
+    for fn in (*expected_files, *expected_series_files):
+        dst_f = dist_book / fn
+        dst_f.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out_cache / fn, dst_f)
     print(f"build-books: done in {time.time() - t0:.2f}s")
     return 0
 

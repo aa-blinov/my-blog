@@ -43,6 +43,11 @@ export function seriesOf(entry: BlogEntry): string | null {
   return i > 0 ? entry.id.slice(0, i) : null;
 }
 
+/** Имя файла мини-книги серии совпадает с последней частью пути папки. */
+export function seriesBookSlug(folder: string): string {
+  return folder.split('/').pop()!;
+}
+
 /** about-<папка>.md это вводный текст раздела, а не статья. */
 export function isAbout(id: string): boolean {
   return id.split('/').pop()!.startsWith('about-');

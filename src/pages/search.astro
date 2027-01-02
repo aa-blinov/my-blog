@@ -23,6 +23,14 @@ import { BASE } from '../config';
       </div>
     </div>
     <div id="search-filters" class="search-filters needs-js" role="group" aria-label="Фильтр по разделам" hidden></div>
+    <div id="search-sort" class="search-sort needs-js" role="group" aria-label="Сортировка результатов" hidden>
+      <button type="button" class="search-sort-btn" data-sort="relevance" aria-pressed="true">
+        <span class="search-sort-pill">По совпадению</span>
+      </button>
+      <button type="button" class="search-sort-btn" data-sort="date" aria-pressed="false">
+        <span class="search-sort-pill">По дате</span>
+      </button>
+    </div>
     <p id="search-status" class="search-status needs-js" role="status" hidden>
       <span id="search-status-text"></span>
       <a id="search-archive-link" href={`${BASE}blog/`} hidden>Открыть архив</a>
@@ -123,6 +131,8 @@ import { BASE } from '../config';
   const archiveLink = document.getElementById('search-archive-link') as HTMLAnchorElement | null;
   const list = document.getElementById('search-results');
   const filtersEl = document.getElementById('search-filters');
+  const sortEl = document.getElementById('search-sort');
+  const sortBtns = sortEl ? sortEl.querySelectorAll<HTMLButtonElement>('[data-sort]') : null;
 
   function showMatches(node: HTMLElement, text: string, ranges: MatchRange[]) {
     const matches = ranges
@@ -202,6 +212,7 @@ import { BASE } from '../config';
     let items: CatalogItem[] = [];
     let catalogState: 'loading' | 'ready' | 'error' = 'loading';
     let activeSection = 'all';
+    let sortMode: 'relevance' | 'date' = 'relevance';
 
     const resolveCover = (id: string, cover: 0 | 1 | 2 | string) => {
       if (cover === 0) return '';
@@ -527,6 +538,7 @@ import { BASE } from '../config';
         activeSection = 'all';
         filtersEl.replaceChildren();
         filtersEl.hidden = true;
+        if (sortEl) sortEl.hidden = true;
         list.replaceChildren();
         status.classList.remove('sr-only');
         status.hidden = true;
@@ -538,6 +550,7 @@ import { BASE } from '../config';
       status.hidden = false;
       if (catalogState === 'loading') {
         filtersEl.hidden = true;
+        if (sortEl) sortEl.hidden = true;
         archiveLink.hidden = true;
         statusText.textContent = 'Загружаю каталог статей…';
         catalogPromise.then(() => {
@@ -547,6 +560,7 @@ import { BASE } from '../config';
       }
       if (catalogState === 'error') {
         filtersEl.hidden = true;
+        if (sortEl) sortEl.hidden = true;
         list.replaceChildren();
         statusText.textContent = 'Каталог статей не загрузился. Обнови страницу или открой архив.';
         archiveLink.hidden = false;
@@ -600,7 +614,13 @@ import { BASE } from '../config';
         });
       }
 
-      matches.sort((a, b) => a.rank - b.rank || b.hits - a.hits);
+      if (sortMode === 'date') {
+        matches.sort((a, b) => b.item.dateIso.localeCompare(a.item.dateIso) || a.rank - b.rank || b.hits - a.hits);
+      } else {
+        matches.sort((a, b) => a.rank - b.rank || b.hits - a.hits);
+      }
+      if (sortEl) sortEl.hidden = matches.length < 2;
+      sortBtns?.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.sort === sortMode)));
 
       const sectionCounts = new Map<string, number>();
       for (const m of matches) {
@@ -688,6 +708,15 @@ import { BASE } from '../config';
       activeSection = 'all';
       update();
       input.focus();
+    });
+
+    sortBtns?.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.sort === 'date' ? 'date' : 'relevance';
+        if (sortMode === next) return;
+        sortMode = next;
+        update();
+      });
     });
 
     input.addEventListener('keydown', (event) => {
@@ -822,6 +851,74 @@ import { BASE } from '../config';
   }
 
   .search-filters :global(.search-filter-btn:focus-visible .search-filter-pill) {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+  }
+
+  .search-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.25rem;
+    width: auto;
+    margin: 0 0 0.55rem;
+    box-shadow: none;
+  }
+
+  .search-sort[hidden] {
+    display: none;
+  }
+
+  .search-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: var(--app-touch-target);
+    min-height: var(--app-touch-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--app-ink);
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .search-sort-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 999px;
+    background: var(--pico-code-background-color);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color var(--app-transition), color var(--app-transition), background-color var(--app-transition);
+  }
+
+  .search-sort-btn:hover .search-sort-pill {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .search-sort-btn[aria-pressed="true"] .search-sort-pill {
+    border-color: var(--app-primary);
+    background: var(--app-ref-bg);
+    color: var(--app-primary);
+    font-weight: 600;
+  }
+
+  .search-sort-btn:focus-visible {
+    outline: none;
+  }
+
+  .search-sort-btn:focus-visible .search-sort-pill {
     outline: 2px solid var(--pico-primary);
     outline-offset: 2px;
   }

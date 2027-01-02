@@ -8,7 +8,10 @@ import antidepressantsMapCss from '../../styles/antidepressants-map.css?url';
 import mindmapCss from '../../styles/mindmap.css?url';
 import pickerCss from '../../styles/picker.css?url';
 import toolsCss from '../../styles/tools.css?url';
+import diagramCss from '../../styles/diagram.css?url';
 import ArticleCharts from '../../components/ArticleCharts.astro';
+import InteractiveDiagram from '../../components/InteractiveDiagram.astro';
+import { diagrams } from '../../data/diagrams';
 import PostList from '../../components/PostList.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import SeriesNav from '../../components/SeriesNav.astro';
@@ -28,7 +31,7 @@ import { parseCourseQuiz } from '../../utils/course-quiz';
 import type { MarkdownHeading } from 'astro';
 import { formatDate, humanDate, readingMinutes, plural } from '../../utils/date';
 import { sortByDateDesc } from '../../utils/date';
-import { getSeries, getAllSeries, seriesOf, isAbout, liveFolders, type Series } from '../../utils/series';
+import { getSeries, getAllSeries, seriesOf, seriesBookSlug, isAbout, liveFolders, type Series } from '../../utils/series';
 import { BASE, sectionTitle, topicTone } from '../../config';
 import { getArticleSections } from '../../utils/breadcrumb';
 import { articleSummary } from '../../utils/article-summary';
@@ -311,6 +314,8 @@ if (entry) {
   if (hasPicker || hasTools) extraStylesSet.add(pickerCss);
   if (hasTools) extraStylesSet.add(toolsCss);
 }
+const diagram = entry ? diagrams[entry.id] : undefined;
+if (diagram) extraStylesSet.add(diagramCss);
 const extraStyles = [...extraStylesSet];
 const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs).replace(/</g, '\\u003c') : null;
 ---
@@ -380,6 +385,7 @@ const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs)
         </div>
       )}
       {headings.filter((h) => h.depth === 2).length >= 6 && <Toc headings={headings} />}
+      {diagram && <InteractiveDiagram spec={diagram} />}
       <div class="content">
         {courseQuiz && series
           ? <CourseQuiz quiz={courseQuiz} coursePath={`${BASE}blog/${series.folder}/`}><Content /></CourseQuiz>
@@ -434,11 +440,53 @@ const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs)
       {AboutContent && (
         <div class="content">
           <AboutContent />
-          {folderSeries?.kind === 'course' && !folderSeries.about?.data.draft && (
-            <p><a href={`${BASE}blog/${folderSeries.folder}.md`} download>Скачать весь курс в Markdown</a></p>
-          )}
         </div>
       )}
+      {folderSeries && (
+        <div class="series-book-bar" data-series-book={seriesBookSlug(folderSeries.folder)}>
+          <span class="series-book-label">{folderSeries.kind === 'course' ? 'Скачать курс' : 'Скачать серию'}</span>
+          <div class="series-book-links">
+            <a
+              class="series-book-link"
+              href={`${BASE}book/series/${seriesBookSlug(folderSeries.folder)}.epub`}
+              download={`${seriesBookSlug(folderSeries.folder)}.epub`}
+            >
+              EPUB<span class="series-book-meta" data-series-meta="epub"></span>
+            </a>
+            <a
+              class="series-book-link"
+              href={`${BASE}book/series/${seriesBookSlug(folderSeries.folder)}.pdf`}
+              download={`${seriesBookSlug(folderSeries.folder)}.pdf`}
+            >
+              PDF<span class="series-book-meta" data-series-meta="pdf"></span>
+            </a>
+            {folderSeries.kind === 'course' && !folderSeries.about?.data.draft && (
+              <a class="series-book-link" href={`${BASE}blog/${folderSeries.folder}.md`} download>Markdown</a>
+            )}
+          </div>
+        </div>
+      )}
+      <script>
+        const bar = document.querySelector<HTMLElement>('[data-series-book]');
+        const slug = bar?.dataset.seriesBook;
+        if (bar && slug) {
+          fetch('/book/book-manifest.json')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((m) => {
+              const entry = m?.series?.find((s: { slug: string }) => s.slug === slug);
+              if (!entry) return;
+              const epubMeta = bar.querySelector('[data-series-meta="epub"]');
+              const pdfMeta = bar.querySelector('[data-series-meta="pdf"]');
+              if (epubMeta && entry.epub?.sizeLabel) epubMeta.textContent = entry.epub.sizeLabel;
+              if (pdfMeta && entry.pdf?.sizeLabel) {
+                pdfMeta.textContent = entry.pdfPages
+                  ? `${entry.pdf.sizeLabel} - ${entry.pdfPages} стр.`
+                  : entry.pdf.sizeLabel;
+              }
+            })
+            .catch(() => {});
+        }
+      </script>
       {isBodyHub && <div class="content"><p>{bodyHubDescription}</p></div>}
       {isMythsHub && <div class="content"><p>{mythsHubDescription}</p></div>}
 
@@ -652,7 +700,71 @@ const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs)
     text-decoration-color: var(--pico-primary);
   }
 
+  .series-book-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.9rem;
+    margin: var(--app-spacing-md) 0 var(--app-spacing-lg);
+    padding: 0.7rem 0.95rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 10px;
+    background: var(--app-surface-raised);
+    font-family: var(--app-ui-font);
+  }
+
+  .series-book-label {
+    color: var(--pico-muted-color);
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .series-book-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .series-book-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 8px;
+    background: var(--pico-code-background-color);
+    color: var(--app-contrast);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color var(--app-transition), color var(--app-transition);
+  }
+
+  .series-book-link:hover {
+    border-color: var(--app-primary);
+    color: var(--app-primary);
+  }
+
+  .series-book-meta {
+    color: var(--pico-muted-color);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-book-meta:empty {
+    display: none;
+  }
+
   @media (max-width: 991px), (pointer: coarse) {
+    .series-book-link {
+      min-height: var(--app-touch-target);
+    }
+
     .article-eyebrow {
       gap: 0.15rem 0.4rem;
     }

@@ -325,10 +325,22 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 ### Offline Book Page (`src/pages/book/index.astro`)
 - `.book-page` opens with an `h1`, lead paragraph, and `.book-stats` line
   separating total articles, series, and reading time with short hyphens (`-`).
-- `.book-cards` lays out four `.book-card` download links (`PDF` marked
-  `.book-card--primary`, plus `Markdown`, `EPUB 3`, and `FB2.zip`). Each card
-  badge (`[data-book-meta]`) is hydrated in the browser with live file sizes and
-  PDF page counts from `/book/book-manifest.json`.
+- `.book-cards` lays out four `.book-card` download links (`PDF`, `EPUB 3`,
+  `FB2.zip`, and `Markdown`). Each card badge (`[data-book-meta]`) is hydrated
+  in the browser with live file sizes and PDF page counts from
+  `/book/book-manifest.json`.
+- Below the four main cards, `.book-series-section` (`Отдельные серии`) lists
+  every published series and course with standalone `EPUB` and `PDF` download
+  buttons (sizes and PDF page counts hydrated from `manifest.series`). Series
+  pages mirror those links inside `.series-book-bar` (folding course `Markdown`
+  in alongside `EPUB` and `PDF`).
+
+### Interactive Popular-Science Diagrams (`src/components/InteractiveDiagram.astro`, `src/styles/diagram.css`)
+- Flat, zero-shadow inline SVGs attached via `src/data/diagrams.ts` (keyed by
+  article slug so published Markdown hashes remain untouched).
+- Theme tokens drive all fills and strokes in both light and dark modes; range
+  sliders and pill buttons use `>=44px` hit areas, `tabular-nums` readouts, and
+  `--app-duration-*` tokens (disabled under `prefers-reduced-motion`).
 
 ### Touch Interactions (`src/scripts/ref-tip.js`, `src/scripts/theme.js`)
 - On wide desktop viewports (`availRight >= 240px`), hovering or focusing a `[N]`

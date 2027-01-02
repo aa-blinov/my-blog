@@ -179,16 +179,49 @@ def check_markdown(md_path: Path, expected_count: int) -> None:
     print(f"Markdown: ok ({len(anchors)} articles, {md_path.stat().st_size / (1024 * 1024):.2f} MB)")
 
 
-def check_json(book_dir: Path) -> int:
+def check_series_pdf(pdf_path: Path, expected_title: str, expected_articles: int) -> None:
+    assert pdf_path.exists(), f"missing series PDF {pdf_path}"
+    doc = pymupdf.open(str(pdf_path))
+    pages = len(doc)
+    toc = doc.get_toc()
+    size_mb = pdf_path.stat().st_size / (1024 * 1024)
+    assert pages >= 5, f"{pdf_path.name}: unexpectedly few pages: {pages}"
+    assert size_mb <= 25, f"{pdf_path.name}: PDF too large: {size_mb:.2f} MB"
+    assert len(toc) >= expected_articles + 2, f"{pdf_path.name}: too few TOC entries: {len(toc)}"
+    verso_txt = doc[1].get_text()
+    verso_norm = re.sub(r"\s+", " ", verso_txt)
+    assert "blinov.monster" in verso_norm, f"{pdf_path.name}: verso missing blinov.monster"
+    assert re.sub(r"\s+", " ", expected_title) in verso_norm, (
+        f"{pdf_path.name}: verso missing title {expected_title!r} in {verso_norm[:200]!r}"
+    )
+    goto_links = 0
+    for pno in range(min(5, pages)):
+        for lk in doc[pno].get_links():
+            if lk.get("kind") == pymupdf.LINK_GOTO:
+                assert 0 <= lk["page"] < pages, f"{pdf_path.name}: bad GOTO on p.{pno + 1}: {lk['page']}"
+                goto_links += 1
+    assert goto_links >= expected_articles, f"{pdf_path.name}: expected >= {expected_articles} GOTO links, got {goto_links}"
+    back_txt = doc[pages - 1].get_text().lower()
+    assert "об авторе" in back_txt and "александр блинов" in back_txt, f"{pdf_path.name}: missing back colophon"
+    doc.close()
+
+
+def check_json(book_dir: Path) -> tuple[int, list[dict]]:
     manifest = json.loads((book_dir / "book-manifest.json").read_text(encoding="utf-8"))
     count = manifest["articlesCount"]
     assert count >= 389, f"expected >= 389 published articles, got {count}"
     assert manifest["pdfPages"] >= 500, f"unexpectedly few pdfPages: {manifest['pdfPages']}"
     for fmt in ("pdf", "md", "epub", "fb2"):
         assert fmt in manifest["files"], f"manifest missing {fmt}"
+    series = manifest.get("series", [])
+    assert len(series) == manifest["seriesCount"] and len(series) >= 8, (
+        f"expected >= 8 series mini-books matching seriesCount, got {len(series)} / {manifest['seriesCount']}"
+    )
+    slugs = [s["slug"] for s in series]
+    assert len(slugs) == len(set(slugs)), f"duplicate series slugs: {slugs}"
     assert not (book_dir / "book-corpus.json").exists(), "unexpected book-corpus.json in dist/book"
     print(f"JSON: ok ({count} articles, {manifest['seriesCount']} series, {manifest['mythsCount']} myths)")
-    return count
+    return count, series
 
 
 def main() -> int:
@@ -197,11 +230,16 @@ def main() -> int:
     parser.add_argument("--render-dir", default=None)
     args = parser.parse_args()
     book_dir = Path(args.dist) / "book"
-    count = check_json(book_dir)
+    count, series = check_json(book_dir)
     check_markdown(book_dir / "blinov-blog.md", count)
     check_epub(book_dir / "blinov-blog.epub")
     check_fb2(book_dir / "blinov-blog.fb2.zip")
     check_pdf(book_dir / "blinov-blog.pdf", Path(args.render_dir) if args.render_dir else None)
+    for s in series:
+        slug = s["slug"]
+        check_epub(book_dir / "series" / f"{slug}.epub")
+        check_series_pdf(book_dir / "series" / f"{slug}.pdf", s["title"], s["articlesCount"])
+        print(f"  series {slug}: ok ({s['articlesCount']} arts, {s['pdfPages']} p.)")
     print("ALL BOOK CHECKS PASSED")
     return 0
 

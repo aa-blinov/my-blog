@@ -87,7 +87,7 @@ opinion and the guideline are kept apart.
   headings, JetBrains Mono for code blocks, Shiki for the code, Mermaid diagrams
   pre-rendered at authoring time (`scripts/prerender-mermaid.py` → `src/data/mermaid-svg.json`)
   and swapped synchronously between light and dark SVGs by `src/scripts/theme.js`
-  (zero runtime Mermaid JS). Per-widget CSS (`mermaid.css`, `chart.css`, `antidepressants-map.css`,
+  (zero runtime Mermaid JS). Per-widget CSS (`mermaid.css`, `chart.css`, `diagram.css`, `antidepressants-map.css`,
   `mindmap.css`, `picker.css`, `tools.css`) and `ArticleCharts.astro` load only on the routes that use them.
   A data chart is written as a fenced block with no language: the first line is
   the kind (`bars`, `dots`, `columns`, `line`, `strip`), then `key: value` lines,
@@ -147,7 +147,7 @@ Present now, confirmed by the code:
   downloads only shard `r17.json` and finds «сон» without matching «сначала» or
   colliding with «снова». It shows dynamic section filter pills with live
   counts (`Все` plus matching sections), a desktop `/` and `Esc` keyboard hint,
-  renders only matching rows and hydrates top-10 `.txt` excerpts via
+  renders only matching rows, offers a `По совпанию` / `По дате` sort toggle, and hydrates top-10 `.txt` excerpts via
   `requestIdleCallback` plus `IntersectionObserver` for rows 11+. A match counts from the start of a word, never from its middle. Title
   matches come first; among the rest, the article where the query word occurs
   more often ranks higher. It shows excerpts with matched words highlighted,
@@ -260,6 +260,9 @@ Present now, confirmed by the code:
   source lists, balanced title verso, and a closing author colophon), EPUB 3,
   FB2.zip, and Markdown, ordered reader-first with equal card framing,
   consistent button CTAs, build date, and a plain-language link to `/txt`.
+  Below the four main cards, `/book/` lists standalone per-series `EPUB` and
+  `PDF` mini-books (`dist/book/series/<slug>.{epub,pdf}`, also linked from
+  every series contents page alongside course `Markdown`).
 - `/txt` remains a plain-text index for `curl` and terminal readers (not linked
   from the footer so it stays compact). Every published article exposes its plain-text version at
   `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the
@@ -307,9 +310,16 @@ Present now, confirmed by the code:
   The second level's quiz reuses its Markdown questions in the browser.
   It gives one point per exact answer, passes at 38 out of 50 and reveals
   the score by lesson and the answer review after submission.
+- Four interactive popular-science mechanism diagrams (`src/data/diagrams.ts`,
+  `src/components/InteractiveDiagram.astro`, `src/styles/diagram.css`) attach by
+  article slug without editing published Markdown (`tropics-twilight`,
+  `back-flexion-load`, `optical-hr-workout`, `airplane-altitude-corridor`) and
+  are listed in a quiet `Интерактивные схемы` strip on `/blog/`.
 - The interactive blocks of the antidepressants series: a radial map of the
   drugs with a card per substance, a picker that sorts them by the constraints
-  ticked by the reader, a set of questions for the doctor with a checklist, a
+  ticked by the reader (whose secondary disclaimer details start collapsed on
+  desktop and mobile while keeping the urgent `112` line and «Это не
+  назначение.» visible), a set of questions for the doctor with a checklist, a
   monitoring timeline and a table of combinations with a verdict on each.
   Every claim carries a source.
 - The second article in the joint hypermobility series starts with an adult five-question screen

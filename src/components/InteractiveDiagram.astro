@@ -1,0 +1,602 @@
+---
+import type { DiagramSpec } from '../data/diagrams';
+
+interface Props {
+  spec: DiagramSpec;
+}
+
+const { spec } = Astro.props;
+const uid = `dg-${spec.id}`;
+---
+
+<section class="dg" data-diagram={spec.id} aria-labelledby={`${uid}-title`}>
+  <div class="dg-head">
+    <p class="dg-kicker">{spec.label}</p>
+    <h2 class="dg-title" id={`${uid}-title`}>{spec.title}</h2>
+    <p class="dg-lead">{spec.lead}</p>
+  </div>
+
+  {spec.id === 'tropics-twilight' && (
+    <>
+      <div class="dg-stage">
+        <svg class="dg-svg" viewBox="0 0 600 260" role="img" aria-label="Траектория солнца относительно горизонта и зон сумерек в зависимости от широты">
+          <rect x="0" y="0" width="600" height="100" fill="var(--chip-sci-bg)" opacity="0.45" />
+          <rect x="0" y="100" width="600" height="44" fill="var(--chip-dev-bg)" opacity="0.65" />
+          <rect x="0" y="144" width="600" height="44" fill="var(--app-ref-bg)" opacity="0.85" />
+          <rect x="0" y="188" width="600" height="44" fill="var(--pico-code-background-color)" opacity="0.95" />
+          <rect x="0" y="232" width="600" height="28" fill="var(--app-ink)" opacity="0.14" />
+
+          <line x1="0" y1="100" x2="600" y2="100" stroke="var(--app-contrast)" stroke-width="1.6" />
+          <line x1="0" y1="144" x2="600" y2="144" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="4 4" />
+          <line x1="0" y1="188" x2="600" y2="188" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="4 4" />
+          <line x1="0" y1="232" x2="600" y2="232" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="4 4" />
+
+          <text x="14" y="92" font-size="11" fill="var(--app-contrast)" font-weight="600">Горизонт 0°</text>
+          <text x="14" y="126" font-size="11" fill="var(--chip-dev-ink)">Гражданские сумерки (0..-6°)</text>
+          <text x="14" y="170" font-size="11" fill="var(--app-teaser-color)">Навигационные (-6..-12°)</text>
+          <text x="14" y="214" font-size="11" fill="var(--app-teaser-color)">Астрономические (-12..-18°)</text>
+          <text x="14" y="250" font-size="11" fill="var(--pico-muted-color)">Полная темнота</text>
+
+          <line x1="250" y1="18" x2="250" y2="246" stroke="var(--pico-muted-color)" stroke-width="1.2" stroke-dasharray="4 5" opacity="0.65" />
+          <text x="256" y="30" font-size="10.5" fill="var(--pico-muted-color)">Экватор 0° (вертикально)</text>
+
+          <line data-tw-path x1="238" y1="22" x2="270" y2="246" stroke="var(--chip-myth-ink)" stroke-width="2.6" stroke-linecap="round" />
+          <path data-tw-arc d="M 222 100 A 28 28 0 0 1 246.1 72.3" fill="none" stroke="var(--app-primary)" stroke-width="1.5" />
+          <text data-tw-arc-lbl x="215" y="76" font-size="11" font-weight="600" fill="var(--app-primary)" text-anchor="middle" class="dg-mono">82°</text>
+
+          <circle data-tw-sun cx="250" cy="100" r="11" fill="var(--chip-dev-ink)" stroke="var(--app-bg)" stroke-width="2" />
+          <circle data-tw-end cx="268" cy="232" r="4.5" fill="var(--chip-myth-ink)" />
+          <line data-tw-span x1="250" y1="242" x2="268" y2="242" stroke="var(--app-primary)" stroke-width="2" />
+        </svg>
+      </div>
+
+      <div class="dg-controls">
+        <div class="dg-slider-row">
+          <label class="dg-slider-label" for={`${uid}-lat`}>
+            <span>Широта наблюдателя</span>
+            <strong data-tw-lat-val>8° с. ш.</strong>
+          </label>
+          <input class="dg-range" id={`${uid}-lat`} type="range" min="0" max="65" step="1" value="8" data-tw-lat />
+        </div>
+        <div class="dg-btn-row" role="group" aria-label="Примеры широт">
+          <button type="button" class="dg-btn" data-tw-preset="0" aria-pressed="false"><span class="dg-btn-pill">Экватор 0°</span></button>
+          <button type="button" class="dg-btn" data-tw-preset="8" aria-pressed="true"><span class="dg-btn-pill">Пхукет 8°</span></button>
+          <button type="button" class="dg-btn" data-tw-preset="44" aria-pressed="false"><span class="dg-btn-pill">Сочи 44°</span></button>
+          <button type="button" class="dg-btn" data-tw-preset="60" aria-pressed="false"><span class="dg-btn-pill">Петербург 60°</span></button>
+        </div>
+      </div>
+
+      <div class="dg-readouts" aria-live="polite">
+        <div class="dg-metric">
+          <span class="dg-metric-k">Угол к горизонту</span>
+          <span class="dg-metric-v" data-tw-angle>82°</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Диск / гражданские</span>
+          <span class="dg-metric-v" data-tw-civil>128 с / 24 мин</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">До полной темноты</span>
+          <span class="dg-metric-v" data-tw-astro>73 мин</span>
+        </div>
+      </div>
+    </>
+  )}
+
+  {spec.id === 'back-flexion-load' && (
+    <>
+      <div class="dg-stage">
+        <svg class="dg-svg" viewBox="0 0 600 260" role="img" aria-label="Упрощённая биомеханическая схема наклона поясницы и кольца межпозвонкового диска">
+          <line x1="20" y1="226" x2="365" y2="226" stroke="var(--pico-muted-border-color)" stroke-width="1.5" />
+          <line x1="155" y1="42" x2="155" y2="226" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="4 5" />
+
+          <line x1="155" y1="152" x2="155" y2="226" stroke="var(--app-contrast)" stroke-width="6" stroke-linecap="round" />
+          <circle cx="155" cy="152" r="9" fill="var(--app-ref-bg)" stroke="var(--app-contrast)" stroke-width="2" />
+          <text x="139" y="156" font-size="10.5" fill="var(--pico-muted-color)" text-anchor="end">Таз / L5</text>
+
+          <g data-bk-torso transform="rotate(45 155 152)">
+            <line x1="155" y1="152" x2="155" y2="68" stroke="var(--app-contrast)" stroke-width="8" stroke-linecap="round" />
+            <line data-bk-muscle x1="145" y1="148" x2="145" y2="82" stroke="var(--chip-dev-ink)" stroke-width="4" stroke-linecap="round" />
+            <circle cx="155" cy="54" r="14" fill="var(--chip-sci-bg)" stroke="var(--app-contrast)" stroke-width="2" />
+            <line x1="155" y1="88" x2="180" y2="122" stroke="var(--app-teaser-color)" stroke-width="3.5" stroke-linecap="round" />
+          </g>
+
+          <line data-bk-lever x1="155" y1="152" x2="214" y2="152" stroke="var(--app-primary)" stroke-width="2" stroke-dasharray="3 3" />
+          <text data-bk-deg-lbl x="172" y="196" font-size="11" font-weight="600" fill="var(--app-primary)" class="dg-mono">45°</text>
+
+          <line x1="382" y1="22" x2="382" y2="238" stroke="var(--pico-muted-border-color)" stroke-width="1" />
+          <text x="491" y="34" font-size="11" font-weight="600" fill="var(--app-contrast)" text-anchor="middle">Срез диска L5-S1</text>
+
+          <ellipse cx="491" cy="112" rx="64" ry="44" fill="var(--app-ref-bg)" stroke="var(--app-contrast)" stroke-width="2" />
+          <path data-bk-ring-a d="M 427 112 A 64 44 0 0 1 491 68" fill="none" stroke="var(--app-primary)" stroke-width="8" stroke-linecap="round" opacity="0.2" />
+          <path data-bk-ring-b d="M 491 156 A 64 44 0 0 0 555 112" fill="none" stroke="var(--chip-myth-ink)" stroke-width="8" stroke-linecap="round" opacity="0.2" />
+          <ellipse cx="491" cy="112" rx="22" ry="15" fill="var(--chip-sci-bg)" stroke="var(--chip-sci-ink)" stroke-width="1.5" />
+          <text data-bk-disc-lbl x="491" y="176" font-size="10.5" fill="var(--app-teaser-color)" text-anchor="middle">Равномерная нагрузка</text>
+
+          <text x="404" y="206" font-size="10.5" fill="var(--pico-muted-color)">Напряжение мышц (оценка)</text>
+          <rect x="404" y="214" width="172" height="12" rx="6" fill="var(--pico-code-background-color)" stroke="var(--pico-muted-border-color)" stroke-width="1" />
+          <rect data-bk-bar x="405" y="215" width="110" height="10" rx="5" fill="var(--chip-dev-ink)" />
+        </svg>
+      </div>
+
+      <div class="dg-controls">
+        <div class="dg-slider-row">
+          <label class="dg-slider-label" for={`${uid}-angle`}>
+            <span>Угол наклона вперёд</span>
+            <strong data-bk-angle-val>45°</strong>
+          </label>
+          <input class="dg-range" id={`${uid}-angle`} type="range" min="0" max="75" step="5" value="45" data-bk-angle />
+        </div>
+        <div class="dg-btn-row" role="group" aria-label="Состояние поясницы">
+          <button type="button" class="dg-btn" data-bk-mode="healthy" aria-pressed="true"><span class="dg-btn-pill">Здоровая спина</span></button>
+          <button type="button" class="dg-btn" data-bk-mode="pain" aria-pressed="false"><span class="dg-btn-pill">Раздражённая поясница</span></button>
+          <label class="dg-check">
+            <input type="checkbox" data-bk-twist />
+            <span>С поворотом корпуса</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="dg-readouts" aria-live="polite">
+        <div class="dg-metric">
+          <span class="dg-metric-k">Плечо рычага (sin α)</span>
+          <span class="dg-metric-v" data-bk-lever-val>71%</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Тонус L5 (оценка)</span>
+          <span class="dg-metric-v" data-bk-emg>19,1 мкВ</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Состояние мышц</span>
+          <span class="dg-metric-v" data-bk-state>Рабочее удержание</span>
+        </div>
+      </div>
+    </>
+  )}
+
+  {spec.id === 'optical-hr-workout' && (
+    <>
+      <div class="dg-stage">
+        <svg class="dg-svg" viewBox="0 0 600 228" role="img" aria-label="Осциллограмма пульсовой волны, тряски от шагов и суммарного сигнала фотодиода">
+          <line x1="16" y1="54" x2="584" y2="54" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="3 4" />
+          <line x1="16" y1="122" x2="584" y2="122" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="3 4" />
+          <line x1="16" y1="190" x2="584" y2="190" stroke="var(--pico-muted-border-color)" stroke-width="1" stroke-dasharray="3 4" />
+
+          <text x="16" y="20" font-size="11" font-weight="600" fill="var(--app-primary)">1. Волна крови (зелёный свет, ~550 нм)</text>
+          <path data-hr-blood d="M 16 54 L 584 54" fill="none" stroke="var(--app-primary)" stroke-width="2" stroke-linejoin="round" />
+
+          <text x="16" y="88" font-size="11" font-weight="600" fill="var(--chip-dev-ink)">2. Помеха от движения ремешка</text>
+          <path data-hr-motion d="M 16 122 L 584 122" fill="none" stroke="var(--chip-dev-ink)" stroke-width="2" stroke-linejoin="round" />
+
+          <text x="16" y="156" font-size="11" font-weight="600" fill="var(--chip-myth-ink)">3. Суммарный сигнал на фотодиоде</text>
+          <path data-hr-mixed d="M 16 190 L 584 190" fill="none" stroke="var(--chip-myth-ink)" stroke-width="2.2" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <div class="dg-controls">
+        <div class="dg-slider-row">
+          <label class="dg-slider-label" for={`${uid}-hr`}>
+            <span>Истинный пульс (ЭКГ)</span>
+            <strong data-hr-true-val>135 уд/мин</strong>
+          </label>
+          <input class="dg-range" id={`${uid}-hr`} type="range" min="60" max="185" step="5" value="135" data-hr-true />
+        </div>
+        <div class="dg-slider-row">
+          <label class="dg-slider-label" for={`${uid}-cad`}>
+            <span>Ритм шагов</span>
+            <strong data-hr-cad-val>160 шаг/мин</strong>
+          </label>
+          <input class="dg-range" id={`${uid}-cad`} type="range" min="0" max="180" step="5" value="160" data-hr-cad />
+        </div>
+        <div class="dg-btn-row" role="group" aria-label="Сценарии движения">
+          <button type="button" class="dg-btn" data-hr-preset="0" aria-pressed="false"><span class="dg-btn-pill">Покой (0)</span></button>
+          <button type="button" class="dg-btn" data-hr-preset="110" aria-pressed="false"><span class="dg-btn-pill">Ходьба (110)</span></button>
+          <button type="button" class="dg-btn" data-hr-preset="165" aria-pressed="false"><span class="dg-btn-pill">Бег (165)</span></button>
+        </div>
+      </div>
+
+      <div class="dg-readouts" aria-live="polite">
+        <div class="dg-metric">
+          <span class="dg-metric-k">Оценка часов</span>
+          <span class="dg-metric-v" data-hr-est>158 уд/мин</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Ошибка к ЭКГ</span>
+          <span class="dg-metric-v dg-metric-v--warn" data-hr-err>+23 уд/мин</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Режим сигнала</span>
+          <span class="dg-metric-v" data-hr-status>Захват шага</span>
+        </div>
+      </div>
+    </>
+  )}
+
+  {spec.id === 'airplane-altitude-corridor' && (
+    <>
+      <div class="dg-stage">
+        <svg class="dg-svg" viewBox="0 0 600 264" role="img" aria-label="Профиль стандартной атмосферы от уровня моря до 15 км с коридором крейсерского эшелона">
+          <rect x="64" y="61.2" width="320" height="43.2" fill="var(--chip-sci-bg)" opacity="0.65" />
+          <text x="74" y="52" font-size="10.5" font-weight="600" fill="var(--chip-sci-ink)">Обычный эшелон 9-12 км</text>
+
+          <line x1="64" y1="75.6" x2="384" y2="75.6" stroke="var(--app-primary)" stroke-width="1.2" stroke-dasharray="5 4" />
+          <text x="394" y="79" font-size="10" fill="var(--app-primary)">Тропопауза 11 км</text>
+
+          <line x1="64" y1="198.9" x2="384" y2="198.9" stroke="var(--chip-dev-ink)" stroke-width="1.2" stroke-dasharray="4 4" />
+          <text x="394" y="202" font-size="10" fill="var(--chip-dev-ink)">Предел в салоне 2,4 км</text>
+
+          <line x1="64" y1="18" x2="64" y2="234" stroke="var(--app-contrast)" stroke-width="1.4" />
+          <line x1="64" y1="234" x2="384" y2="234" stroke="var(--app-contrast)" stroke-width="1.4" />
+
+          <text x="56" y="238" font-size="10" fill="var(--pico-muted-color)" text-anchor="end" class="dg-mono">0 км</text>
+          <text x="56" y="166" font-size="10" fill="var(--pico-muted-color)" text-anchor="end" class="dg-mono">5</text>
+          <text x="56" y="94" font-size="10" fill="var(--pico-muted-color)" text-anchor="end" class="dg-mono">10</text>
+          <text x="56" y="24" font-size="10" fill="var(--pico-muted-color)" text-anchor="end" class="dg-mono">15</text>
+
+          <g data-al-plane transform="translate(224 76)">
+            <line x1="-160" y1="0" x2="160" y2="0" stroke="var(--chip-myth-ink)" stroke-width="1" stroke-dasharray="2 3" opacity="0.65" />
+            <path d="M -22 2 L 16 2 L 24 0 L 16 -3 L -12 -3 L -20 -11 L -24 -11 L -19 -2 L -22 2 Z" fill="var(--app-contrast)" />
+          </g>
+
+          <text x="394" y="34" font-size="10.5" font-weight="600" fill="var(--app-contrast)">Плотность к уровню моря</text>
+          <rect x="394" y="42" width="184" height="12" rx="6" fill="var(--pico-code-background-color)" stroke="var(--pico-muted-border-color)" stroke-width="1" />
+          <rect data-al-rho-bar x="395" y="43" width="54" height="10" rx="5" fill="var(--app-primary)" />
+          <text data-al-rho-pct x="394" y="122" font-size="10.5" fill="var(--app-teaser-color)">В салоне при этом</text>
+          <rect x="394" y="130" width="184" height="12" rx="6" fill="var(--pico-code-background-color)" stroke="var(--pico-muted-border-color)" stroke-width="1" />
+          <rect data-al-cab-bar x="395" y="131" width="136" height="10" rx="5" fill="var(--chip-dev-ink)" />
+          <text data-al-cab-txt x="394" y="158" font-size="10.5" fill="var(--pico-muted-color)" class="dg-mono">Условная высота: 2 438 м</text>
+          <text data-al-diff-txt x="394" y="232" font-size="10.5" fill="var(--chip-myth-ink)" class="dg-mono">Перепад на борт: 52,7 кПа</text>
+        </svg>
+      </div>
+
+      <div class="dg-controls">
+        <div class="dg-slider-row">
+          <label class="dg-slider-label" for={`${uid}-alt`}>
+            <span>Высота полёта</span>
+            <strong data-al-alt-val>11,0 км</strong>
+          </label>
+          <input class="dg-range" id={`${uid}-alt`} type="range" min="0" max="15" step="0.5" value="11" data-al-alt />
+        </div>
+        <div class="dg-btn-row" role="group" aria-label="Точки маршрута">
+          <button type="button" class="dg-btn" data-al-preset="0" aria-pressed="false"><span class="dg-btn-pill">У земли 0 км</span></button>
+          <button type="button" class="dg-btn" data-al-preset="5" aria-pressed="false"><span class="dg-btn-pill">Облака 5 км</span></button>
+          <button type="button" class="dg-btn" data-al-preset="11" aria-pressed="true"><span class="dg-btn-pill">Эшелон 11 км</span></button>
+          <button type="button" class="dg-btn" data-al-preset="14" aria-pressed="false"><span class="dg-btn-pill">Стратосфера 14 км</span></button>
+        </div>
+      </div>
+
+      <div class="dg-readouts" aria-live="polite">
+        <div class="dg-metric">
+          <span class="dg-metric-k">Плотность воздуха</span>
+          <span class="dg-metric-v" data-al-rho>0,36 кг/м³ (30%)</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Давление снаружи</span>
+          <span class="dg-metric-v" data-al-press>22,6 кПа</span>
+        </div>
+        <div class="dg-metric">
+          <span class="dg-metric-k">Температура за бортом</span>
+          <span class="dg-metric-v" data-al-temp>-56,5 °C</span>
+        </div>
+      </div>
+    </>
+  )}
+
+  <p class="dg-note">{spec.sourceNote}</p>
+</section>
+
+<script>
+  const fmt = (n: number, digits = 1) => n.toFixed(digits).replace('.', ',');
+  const setPressed = (buttons: NodeListOf<HTMLButtonElement>, match: (b: HTMLButtonElement) => boolean) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(match(b))));
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-diagram]')) {
+    const kind = root.dataset.diagram;
+
+    if (kind === 'tropics-twilight') {
+      const slider = root.querySelector<HTMLInputElement>('[data-tw-lat]')!;
+      const presets = root.querySelectorAll<HTMLButtonElement>('[data-tw-preset]');
+      const latVal = root.querySelector<HTMLElement>('[data-tw-lat-val]')!;
+      const angleEl = root.querySelector<HTMLElement>('[data-tw-angle]')!;
+      const civilEl = root.querySelector<HTMLElement>('[data-tw-civil]')!;
+      const astroEl = root.querySelector<HTMLElement>('[data-tw-astro]')!;
+      const pathEl = root.querySelector<SVGLineElement>('[data-tw-path]')!;
+      const arcEl = root.querySelector<SVGPathElement>('[data-tw-arc]')!;
+      const arcLbl = root.querySelector<SVGTextElement>('[data-tw-arc-lbl]')!;
+      const endEl = root.querySelector<SVGCircleElement>('[data-tw-end]')!;
+      const spanEl = root.querySelector<SVGLineElement>('[data-tw-span]')!;
+
+      const render = () => {
+        const lat = Number(slider.value);
+        const rad = (lat * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const angle = 90 - lat;
+        const diskSec = Math.round(127 / cos);
+        const civilMin = Math.round(24 / cos);
+        const astroMin = Math.round(72 / cos);
+
+        latVal.textContent = `${lat}° с. ш.`;
+        angleEl.textContent = `${angle}°`;
+        civilEl.textContent = `${diskSec} с / ${civilMin} мин`;
+        astroEl.textContent = `${astroMin} мин`;
+        setPressed(presets, (b) => Number(b.dataset.twPreset) === lat);
+
+        const tan = Math.tan(rad);
+        const xTop = 250 - 78 * tan;
+        const xBot = 250 + 132 * tan;
+        pathEl.setAttribute('x1', String(Math.max(12, xTop)));
+        pathEl.setAttribute('y1', '22');
+        pathEl.setAttribute('x2', String(Math.min(586, xBot)));
+        pathEl.setAttribute('y2', '232');
+
+        const r = 28;
+        const theta = (angle * Math.PI) / 180;
+        const ax = 250 - r * Math.cos(theta);
+        const ay = 100 - r * Math.sin(theta);
+        arcEl.setAttribute('d', `M ${250 - r} 100 A ${r} ${r} 0 0 1 ${ax.toFixed(1)} ${ay.toFixed(1)}`);
+        const mid = theta / 2;
+        arcLbl.setAttribute('x', (250 - (r + 18) * Math.cos(mid)).toFixed(1));
+        arcLbl.setAttribute('y', (100 - (r + 10) * Math.sin(mid) + 4).toFixed(1));
+        arcLbl.setAttribute('text-anchor', 'middle');
+        arcLbl.textContent = `${angle}°`;
+
+        const ex = Math.min(586, xBot);
+        endEl.setAttribute('cx', ex.toFixed(1));
+        spanEl.setAttribute('x2', ex.toFixed(1));
+      };
+
+      slider.addEventListener('input', render);
+      presets.forEach((b) =>
+        b.addEventListener('click', () => {
+          slider.value = b.dataset.twPreset ?? '8';
+          render();
+        }),
+      );
+      render();
+    }
+
+    if (kind === 'back-flexion-load') {
+      const slider = root.querySelector<HTMLInputElement>('[data-bk-angle]')!;
+      const modeBtns = root.querySelectorAll<HTMLButtonElement>('[data-bk-mode]');
+      const twistBox = root.querySelector<HTMLInputElement>('[data-bk-twist]')!;
+      const angleVal = root.querySelector<HTMLElement>('[data-bk-angle-val]')!;
+      const leverVal = root.querySelector<HTMLElement>('[data-bk-lever-val]')!;
+      const emgVal = root.querySelector<HTMLElement>('[data-bk-emg]')!;
+      const stateEl = root.querySelector<HTMLElement>('[data-bk-state]')!;
+      const torso = root.querySelector<SVGGElement>('[data-bk-torso]')!;
+      const muscle = root.querySelector<SVGLineElement>('[data-bk-muscle]')!;
+      const leverLine = root.querySelector<SVGLineElement>('[data-bk-lever]')!;
+      const degLbl = root.querySelector<SVGTextElement>('[data-bk-deg-lbl]')!;
+      const ringA = root.querySelector<SVGPathElement>('[data-bk-ring-a]')!;
+      const ringB = root.querySelector<SVGPathElement>('[data-bk-ring-b]')!;
+      const discLbl = root.querySelector<SVGTextElement>('[data-bk-disc-lbl]')!;
+      const bar = root.querySelector<SVGRectElement>('[data-bk-bar]')!;
+
+      let mode: 'healthy' | 'pain' = 'healthy';
+
+      const render = () => {
+        const deg = Number(slider.value);
+        const twist = twistBox.checked;
+        const rad = (deg * Math.PI) / 180;
+        const lever = Math.sin(rad);
+
+        let emg: number;
+        let stateLabel: string;
+        let warn = false;
+        let ok = false;
+
+        if (mode === 'healthy') {
+          if (deg <= 50) {
+            emg = 5.7 + lever * 19.0;
+            stateLabel = deg === 0 ? 'Спокойная стойка' : 'Рабочее удержание';
+            ok = deg === 0;
+          } else {
+            const drop = Math.min(1, (deg - 50) / 25);
+            emg = 5.7 + (0.766 * 19.0) * (1 - 0.85 * drop) + 0.8;
+            stateLabel = 'Расслабление (связки)';
+            ok = true;
+          }
+        } else {
+          emg = 7.7 + lever * 21.5 + (twist ? 2.4 : 0);
+          if (deg >= 50) {
+            stateLabel = 'Защитный спазм';
+            warn = true;
+          } else if (deg === 0) {
+            stateLabel = 'Повышенный фон';
+            warn = true;
+          } else {
+            stateLabel = 'Настороженная охрана';
+            warn = true;
+          }
+        }
+        if (mode === 'healthy' && twist) {
+          emg += 1.6;
+        }
+
+        angleVal.textContent = `${deg}°`;
+        leverVal.textContent = `${Math.round(lever * 100)}%`;
+        emgVal.textContent = `${fmt(emg)} мкВ`;
+        stateEl.textContent = stateLabel;
+        stateEl.classList.toggle('dg-metric-v--warn', warn);
+        stateEl.classList.toggle('dg-metric-v--ok', ok);
+        setPressed(modeBtns, (b) => b.dataset.bkMode === mode);
+
+        torso.setAttribute('transform', `rotate(${deg} 155 152)`);
+        const lx = 155 + 84 * lever;
+        leverLine.setAttribute('x2', lx.toFixed(1));
+        degLbl.textContent = `${deg}°`;
+
+        const emgNorm = Math.min(1, emg / 30);
+        bar.setAttribute('width', String(Math.max(8, Math.round(emgNorm * 170))));
+        const activeColor = warn ? 'var(--chip-myth-ink)' : ok ? 'var(--app-primary)' : 'var(--chip-dev-ink)';
+        bar.setAttribute('fill', activeColor);
+        muscle.setAttribute('stroke', activeColor);
+
+        ringA.setAttribute('opacity', twist ? '0.88' : '0.18');
+        ringB.setAttribute('opacity', twist ? '0.88' : '0.18');
+        discLbl.textContent = twist
+          ? 'Асимметрия кольца при повороте'
+          : deg === 0
+            ? 'Ровная осевая нагрузка'
+            : 'Симметричный изгиб диска';
+      };
+
+      slider.addEventListener('input', render);
+      twistBox.addEventListener('change', render);
+      modeBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          mode = b.dataset.bkMode === 'pain' ? 'pain' : 'healthy';
+          render();
+        }),
+      );
+      render();
+    }
+
+    if (kind === 'optical-hr-workout') {
+      const hrSlider = root.querySelector<HTMLInputElement>('[data-hr-true]')!;
+      const cadSlider = root.querySelector<HTMLInputElement>('[data-hr-cad]')!;
+      const presets = root.querySelectorAll<HTMLButtonElement>('[data-hr-preset]');
+      const hrVal = root.querySelector<HTMLElement>('[data-hr-true-val]')!;
+      const cadVal = root.querySelector<HTMLElement>('[data-hr-cad-val]')!;
+      const estEl = root.querySelector<HTMLElement>('[data-hr-est]')!;
+      const errEl = root.querySelector<HTMLElement>('[data-hr-err]')!;
+      const statusEl = root.querySelector<HTMLElement>('[data-hr-status]')!;
+      const bloodPath = root.querySelector<SVGPathElement>('[data-hr-blood]')!;
+      const motionPath = root.querySelector<SVGPathElement>('[data-hr-motion]')!;
+      const mixedPath = root.querySelector<SVGPathElement>('[data-hr-mixed]')!;
+
+      const ppgWave = (phase: number) => {
+        const p = phase - Math.floor(phase);
+        const sys = Math.exp(-Math.pow((p - 0.16) / 0.08, 2));
+        const dic = 0.38 * Math.exp(-Math.pow((p - 0.36) / 0.11, 2));
+        return sys + dic - 0.28;
+      };
+
+      const render = () => {
+        const hr = Number(hrSlider.value);
+        const cad = Number(cadSlider.value);
+        hrVal.textContent = `${hr} уд/мин`;
+        cadVal.textContent = `${cad} шаг/мин`;
+        setPressed(presets, (b) => Number(b.dataset.hrPreset) === cad);
+
+        const winSec = 4;
+        const n = 180;
+        const x0 = 16;
+        const width = 568;
+        const mAmp = cad === 0 ? 0 : Math.min(1, (cad - 60) / 110) * 1.15;
+        const motionLevel = Math.max(0, mAmp);
+
+        const ptsB: string[] = [];
+        const ptsM: string[] = [];
+        const ptsX: string[] = [];
+
+        for (let i = 0; i <= n; i++) {
+          const t = (i / n) * winSec;
+          const x = x0 + (i / n) * width;
+          const b = ppgWave((t * hr) / 60);
+          const m =
+            cad === 0
+              ? 0
+              : motionLevel *
+                (0.75 * Math.sin((2 * Math.PI * t * cad) / 60) +
+                  0.25 * Math.sin((4 * Math.PI * t * cad) / 60 + 0.6));
+          const mix = b * 0.68 + m * 0.85;
+          const cmd = i === 0 ? 'M' : 'L';
+          ptsB.push(`${cmd} ${x.toFixed(1)} ${(54 - b * 22).toFixed(1)}`);
+          ptsM.push(`${cmd} ${x.toFixed(1)} ${(122 - m * 20).toFixed(1)}`);
+          ptsX.push(`${cmd} ${x.toFixed(1)} ${(190 - Math.max(-1.4, Math.min(1.4, mix)) * 18).toFixed(1)}`);
+        }
+
+        bloodPath.setAttribute('d', ptsB.join(' '));
+        motionPath.setAttribute('d', ptsM.join(' '));
+        mixedPath.setAttribute('d', ptsX.join(' '));
+
+        const closeLock = cad >= 100 && Math.abs(cad - hr) <= 40;
+        const est =
+          cad === 0
+            ? hr
+            : closeLock
+              ? Math.round(hr * 0.15 + cad * 0.85)
+              : Math.round(hr + (cad - hr) * Math.min(0.45, motionLevel * 0.32));
+        const err = est - hr;
+
+        estEl.textContent = `${est} уд/мин`;
+        errEl.textContent = `${err > 0 ? '+' : ''}${err} уд/мин`;
+        const bad = Math.abs(err) >= 10;
+        errEl.classList.toggle('dg-metric-v--warn', bad);
+        errEl.classList.toggle('dg-metric-v--ok', !bad);
+
+        if (cad === 0) statusEl.textContent = 'Чистый пульс';
+        else if (Math.abs(err) >= 12) statusEl.textContent = 'Захват шага';
+        else statusEl.textContent = 'Лёгкая помеха';
+      };
+
+      hrSlider.addEventListener('input', render);
+      cadSlider.addEventListener('input', render);
+      presets.forEach((b) =>
+        b.addEventListener('click', () => {
+          cadSlider.value = b.dataset.hrPreset ?? '160';
+          render();
+        }),
+      );
+      render();
+    }
+
+    if (kind === 'airplane-altitude-corridor') {
+      const slider = root.querySelector<HTMLInputElement>('[data-al-alt]')!;
+      const presets = root.querySelectorAll<HTMLButtonElement>('[data-al-preset]');
+      const altVal = root.querySelector<HTMLElement>('[data-al-alt-val]')!;
+      const rhoEl = root.querySelector<HTMLElement>('[data-al-rho]')!;
+      const pressEl = root.querySelector<HTMLElement>('[data-al-press]')!;
+      const tempEl = root.querySelector<HTMLElement>('[data-al-temp]')!;
+      const plane = root.querySelector<SVGGElement>('[data-al-plane]')!;
+      const rhoBar = root.querySelector<SVGRectElement>('[data-al-rho-bar]')!;
+      const cabBar = root.querySelector<SVGRectElement>('[data-al-cab-bar]')!;
+      const cabTxt = root.querySelector<SVGTextElement>('[data-al-cab-txt]')!;
+      const diffTxt = root.querySelector<SVGTextElement>('[data-al-diff-txt]')!;
+
+      const isa = (hKm: number) => {
+        if (hKm <= 11) {
+          const tK = 288.15 - 6.5 * hKm;
+          const p = 101.325 * Math.pow(tK / 288.15, 5.25588);
+          const rho = 1.225 * Math.pow(tK / 288.15, 4.25588);
+          return { tC: tK - 273.15, p, rho };
+        }
+        const f = Math.exp(-(hKm - 11) / 6.34162);
+        return { tC: -56.5, p: 22.632 * f, rho: 0.36392 * f };
+      };
+
+      const render = () => {
+        const h = Number(slider.value);
+        const { tC, p, rho } = isa(h);
+        const rhoPct = Math.round((rho / 1.225) * 100);
+        const cabKm = Math.min(h, 2.438);
+        const cab = isa(cabKm);
+        const diff = Math.max(0, cab.p - p);
+
+        altVal.textContent = `${fmt(h, 1)} км`;
+        rhoEl.textContent = `${fmt(rho, h < 0.5 ? 3 : 2)} кг/м³ (${rhoPct}%)`;
+        pressEl.textContent = `${fmt(p, 1)} кПа`;
+        tempEl.textContent = `${tC > 0 ? '+' : ''}${fmt(tC, 1)} °C`;
+        setPressed(presets, (b) => Number(b.dataset.alPreset) === h);
+
+        const y = 234 - (h / 15) * 216;
+        plane.setAttribute('transform', `translate(224 ${y.toFixed(1)})`);
+        rhoBar.setAttribute('width', String(Math.max(4, Math.round((rho / 1.225) * 182))));
+        cabBar.setAttribute('width', String(Math.max(4, Math.round((cab.p / 101.325) * 182))));
+        cabTxt.textContent = `Условная высота: ${Math.round(cabKm * 1000).toLocaleString('ru-RU')} м`;
+        diffTxt.textContent = `Перепад на борт: ${fmt(diff, 1)} кПа`;
+      };
+
+      slider.addEventListener('input', render);
+      presets.forEach((b) =>
+        b.addEventListener('click', () => {
+          slider.value = b.dataset.alPreset ?? '11';
+          render();
+        }),
+      );
+      render();
+    }
+  }
+</script>

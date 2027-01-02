@@ -6,6 +6,7 @@ import { BASE, sectionPagePath, sectionTitle } from '../../config';
 import { formatDate, plural, sortByDateDesc } from '../../utils/date';
 import { getSeries, isAbout } from '../../utils/series';
 import { ARCHIVE_INITIAL_ROWS, buildArchiveRows } from '../../utils/archive-rows';
+import { diagramList } from '../../data/diagrams';
 
 const entries = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
 const bySection = Map.groupBy(entries.filter((entry) => entry.id.includes('/')), (entry) => entry.id.split('/')[0]);
@@ -166,6 +167,17 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
         ))}
       </ul>
     </section>}
+
+    {diagramList.length > 0 && (
+      <section class="archive-diagrams" aria-labelledby="archive-diagrams-heading">
+        <h2 class="section-heading" id="archive-diagrams-heading">Интерактивные схемы</h2>
+        <ul class="archive-diagram-links" role="list">
+          {diagramList.map((d) => (
+            <li><a href={`${BASE}blog/${d.slug}/`}>{d.archiveTitle}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     {years.length > 1 && (
       <ul class="archive-jumps" aria-label="Годы" role="list">
@@ -519,6 +531,48 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
     margin-bottom: var(--app-spacing-md);
   }
 
+  .archive-diagrams {
+    margin: 0 0 var(--app-spacing-lg);
+  }
+
+  .archive-diagrams > h2 {
+    margin-bottom: var(--app-spacing-sm);
+  }
+
+  .archive-diagram-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.5rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .archive-diagram-links li {
+    list-style: none;
+    margin: 0;
+  }
+
+  .archive-diagram-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 0.72rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 999px;
+    background: var(--app-surface-raised);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color var(--app-transition), color var(--app-transition);
+  }
+
+  .archive-diagram-links a:hover {
+    border-color: var(--app-primary);
+    color: var(--app-primary);
+  }
+
   .archive-jumps {
     display: flex;
     flex-wrap: wrap;
@@ -594,6 +648,10 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
   }
 
   @media (max-width: 991px), (pointer: coarse) {
+    .archive-diagram-links a {
+      min-height: var(--app-touch-target);
+    }
+
     .archive-jumps a {
       min-width: var(--app-touch-target);
       min-height: var(--app-touch-target);
