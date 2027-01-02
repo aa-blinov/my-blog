@@ -63,7 +63,7 @@ because journals and news sites answer scripts that way.
 | `src/content.config.ts` | The three collections, their glob loaders and their Zod schemas. |
 | `src/pages/blog/[...path].astro` | One route for every article and every folder. Both come out of the same template. |
 | `src/pages/blog/index.astro` | The archive: a topic tree (sections, series, science subfolders) above a year-and-month chronology. |
-| `src/pages/search.astro`, `src/pages/search-shards/[shard].json.ts`, `src/utils/search-shards.ts` | The search page and the 1st-letter sharded v4 lemmatized index downloaded on demand per query. |
+| `src/pages/search.astro`, `src/pages/search-catalog.json.ts`, `src/pages/search-shards/[shard].json.ts`, `src/utils/search-shards.ts` | The search page, its static catalog JSON, and the 1st-letter sharded v4 lemmatized index downloaded on demand per query. |
 | `src/pages/random.astro` | The random-article page: picks a published article and replaces the address; out of the sitemap. |
 | `src/scripts/read-progress.js` | The reading-progress line and article-only `IntersectionObserver` next-article prefetch on article pages; does nothing when the element is absent. |
 | `src/components/MindMap.astro`, `Picker.astro`, `Tools.astro`, `Questionnaire.astro` | The interactive blocks and their browser-side controllers. |
@@ -142,9 +142,9 @@ because journals and news sites answer scripts that way.
   `entry.data.tools === 'antidepressants'`. A second tools set needs a change
   in the route as well as a data file.
 - **The search page filters on demand with 1st-letter shards.**
-  `src/pages/search.astro` renders matches on demand from a compact catalog JSON (no
-  summaries in HTML, inline cross-letter irregular map). Full-text postings and
-  irregular lemmas live in static 1st-letter ASCII shards (`/search-shards/<key>.json`,
+  `src/pages/search.astro` fetches the compact catalog from `/search-catalog.json`
+  (`src/pages/search-catalog.json.ts`, no summaries in HTML, cross-letter irregular map).
+  Full-text postings and irregular lemmas live in static 1st-letter ASCII shards (`/search-shards/<key>.json`,
   built once per build by `src/utils/search-shards.ts`), fetched only for the
   query's letters (including cross-letter suppletive lemmas like `людей` → `человек`).
   Top-10 `.txt` excerpts hydrate via `requestIdleCallback`; rows 11+ hydrate via
@@ -156,8 +156,8 @@ because journals and news sites answer scripts that way.
   and by words: `src/utils/search-matching.ts` strips common Russian
   suffixes and drops stop words, so «сахаром» finds «сахар». Suffix stripping
   cannot see fleeting vowels, so the build also writes per-shard irregular lemma
-  tables (`v2` inside `/search-shards/*.json`) plus a tiny inline cross-letter
-  map in `search.astro` built with `az` (OpenCorpora), which is how «сна» and
+  tables (`v2` inside `/search-shards/*.json`) plus a tiny cross-letter
+  map inside `/search-catalog.json` built with `az` (OpenCorpora), which is how «сна» and
   «сне» find «сон» and «людей» finds «человек». Only irregular forms that occur
   in the articles are stored. Guesses that cut an unknown prefix
   (`PrefixUnknown`) are dropped, or the surname Уилсон would read as «сон». The

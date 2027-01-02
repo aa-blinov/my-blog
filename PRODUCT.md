@@ -137,16 +137,18 @@ Present now, confirmed by the code:
   and related articles) and rows in `/search/` are clickable across their
   entire area (title, summary, metadata, and thumbnail), and `/search/`
   includes a clear (`×`) button.
-  The dedicated search page uses a compact deduplicated in-HTML catalog (titles,
-  metadata, dates, cover flags, and an inline cross-letter irregular map — no
-  summaries in HTML) paired with 1st-letter ASCII static shards (`/search-shards/<key>.json`
+  The dedicated search page fetches a compact deduplicated catalog from
+  `/search-catalog.json` (titles, metadata, dates, cover flags, and the
+  cross-letter irregular map — no summaries in HTML, keeping `/search/` HTML
+  compact) paired with 1st-letter ASCII static shards (`/search-shards/<key>.json`
   built once per build by `src/utils/search-shards.ts`): each shard bundles v4
   front-coded lemmatized postings (including summary words, 1/2-byte delta
   encoding) and v2 prefix-packed irregular lemmas for that letter, so «сна»
   downloads only shard `r17.json` and finds «сон» without matching «сначала» or
-  colliding with «снова». It renders only matching rows and hydrates top-10
-  `.txt` excerpts via `requestIdleCallback` plus `IntersectionObserver` for rows
-  11+. A match counts from the start of a word, never from its middle. Title
+  colliding with «снова». It shows dynamic section filter pills with live
+  counts (`Все` plus matching sections), a desktop `/` and `Esc` keyboard hint,
+  renders only matching rows and hydrates top-10 `.txt` excerpts via
+  `requestIdleCallback` plus `IntersectionObserver` for rows 11+. A match counts from the start of a word, never from its middle. Title
   matches come first; among the rest, the article where the query word occurs
   more often ranks higher. It shows excerpts with matched words highlighted,
   transliterates Russian queries and remembers the query in the tab. Shards are
@@ -183,11 +185,14 @@ Present now, confirmed by the code:
   `Escape`/`Enter`/`Space`. Every theme and font choice is applied inline before
   the first paint.
 - The home page opens with a concise one-line byline naming the author and role
-  («Александр Блинов, CTO в EORA…») and a compact topic strip on desktop
-  (`ИИ`, `Разработка`, `Научпоп`, `Мифы`, `Серии` with live counts, no `Книга`).
-  On mobile (`<=640px`), that strip collapses into a native `<details>` «Разделы»
+  («Александр Блинов, CTO в EORA…»), a compact topic strip on desktop
+  (`ИИ`, `Разработка`, `Менеджмент` when published, `Научпоп`, `Мифы`, `Серии`
+  with live counts, no `Книга`), and a compact 4-card «С чего начать» strip
+  (`Научпоп` / `тело, мозг, мир`, `Курс: ИИ в бизнесе`, `Свой ИИ-агент`,
+  `Книга блога` / `PDF, EPUB, FB2, MD`; `2×2` on mobile).
+  On mobile (`<=640px`), the topic strip collapses into a native `<details>` «Разделы»
   disclosure on the same row as the «Статьи» heading (or right-aligned above the
-  hero card when a series is newest), opening a 5-row menu with counts and no
+  hero card when a series is newest), opening a menu with counts and no
   horizontal swipe, followed
   by a featured hero card when the newest article belongs to a multi-part series
   (with its 16:9 editorial cover from `public/covers/`, a `Серия (N частей)`
@@ -197,7 +202,7 @@ Present now, confirmed by the code:
   датам →»). Feed rows show a pastel topic chip and full reading
   time (e.g., `3 минуты`, no source count) at the top, a bold sans-serif
   headline, a clean two-line summary (with punctuation cleaned after stripping
-  ref chips), the date below the summary, and a rounded square cover thumbnail
+  ref chips), the full date with year below the summary, and a rounded square cover thumbnail
   on the right. The archive at `/blog/` opens with an
   activity histogram: one bar per month from the first publication to the
   current one, empty months included, with the count in the shared tooltip and
@@ -241,15 +246,20 @@ Present now, confirmed by the code:
   in the shared footer rather than repeating after every article.
 - Code blocks with a copy button, Mermaid diagrams that switch to source only
   via the «Код» button (preventing accidental swaps while scrolling on touch),
-  a sitemap. On touch screens, tapping a `[N]` source chip opens an interactive
-  tooltip linking straight to the source without overlapping neighboring chips.
+  a sitemap. On wide desktop viewports, hovering or focusing a `[N]` source chip
+  docks the tooltip into the right margin beside the line so zero prose is
+  covered; on narrower hover screens it opens a raised tooltip with an accented
+  domain and vector external-link icon; on touch screens, tapping
+  a `[N]` source chip opens a flush fixed bottom sheet over a soft dimmed scrim
+  with a `44×44px` `×` close button and a direct link to the source.
 - The shared footer links to `/book/` («Скачать книгой»), an offline book
   center that offers pre-built full-blog editions in PDF (editorial cover
   matching the site's visual identity, article covers, clickable nested TOC and
   section mini-TOCs with page numbers, PDF bookmarks, Russian hyphenation and
   non-breaking spaces, clean reading text without distracting inline links or
-  source lists, balanced title verso, and a closing author colophon), Markdown,
-  EPUB 3, and FB2.zip.
+  source lists, balanced title verso, and a closing author colophon), EPUB 3,
+  FB2.zip, and Markdown, ordered reader-first with equal card framing,
+  consistent button CTAs, build date, and a plain-language link to `/txt`.
 - `/txt` remains a plain-text index for `curl` and terminal readers (not linked
   from the footer so it stays compact). Every published article exposes its plain-text version at
   `/blog/<path>.txt` via `<link rel="alternate" type="text/plain">` in the

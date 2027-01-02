@@ -59,15 +59,26 @@ const initialPostCount = initialRows.reduce((sum, row) => sum + (row.kind === 'p
 const publishedArticles = articles.filter((e) => !e.data.draft);
 const aiCount = publishedArticles.filter((e) => e.id.startsWith('ai/')).length;
 const devCount = publishedArticles.filter((e) => e.id.startsWith('dev/')).length;
+const mgmtCount = publishedArticles.filter((e) => e.id.startsWith('mgmt/')).length;
 const scienceCount = publishedArticles.filter((e) => e.id.startsWith('science/')).length;
 const mythsCount = publishedArticles.filter((e) => e.data.myth).length;
 const seriesCount = series.length;
 const topicLinks = [
   { href: `${BASE}blog/ai/`, label: 'ИИ', count: aiCount },
   { href: `${BASE}blog/dev/`, label: 'Разработка', count: devCount },
+  ...(mgmtCount > 0 ? [{ href: `${BASE}blog/mgmt/`, label: 'Менеджмент', count: mgmtCount }] : []),
   { href: `${BASE}blog/science/`, label: 'Научпоп', count: scienceCount },
   { href: `${BASE}blog/science/myths/`, label: 'Мифы', count: mythsCount },
   { href: `${BASE}blog/#archive-topics-heading`, label: 'Серии', count: seriesCount },
+];
+
+const llmCourseCount = series.find((s) => s.folder === 'ai/llm-for-business')?.parts.length ?? 0;
+const agentSeriesCount = series.find((s) => s.folder === 'dev/agent')?.parts.length ?? 0;
+const startLinks = [
+  { href: `${BASE}blog/science/`, title: 'Научпоп', meta: 'тело, мозг, мир' },
+  ...(llmCourseCount > 0 ? [{ href: `${BASE}blog/ai/llm-for-business/`, title: 'Курс: ИИ в бизнесе', meta: `${llmCourseCount} ${plural(llmCourseCount, 'урок', 'урока', 'уроков')}` }] : []),
+  ...(agentSeriesCount > 0 ? [{ href: `${BASE}blog/dev/agent/`, title: 'Свой ИИ-агент', meta: `серия, ${agentSeriesCount} ${plural(agentSeriesCount, 'часть', 'части', 'частей')}` }] : []),
+  { href: `${BASE}book/`, title: 'Книга блога', meta: 'PDF, EPUB, FB2, MD' },
 ];
 
 const entryData = homeEntry
@@ -85,6 +96,18 @@ const entryData = homeEntry
     {topicLinks.map((item) => (
       <a class="home-topic-link" href={item.href}><span class="home-topic-pill">{item.label} <span class="home-topic-count">{item.count}</span></span></a>
     ))}
+  </nav>
+
+  <nav class="home-start" aria-label="С чего начать">
+    <p class="home-start-label">С чего начать</p>
+    <div class="home-start-grid">
+      {startLinks.map((item) => (
+        <a class="home-start-card" href={item.href}>
+          <span class="home-start-title">{item.title}</span>
+          <span class="home-start-meta">{item.meta}</span>
+        </a>
+      ))}
+    </div>
   </nav>
 
   <section
@@ -404,7 +427,7 @@ const entryData = homeEntry
 
 <style>
   .home-byline {
-    margin: 0 0 0.7rem;
+    margin: 0 0 0.5rem;
     color: var(--pico-muted-color);
     font-family: var(--app-ui-font);
     font-size: 0.9rem;
@@ -417,7 +440,70 @@ const entryData = homeEntry
     justify-content: flex-start;
     column-gap: 0.45rem;
     row-gap: 0.35rem;
-    margin: 0 0 var(--app-spacing-lg);
+    margin: 0 0 0.65rem;
+  }
+
+  .home-start {
+    margin: 0 0 0.9rem;
+  }
+
+  .home-start-label {
+    margin: 0 0 0.25rem;
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .home-start-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .home-start-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: var(--app-touch-target);
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 10px;
+    background: var(--app-surface-raised);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    text-decoration: none;
+    transition: border-color var(--app-transition), color var(--app-transition);
+  }
+
+  .home-start-card:hover {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .home-start-card:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
+  }
+
+  .home-start-title {
+    color: var(--app-contrast);
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .home-start-card:hover .home-start-title {
+    color: var(--pico-primary);
+  }
+
+  .home-start-meta {
+    color: var(--pico-muted-color);
+    font-size: 0.74rem;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
   }
 
   .home-topics a.home-topic-link {
@@ -666,6 +752,10 @@ const entryData = homeEntry
     filter: var(--cover-dark-filter);
   }
 
+  :global(html[data-theme="dark"]) .hero-media img[src$=".svg"] {
+    filter: var(--cover-dark-svg-filter);
+  }
+
   .hero-body {
     padding: 1.15rem 1.25rem 1.2rem;
   }
@@ -730,10 +820,9 @@ const entryData = homeEntry
     gap: 0.4rem;
     min-height: 40px;
     padding: 0 1rem;
-    border-radius: 999px;
-    background: var(--app-contrast);
-    /* Берём --app-bg вместо --pico-background-color: внутри <a> Pico сбрасывает фон в transparent */
-    color: var(--app-bg);
+    border-radius: 10px;
+    background: var(--app-primary);
+    color: var(--app-primary-inverse);
     font-family: var(--app-ui-font);
     font-size: 0.86rem;
     font-weight: 600;
@@ -742,7 +831,7 @@ const entryData = homeEntry
   }
 
   .hero-cta:hover {
-    background: var(--pico-primary);
+    background: var(--app-primary-hover);
     color: var(--app-primary-inverse);
   }
 
@@ -872,7 +961,7 @@ const entryData = homeEntry
 
   @media (max-width: 640px) {
     .home-byline {
-      margin-bottom: 1rem;
+      margin-bottom: 0.55rem;
       font-size: 0.84rem;
     }
 
@@ -880,12 +969,21 @@ const entryData = homeEntry
       display: none;
     }
 
+    .home-start {
+      margin-bottom: 0.75rem;
+    }
+
+    .home-start-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
     .feed-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      margin-bottom: var(--app-spacing);
+      margin-bottom: 0.45rem;
     }
 
     .feed-head .section-heading {

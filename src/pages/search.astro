@@ -1,62 +1,7 @@
 ---
-import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
-import { BASE, sectionTitle, topicTone } from '../config';
-import { getArticleSections } from '../utils/breadcrumb';
-import { getArticleCover } from '../utils/covers';
-import { formatDate, sortByDateDesc } from '../utils/date';
-import { getSeriesTitles, isAbout } from '../utils/series';
-import { buildSearchShards } from '../utils/search-shards';
-
-const articles = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
-const seriesTitles = await getSeriesTitles();
-const { shardKeys, crossPacked } = await buildSearchShards();
-
-// Компактный дедуплицированный каталог без summary (~96 КБ вынесены в шарды поиска и ленивые .txt сниппеты).
-const metaList: Array<[string, string, string, string]> = [];
-const metaMap = new Map<string, number>();
-const metaIdx = (section: string, trail: string, chipText: string, chipTone: string) => {
-  const key = `${section}\0${trail}\0${chipText}\0${chipTone}`;
-  const existing = metaMap.get(key);
-  if (existing !== undefined) return existing;
-  const idx = metaList.length;
-  metaList.push([section, trail, chipText, chipTone]);
-  metaMap.set(key, idx);
-  return idx;
-};
-
-type CompactCatalogRow =
-  | [string, string, number, string, 0 | 1 | 2 | string]
-  | [string, string, number, string, 0 | 1 | 2 | string, string];
-
-const rows: CompactCatalogRow[] = articles.map((entry) => {
-  const sections = getArticleSections(entry.id, seriesTitles);
-  const section = sections.map(({ title }) => title).join(' → ');
-  const topSlug = entry.id.split('/')[0];
-  const chipText = entry.data.myth ? 'Мифы' : (sections[0]?.title ?? sectionTitle(topSlug));
-  const chipTone = entry.data.myth ? 'myths' : topicTone(topSlug);
-  const trail = entry.data.myth ? section : sections.slice(1).map(({ title }) => title).join(' → ');
-  const coverPath = getArticleCover(entry.id);
-  const cover: 0 | 1 | 2 | string = !coverPath
-    ? 0
-    : coverPath === `${BASE}covers/${entry.id}.svg`
-      ? 1
-      : coverPath === `${BASE}covers/${entry.id}.webp`
-        ? 2
-        : coverPath;
-  const m = metaIdx(section, trail, chipText, chipTone);
-  const alias = entry.data.section ?? '';
-  const baseRow: [string, string, number, string, 0 | 1 | 2 | string] = [
-    entry.id,
-    entry.data.title,
-    m,
-    formatDate(entry.data.date),
-    cover,
-  ];
-  return alias ? [...baseRow, alias] : baseRow;
-});
-const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: crossPacked }).replaceAll('<', '\\u003c');
+import { BASE } from '../config';
 ---
 
 <Layout title="Поиск" description="Поиск по статьям блога" noindex>
@@ -65,7 +10,10 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       <h1>Поиск</h1>
     </div>
     <div class="search-field needs-js" role="search" aria-label="Поиск по блогу">
-      <label for="site-search-input">Название, тема или фраза из статьи</label>
+      <div class="search-label-row">
+        <label for="site-search-input">Название, тема или фраза из статьи</label>
+        <span class="search-shortcut-hint" aria-hidden="true"><span class="search-kbd">/</span> поиск, <span class="search-kbd">Esc</span> очистить</span>
+      </div>
       <div class="search-input-wrap">
         <span class="search-icon" aria-hidden="true"><Icon name="magnifying-glass" /></span>
         <input type="search" id="site-search-input" placeholder="Найти статью" autocomplete="off" />
@@ -74,6 +22,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
         </button>
       </div>
     </div>
+    <div id="search-filters" class="search-filters needs-js" role="group" aria-label="Фильтр по разделам" hidden></div>
     <p id="search-status" class="search-status needs-js" role="status" hidden>
       <span id="search-status-text"></span>
       <a id="search-archive-link" href={`${BASE}blog/`} hidden>Открыть архив</a>
@@ -82,11 +31,11 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       id="search-results"
       class="search-results needs-js"
       data-base={BASE}
+      data-catalog-url={`${BASE}search-catalog.json`}
       data-shards-base={`${BASE}search-shards/`}
       aria-label="Результаты поиска"
       role="list"
     ></ul>
-    <script type="application/json" id="search-catalog" set:html={catalogJson}></script>
     <noscript><p>Для поиска нужен JavaScript. Все публикации есть <a href={`${BASE}blog/`}>в архиве</a>.</p></noscript>
   </article>
 </Layout>
@@ -173,7 +122,7 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
   const statusText = document.getElementById('search-status-text');
   const archiveLink = document.getElementById('search-archive-link') as HTMLAnchorElement | null;
   const list = document.getElementById('search-results');
-  const catalogEl = document.getElementById('search-catalog');
+  const filtersEl = document.getElementById('search-filters');
 
   function showMatches(node: HTMLElement, text: string, ranges: MatchRange[]) {
     const matches = ranges
@@ -232,12 +181,27 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       .trim();
   }
 
-  if (input && status && statusText && archiveLink && list && catalogEl) {
+  type MetaCacheEntry = {
+    section: string;
+    trail: string;
+    chipText: string;
+    chipTone: string;
+    normalizedSection: string;
+    normalizedTrail: string;
+    sectionWords: SearchWord[];
+    trailWords: SearchWord[];
+  };
+
+  if (input && status && statusText && archiveLink && list && filtersEl) {
     const base = list.dataset.base ?? '/';
+    const catalogUrl = list.dataset.catalogUrl ?? `${base}search-catalog.json`;
     const shardsBase = list.dataset.shardsBase ?? `${base}search-shards/`;
-    const rawCatalog = JSON.parse(catalogEl.textContent || '{"m":[],"i":[],"s":[],"x":""}') as CompactCatalog;
-    const availableShards = new Set<string>(rawCatalog.s);
-    const crossMap = parseCrossMap(rawCatalog.x);
+    const availableShards = new Set<string>();
+    let crossMap = new Map<string, string[]>();
+    let metaCache: MetaCacheEntry[] = [];
+    let items: CatalogItem[] = [];
+    let catalogState: 'loading' | 'ready' | 'error' = 'loading';
+    let activeSection = 'all';
 
     const resolveCover = (id: string, cover: 0 | 1 | 2 | string) => {
       if (cover === 0) return '';
@@ -245,38 +209,57 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       if (cover === 2) return `${base}covers/${id}.webp`;
       return cover;
     };
-    const metaCache = rawCatalog.m.map(([section, trail, chipText, chipTone]) => {
-      const normalizedSection = normalize(section);
-      const normalizedTrail = normalize(trail);
-      return {
-        section, trail, chipText, chipTone,
-        normalizedSection, normalizedTrail,
-        sectionWords: wordsIn(normalizedSection),
-        trailWords: wordsIn(normalizedTrail),
-      };
-    });
-    const items: CatalogItem[] = rawCatalog.i.map(([id, title, metaIdx, dateIso, coverCode, alias], docIdx) => {
-      const meta = metaCache[metaIdx];
-      const normalizedTitle = normalize(title);
-      return {
-        id, title,
-        section: meta.section,
-        trail: meta.trail,
-        chipText: meta.chipText,
-        chipTone: meta.chipTone,
-        dateIso,
-        dateLabel: formatRuDate(dateIso),
-        cover: resolveCover(id, coverCode),
-        alias: normalize(alias ?? ''),
-        name: normalize(`${id}.md`),
-        normalizedTitle,
-        normalizedSection: meta.normalizedSection,
-        normalizedTrail: meta.normalizedTrail,
-        titleWords: wordsIn(normalizedTitle),
-        metaIdx,
-        docIdx,
-      };
-    });
+
+    const hydrateCatalog = (rawCatalog: CompactCatalog) => {
+      availableShards.clear();
+      for (const sk of rawCatalog.s) availableShards.add(sk);
+      crossMap = parseCrossMap(rawCatalog.x);
+      metaCache = rawCatalog.m.map(([section, trail, chipText, chipTone]) => {
+        const normalizedSection = normalize(section);
+        const normalizedTrail = normalize(trail);
+        return {
+          section, trail, chipText, chipTone,
+          normalizedSection, normalizedTrail,
+          sectionWords: wordsIn(normalizedSection),
+          trailWords: wordsIn(normalizedTrail),
+        };
+      });
+      items = rawCatalog.i.map(([id, title, metaIdx, dateIso, coverCode, alias], docIdx) => {
+        const meta = metaCache[metaIdx];
+        const normalizedTitle = normalize(title);
+        return {
+          id, title,
+          section: meta.section,
+          trail: meta.trail,
+          chipText: meta.chipText,
+          chipTone: meta.chipTone,
+          dateIso,
+          dateLabel: formatRuDate(dateIso),
+          cover: resolveCover(id, coverCode),
+          alias: normalize(alias ?? ''),
+          name: normalize(`${id}.md`),
+          normalizedTitle,
+          normalizedSection: meta.normalizedSection,
+          normalizedTrail: meta.normalizedTrail,
+          titleWords: wordsIn(normalizedTitle),
+          metaIdx,
+          docIdx,
+        };
+      });
+    };
+
+    const catalogPromise = fetch(catalogUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Catalog unavailable: ${response.status}`);
+        return response.json() as Promise<CompactCatalog>;
+      })
+      .then((payload) => {
+        hydrateCatalog(payload);
+        catalogState = 'ready';
+      })
+      .catch(() => {
+        catalogState = 'error';
+      });
 
     const lemmaTable: LemmaTable = { lemmas: [], forms: {} };
     const lemmaToForms = new Map<string, string[]>();
@@ -496,6 +479,41 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
         .catch(() => {});
     };
 
+    const renderFilterButtons = (sectionCounts: Map<string, number>, total: number) => {
+      if (sectionCounts.size < 2) {
+        filtersEl.replaceChildren();
+        filtersEl.hidden = true;
+        return;
+      }
+      const entries = [...sectionCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'));
+      const frag = document.createDocumentFragment();
+      const makeBtn = (value: string, label: string, count: number) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-filter-btn';
+        btn.setAttribute('aria-pressed', String(activeSection === value));
+        btn.addEventListener('click', () => {
+          if (activeSection === value) return;
+          activeSection = value;
+          update();
+        });
+        const pill = document.createElement('span');
+        pill.className = 'search-filter-pill';
+        const text = document.createElement('span');
+        text.textContent = label;
+        const num = document.createElement('span');
+        num.className = 'search-filter-count';
+        num.textContent = String(count);
+        pill.append(text, num);
+        btn.append(pill);
+        return btn;
+      };
+      frag.append(makeBtn('all', 'Все', total));
+      for (const [label, count] of entries) frag.append(makeBtn(label, label, count));
+      filtersEl.replaceChildren(frag);
+      filtersEl.hidden = false;
+    };
+
     const update = () => {
       const current = ++revision;
       excerptObserver?.disconnect();
@@ -506,13 +524,34 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       const terms = queryWords(query);
       sessionStorage.setItem('sidebar-search', input.value);
       if (!query) {
+        activeSection = 'all';
+        filtersEl.replaceChildren();
+        filtersEl.hidden = true;
         list.replaceChildren();
+        status.classList.remove('sr-only');
         status.hidden = true;
         statusText.textContent = '';
         archiveLink.hidden = true;
         return;
       }
+      status.classList.remove('sr-only');
       status.hidden = false;
+      if (catalogState === 'loading') {
+        filtersEl.hidden = true;
+        archiveLink.hidden = true;
+        statusText.textContent = 'Загружаю каталог статей…';
+        catalogPromise.then(() => {
+          if (current === revision) update();
+        });
+        return;
+      }
+      if (catalogState === 'error') {
+        filtersEl.hidden = true;
+        list.replaceChildren();
+        statusText.textContent = 'Каталог статей не загрузился. Обнови страницу или открой архив.';
+        archiveLink.hidden = false;
+        return;
+      }
 
       const neededShards = shardsForTerms(terms);
       const missingShards = neededShards.filter((sk) => !loadedShards.has(sk));
@@ -562,12 +601,26 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       }
 
       matches.sort((a, b) => a.rank - b.rank || b.hits - a.hits);
+
+      const sectionCounts = new Map<string, number>();
+      for (const m of matches) {
+        sectionCounts.set(m.item.chipText, (sectionCounts.get(m.item.chipText) ?? 0) + 1);
+      }
+      if (activeSection !== 'all' && !sectionCounts.has(activeSection)) {
+        activeSection = 'all';
+      }
+      renderFilterButtons(sectionCounts, matches.length);
+
+      const visibleMatches = activeSection === 'all'
+        ? matches
+        : matches.filter((m) => m.item.chipText === activeSection);
+
       const frag = document.createDocumentFragment();
       const eagerTargets: Array<{ item: CatalogItem; node: HTMLElement }> = [];
       const lazyTargets = new WeakMap<Element, { item: CatalogItem; node: HTMLElement }>();
       const lazyEls: HTMLLIElement[] = [];
 
-      matches.forEach((m, idx) => {
+      visibleMatches.forEach((m, idx) => {
         const { li, excerptNode } = createRowElement(
           m.item, query, m.titleMatch, m.titleTokenMatches,
           m.trailMatch, m.trailTokenMatches,
@@ -582,12 +635,17 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
       list.replaceChildren(frag);
 
       const count = matches.length;
-      statusText.textContent = count
-        ? `Найдено ${count} ${plural(count, 'совпадение', 'совпадения', 'совпадений')}`
-        : 'Ничего не найдено. Попробуй изменить формулировку или открыть архив.';
+      const visibleCount = visibleMatches.length;
+      // Когда видна активная пилюля «Все N», дублировать число отдельной строкой лишнее, но скринридеру статус нужен
+      status.classList.toggle('sr-only', allReady && count > 0 && activeSection === 'all' && sectionCounts.size >= 2);
+      statusText.textContent = !count
+        ? 'Ничего не найдено. Попробуй изменить формулировку или открыть архив.'
+        : activeSection === 'all'
+          ? `Найдено ${count} ${plural(count, 'совпадение', 'совпадения', 'совпадений')}`
+          : `Показано ${visibleCount} из ${count} в разделе «${activeSection}»`;
       archiveLink.hidden = count !== 0;
 
-      if (allReady && matches.length) {
+      if (allReady && visibleMatches.length) {
         const runEager = () => {
           if (current !== revision) return;
           for (const { item, node } of eagerTargets) {
@@ -627,8 +685,18 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
 
     clearBtn?.addEventListener('click', () => {
       input.value = '';
+      activeSection = 'all';
       update();
       input.focus();
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && input.value.length > 0) {
+        event.preventDefault();
+        input.value = '';
+        activeSection = 'all';
+        update();
+      }
     });
 
     input.value = sessionStorage.getItem('sidebar-search') ?? '';
@@ -644,11 +712,118 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
   }
 
   .search-field label {
-    display: block;
-    margin: 0 0 0.45rem;
+    margin: 0;
     color: var(--pico-muted-color);
     font-family: var(--app-ui-font);
     font-size: 0.84rem;
+  }
+
+  .search-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0 0 0.45rem;
+  }
+
+  .search-shortcut-hint {
+    color: var(--pico-muted-color);
+    font-family: var(--app-ui-font);
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .search-kbd {
+    display: inline-block;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 4px;
+    background: var(--pico-code-background-color);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  /* Сбрасываем margin и склейку Pico у [role="group"], чтобы пилюли переносились свободно и не мельчили на таче */
+  .search-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.25rem;
+    width: auto;
+    margin: 0 0 0.65rem;
+    box-shadow: none;
+  }
+
+  .search-filters[hidden] {
+    display: none;
+  }
+
+  .search-filters :global(.search-filter-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: var(--app-touch-target);
+    min-height: var(--app-touch-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--app-ink);
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .search-filters :global(.search-filter-pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 30px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 999px;
+    background: var(--pico-code-background-color);
+    color: var(--app-ink);
+    font-family: var(--app-ui-font);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color var(--app-transition), color var(--app-transition), background-color var(--app-transition);
+  }
+
+  .search-filters :global(.search-filter-btn:hover .search-filter-pill) {
+    border-color: var(--pico-primary);
+    color: var(--pico-primary);
+  }
+
+  .search-filters :global(.search-filter-btn[aria-pressed="true"] .search-filter-pill) {
+    border-color: var(--app-primary);
+    background: var(--app-primary);
+    color: var(--app-primary-inverse);
+  }
+
+  .search-filters :global(.search-filter-count) {
+    color: var(--pico-muted-color);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.74rem;
+  }
+
+  .search-filters :global(.search-filter-btn:hover .search-filter-count),
+  .search-filters :global(.search-filter-btn[aria-pressed="true"] .search-filter-count) {
+    color: currentColor;
+  }
+
+  .search-filters :global(.search-filter-btn:focus-visible) {
+    outline: none;
+  }
+
+  .search-filters :global(.search-filter-btn:focus-visible .search-filter-pill) {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 2px;
   }
 
   .search-input-wrap {
@@ -901,6 +1076,10 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
     filter: var(--cover-dark-filter);
   }
 
+  :global(html[data-theme="dark"]) .search-results :global(.search-thumb img[src$=".svg"]) {
+    filter: var(--cover-dark-svg-filter);
+  }
+
   .search-results :global(mark) {
     padding: 0 0.12em;
     border-radius: var(--app-radius-xs);
@@ -909,6 +1088,10 @@ const catalogJson = JSON.stringify({ m: metaList, i: rows, s: shardKeys, x: cros
   }
 
   @media (max-width: 640px) {
+    .search-shortcut-hint {
+      display: none;
+    }
+
     .search-results :global(li) {
       padding: 0.85rem 0;
     }

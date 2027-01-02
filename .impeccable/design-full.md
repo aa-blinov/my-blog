@@ -218,8 +218,11 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   rows (`/blog/`) show lazy-loaded compact squares (`56px` desktop, `52px`
   mobile); section, series, hub, and related-article lists (`PostList.astro`)
   show lazy-loaded squares (`72px` desktop, `60px` mobile). Dark theme adapts
-  cover containers via `--cover-dark-bg`, `--cover-dark-border`, and
-  `--cover-dark-filter` (`brightness(0.76) contrast(0.96) saturate(0.9)`).
+  cover containers via `--cover-dark-bg`, `--cover-dark-border`,
+  `--cover-dark-filter` (`brightness(0.76) contrast(1.03) saturate(0.94)`) for
+  legacy `.webp`, and `--cover-dark-svg-filter`
+  (`invert(0.89) hue-rotate(180deg) saturate(1.15) contrast(0.98)`) for flat
+  `#F7F4EC` `.svg` covers.
 - **Discovery**: `src/utils/covers.ts` checks `.svg` first and falls back to
   `.webp` under `public/covers/<slug>.{svg,webp}` without touching article
   Markdown or `flow.json` hashes. Replacing an existing published cover URL
@@ -279,8 +282,15 @@ Full specification, exact palette hexes, prompt template, and tooling live in
 ### Search (`src/pages/search.astro`)
 - Warm rounded `12px` search input (`min-height: 48px`) using
   `--pico-code-background-color` / `--app-surface-raised`, an inline Heroicons
-  magnifying glass, and a `44×44px` clear (`×`) button (`#search-clear`), with
-  the duplicate native cancel button hidden.
+  magnifying glass, a `44×44px` clear (`×`) button (`#search-clear`), a calm
+  desktop-only keyboard hint (`/` поиск, `Esc` очистить in Onest — no
+  monospace font), and dynamic section filter pills (`Все` + matching sections
+  sorted by count descending inside `44×44px` hit boxes). The duplicate native
+  cancel button is hidden.
+- Fetches the deduplicated compact catalog from `/search-catalog.json`
+  (`src/pages/search-catalog.json.ts`) on page load so `/search/` HTML stays
+  compact (`~20 KB`), and uses `--cover-dark-svg-filter` for SVG result
+  thumbnails in dark mode.
 - Result rows match the home/archive editorial system: pastel topic chip +
   remaining section trail, Onest semibold headline, clean Literata excerpt
   (with `[N]` citation chips stripped in `articleText()`), primary-tinted
@@ -303,11 +313,11 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   line (`2px`), and related articles.
 
 ### Compact Footer (`src/components/Footer.astro`)
-- One wrapping row (`GitHub`, `Telegram`, `LinkedIn`, `Архив`,
-  `Скачать книгой` with book icon linking to `/book/`, `Заметки` when
-  published, `Случайная`, `RSS`, `RSS заметок` when published, `TXT`),
-  copyright line, and aggregate `SiteViews` counter, with `>=44×44px` touch
-  targets on mobile and coarse pointers.
+- Two balanced `-`-separated groups (`GitHub - Telegram - LinkedIn` and
+  `Скачать книгой - Случайная - RSS`) in one centered row on desktop and two
+  rows on mobile, all plain uniform links (no lone icon) with `>=44×44px` touch
+  targets on mobile and coarse pointers, followed only by the optional
+  aggregate `SiteViews` counter.
 - `Случайная` plays a two-second animated `[Б]` logo shuffle transition
   (`src/components/RandomLogo.astro`) before navigating to `/random/`, skippable
   by tapping anywhere or pressing `Escape`, `Enter`, or `Space`.
@@ -321,11 +331,18 @@ Full specification, exact palette hexes, prompt template, and tooling live in
   PDF page counts from `/book/book-manifest.json`.
 
 ### Touch Interactions (`src/scripts/ref-tip.js`, `src/scripts/theme.js`)
-- On touch devices, tapping a `[N]` source chip opens an interactive `.ref-tip`
-  tooltip with a direct `Открыть <host> →` link; adjacent `[1][2]` chips keep
-  separate non-overlapping tap zones.
-- Mermaid diagrams switch to source code only via the «Код» button so touch
-  scrolling does not trigger accidental toggles.
+- On wide desktop viewports (`availRight >= 240px`), hovering or focusing a `[N]`
+  source chip docks `.ref-tip--margin` into the right margin beside the line
+  so prose stays uncovered; on narrow hover screens it falls back to centered
+  above/below placement.
+- On touch devices, tapping a `[N]` source chip opens an interactive flush
+  bottom-sheet `.ref-tip--interactive` over a soft dimmed scrim with a
+  `44×44px` `×` close button and a direct `Открыть <host> →` link; adjacent
+  `[1][2]` chips widen `::before` hit padding (`inset: -12px -6px`) with
+  `0.45em` separation to avoid overlapping tap zones.
+- Mermaid diagrams switch to source code only via the «Код» button inside a
+  borderless top-right `.mermaid-bar` so touch scrolling does not trigger
+  accidental toggles.
 - Article eyebrows, breadcrumbs, series links, TOC items, archive tags/jumps,
   hero parts, and interactive `Picker`/`Tools` controls (including range
   sliders) use `>=40–44px` touch targets on mobile and coarse pointers.

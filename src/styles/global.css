@@ -144,8 +144,9 @@
   --brand-tile-border: #d6cebc;
   --brand-tile-ink: #2b3542;
   --cover-dark-bg: #221f1c;
-  --cover-dark-border: rgba(220, 215, 205, 0.12);
-  --cover-dark-filter: brightness(0.86) contrast(1.03);
+  --cover-dark-border: rgba(220, 215, 205, 0.16);
+  --cover-dark-filter: brightness(0.76) contrast(1.03) saturate(0.94);
+  --cover-dark-svg-filter: invert(0.89) hue-rotate(180deg) saturate(1.15) contrast(0.98);
   --cover-paper-bg: #f7f4ec;
 }
 
@@ -219,6 +220,7 @@ html[data-theme="dark"] {
   --brand-tile-bg: #2b2824;
   --brand-tile-border: #454039;
   --brand-tile-ink: #ede7dc;
+  --cover-paper-bg: #2b2722;
 }
 
 /* Единые цветные чипы тем без цветных точек */
@@ -251,7 +253,7 @@ a.topic-chip:hover {
 
 /* Иллюстрация-обложка статьи или серии: мягкое скругление и лёгкое приглушение яркости в тёмной теме */
 .article-cover {
-  margin: 0 0 var(--app-spacing-lg);
+  margin: 0 0 var(--app-spacing);
   padding: 0;
   border-radius: 12px;
   overflow: hidden;
@@ -270,6 +272,21 @@ html[data-theme="dark"] .article-cover {
 }
 html[data-theme="dark"] .article-cover img {
   filter: var(--cover-dark-filter);
+}
+html[data-theme="dark"] .article-cover img[src$=".svg"] {
+  filter: var(--cover-dark-svg-filter);
+}
+@media (min-width: 720px) {
+  .article-cover:not(.article-cover--split):has(> img[src$=".svg"]) {
+    background: var(--cover-paper-bg);
+  }
+  .article-cover:not(.article-cover--split) img[src$=".svg"] {
+    max-height: 295px;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+  }
 }
 .entry-header-copy {
   min-width: 0;
@@ -710,8 +727,8 @@ main article .entry-header .summary {
 
 article .entry-header {
   border-bottom: 1px solid var(--pico-muted-border-color);
-  padding-bottom: var(--app-spacing);
-  margin-bottom: var(--app-spacing-lg);
+  padding-bottom: 0.8rem;
+  margin-bottom: var(--app-spacing);
 }
 
 /* Base typography */
@@ -1030,7 +1047,7 @@ pre, code, kbd, samp {
 }
 
 /* Внутренние ссылки в тексте: спокойный акцент и подчёркивание без рамочных плашек, рвущих строку */
-.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.post-list-thumb):not(.home-intro a):not(.home-hero a):not(.topic-chip):not(.home-topics a):not(.topics-menu a):not(.series-lead-actions a) {
+.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.post-list-thumb):not(.home-intro a):not(.home-hero a):not(.home-start a):not(.topic-chip):not(.home-topics a):not(.topics-menu a):not(.series-lead-actions a) {
   display: inline;
   color: var(--pico-primary);
   text-decoration: underline;
@@ -1038,7 +1055,7 @@ pre, code, kbd, samp {
   text-underline-offset: 0.16em;
   transition: color var(--app-transition), text-decoration-color var(--app-transition);
 }
-.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.post-list-thumb):not(.home-intro a):not(.home-hero a):not(.topic-chip):not(.home-topics a):not(.topics-menu a):not(.series-lead-actions a):hover {
+.content a[href^="/"]:not(.post-title-link):not(.note-anchor):not(.series-nav a):not(.section-tags a):not(.post-list-thumb):not(.home-intro a):not(.home-hero a):not(.home-start a):not(.topic-chip):not(.home-topics a):not(.topics-menu a):not(.series-lead-actions a):hover {
   color: var(--pico-primary-hover);
   text-decoration-color: var(--pico-primary-hover);
 }
@@ -1402,6 +1419,9 @@ html[data-theme="dark"] .next-read-thumb {
 html[data-theme="dark"] .next-read-thumb img {
   filter: var(--cover-dark-filter);
 }
+html[data-theme="dark"] .next-read-thumb img[src$=".svg"] {
+  filter: var(--cover-dark-svg-filter);
+}
 .series-nav a.next-read-link {
   display: inline;
   max-width: none;
@@ -1635,6 +1655,9 @@ html[data-theme="dark"] .post-list-thumb {
 html[data-theme="dark"] .post-list-thumb img {
   filter: var(--cover-dark-filter);
 }
+html[data-theme="dark"] .post-list-thumb img[src$=".svg"] {
+  filter: var(--cover-dark-svg-filter);
+}
 .post-list-item .meta {
   margin-bottom: var(--app-spacing-xs);
   font-size: var(--app-font-control);
@@ -1804,25 +1827,35 @@ html:not(.js) .needs-js {
   .content a.ref::before {
     content: "";
     position: absolute;
-    inset: -12px -2px; /* зона касания около 44px по высоте */
+    inset: -12px -6px; /* зона касания около 44px по высоте */
   }
   .ref-run + .ref-run,
   .content a.ref + a.ref {
-    margin-left: 0.35em;
+    margin-left: 0.45em;
   }
 }
 /* Цепочка чипов вместе со знаком препинания после неё не рвётся: точка не остаётся одна на строке */
 .ref-run {
   white-space: nowrap;
 }
-/* Всплывашка источника: плоская, как вся система; от текста отделяет волосяная рамка, не тень */
+/* Всплывашка источника: плоская, как вся система; от текста отделяет контрастная рамка и ореол, не тень */
+.ref-tip-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--app-z-navbar) + 9);
+  background: color-mix(in srgb, var(--pico-contrast) 16%, transparent);
+}
+html[data-theme="dark"] .ref-tip-backdrop {
+  background: rgba(0, 0, 0, 0.48);
+}
 .ref-tip {
   position: absolute;
   z-index: 100;
   max-width: min(28rem, calc(100vw - 32px));
-  padding: 0.5rem 0.75rem;
-  background: var(--pico-code-background-color); /* тональная подложка второго уровня: на тексте не сливается со страницей */
-  border: 1px solid var(--pico-muted-border-color);
+  padding: 0.55rem 0.8rem;
+  background: var(--app-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--pico-contrast) 22%, transparent);
+  outline: 2px solid var(--pico-background-color);
   border-radius: var(--app-radius-sm);
   color: var(--pico-contrast);
   font-size: var(--app-font-sm);
@@ -1847,6 +1880,40 @@ html:not(.js) .needs-js {
   pointer-events: auto;
   cursor: pointer;
 }
+.ref-tip-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ref-tip-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ref-tip-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--app-touch-target);
+  min-height: var(--app-touch-target);
+  margin: -0.45rem -0.5rem -0.25rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-ink);
+  font-family: var(--app-ui-font);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--app-transition), background-color var(--app-transition);
+}
+.ref-tip-close:hover,
+.ref-tip-close:focus-visible {
+  color: var(--app-contrast);
+  background: var(--pico-code-background-color);
+}
 .ref-tip-open {
   display: flex;
   align-items: center;
@@ -1859,7 +1926,23 @@ html:not(.js) .needs-js {
   font-weight: 600;
   text-decoration: none;
 }
-.ref-tip-host,
+.ref-tip-host {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--pico-primary);
+  font-family: var(--app-ui-font);
+  font-weight: 500;
+}
+.ref-tip-host::after {
+  content: "\2060\00a0\00a0\00a0\00a0";
+  display: inline;
+  font-size: 0.78em;
+  vertical-align: 0.06em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'%3E%3C/path%3E%3Cpolyline points='15 3 21 3 21 9'%3E%3C/polyline%3E%3Cline x1='10' y1='14' x2='21' y2='3'%3E%3C/line%3E%3C/svg%3E") no-repeat right center;
+  mask-size: 11px 11px;
+  opacity: 0.85;
+}
 .ref-tip-hint {
   display: block;
   margin-top: 0.25rem;
@@ -2065,19 +2148,5 @@ html:not(.js) .needs-js {
   a[href^="http"]:not(.ref)::after { content: " (" attr(href) ")"; font-size: 0.85em; }
   pre, blockquote, figure { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
-}
-
-/* ==========================================================================
-   Footer book link & /book/ offline book center
-   ========================================================================== */
-
-.footer-book-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-}
-.footer-book-link svg {
-  flex: 0 0 auto;
-  opacity: 0.85;
 }
 

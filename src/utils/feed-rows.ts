@@ -1,7 +1,7 @@
 import { BASE, sectionTitle, topicTone } from '../config';
 import { articleSummary } from './article-summary';
 import { getArticleCover, getSeriesCover } from './covers';
-import { formatDate, humanDayMonth, plural, readingMinutes } from './date';
+import { formatDate, humanDate, plural, readingMinutes } from './date';
 import type { BlogEntry } from './series';
 
 export type FeedRow =
@@ -79,7 +79,7 @@ export function serializeFeedRow(row: FeedRow, seriesTitles: Record<string, stri
       seriesLabel: series && entry.data.part !== undefined ? `Серия «${series}», часть ${entry.data.part}` : undefined,
       summary: summary || undefined,
       dateIso: formatDate(entry.data.date),
-      dateLabel: humanDayMonth(entry.data.date),
+      dateLabel: humanDate(entry.data.date),
       cover: getArticleCover(entry.id),
     };
   }
@@ -96,7 +96,7 @@ export function serializeFeedRow(row: FeedRow, seriesTitles: Record<string, stri
       chipLabel: `Курс (${row.parts.length})`,
       chipTone: topicTone(topSlug),
       dateIso: formatDate(newest.data.date),
-      dateLabel: humanDayMonth(newest.data.date),
+      dateLabel: humanDate(newest.data.date),
       cover,
     };
   }
@@ -110,7 +110,7 @@ export function serializeFeedRow(row: FeedRow, seriesTitles: Record<string, stri
     chipLabel: `Серия (${row.parts.length} ${plural(row.parts.length, 'часть', 'части', 'частей')})`,
     chipTone: topicTone(topSlug),
     dateIso: formatDate(newest.data.date),
-    dateLabel: humanDayMonth(newest.data.date),
+    dateLabel: humanDate(newest.data.date),
     cover,
     parts: sortedParts.map((part) => ({
       num: String(part.data.part ?? '').padStart(2, '0'),

@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import { BASE } from '../../config';
-import { plural, readingMinutes } from '../../utils/date';
+import { humanDate, plural, readingMinutes } from '../../utils/date';
 import { getAllSeries, isAbout } from '../../utils/series';
 
 const allEntries = await getCollection('blog', (e) => !e.data.draft && !isAbout(e.id));
@@ -13,23 +13,28 @@ const seriesCount = allSeries.length;
 const totalMinutes = allEntries.reduce((acc, e) => acc + readingMinutes(e.body ?? ''), 0);
 const totalHours = Math.floor(totalMinutes / 60);
 const remMinutes = totalMinutes % 60;
-const statsLine = `${totalCount} ${plural(totalCount, 'статья', 'статьи', 'статей')} - ${seriesCount} ${plural(seriesCount, 'серия', 'серии', 'серий')} - ${totalHours} ч ${remMinutes} мин чтения`;
-const desc = `Офлайн-книга блога Александра Блинова: ${totalCount} статей с обложками и оглавлением в PDF, Markdown, EPUB и FB2.`;
+const latestDate = allEntries.reduce<Date | null>(
+  (max, e) => (!max || e.data.date > max ? e.data.date : max),
+  null,
+);
+const baseStatsLine = `${totalCount} ${plural(totalCount, 'статья', 'статьи', 'статей')} - ${seriesCount} ${plural(seriesCount, 'серия', 'серии', 'серий')} - ${totalHours} ч ${remMinutes} мин чтения`;
+const statsLine = latestDate ? `${baseStatsLine} - собрано ${humanDate(latestDate)}` : baseStatsLine;
+const desc = `Офлайн-книга блога Александра Блинова: ${totalCount} статей с обложками и оглавлением в PDF, EPUB, FB2 и Markdown.`;
 ---
 
-<Layout title="Книга блога — скачать в PDF, Markdown, EPUB и FB2" description={desc}>
+<Layout title="Книга блога — скачать в PDF, EPUB, FB2 и Markdown" description={desc}>
   <article id="book-page" class="book-page">
     <div class="entry-header">
       <h1>Книга блога</h1>
       <p class="book-lead">
         Все опубликованные статьи, серии и обложки собраны для непрерывного чтения без интернета: с обложкой в стиле сайта, кликабельным оглавлением и началом каждой статьи с новой страницы. Внутренние и внешние ссылки убраны из печатного набора, чтобы не рвать поток.
       </p>
-      <p class="book-stats">{statsLine}</p>
+      <p class="book-stats" data-book-stats data-stats-base={baseStatsLine}>{statsLine}</p>
       <p class="book-sources-note">
         Все кликабельные первоисточники [N] остаются открытыми в веб-версии:
         <span class="book-sources-links">
           <a href={`${BASE}blog/`}>на сайте</a>
-          <a href={`${BASE}txt`}>текстовый индекс /txt</a>
+          <a href={`${BASE}txt`}>все статьи простым текстом (/txt)</a>
         </span>
       </p>
     </div>
@@ -37,7 +42,7 @@ const desc = `Офлайн-книга блога Александра Блино
     <section class="book-section" aria-labelledby="download-all-h">
       <h2 id="download-all-h">Форматы</h2>
       <div class="book-cards">
-        <a class="book-card book-card--primary" href={`${BASE}book/blinov-blog.pdf`} download="blinov-blog.pdf">
+        <a class="book-card" href={`${BASE}book/blinov-blog.pdf`} download="blinov-blog.pdf">
           <span class="book-card-head">
             <span class="book-card-title">PDF-книга</span>
             <span class="book-card-badge" data-book-meta="pdf">Готовая вёрстка</span>
@@ -46,17 +51,6 @@ const desc = `Офлайн-книга блога Александра Блино
             Иллюстрированная обложка, шрифты Literata и Onest, кликабельное оглавление с номерами страниц, закладки и спокойная журнальная вёрстка.
           </span>
           <span class="book-card-cta">Скачать PDF</span>
-        </a>
-
-        <a class="book-card" href={`${BASE}book/blinov-blog.md`} download="blinov-blog.md">
-          <span class="book-card-head">
-            <span class="book-card-title">Markdown</span>
-            <span class="book-card-badge" data-book-meta="md">Один файл .md</span>
-          </span>
-          <span class="book-card-desc">
-            Чистые тексты с кликабельным оглавлением и разделителями между статьями — удобно для Obsidian, поиска или ИИ.
-          </span>
-          <span class="book-card-cta">Скачать .md</span>
         </a>
 
         <a class="book-card" href={`${BASE}book/blinov-blog.epub`} download="blinov-blog.epub">
@@ -80,6 +74,17 @@ const desc = `Офлайн-книга блога Александра Блино
           </span>
           <span class="book-card-cta">Скачать .fb2.zip</span>
         </a>
+
+        <a class="book-card" href={`${BASE}book/blinov-blog.md`} download="blinov-blog.md">
+          <span class="book-card-head">
+            <span class="book-card-title">Markdown</span>
+            <span class="book-card-badge" data-book-meta="md">Один файл .md</span>
+          </span>
+          <span class="book-card-desc">
+            Чистые тексты с кликабельным оглавлением и разделителями между статьями: удобно для Obsidian, поиска или ИИ.
+          </span>
+          <span class="book-card-cta">Скачать .md</span>
+        </a>
       </div>
     </section>
   </article>
@@ -95,22 +100,27 @@ const desc = `Офлайн-книга блога Александра Блино
         if (el) el.textContent = txt;
       };
       setTxt('pdf', `${m.files.pdf.sizeLabel} - ${m.pdfPages} стр.`);
-      setTxt('md', `${m.files.md.sizeLabel} - все статьи`);
       setTxt('epub', `${m.files.epub.sizeLabel} - EPUB 3`);
       setTxt('fb2', `${m.files.fb2.sizeLabel} - ZIP архив`);
+      setTxt('md', `${m.files.md.sizeLabel} - все статьи`);
+      const statsEl = document.querySelector<HTMLElement>('[data-book-stats]');
+      if (statsEl && m.editionDateRu && statsEl.dataset.statsBase) {
+        statsEl.textContent = `${statsEl.dataset.statsBase} - собрано ${m.editionDateRu}`;
+      }
     })
     .catch(() => {});
 </script>
 
 <style>
 .book-page .entry-header {
+  padding-bottom: var(--app-spacing);
   margin-bottom: var(--app-spacing-lg);
 }
 .book-lead {
   color: var(--app-teaser-color);
-  font-size: 1rem;
-  line-height: 1.55;
-  margin: var(--app-spacing-md) 0 var(--app-spacing-sm);
+  font-size: 0.96rem;
+  line-height: 1.5;
+  margin: 0.45rem 0 0.4rem;
 }
 .book-stats {
   color: var(--pico-muted-color);
@@ -123,7 +133,7 @@ const desc = `Офлайн-книга блога Александра Блино
   font-family: var(--app-ui-font);
   font-size: 0.84rem;
   line-height: 1.5;
-  margin: 0.45rem 0 0;
+  margin: 0.35rem 0 0;
 }
 .book-sources-note a {
   color: var(--pico-primary);
@@ -135,20 +145,27 @@ const desc = `Офлайн-книга блога Александра Блино
   font-size: 0.85em;
 }
 .book-section {
-  margin-top: var(--app-spacing-xl);
+  margin-top: var(--app-spacing-lg);
 }
 .book-section h2 {
   font-family: var(--app-ui-font);
-  font-size: 1.25rem;
-  margin: 0 0 var(--app-spacing);
+  font-size: 1.2rem;
+  margin: 0 0 0.65rem;
 }
 
 .book-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.7rem;
 }
 @media (max-width: 640px) {
+  .book-lead {
+    font-size: 0.94rem;
+    line-height: 1.46;
+  }
+  .book-section {
+    margin-top: var(--app-spacing);
+  }
   .book-cards {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -156,8 +173,8 @@ const desc = `Офлайн-книга блога Александра Блино
 .book-card {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 1rem 1.05rem;
+  gap: 0.35rem;
+  padding: 0.92rem 1.05rem;
   border-radius: 12px;
   border: 1px solid var(--pico-muted-border-color);
   background: var(--app-surface-raised);
@@ -173,10 +190,6 @@ const desc = `Офлайн-книга блога Александра Блино
   outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
-.book-card--primary {
-  border-color: var(--app-primary);
-  background: color-mix(in srgb, var(--app-primary) 7%, var(--app-surface-raised));
-}
 .book-card-head {
   display: flex;
   align-items: center;
@@ -186,7 +199,7 @@ const desc = `Офлайн-книга блога Александра Блино
 }
 .book-card-title {
   font-family: var(--app-ui-font);
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   font-weight: 700;
   color: var(--app-contrast);
 }
@@ -201,17 +214,31 @@ const desc = `Офлайн-книга блога Александра Блино
   white-space: nowrap;
 }
 .book-card-desc {
-  font-size: 0.88rem;
-  line-height: 1.48;
+  font-size: 0.86rem;
+  line-height: 1.44;
   color: var(--app-teaser-color);
   flex: 1 1 auto;
 }
 .book-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-radius: 9px;
+  border: 1px solid var(--pico-muted-border-color);
+  background: var(--pico-code-background-color);
+  color: var(--app-contrast);
   font-family: var(--app-ui-font);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  margin-top: 0.2rem;
+  transition: border-color var(--app-transition), color var(--app-transition);
+}
+.book-card:hover .book-card-cta {
+  border-color: var(--app-primary);
   color: var(--app-primary);
-  margin-top: 0.25rem;
 }
 
 .book-sources-links {

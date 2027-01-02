@@ -9,7 +9,7 @@ import { ARCHIVE_INITIAL_ROWS, buildArchiveRows } from '../../utils/archive-rows
 
 const entries = sortByDateDesc(await getCollection('blog', (entry) => !entry.data.draft && !isAbout(entry.id)));
 const bySection = Map.groupBy(entries.filter((entry) => entry.id.includes('/')), (entry) => entry.id.split('/')[0]);
-const sections = [...bySection].sort(([a], [b]) => a.localeCompare(b));
+const sections = [...bySection].sort(([a, postsA], [b, postsB]) => postsB.length - postsA.length || a.localeCompare(b));
 const scienceTopics = [...new Set(entries
   .filter((entry) => entry.id.startsWith('science/') && entry.id.split('/').length > 2)
   .map((entry) => sectionPagePath(entry.id.split('/').slice(0, 2).join('/'))))]
@@ -21,18 +21,20 @@ const scienceTopics = [...new Set(entries
       ? entries.filter((entry) => entry.data.myth).length
       : entries.filter((entry) => entry.id.startsWith('science/') && entry.id.split('/').length > 2 && sectionPagePath(entry.id.split('/').slice(0, 2).join('/')) === path).length,
   }))
-  .sort((a, b) => a.title.localeCompare(b.title, 'ru'));
+  .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, 'ru'));
 const seriesFolders = [...new Set(entries.filter((entry) => entry.data.part !== undefined)
   .map((entry) => entry.id.slice(0, entry.id.lastIndexOf('/'))))];
 const series = (await Promise.all(seriesFolders.map((folder) => getSeries(folder))))
   .filter((item) => item !== null);
 const seriesTitles = Object.fromEntries(series.map((item) => [item.folder, item.title]));
 const courseFolders = new Set(series.filter((item) => item.kind === 'course').map((item) => item.folder));
-const seriesUnder = (parent: string) => series.filter((item) => {
-  const mapped = sectionPagePath(item.folder);
-  const seriesParent = mapped !== item.folder ? mapped : sectionPagePath(item.folder.slice(0, item.folder.lastIndexOf('/')));
-  return seriesParent === parent;
-});
+const seriesUnder = (parent: string) => series
+  .filter((item) => {
+    const mapped = sectionPagePath(item.folder);
+    const seriesParent = mapped !== item.folder ? mapped : sectionPagePath(item.folder.slice(0, item.folder.lastIndexOf('/')));
+    return seriesParent === parent;
+  })
+  .sort((a, b) => b.parts.length - a.parts.length || a.title.localeCompare(b.title, 'ru'));
 const hasChildren = (name: string) => seriesUnder(name).length > 0 || (name === 'science' && scienceTopics.length > 0);
 
 const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' });
@@ -113,7 +115,7 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
 
     {activity.length > 1 && (
       <figure class="activity">
-        <div class="activity-bars" role="img" aria-label="Гистограмма публикаций по месяцам (шкала с корнем)">
+        <div class="activity-bars" role="img" aria-label="Гистограмма публикаций по месяцам (шкала по квадратному корню)">
           {activity.map((m) => (
             <span
               class="activity-month"
@@ -130,7 +132,7 @@ const activityCaption = `${entries.length} ${plural(entries.length, 'стать�
             <span class="activity-label">{m.short}</span>
           ))}
         </div>
-        <figcaption class="activity-caption">{activityCaption} (высота столбцов по квадратному корню для читаемости ранних месяцев)</figcaption>
+        <figcaption class="activity-caption">{activityCaption} (квадратный корень, видны ранние месяцы)</figcaption>
       </figure>
     )}
 

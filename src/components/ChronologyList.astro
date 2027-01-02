@@ -1,6 +1,6 @@
 ---
 import { BASE, sectionPagePath, sectionTitle, topicTone } from '../config';
-import { formatDate, humanDayMonth, readingMinutes, plural } from '../utils/date';
+import { formatDate, humanDate, humanDayMonth, readingMinutes, plural } from '../utils/date';
 import { articleSummary } from '../utils/article-summary';
 import { getArticleCover, getSeriesCover } from '../utils/covers';
 import type { BlogEntry } from '../utils/series';
@@ -113,7 +113,7 @@ let visibleIndex = 0;
                     <span class="chronology-title">{row.entry.data.title}</span>
                     {seriesLabel(row.entry) && <span class="feed-series">{seriesLabel(row.entry)}</span>}
                     {articleSummary(row.entry, 150) && <span class="chronology-summary">{articleSummary(row.entry, 150)}</span>}
-                    <time class="feed-date" datetime={formatDate(row.entry.data.date)}>{humanDayMonth(row.entry.data.date)}</time>
+                    <time class="feed-date" datetime={formatDate(row.entry.data.date)}>{humanDate(row.entry.data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -163,7 +163,7 @@ let visibleIndex = 0;
                       <span class:list={['topic-chip', `topic-chip--${topicTone(topicOf(row))}`]}>Курс ({row.parts.length})</span>
                     </span>
                     <span class="chronology-title">{seriesTitles[row.folder]}</span>
-                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDate(row.parts[0].data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -219,7 +219,7 @@ let visibleIndex = 0;
                       <span class="chronology-chevron" aria-hidden="true"><Icon name="chevron-right" /></span>
                       <span class="chronology-title">{seriesTitles[row.folder]}</span>
                     </span>
-                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDayMonth(row.parts[0].data.date)}</time>
+                    <time class="feed-date" datetime={formatDate(row.parts[0].data.date)}>{humanDate(row.parts[0].data.date)}</time>
                   </span>
                   {cover && (
                     <span class="feed-thumb" aria-hidden="true">
@@ -363,6 +363,10 @@ let visibleIndex = 0;
     filter: var(--cover-dark-filter);
   }
 
+  html[data-theme="dark"] .chronology-thumb img[src$=".svg"] {
+    filter: var(--cover-dark-svg-filter);
+  }
+
   /* Визуальная лента: текстовая колонка слева и необязательный квадрат обложки справа */
   .chronology-list--details > li > a,
   .chronology-list--details > li > details > summary {
@@ -444,6 +448,10 @@ let visibleIndex = 0;
 
   html[data-theme="dark"] .feed-thumb img {
     filter: var(--cover-dark-filter);
+  }
+
+  html[data-theme="dark"] .feed-thumb img[src$=".svg"] {
+    filter: var(--cover-dark-svg-filter);
   }
 
   @media (hover: hover) {
@@ -604,7 +612,7 @@ let visibleIndex = 0;
 
     .chronology-list--details > li > a,
     .chronology-list--details > li > details > summary {
-      padding-block: 0.85rem;
+      padding-block: 0.72rem;
     }
 
     .chronology-list--details > li.feed-row--has-cover > a,
