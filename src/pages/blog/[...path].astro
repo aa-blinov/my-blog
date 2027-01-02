@@ -316,6 +316,16 @@ if (entry) {
 }
 const diagram = entry ? diagrams[entry.id] : undefined;
 if (diagram) extraStylesSet.add(diagramCss);
+let diagramSplitHtml: [string, string] | null = null;
+if (entry && diagram?.beforeHeadingId) {
+  const renderedHtml = entry.rendered?.html ?? '';
+  const marker = `<h2 id="${diagram.beforeHeadingId}"`;
+  const idx = renderedHtml.indexOf(marker);
+  if (idx === -1) {
+    throw new Error(`Missing diagram anchor heading #${diagram.beforeHeadingId} in ${entry.id}`);
+  }
+  diagramSplitHtml = [renderedHtml.slice(0, idx), renderedHtml.slice(idx)];
+}
 const extraStyles = [...extraStylesSet];
 const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs).replace(/</g, '\\u003c') : null;
 ---
@@ -385,11 +395,21 @@ const mermaidJson = pageMermaidSvgs.length > 0 ? JSON.stringify(pageMermaidSvgs)
         </div>
       )}
       {headings.filter((h) => h.depth === 2).length >= 6 && <Toc headings={headings} />}
-      {diagram && <InteractiveDiagram spec={diagram} />}
       <div class="content">
-        {courseQuiz && series
-          ? <CourseQuiz quiz={courseQuiz} coursePath={`${BASE}blog/${series.folder}/`}><Content /></CourseQuiz>
-          : <Content />}
+        {courseQuiz && series ? (
+          <CourseQuiz quiz={courseQuiz} coursePath={`${BASE}blog/${series.folder}/`}><Content /></CourseQuiz>
+        ) : diagramSplitHtml && diagram ? (
+          <>
+            <Fragment set:html={diagramSplitHtml[0]} />
+            <InteractiveDiagram spec={diagram} />
+            <Fragment set:html={diagramSplitHtml[1]} />
+          </>
+        ) : (
+          <>
+            <Content />
+            {diagram && <InteractiveDiagram spec={diagram} />}
+          </>
+        )}
         {entry.data.map && maps[entry.data.map] && <MindMap data={maps[entry.data.map]} />}
         {entry.data.picker && pickers[entry.data.picker] && <Picker data={pickers[entry.data.picker]} />}
         {entry.data.tools === 'antidepressants' && <Tools />}

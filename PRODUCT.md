@@ -312,9 +312,11 @@ Present now, confirmed by the code:
   the score by lesson and the answer review after submission.
 - Four interactive popular-science mechanism diagrams (`src/data/diagrams.ts`,
   `src/components/InteractiveDiagram.astro`, `src/styles/diagram.css`) attach by
-  article slug without editing published Markdown (`tropics-twilight`,
-  `back-flexion-load`, `optical-hr-workout`, `airplane-altitude-corridor`) and
-  are listed in a quiet `Интерактивные схемы` strip on `/blog/`.
+  article slug without editing published Markdown and are injected at build time
+  inside `.content` right after the section introducing their terms
+  (`beforeHeadingId` or end of prose): `tropics-twilight`, `back-flexion-load`,
+  `optical-hr-workout`, and `airplane-altitude-corridor`. Listed in a quiet
+  `Интерактивные схемы` strip on `/blog/`.
 - The interactive blocks of the antidepressants series: a radial map of the
   drugs with a card per substance, a picker that sorts them by the constraints
   ticked by the reader (whose secondary disclaimer details start collapsed on
