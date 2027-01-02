@@ -147,7 +147,7 @@ Present now, confirmed by the code:
   downloads only shard `r17.json` and finds «сон» without matching «сначала» or
   colliding with «снова». It shows dynamic section filter pills with live
   counts (`Все` plus matching sections), a desktop `/` and `Esc` keyboard hint,
-  renders only matching rows, offers a `По совпанию` / `По дате` sort toggle, and hydrates top-10 `.txt` excerpts via
+  renders only matching rows, offers a `По совпадению` / `По дате` sort toggle, and hydrates top-10 `.txt` excerpts via
   `requestIdleCallback` plus `IntersectionObserver` for rows 11+. A match counts from the start of a word, never from its middle. Title
   matches come first; among the rest, the article where the query word occurs
   more often ranks higher. It shows excerpts with matched words highlighted,
