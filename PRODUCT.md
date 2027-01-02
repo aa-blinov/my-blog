@@ -249,7 +249,7 @@ Present now, confirmed by the code:
   a sitemap. On wide desktop viewports, hovering or focusing a `[N]` source chip
   docks the tooltip into the right margin beside the line so zero prose is
   covered; on narrower hover screens it opens a raised tooltip with an accented
-  domain and vector external-link icon; on touch screens, tapping
+  domain; on touch screens, tapping
   a `[N]` source chip opens a flush fixed bottom sheet over a soft dimmed scrim
   with a `44×44px` `×` close button and a direct link to the source.
 - The shared footer links to `/book/` («Скачать книгой»), an offline book
